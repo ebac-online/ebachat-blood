@@ -1,0 +1,928 @@
+s	source.java
+s	keyword.other.package.java
+s	keyword.control.import.java
+s	punctuation.definition.annotation.java
+s	storage.modifier.java
+s	invalid.illegal.stray-brace-end
+s	comment.block.empty.java
+s	punctuation.definition.comment.java
+s	invalid.illegal.keyword.java
+s	meta.package-declaration.java
+s	meta.import.java
+s	keyword.control.import.static.java
+s	meta.path.java
+s	support.type.package.java
+s	meta.module.java
+s	storage.type.java
+s	meta.class.java
+s	punctuation.definition.type.java
+s	meta.annotation.java
+s	punctuation.section.parens.begin.java
+s	meta.annotation.identifier.java
+s	constant.language.java
+s	variable.language.java
+s	punctuation.definition.numeric.hexadecimal.java
+s	invalid.illegal.numeric.java
+s	punctuation.separator.decimal.java
+s	constant.numeric.float.hexadecimal.java
+s	storage.type.numeric.java
+s	constant.numeric.float.decimal.java
+s	punctuation.definition.numeric.binary.java
+s	constant.numeric.integer.binary.java
+s	constant.numeric.integer.hexadecimal.java
+s	punctuation.definition.numeric.octal.java
+s	constant.numeric.integer.octal.java
+s	constant.numeric.integer.decimal.java
+s	keyword.operator.assignment.java
+s	punctuation.definition.string.begin.java
+s	keyword.other.storage.new.java
+s	keyword.control.exception.catch.java
+s	keyword.control.exception.finally.java
+s	keyword.control.exception.try.java
+s	keyword.control.flow.assert.java
+s	keyword.control.flow.break.java
+s	keyword.control.flow.continue.java
+s	keyword.control.flow.return.java
+s	keyword.control.flow.throw.java
+s	keyword.control.conditional.if.java
+s	keyword.control.conditional.else.java
+s	keyword.control.conditional.switch.java
+s	keyword.control.conditional.case.java
+s	keyword.control.conditional.default.java
+s	keyword.control.loop.do-while.java
+s	keyword.control.loop.for.java
+s	keyword.control.loop.while.java
+s	punctuation.accessor.dot.java
+s	variable.function.java
+s	support.class.java
+s	constant.other.java
+s	punctuation.accessor.double-colon.java
+s	keyword.operator.ternary.java
+s	keyword.operator.word.instanceof.java
+s	keyword.operator.bitshift.java
+s	keyword.operator.comparison.java
+s	keyword.operator.increment-decrement.java
+s	keyword.operator.arithmetic.java
+s	keyword.operator.logical.java
+s	keyword.operator.bitwise.java
+s	punctuation.section.block.begin.java
+s	entity.name.namespace.java
+s	keyword.operator.wildcard.asterisk.java
+s	support.class.import.java
+s	punctuation.section.braces.begin.java
+s	meta.module.identifier.java
+s	keyword.declaration.extends.java
+s	keyword.declaration.implements.java
+s	punctuation.definition.generic.begin.java
+s	meta.class.identifier.java
+s	entity.name.class.java
+s	meta.annotation.parameters.java
+s	punctuation.section.parens.end.java
+s	variable.parameter.java
+s	variable.annotation.package.java
+s	variable.annotation.java
+s	meta.assignment.rhs.java
+s	meta.function.anonymous.parameters.java
+s	string.quoted.double.java
+s	punctuation.definition.string.end.java
+s	string.quoted.single.java
+s	meta.instantiation.java
+s	storage.type.primitive.java
+s	meta.catch.java
+s	meta.assertion.java
+s	punctuation.separator.expressions.java
+s	meta.function-call.java
+s	variable.function.reference.java
+s	punctuation.separator.comma.java
+s	punctuation.terminator.java
+s	meta.block.java
+s	punctuation.section.block.end.java
+s	meta.parens.java
+s	comment.block.java
+s	comment.line.double-slash.java
+s	meta.module.body.java
+s	punctuation.section.braces.end.java
+s	entity.name.module.java
+s	meta.class.body.java
+s	meta.class.extends.java
+s	meta.class.implements.java
+s	meta.generic.declaration.java
+s	variable.parameter.type.java
+s	storage.type.function.anonymous.java
+s	invalid.illegal.newline.java
+s	constant.character.escape.java
+s	punctuation.section.brackets.begin.java
+s	punctuation.definition.generic.diamond.java
+s	meta.generic.java
+s	keyword.operator.wildcard.java
+s	storage.modifier.array.java
+s	keyword.other.module.exports.java
+s	keyword.other.module.opens.java
+s	keyword.other.module.requires.java
+s	keyword.other.module.uses.java
+s	keyword.other.module.provides.java
+s	entity.other.inherited-class.package.java
+s	entity.other.inherited-class.java
+s	keyword.declaration.super.java
+s	punctuation.definition.generic.end.java
+s	meta.braces.annotation-array-initialization.java
+s	keyword.operator.variadic.java
+s	meta.function.anonymous.body.java
+s	meta.brackets.array-initialization.java
+s	punctuation.section.brackets.end.java
+s	meta.catch.parameters.java
+s	punctuation.separator.bar.java
+s	invalid.illegal.stray-terminator-end
+s	storage.type.var.java
+s	invalid.illegal.stray-parens-end
+s	constant.other.import.java
+s	support.function.import.java
+s	meta.exports.java
+s	keyword.other.module.to.java
+s	meta.opens.java
+s	meta.requires.java
+s	keyword.other.module.transitive.java
+s	meta.uses.java
+s	meta.provides.java
+s	keyword.other.module.with.java
+s	storage.type.void.java
+s	keyword.operator.multiple-bounds.java
+s	constant.other.enum.java
+s	meta.parens.constructor-arguments.java
+s	meta.method.java
+s	meta.method.identifier.java
+s	entity.name.function.constructor.java
+s	entity.name.function.java
+s	meta.static.body.java
+s	meta.enum.java
+s	meta.braces.array-initialization.java
+s	support.type.module.java
+s	meta.method.parameters.java
+s	invalid.illegal.missing-parameter-end
+s	keyword.declaration.throws.java
+s	keyword.declaration.default.java
+s	meta.method.body.java
+s	entity.name.constant.java
+s	meta.field.java
+s	meta.enum.body.java
+s	meta.class.body.anonymous.java
+s	meta.method.throws.java
+s	meta.annotation.default.java
+r	
+r	(?=%>)
+r	\bpackage\b
+r	\bimport\b
+r	(?=\b(?:open\s+)?module\b)
+r	(?=((?:public|private|protected|static|final|native|synchronized|strictfp|abstract|transient|default|volatile)\s+)*(?:class|(?:@)?interface|enum)\b)
+r	\@
+r	\b(?:public|private|protected|static|final|native|synchronized|strictfp|abstract|transient|default|volatile)\b
+r	\}
+r	/\*\*/
+r	\b(goto|const)\b
+r	(?:[\p{L}_$][\p{L}\p{N}_$]*)
+r	\bstatic\b
+r	(?:[_$]*\p{Ll}[\p{Ll}\p{N}_$]*\b)
+r	\bopen\b
+r	\bmodule\b
+r	(?:class|(\@?)interface)\b
+r	enum\b
+r	\(
+r	(?=(?:[_$]*\p{Ll}[\p{Ll}\p{N}_$]*\b)\s*\.)
+r	\b(true|false|null)\b
+r	\b(this|super)\b
+r	\b(0[xX])(?x:⏎  # 0x1., 0x1.1, 0x1.1p1, 0x1.1p-1, 0x1.p1, 0x1.p-1 | 0x1p1⏎  (?:(_*)\h[\h_]*?(_*)) (?: (\.) (?: (?:(_*)\h[\h_]*?(_*))? (?:[pP][-+]?(?:(_*)\d[\d_]*?(_*)))? \b )? | (?:[pP][-+]?(?:(_*)\d[\d_]*?(_*))) \b )⏎  # 0x.1, 0x.1p1, 0x.1p-1⏎  | (\.) (?:(_*)\h[\h_]*?(_*)) (?:[pP][-+]?(?:(_*)\d[\d_]*?(_*)))? \b⏎)
+r	(?x:⏎  \b\d[\d_]*?(_*)⏎  (?:⏎    # 1., 1.1, 1.1e1, 1.1e-1, 1.e1, 1.e-1, 1.d, 1.1d, 1.1e1d, 1.1e-1d, 1.e1d, 1.e-1d⏎    (\.) (?: (?:(_*)\d[\d_]*?(_*))? (?:[eE][-+]?(?:(_*)\d[\d_]*?(_*)))? ([dDfF])? \b )?⏎    # 1e1 1e1d⏎    | (?:[eE][-+]?(?:(_*)\d[\d_]*?(_*))) ([dDfF])? \b⏎    # 1d⏎    | ([dDfF]) \b⏎  )⏎  # .1, .1e1, .1e-1⏎  | (\.) (?:(_*)\d[\d_]*?(_*)) (?:[eE][-+]?(?:(_*)\d[\d_]*?(_*)))? ([dDfF])? \b⏎)
+r	\b(0[bB])(_*)[01][01_]*?(_*)([lL])?\b
+r	\b(0[xX])(?:(_*)\h[\h_]*?(_*))([lL])?\b
+r	\b(0)(?:(_+)|[0-7_]+?(_*)|([\d_]+))([lL])?\b
+r	\b\d[\d_]*?(_*)([lL])?\b
+r	([|&^*/+-]\=|\=(?!=))
+r	(?=(?:\(.*\)|(?:[\p{L}_$][\p{L}\p{N}_$]*))\s*->)
+r	\"
+r	\'
+r	\bnew\b
+r	\bcatch\b
+r	\bfinally\b
+r	\btry\b
+r	\bassert\b
+r	\bbreak\b
+r	\bcontinue\b
+r	\breturn\b
+r	\bthrow\b
+r	\bif\b
+r	\belse\b
+r	\bswitch\b
+r	\bcase\b
+r	\bdefault\b
+r	\bdo\b
+r	\bfor\b
+r	\bwhile\b
+r	(\.)\s*(?=<)
+r	((?:[\p{L}_$][\p{L}\p{N}_$]*))\s*(\()
+r	\b(?:UUID|UR[LI])\b
+r	\b\p{Lu}\b
+r	\b(?:[_$]*\p{Lu}[\p{Lu}\p{N}_$]*\b)
+r	::
+r	\?|:
+r	\binstanceof\b
+r	(<<|>>>?)
+r	(==|!=|<=|>=|<>|<|>)
+r	(\-\-|\+\+)
+r	(\-|\+|\*|\/|%)
+r	(!|&&|\|\|)
+r	(~|\^|&|\|)
+r	(\.)(class\b)?
+r	\{
+r	/\*
+r	//
+r	(?=\S)
+r	(?=\bimport\b)
+r	(?=\b(?:(?:public|private|protected|static|final|native|synchronized|strictfp|abstract|transient|default|volatile)|class|interface|enum)\b)
+r	\*
+r	(?:\p{Lu}[\p{L}\p{N}_$]*)
+r	extends\b
+r	implements\b
+r	<
+r	(?!extends|implements)(?:[\p{L}_$][\p{L}\p{N}_$]*)\b
+r	\)
+r	((?:[\p{L}_$][\p{L}\p{N}_$]*))\s*(=)
+r	(?=;|\)|\}|,)
+r	\b(?:boolean|byte|char|short|int|float|long|double)\b
+r	(?=\()
+r	(?=;)
+r	:
+r	(?=<)
+r	\.(?!\.)
+r	(?=\b(?:(?:[_$]*\p{Ll}[\p{Ll}\p{N}_$]*\b)\.)+\p{Lu})
+r	\b(?:\p{Lu}[\p{L}\p{N}_$]*)\b
+r	\,
+r	;
+r	\*/
+r	\n
+r	\b(?:[\p{L}_$][\p{L}\p{N}_$]*)\b
+r	(?=[,})])
+r	\.
+r	->
+r	\\.
+r	\[
+r	(?=\[)
+r	<>
+r	\?
+r	\[\s*\]
+r	(?:(class)\b|((?:[_$]*\p{Lu}[\p{Lu}\p{N}_$]*\b)))
+r	\bexports\b
+r	\bopens\b
+r	\brequires\b
+r	\buses\b
+r	\bprovides\b
+r	(?!class|extends|implements|interface)(?:[\p{L}_$][\p{L}\p{N}_$]*)
+r	(,)|(?=>)
+r	\bextends\b
+r	\bsuper\b
+r	(?=[{}()])
+r	>
+r	^(?=\s*([\p{Lu}_][\p{Lu}\p{Nd}_]*|(?!(?:boolean|byte|char|short|int|float|long|double)|(?:public|private|protected|static|final|native|synchronized|strictfp|abstract|transient|default|volatile))[\p{Ll}_][\p{L}\p{N}_]*)\s*[,;{(])
+r	\bfinal\b
+r	\.\.\.
+r	(?=[)};])
+r	\]
+r	\|
+r	\s?(?={)
+r	\b((?:boolean|byte|char|short|int|float|long|double))(?=\s*\[)
+r	\b(?:\p{Lu}[\p{L}\p{N}_$]*)
+r	\bvar\b
+r	(?:[_$]*\p{Lu}[\p{Lu}\p{N}_$]*\b)
+r	\bto\b
+r	\btransitive\b
+r	\bwith\b
+r	\bvoid\b
+r	(?=(?:[\p{L}_$][\p{L}\p{N}_$]*)\s*\()
+r	&
+r	(?=[;}])
+r	\w+
+r	(?=[;\}])
+r	(?=\b(?:requires|exports|uses|provides|opens)\b)
+r	((?:\p{Lu}[\p{L}\p{N}_$]*))\s*(?=\()
+r	((?:[\p{L}_$][\p{L}\p{N}_$]*))\s*(?=\()
+r	\S
+r	\bthrows\b
+r	(?:((?:[_$]*\p{Lu}[\p{Lu}\p{N}_$]*\b))|((?:[\p{L}_$][\p{L}\p{N}_$]*)))
+r	(?=\b(?:(?:public|private|protected|static|final|native|synchronized|strictfp|abstract|transient|default|volatile)|(?:boolean|byte|char|short|int|float|long|double)|void)\b)
+r	\=
+r	(?=[,;])
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+c						prototype
+m	1			<		
+i	12
+i	13
+c				3		package-statement
+m	2	1		+14,15		
+c				3		import-statement
+m	3	2		+16,17		
+c				3		module
+m	4			+18,19		
+c				3		class
+m	5			+20,21		
+c				3		annotations
+m	6	3		+22,23,24,25		
+c				3		storage-modifiers
+m	7	4				
+c				3		stray-braces
+m	8	5				
+c				3		code
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+i	35
+i	36
+i	37
+c						comments
+m	9	6,7				
+i	35:2
+i	38
+c						illegal-keywords
+m	10	8				
+c	9			3		
+i	39
+c				3		
+m	11			=40		
+i	41
+c	10			3		
+i	39
+c				3		import-statement-body
+m	12	11		=42		
+i	43
+m	13	12,13		=44		
+i	41
+c	14			3		
+i	39
+c				3		
+m	14	4				
+m	15	15		=45,46,47		
+c	16			3		class-meta
+i	39
+c				3		class-type
+i	9
+m	16	15	1=17	=48,49,50,51		
+m	17	15		=52,49,50,51		
+i	41
+c	18			3		
+i	39
+c				3		annotation-parameters
+m	18	19		=53		
+i	41
+c		20		3		
+i	39
+c				3		annotation-type-reference
+m	19			=54		
+i	55
+c				3		constants-and-special-vars
+m	20	21				
+m	21	22				
+m	22	26	1=23;2=24;3=24;4=25;5=24;6=24;7=24;8=24;9=24;10=24;11=25;12=24;13=24;14=24;15=24			
+m	23	28	1=24;2=25;3=24;4=24;5=24;6=24;7=27;8=24;9=24;10=27;11=27;12=25;13=24;14=24;15=24;16=24;17=27			
+m	24	30	1=29;2=24;3=24;4=27			
+m	25	31	1=23;2=24;3=24;4=27			
+m	26	33	1=32;2=24;3=24;4=24;5=27			
+m	27	34	1=24;2=27			
+c				3		assignment
+m	28	35		+56		
+c				3		lambdas
+m	29			+57		
+c				3		strings
+m	30	36		+58		
+m	31	36		+59		
+c				3		anonymous-classes-and-new
+m	32	37		+60,61		
+c				3		keywords-control
+m	33	38		+62		
+m	34	39				
+m	35	40		+63		
+m	36	41		+64		
+m	37	42				
+m	38	43				
+m	39	44				
+m	40	45				
+m	41	46				
+m	42	47				
+m	43	48				
+m	44	49				
+m	45	50				
+m	46	51				
+m	47	52		+63		
+m	48	53				
+c				3		method-invocations
+m	49		1=54	+65		
+m	50		1=55;2=19	+66		
+c				3		uppercase-identifiers
+m	51	56		+67		
+m	52	56		+67		
+m	53	57				
+c				3		all-types
+i	68
+i	69
+c				3		keywords
+m	54	58		+70		
+m	55	59				
+m	56	60				
+m	57	61				
+m	58	62				
+m	59	63				
+m	60	64				
+m	61	65				
+m	62	66				
+m	63		1=54;2=22			
+i	71
+i	72
+c				3		code-block-include
+m	64	67		+73		
+c				3		parens
+m	18	19		+74		
+c						comments-inline
+m	65	7		+75		
+m	66	7		+76		
+c				3		immediate_POP
+m	0			<		
+c	12,68			3		
+i	77
+c				3		any_POP
+m	67			<		
+c				3		static-import-statement-body
+i	43
+m	13	12,13		=78		
+i	41
+c				3		before-next-import
+m	68			<		
+m	69			<		
+c		12		3		
+i	43
+i	79
+m	70	12,69		<		
+m	71	70		=80		
+i	41
+c				3		module-body
+m	64	71		=81		
+i	41
+c	72			3		module-identifier-scope
+i	39
+c				3		module-identifier
+m	11			=82,77		
+i	41
+c				3		class-block
+m	64	67		=83		
+i	41
+c				3		class-extends
+m	72	73		+84,85		
+m	73	74		+86,85		
+i	41
+c				3		generic-type-declaration
+m	74	75		+87		
+i	41
+c	76			3		class-name
+m	75	77		<		
+i	41
+c				3		enum-block
+m	64	67		=88		
+i	41
+c	78			3		
+m	76	79		<		
+m	77		1=80;2=35	+89		
+i	90
+i	8
+i	11
+c	12			3		
+m	13	81				
+i	91
+i	55
+c				3		annotation-type-no-fqn
+m	71	82		=92		
+i	41
+c	83			3		
+m	78			<		
+i	11
+c	84			3		lambda-params
+m	18	19		=93		
+m	11	80		=94		
+c	85					
+m	30	86		<		
+i	95
+c	87					
+m	31	86		<		
+i	95
+c	88			3		
+i	39
+c				3		instantiation
+m	79	89		=96		
+m	19			=97,98		
+i	99
+c	90			3		
+m	80			=100		
+i	41
+c				3		declaration-statement-parens
+m	18	19		=101		
+i	41
+c	91			3		
+m	81			<		
+m	82	92				
+i	11
+c				3		generic-type-invocation
+m	74	75		=102		
+i	41
+c	93			3		
+m	76	79		<		
+i	103
+i	11
+c				3		after-object-type
+m	83			=104,65		
+m	84	54		=105		
+i	104
+c				3		primitive-types
+m	79	89		+104		
+c				3		object-types
+m	85			+67,98		
+m	86	56		+67		
+c				3		
+m	11	94		<		
+i	41
+c				3		punctuation-separator-comma
+m	87	95				
+c				3		punctuation-terminator-semicolon
+m	88	96				
+c	97			3		
+m	8	98		<		
+i	106
+c	99			3		
+m	76	79		<		
+i	103
+i	11
+c	100					
+m	89	7		<		
+c	101					
+m	90			<		
+m	1			<		
+c				3		dot-separated-identifier
+m	11					
+i	91
+i	39
+c		12		3		
+i	43
+i	79
+m	71	70		=107		
+i	41
+c				3		package
+m	13	13				
+i	91
+c				3		
+i	43
+i	91
+i	108
+i	109
+i	41
+c	102			3		
+i	110
+m	8	103		<		
+c	104			3		
+i	39
+c	105,97			3		
+m	8	98		<		
+i	111
+c	106			3		
+m	87	95		+85		
+i	41
+c				3		inherited-object-type-reference
+m	19			=112		
+i	113
+c	107			3		
+m	87	95		+85		
+i	41
+c	108			3		generic-type-parameter
+m	91	109		+114		
+i	115
+c	105,97			3		
+m	8	98		<		
+i	116
+c				3		
+m	92			<		
+i	8
+i	11
+c				3		annotation-array-initialization
+m	64	71		+117		
+c				3		punctuation-accessor-dot
+m	93	54				
+c				3		after-annotation-type-reference
+m	93	54		=55		
+i	41
+c	84			3		
+m	76	79		=94		
+i	118
+c				3		lambda-arrow
+m	94	110		=119		
+c				3		strings-common
+m	90	111		<		
+m	95	112				
+c				3		array-definition
+m	96	113		=120		
+i	41
+c				3		after-object-type-in-instantiation
+m	97			=96		
+m	80			=121		
+m	98	114		=121		
+m	83			=122,65		
+m	93	54		=99		
+i	41
+c	12			3		object-type-fqn
+i	79
+m	71	56		<		
+i	41
+c				3		object-type-instantiation-no-fqn
+m	71	56		=97		
+i	41
+c				3		
+m	18	19		=123		
+c	99			3		
+m	76	79		<		
+i	124
+i	106
+c	115			3		generic-type-argument
+m	99	116		+114		
+i	115
+i	125
+i	71
+c				3		illegal-parens-terminators
+i	126
+i	124
+c				3		array-brackets
+m	100	117				
+i	41
+c				3		
+m	83			=65		
+m	101		1=22;2=57	<		
+m	71	56		=67		
+i	41
+c				3		code-block
+i	9
+i	127
+i	11
+i	8
+i	36
+i	128
+c				3		
+i	43
+i	91
+i	129
+i	108
+i	130
+i	109
+i	41
+c				3		import-class
+m	71	70				
+c				3		import-wildcard
+m	70	69				
+c				3		module-body-content
+m	102	118		+131,132		
+m	103	119		+133,132		
+m	104	120		+134		
+m	105	121		+135,136		
+m	106	122		+137,138,136		
+i	72
+c				3		class-body
+i	7
+i	8
+i	139
+i	26
+i	9
+i	34
+i	140
+i	71
+i	72
+m	83			+50		
+c	12			3		
+m	13	123				
+i	91
+i	113
+c				3		inherited-object-type-reference-no-fqn
+m	107	124		=141		
+i	41
+c				3		generic-type-bounds
+m	108		1=95	<		
+m	109	73		+142,136		
+m	110	125		+136		
+c				3		generic-type-terminator
+i	126
+m	111			<		
+m	112	126		<		
+c				3		enum-body
+m	113			+143		
+i	111
+c	127			3		
+i	144
+i	8
+c				3		parameters
+m	114	4				
+i	8
+i	68
+i	125
+m	115	128				
+m	11	80		+104		
+i	71
+c	129			3		
+m	116			<		
+i	11
+c	130			3		
+m	117	131		=145		
+i	11
+c				3		object-construction
+m	18	19		=146		
+i	41
+c				3		after-generic-in-instantiation
+m	97			=96		
+i	121
+c	132,99			3		
+m	76	79		<		
+m	118	133				
+i	118
+c				3		illegal-open-block
+m	119	134		<		
+c				3		object-and-array-types
+m	19			+147		
+m	120	89		+104		
+m	121	56		+148		
+c				3		illegal-semicolon
+m	88	134		<		
+c				3		var-type
+m	122	135				
+c				3		stray-parens
+m	76	136				
+c				3		import-constant
+m	123	137				
+c				3		import-function
+m	11	138				
+c	139			3		exports-statement-scope
+i	39
+c				3		exports-or-opens-statement
+m	124	140		=149		
+i	150
+m	11			+151,77		
+c	141			3		opens-statement-scope
+i	39
+c	142			3		requires-statement
+m	125	143				
+i	150
+i	152
+c	144			3		uses-statement-scope
+i	39
+c				3		object-type-reference
+m	19			=153		
+i	154
+c	145			3		provides-statement-scope
+i	39
+c				3		provides-with-statement
+m	126	146		=155,136		
+i	41
+c				3		fields-and-methods
+m	127	147		+156		
+m	128			+156		
+m	19			+157,148,98		
+m	121	56		+157,148		
+m	79	89		+157,104		
+c				3		static-code-block
+m	64	67		+158		
+c				3		after-inherited-object-type-reference
+m	83			=65		
+m	93	54		=113		
+i	41
+c				3		generic-type-extends-multiple-bounds
+m	129	148		=142,136		
+i	41
+c				3		
+m	130			<		
+m	131	149		+159		
+i	71
+c				3		array-initialization-common
+m	8	103		<		
+m	64	71		+160		
+i	11
+c				3		
+m	97			=96		
+m	64	71		=160		
+i	41
+c	150			3		
+m	76	79		=161		
+i	103
+i	11
+c	12			3		
+i	79
+i	162
+c				3		after-object-and-array-types
+m	83			=104,65		
+m	84	54		=162		
+i	104
+c				3		
+i	150
+i	152
+i	71
+c				3		module-statement-terminator
+m	132			<		
+m	133			<		
+c	13			3		
+i	39
+c				3		support-type-module
+m	11			+163,77		
+c	12			3		
+i	79
+i	154
+c				3		object-type-reference-no-fqn
+m	71	56		=164		
+i	41
+c				3		
+m	87	95		+136		
+i	41
+c	151			3		method
+m	134		1=152,153			
+m	135		1=152,154			
+m	18	19		+165		
+i	166
+i	167
+m	64	67		=168		
+i	41
+c				3		field-or-method
+m	128			=156		
+m	67			=169		
+c	155			3		
+m	8	98		<		
+i	106
+c	156			3		
+m	64	67		+170		
+i	37
+i	41
+c	157			3		array-initialization
+i	144
+c				3		
+m	64	71		=171		
+i	41
+c				3		object-and-array-types-no-fqn
+m	71	56		=148		
+i	41
+c	158			3		
+i	39
+c				3		after-object-type-reference
+m	83			=65		
+m	93	54		=154		
+i	41
+c	159,99			3		
+m	76	79		<		
+i	118
+m	136	160		<		
+c				3		throws
+m	137	161		+172,136		
+c				3		annotation-default
+m	45	162		+173		
+c	151,163			3		
+m	8	98		<		
+i	106
+c				3		
+i	174
+m	138		1=164;2=165	+175,104		
+i	71
+i	41
+c	166,97			3		
+m	8	98		<		
+i	116
+c	167			3		
+m	8	103		<		
+i	111
+c	168			3		
+m	87	95		+136		
+i	41
+c	169			3		
+m	81			<		
+i	11
+c				3		before-next-field
+m	139			<		
+c				3		static-assignment
+m	140	35		=176		
+i	41
+c	83			3		
+m	141			<		
+i	174
+i	11
+i	128

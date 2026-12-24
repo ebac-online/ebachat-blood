@@ -1,0 +1,204 @@
+/// People and channels by name; who is online. Ported from `src/chat/users.rs`.
+namespace eb.users
+
+pub struct State {
+    /// "@names" asked for, and those nobody has.
+    names_pending: Set<str> = Set.new<str>()
+    names_unknown: Set<str> = Set.new<str>()
+    status_prompted: bool = false
+    /// Whose status the websocket brought since the last question: an answer on its way is older.
+    status_heard: Set<str> = Set.new<str>()
+}
+
+pub enum Msg {
+    /// Something on the screen needs this user.
+    Want(str)
+    Users(Vec<str>)
+    Named(Vec<str>)
+    Statuses
+    /// Ask for these again if they are still missed.
+    Forget(Vec<str>)
+    Poll
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Want(id) => a.ensure_users([id])
+        .Users(asked) => {
+            if !r.ok {
+                a.later(30000, .Users(.Forget(asked)))
+                a.fail(mut u, r)
+                return
+            }
+            for x in read_users(r) {
+                let _ = a.users_pending.remove(x.id)
+                a.put_user(mut u, x)
+            }
+            a.names_changed(mut u)
+        }
+        .Forget(ids) => for id in ids { let _ = a.users_pending.remove(id) }
+        .Named(names) => {
+            if !r.ok { a.fail(mut u, r); return }
+            let got = read_users(r)
+            for n in names {
+                let found = false
+                for x in got { if x.username == n { found = true } }
+                if !found { let _ = a.s.users.names_unknown.insert(n.clone()) }
+            }
+            for x in got { a.put_user(mut u, x) }
+            a.names_changed(mut u)
+        }
+        .Statuses => {
+            if !r.ok {
+                if r.status == 401 { a.fail(mut u, r) }
+                return
+            }
+            if r.root() is .Some(n) {
+                if n.is_array() {
+                    let it = n.elems()
+                    while it.next(n) is .Some(e) {
+                        let id = eb.js.s(e, "user_id")
+                        let st = eb.js.s(e, "status")
+                        if id == a.me.id && !a.s.users.status_prompted {
+                            a.s.users.status_prompted = true
+                            let ask = st == "ooo" || (eb.js.b(e, "manual") && (st == "away" || st == "offline") && !a.session.no_status_prompt)
+                            if !a.popout && ask && a.modal is .None { a.open_status_reset(mut u, st) }
+                        }
+                        if a.s.users.status_heard.contains(id) { if a.statuses.get_view_str(id) is .Some(x) { st = x.to_owned() } }
+                        a.put_status(id, st, eb.js.i(e, "dnd_end_time"))
+                    }
+                }
+            }
+            u.dirty = true
+        }
+        .Poll => {
+            if !a.signed_in { return }
+            a.poll_statuses()
+            a.later(60000, .Users(.Poll))
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn read_users(r: eb.Reply) -> Vec<eb.User> {
+    let out: Vec<eb.User> = []
+    if r.root() is .Some(n) {
+        if n.is_array() {
+            let it = n.elems()
+            while it.next(n) is .Some(e) { out.push(eb.User.read(e)) }
+        }
+    }
+    out
+}
+
+/// The words for joins and leaves hold names: they are made again.
+priv fn eb.App.names_changed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.channel_id.is_empty() { a.refresh_center(mut u) }
+    u.dirty = true
+}
+
+pub fn eb.App.put_status(mut a: eb.App, id: str, status: str, dnd_end: i64) {
+    if id == a.me.id { a.my_dnd_end = dnd_end }
+    a.statuses.insert(id.clone(), status.clone())
+}
+pub fn eb.App.put_user(mut a: eb.App, mut u: gx.Ui, x: eb.User) {
+    if a.users.get(x.id) is .Some(old) {
+        if old.last_picture_update != x.last_picture_update { for k in ["u", "U", "P"] { u.pic_again("$k:${x.id}") } }
+    }
+    a.by_username.insert(x.username.clone(), x.id.clone())
+    a.users.put(x.id, x.clone())
+}
+/// Asks for the users we don't know yet, and their statuses.
+pub fn eb.App.ensure_users(mut a: eb.App, ids: [str]) needs { eb.Io } { a.fetch_users(ids, false) }
+pub fn eb.App.fetch_users(mut a: eb.App, ids: [str], refresh: bool) needs { eb.Io } {
+    let ask: Vec<str> = []
+    for id in ids {
+        if id.is_empty() || (!refresh && a.users.has(id)) || a.users_pending.contains(id) { continue }
+        let _ = a.users_pending.insert(id.clone())
+        ask.push(id.clone())
+    }
+    let st = ask.clone()
+    if !a.me.id.is_empty() && a.statuses.get_view_str(a.me.id) is .None { st.push(a.me.id.clone()) }
+    if !ask.is_empty() { a.post_again_or("/users/ids", eb.js.of_strs(ask), .Users(.Users(ask))) }
+    a.ask_statuses(st)
+}
+/// Users by their "@name", for mentions of people we have not seen.
+pub fn eb.App.ensure_named(mut a: eb.App, names: [str]) needs { eb.Io } {
+    let ask: Vec<str> = []
+    for n in names {
+        if n.is_empty() || n == "all" || n == "channel" || n == "here" || a.by_username.contains(n) || a.s.users.names_unknown.contains(n) { continue }
+        if a.s.users.names_pending.insert(n.clone()) { ask.push(n.clone()) }
+    }
+    if !ask.is_empty() { a.post_again_or("/users/usernames", eb.js.of_strs(ask), .Users(.Named(ask))) }
+}
+pub fn eb.App.ask_statuses(mut a: eb.App, ids: [str]) needs { eb.Io } {
+    a.s.users.status_heard = Set.new<str>()
+    let i: u64 = 0
+    while i < ids.len() {
+        let to = std.num.min(i + 100, ids.len())
+        a.post_again_or("/users/status/ids", eb.js.of_strs(ids[i..to]), .Users(.Statuses))
+        i = to
+    }
+}
+/// The statuses of everybody the open channel and the sidebar show.
+pub fn eb.App.poll_statuses(mut a: eb.App) needs { eb.Io } {
+    if a.session.token.is_empty() || a.me.id.is_empty() { return }
+    let ids = Set.new<str>()
+    for e in a.posts.list { if e.p.channel_id == a.channel_id && !e.p.user_id.is_empty() { let _ = ids.insert(e.p.user_id.clone()) } }
+    for c in a.channels.list { if a.dm_user(c) is .Some(x) { let _ = ids.insert(x) } }
+    let _ = ids.insert(a.me.id.clone())
+    a.ask_statuses(ids.items_view())
+}
+
+// ---- Names --------------------------------------------------------------------------------------
+
+pub fn eb.App.user_name(a: eb.App, x: eb.User) -> str {
+    let full = "${x.first_name} ${x.last_name}".trim()
+    let f = a.prefs.name_format()
+    if f == "nickname_full_name" && !x.nickname.is_empty() { return x.nickname.clone() }
+    if (f == "nickname_full_name" || f == "full_name") && !full.is_empty() { return full }
+    x.username.clone()
+}
+/// The name of a user by id, "…" while we don't know them.
+pub fn eb.App.name_of(a: eb.App, id: str) -> str { if a.users.get(id) is .Some(x) { a.user_name(x) } else { "…" } }
+pub fn eb.App.gm_members(a: eb.App, c: eb.Channel) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in c.display_name.split(",") {
+        let n = part.trim()
+        if n.is_empty() || n == a.me.username { continue }
+        out.push(if a.user_named(n) is .Some(x) { a.user_name(x) } else { n })
+    }
+    out
+}
+pub fn eb.App.chan_name(a: eb.App, c: eb.Channel) -> str {
+    if c.kind == "G" { return std.text.join(a.gm_members(c), ", ") }
+    if a.dm_user(c) is .Some(id) {
+        if a.users.get(id) is .Some(x) {
+            let n = a.user_name(x)
+            return if id == a.me.id { a.fmt("{displayname} (you)", [("displayname", n)]) } else { n }
+        }
+        return "…"
+    }
+    c.display_name.clone()
+}
+/// Of a channel's id, "" for one we don't have.
+pub fn eb.App.chan_name_of(a: eb.App, id: str) -> str { if a.result_channel(id) is .Some(c) { a.chan_name(c) } else { "" } }
+/// Who a direct message is with.
+pub fn eb.App.dm_user(a: eb.App, c: eb.Channel) -> Option<str> {
+    if c.kind != "D" { return .None }
+    for id in c.name.split("__") { if id != a.me.id { return .Some(id.clone()) } }
+    .Some(a.me.id.clone())
+}
+pub fn eb.App.dm_deactivated(a: eb.App, c: eb.Channel) -> bool {
+    if a.dm_user(c) is .Some(id) { if a.users.get(id) is .Some(x) { return x.delete_at > 0 } }
+    false
+}
+/// Who a post is from, a webhook's own name included.
+pub fn eb.App.display_name(a: eb.App, p: eb.Post) -> str {
+    if p.is_webhook() {
+        let n = p.prop("override_username")
+        if !n.is_empty() { return eb.clean_label(n) }
+    }
+    a.name_of(p.user_id)
+}

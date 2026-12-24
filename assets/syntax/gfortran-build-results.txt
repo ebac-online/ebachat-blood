@@ -1,0 +1,22 @@
+s	source.gfortran-build
+s	keyword.error.gfortran-build
+s	entity.name.function.gfortran-build
+s	variable.parameter.path.gfortran-build
+s	invalid.compilation-terminated.gfortran-build
+s	comment.sublime-output.gfortran-build
+r	
+r	(?xi:^ (Error:) \s (.*) )
+r	(?xi:^ (Fatal\sError:) \s (.*) )
+r	(?xi:^ [/]  .*  \.(f|for|fpp|f\d\d):\d+:\d+:)
+r	^compilation terminated.
+r	^\[.*
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;2=2			
+m	2		1=1;2=2			
+m	3	3				
+m	4	4				
+m	5	5				

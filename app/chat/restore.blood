@@ -1,0 +1,63 @@
+/// Opens what was open when the app was closed. Ported from `src/chat/restore.rs`.
+namespace eb.restore
+
+pub struct State {}
+pub enum Msg { None }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn rhs_key(rhs: eb.Rhs) -> str {
+    match rhs {
+        .Thread(root) => "thread:$root"
+        .Info => "info"
+        .Members => "members"
+        .Results { title, terms, .. } => "results:$title\n$terms"
+        _ => ""
+    }
+}
+/// Called after every drawing: saves the place when it changed.
+pub fn eb.App.remember_place(mut a: eb.App) needs { eb.Io } {
+    if a.popout || !a.restored { return }
+    let view_ = match a.view { .Channel => "", .Threads => "threads", .Drafts => "drafts" }
+    let rhs = rhs_key(a.rhs)
+    if a.session.view == view_ && a.session.rhs == rhs && a.session.rhs_expanded == a.rhs_expanded && a.session.threads_unread_tab == a.threads_unread_tab { return }
+    a.session.view = view_.clone()
+    a.session.rhs = rhs
+    a.session.rhs_expanded = a.rhs_expanded
+    a.session.threads_unread_tab = a.threads_unread_tab
+    a.save_session()
+}
+pub fn eb.App.restore_place(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.restored { return }
+    a.restored = true
+    if a.popout && !a.rhs_window { return }
+    let expanded = a.session.rhs_expanded
+    let rhs = a.session.rhs.clone()
+    if a.session.view == "threads" {
+        a.set_view(mut u, .Threads)
+        a.threads_unread_tab = a.session.threads_unread_tab
+        a.load_threads(mut u)
+    } else if a.session.view == "drafts" { a.set_view(mut u, .Drafts) }
+    if rhs.starts_with("thread:") {
+        a.open_thread(mut u, rhs[7..rhs.len()].clone())
+        a.focus_reply = false
+    } else if rhs == "info" && a.view == .Channel { a.rhs = .Info }
+    else if rhs == "members" && a.view == .Channel { a.open_members(mut u, false) }
+    else if rhs.starts_with("results:") {
+        let p = rhs[8..rhs.len()].clone().split("\n")
+        if p.len() > 1 {
+            // A list of one channel ("\0pinned:<channel>") comes back only over that channel.
+            let own = false
+            for kind in ["\u{0}pinned", eb.file_results.CHANNEL_FILES] {
+                if p[1].starts_with("$kind:") {
+                    own = true
+                    if p[1][kind.len() + 1..p[1].len()] == a.channel_id { a.search(mut u, p[0], kind) }
+                }
+            }
+            if !own { a.search(mut u, p[0], p[1]) }
+        }
+    }
+    a.rhs_expanded = expanded && !(a.rhs is .None)
+    u.dirty = true
+}

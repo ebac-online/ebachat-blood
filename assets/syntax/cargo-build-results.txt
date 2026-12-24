@@ -1,0 +1,16 @@
+s	source.build_results
+s	entity.name.filename
+s	message.error
+s	comment
+r	
+r	^(..[^:\n]*):([0-9]+):?([0-9]+)?:? 
+r	\berror: 
+r	^\[.+\](?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+m	3	3				

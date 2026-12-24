@@ -1,0 +1,141 @@
+s	text.git.attributes
+s	punctuation.definition.brackets.begin.git.attributes
+s	string.unquoted.git.attributes
+s	entity.name.macro.git.attributes
+s	punctuation.definition.brackets.end.git.attributes
+s	meta.brackets.git.attributes
+s	invalid.illegal.operator.git.attributes
+s	meta.attributes-list.git.attributes
+s	keyword.operator.logical.git.attributes
+s	meta.mapping.git.attributes
+s	invalid.illegal.attribute-name.git.attributes
+s	punctuation.definition.string.begin.git.attributes
+s	meta.attribute.builtin.diff.git.attributes
+s	meta.mapping.key.git.attributes
+s	variable.language.attribute.git.attributes
+s	meta.attribute.builtin.encoding.git.attributes
+s	meta.attribute.builtin.eol.git.attributes
+s	meta.attribute.builtin.filter.git.attributes
+s	meta.attribute.builtin.merge.git.attributes
+s	meta.attribute.builtin.text.git.attributes
+s	meta.attribute.builtin.whitespace.git.attributes
+s	meta.attribute.other.git.attributes
+s	string.quoted.double.git.attributes
+s	entity.name.pattern.git.attributes
+s	punctuation.separator.mapping.key-value.git.attributes
+s	punctuation.definition.string.end.git.attributes
+s	invalid.illegal.unexpected.eol.git.attributes
+s	meta.mapping.value.git.attributes
+s	punctuation.separator.mapping.values.git.attributes
+s	invalid.illegal.value.git.attributes
+s	meta.mapping.expect-value.git.attributes
+s	punctuation.separator.mapping.pair.git.attributes
+s	constant.character.escape.git.attributes
+r	
+r	(\[)([^-!]\S*)(\])
+r	[-!\[]|(?=\S)
+r	(?m:$)\n?
+r	[-!](?=\w)
+r	(?=diff\b)
+r	(?=encoding\b)
+r	(?=eol\b)
+r	(?=filter\b)
+r	(?=merge\b)
+r	(?=text\b)
+r	(?=whitespace\b)
+r	(?=\w)
+r	\s+
+r	\S+
+r	\"
+r	\w+[-\w]*\b
+r	(?=\s)
+r	=(?=\S)
+r	=
+r	,(?=\S)
+r	,
+r	\S
+r	[^,\s]*
+r	\s
+r	\\[\\\"\'fnrst]
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	19:3
+i	3
+i	4
+c						macro
+m	1	5	1=1;2=2,3;3=4	+5		
+c						pattern
+m	2	6		+6,7		
+c		7				attributes-list
+m	3	7		<		
+m	4	8				
+m	5			+8,9		
+m	6			+10,9		
+m	7			+11,9		
+m	8			+12,9		
+m	9			+13,9		
+m	10			+14,9		
+m	11			+15,9		
+m	12			+16,9		
+m	13	9				
+m	14	10				
+c						pattern-attributes
+m	0			=5		
+c						pattern-content
+m	15	11		=17,19:6		
+m	0			=18,19:6		
+c	12					meta-diff
+i	19
+c						attribute-key
+m	16	13,14		=20		
+i	19
+c	15					meta-encoding
+i	19
+c	16					meta-eol
+i	19
+c	17					meta-filter
+i	19
+c	18					meta-merge
+i	19
+c	19					meta-text
+i	19
+c	20					meta-whitespace
+i	19
+c	21					meta-other
+i	19
+c	22	23				pattern-content-quoted
+i	21
+i	19:12
+c	2	23				pattern-content-unquoted
+m	17			<		
+i	19:12
+c						else-pop
+m	0			<		
+c		9				attribute-maybe-value-list
+m	18	24		=22,23		
+m	19	24		=24		
+i	25
+i	19
+c						string-end
+m	15	25		<		
+m	3	26		<		
+c		27				attribute-value-list
+i	25
+m	20	28		+23		
+m	21	28		=24		
+m	22	29				
+i	19
+c						attribute-value-content
+m	15	11		=26		
+m	23	2		<		
+i	19
+c						attribute-value-expected
+m	24	30,31		<		
+c						attribute-separator
+m	24	9,31		<		
+c	22					
+i	21
+m	25	32				

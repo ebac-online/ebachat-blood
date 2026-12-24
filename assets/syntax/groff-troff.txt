@@ -1,0 +1,246 @@
+s	text.groff
+s	punctuation.definition.comment.begin.groff
+s	keyword.control.flow.command.groff
+s	constant.character.escape.groff
+s	storage.modifier.font.groff
+s	punctuation.separator.line-continuation.groff
+s	variable.other.groff
+s	comment.line.other.groff
+s	storage.type.title.groff
+s	storage.type.section.groff
+s	keyword.control.flow.synopsis.groff
+s	keyword.control.flow.raw.groff
+s	keyword.operator.word.groff
+s	keyword.control.flow.groff
+s	keyword.other.groff
+s	invalid.illegal.unclosed-escape.groff
+s	markup.bold.groff
+s	markup.italic.groff
+s	punctuation.definition.string.begin.groff
+s	string.unquoted.groff
+s	constant.other.date.groff
+s	constant.numeric.integer.groff
+s	entity.name.section.title.groff
+s	entity.name.section.groff
+s	entity.name.section.sub.groff
+s	invalid.illegal.groff
+s	string.quoted.double.groff
+s	invalid.illegal.unclosed-string.groff
+s	punctuation.definition.string.end.groff
+s	invalid.illegal.redundant.groff
+s	markup.raw.block.groff
+s	meta.string.groff
+r	
+r	^[\.'']\\"
+r	^[.']
+r	\\["#]
+r	\\\[
+r	\\\(..
+r	\\fB
+r	\\fI
+r	\\f.
+r	\\n
+r	\\[-e& |^h]
+r	\\(?m:$)
+r	\\[*$YVfFgkmM]\((..)
+r	\\[*$YVfFgkmM](.)
+r	\\[*$YVfFgkmM]\[
+r	\\.
+r	(?m:$)\n?
+r	(?i)TH\b
+r	(?i)(SH)\b\s*
+r	(?i)(SS)\b\s*
+r	(?i)(SY)\b\s*
+r	(?i)(EX)\b
+r	(?i)(P|PP|LP)\b
+r	(?i)(YS|EE|RS|RE|IP|TP)\b
+r	\w+|\.(?=\s|(?m:$))
+r	\]
+r	(?=\\f.)
+r	(?m:$)
+r	"
+r	\S+
+r	[\d/-]+
+r	(?=\S)
+r	\d+
+r	\s*(?m:$)
+r	 +
+r	(?i)(B)\b\s*
+r	(?i)(BR)\b\s*
+r	(?i)(RB|SB)\b\s*
+r	(?i)(I)\b\s*
+r	(?i)(IR)\b\s*
+r	(?i)(RI)\b\s*
+r	(?i)(OP|BI)\b\s*
+r	^
+r	\n
+r	 
+r	(?i)(?=^[.']EE\b)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+c						commands
+m	1	1		+5		
+m	2	2		+6		
+c						text
+m	3	1		+7		
+m	4			+8		
+m	5	3				
+m	6	4		+9		
+m	7	4		+10		
+m	8	4				
+m	9					
+m	10	3				
+m	11	5				
+m	12	3	1=6			
+m	13	3	1=6			
+m	14	3		+11		
+m	15	3				
+c	7					
+i	4
+m	16			<		
+c						
+m	17	8		=12,12,13,14,15		
+m	18		1=9	=16		
+m	19		1=9	=17		
+m	20		1=10	=18		
+i	19
+m	21	11		=20		
+m	22	12		=21		
+m	23	13		=22		
+m	24	14		=23		
+c	7					
+i	4
+m	16			<		
+c	3					
+m	25			<		
+m	16	15		<		
+c		16				
+m	26			<		
+i	4
+c		17				
+m	26			<		
+i	4
+c		6				
+m	25			<		
+m	16	15		<		
+c						string-pop
+m	27			<		
+m	28	18		=24		
+m	29	19		<		
+c						date-pop
+m	27			<		
+m	30	20		<		
+m	31			<		
+c						integer-pop
+m	27			<		
+m	32	21		<		
+m	31			<		
+c						title-pop
+m	27			<		
+m	28	18		=25		
+m	29	22		<		
+c		23				
+i	4
+m	33			<		
+c		24				
+i	4
+m	33			<		
+c		16				
+i	26
+i	4
+m	27			<		
+m	34			+27		
+c						font-commands
+m	35		1=4	=28		
+m	36		1=4	=29		
+m	37		1=4	=30		
+m	38		1=4	=31		
+m	39		1=4	=32		
+m	40		1=4	=33		
+m	41		1=4	=34		
+c						
+m	42			=35		
+c						
+m	27			<		
+m	29	25				
+c						
+i	4
+m	27			<		
+c						
+i	4
+m	27			<		
+c	26					
+m	43	27		<		
+m	28	28		<		
+c	26	22				
+m	43	27		<		
+m	28	28		<		
+c						argument
+m	28	18		+36		
+c		29	1			
+m	27			<		
+c		16				
+i	4
+m	27			<		
+c		16				
+i	26
+i	4
+m	27			<		
+m	34			+37		
+c						
+i	26
+i	4
+m	27			<		
+m	34			+38		
+c		17				
+i	4
+m	27			<		
+c		17				
+i	26
+i	4
+m	27			<		
+m	34			+39		
+c						
+i	26
+i	4
+m	27			<		
+m	34			+40		
+c		16				
+i	26
+i	4
+m	27			<		
+m	44			=41		
+c		30				
+m	45			<		
+c	31					
+m	43	27		<		
+m	28	28		<		
+c			1			
+m	34			<		
+i	26
+i	4
+m	27			<		
+c		16				
+m	34			<		
+i	26
+i	4
+m	27			<		
+c			1			
+m	34			<		
+i	26
+i	4
+m	27			<		
+c		17				
+m	34			<		
+i	26
+i	4
+m	27			<		
+c		17				
+i	26
+i	4
+m	27			<		

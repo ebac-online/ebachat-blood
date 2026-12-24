@@ -1,0 +1,17 @@
+s	text.git.ignore
+s	keyword.operator.logical.path.fnmatch.git.ignore
+s	string.unquoted.git.ignore
+s	entity.name.pattern.git.ignore
+r	
+r	!|(?=\S)
+r	(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	19:5
+m	1	1		+3,19:6		
+c	2,3					pattern-content
+m	2			<		
+i	19:12

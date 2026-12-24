@@ -1,0 +1,1934 @@
+s	source.ts
+s	punctuation.definition.comment.ts
+s	comment.line.shebang.ts
+s	comment.line.triple-slash.directive.ts
+s	punctuation.definition.tag.directive.ts
+s	entity.name.tag.directive.ts
+s	storage.modifier.ts
+s	keyword.control.trycatch.ts
+s	keyword.control.loop.ts
+s	entity.name.label.ts
+s	keyword.control.flow.ts
+s	keyword.control.switch.ts
+s	keyword.control.conditional.ts
+s	keyword.control.with.ts
+s	keyword.control.ts
+s	keyword.other.debugger.ts
+s	punctuation.definition.block.ts
+s	punctuation.separator.label.ts
+s	punctuation.terminator.statement.ts
+s	storage.type.internaldeclaration.ts
+s	punctuation.decorator.internaldeclaration.ts
+s	punctuation.whitespace.comment.leading.ts
+s	comment.line.double-slash.ts
+s	meta.tag.ts
+s	entity.other.attribute-name.directive.ts
+s	keyword.operator.assignment.ts
+s	punctuation.decorator.ts
+s	keyword.control.export.ts
+s	storage.modifier.async.ts
+s	storage.type.function.ts
+s	keyword.generator.asterisk.ts
+s	meta.definition.function.ts
+s	entity.name.function.ts
+s	storage.type.class.ts
+s	storage.type.interface.ts
+s	storage.type.enum.ts
+s	entity.name.type.enum.ts
+s	storage.type.namespace.ts
+s	storage.type.type.ts
+s	entity.name.type.alias.ts
+s	keyword.control.import.ts
+s	keyword.control.type.ts
+s	variable.other.readwrite.alias.ts
+s	keyword.control.require.ts
+s	meta.brace.round.ts
+s	keyword.control.as.ts
+s	entity.name.type.module.ts
+s	keyword.control.default.ts
+s	meta.objectliteral.ts
+s	meta.block.ts
+s	punctuation.accessor.ts
+s	punctuation.accessor.optional.ts
+s	variable.other.constant.property.ts
+s	variable.other.property.ts
+s	variable.other.constant.ts
+s	variable.other.readwrite.ts
+s	punctuation.definition.string.begin.ts
+s	entity.name.function.tagged-template.ts
+s	punctuation.definition.string.template.begin.ts
+s	comment.block.documentation.ts
+s	comment.block.ts
+s	meta.decorator.ts
+s	meta.var.expr.ts
+s	storage.type.ts
+s	punctuation.separator.comma.ts
+s	meta.function.ts
+s	meta.class.ts
+s	meta.interface.ts
+s	entity.name.type.interface.ts
+s	meta.enum.declaration.ts
+s	meta.namespace.declaration.ts
+s	meta.type.declaration.ts
+s	keyword.control.intrinsic.ts
+s	meta.import-equals.external.ts
+s	meta.import-equals.internal.ts
+s	meta.import.ts
+s	meta.export.default.ts
+s	meta.export.ts
+s	switch-statement.expr.ts
+s	meta.object-literal.key.ts
+s	constant.numeric.decimal.ts
+s	meta.object.member.ts
+s	keyword.operator.spread.ts
+s	punctuation.separator.key-value.ts
+s	variable.parameter.ts
+s	meta.arrow.ts
+s	storage.type.function.arrow.ts
+s	meta.brace.angle.ts
+s	cast.expr.ts
+s	keyword.operator.ternary.ts
+s	keyword.operator.new.ts
+s	keyword.operator.expression.instanceof.ts
+s	keyword.operator.expression.delete.ts
+s	keyword.operator.expression.in.ts
+s	keyword.operator.expression.of.ts
+s	keyword.operator.expression.void.ts
+s	keyword.operator.assignment.compound.ts
+s	keyword.operator.assignment.compound.bitwise.ts
+s	keyword.operator.bitwise.shift.ts
+s	keyword.operator.comparison.ts
+s	keyword.operator.relational.ts
+s	keyword.operator.logical.ts
+s	keyword.operator.arithmetic.ts
+s	keyword.operator.bitwise.ts
+s	keyword.operator.decrement.ts
+s	keyword.operator.increment.ts
+s	variable.language.arguments.ts
+s	support.class.builtin.ts
+s	support.class.error.ts
+s	support.class.promise.ts
+s	support.function.ts
+s	support.constant.math.ts
+s	support.function.math.ts
+s	support.constant.property.math.ts
+s	support.class.console.ts
+s	support.function.console.ts
+s	support.constant.json.ts
+s	support.function.json.ts
+s	support.variable.property.importmeta.ts
+s	support.variable.property.target.ts
+s	support.variable.property.ts
+s	support.variable.dom.ts
+s	support.class.dom.ts
+s	support.constant.dom.ts
+s	support.variable.property.dom.ts
+s	support.class.node.ts
+s	support.variable.object.process.ts
+s	support.variable.property.process.ts
+s	support.function.process.ts
+s	support.type.object.module.ts
+s	support.variable.object.node.ts
+s	support.function.event-handler.ts
+s	support.function.dom.ts
+s	support.function.promise.ts
+s	support.class.ts
+s	variable.other.constant.object.property.ts
+s	variable.other.object.property.ts
+s	variable.other.constant.object.ts
+s	variable.other.object.ts
+s	string.quoted.single.ts
+s	punctuation.definition.string.end.ts
+s	invalid.illegal.newline.ts
+s	string.quoted.double.ts
+s	string.template.ts
+s	punctuation.definition.string.template.end.ts
+s	storage.type.class.jsdoc
+s	punctuation.definition.block.tag.jsdoc
+s	constant.language.access-type.jsdoc
+s	entity.name.type.instance.jsdoc
+s	punctuation.definition.bracket.angle.begin.jsdoc
+s	constant.other.email.link.underline.jsdoc
+s	punctuation.definition.bracket.angle.end.jsdoc
+s	keyword.operator.control.jsdoc
+s	constant.language.symbol-type.jsdoc
+s	variable.other.link.underline.jsdoc
+s	variable.other.jsdoc
+s	punctuation.definition.string.begin.jsdoc
+s	meta.definition.variable.ts
+s	keyword.operator.definiteassignment.ts
+s	entity.name.type.class.ts
+s	punctuation.definition.typeparameters.begin.ts
+s	variable.other.enummember.ts
+s	keyword.control.from.ts
+s	switch-expression.expr.ts
+s	switch-block.expr.ts
+s	case-clause.expr.ts
+s	punctuation.definition.section.case-statement.ts
+s	string.regexp.ts
+s	keyword.other.ts
+s	storage.type.property.ts
+s	meta.method.declaration.ts
+s	meta.function.expression.ts
+s	meta.return.type.arrow.ts
+s	keyword.operator.type.annotation.ts
+s	new.expr.ts
+s	keyword.operator.expression.typeof.ts
+s	storage.type.numeric.bigint.ts
+s	constant.numeric.hex.ts
+s	constant.numeric.binary.ts
+s	constant.numeric.octal.ts
+s	meta.delimiter.decimal.period.ts
+s	constant.language.boolean.true.ts
+s	constant.language.boolean.false.ts
+s	constant.language.null.ts
+s	constant.language.undefined.ts
+s	constant.language.nan.ts
+s	constant.language.infinity.ts
+s	meta.brace.square.ts
+s	variable.language.this.ts
+s	variable.language.super.ts
+s	constant.character.escape.ts
+s	punctuation.definition.template-expression.begin.ts
+s	meta.example.jsdoc
+s	entity.name.tag.inline.jsdoc
+s	source.embedded.ts
+s	punctuation.definition.optional-value.begin.bracket.square.jsdoc
+s	keyword.operator.assignment.jsdoc
+s	punctuation.definition.optional-value.end.bracket.square.jsdoc
+s	invalid.illegal.syntax.jsdoc
+s	punctuation.definition.string.end.jsdoc
+s	punctuation.definition.bracket.square.begin.jsdoc
+s	punctuation.definition.bracket.square.end.jsdoc
+s	constant.other.description.jsdoc
+s	punctuation.definition.bracket.curly.begin.jsdoc
+s	punctuation.definition.inline.tag.jsdoc
+s	meta.object-binding-pattern-variable.ts
+s	meta.array-binding-pattern-variable.ts
+s	meta.var-single-variable.expr.ts
+s	punctuation.definition.parameters.begin.ts
+s	entity.other.inherited-class.ts
+s	meta.type.parameters.ts
+s	punctuation.definition.typeparameters.end.ts
+s	constant.language.import-export-all.ts
+s	keyword.control.anchor.regexp
+s	keyword.other.back-reference.regexp
+s	variable.other.regexp
+s	keyword.operator.quantifier.regexp
+s	keyword.operator.or.regexp
+s	punctuation.definition.group.regexp
+s	punctuation.definition.group.assertion.regexp
+s	meta.assertion.look-ahead.regexp
+s	meta.assertion.negative-look-ahead.regexp
+s	meta.assertion.look-behind.regexp
+s	meta.assertion.negative-look-behind.regexp
+s	punctuation.definition.group.no-capture.regexp
+s	punctuation.definition.character-class.regexp
+s	keyword.operator.negation.regexp
+s	meta.function-call.ts
+s	meta.array.literal.ts
+s	meta.template.expression.ts
+s	meta.embedded.line.ts
+s	punctuation.definition.template-expression.end.ts
+s	invalid.illegal.type.jsdoc
+s	punctuation.definition.bracket.curly.end.jsdoc
+s	punctuation.separator.pipe.jsdoc
+s	variable.other.description.jsdoc
+s	keyword.operator.rest.ts
+s	punctuation.definition.binding-pattern.object.ts
+s	punctuation.definition.binding-pattern.array.ts
+s	meta.parameters.ts
+s	punctuation.definition.parameters.end.ts
+s	meta.return.type.ts
+s	meta.type.function.return.ts
+s	support.type.primitive.ts
+s	support.type.builtin.ts
+s	keyword.operator.type.ts
+s	keyword.operator.expression.keyof.ts
+s	keyword.operator.expression.infer.ts
+s	keyword.operator.expression.import.ts
+s	meta.type.constructor.ts
+s	keyword.control.new.ts
+s	entity.name.type.ts
+s	meta.group.assertion.regexp
+s	meta.group.regexp
+s	constant.other.character-class.set.regexp
+s	constant.character.numeric.regexp
+s	constant.character.control.regexp
+s	constant.character.escape.backslash.regexp
+s	constant.other.character-class.range.regexp
+s	constant.other.character-class.regexp
+s	keyword.operator.optional.ts
+s	punctuation.separator.parameter.ts
+s	meta.type.annotation.ts
+s	meta.indexer.declaration.ts
+s	meta.field.declaration.ts
+s	meta.definition.property.ts
+s	variable.object.property.ts
+s	meta.type.tuple.ts
+s	meta.object.type.ts
+s	meta.type.function.ts
+s	meta.type.paren.cover.ts
+s	meta.definition.method.ts
+s	keyword.operator.type.asserts.ts
+s	keyword.operator.expression.is.ts
+s	keyword.operator.type.modifier.ts
+s	meta.parameter.object-binding-pattern.ts
+s	meta.paramter.array-binding-pattern.ts
+s	meta.indexer.mappedtype.declaration.ts
+s	punctuation.destructuring.ts
+r	
+r	^(///)\s*(?=<(reference|amd-dependency|amd-module)(\s+(path|types|no-default-lib|lib|name)\s*=\s*((\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)))+\s*/>\s*(?m:$))
+r	\A(#!).*(?=(?m:$))
+r	(?=(?m:$))
+r	(<)(reference|amd-dependency|amd-module)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(declare|export)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(catch|finally|throw|try)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(break|continue|goto)\s+([_$\p{L}][_$\p{L}\p{N}]*)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(break|continue|do|goto|while)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(return)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(case|default|switch)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(else|if)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(with)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(package)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(debugger)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<!\+\+|--)(?<=[:=(,\[?+!>]|^await|[^\._$\p{L}\p{N}]await|^return|[^\._$\p{L}\p{N}]return|^yield|[^\._$\p{L}\p{N}]yield|^throw|[^\._$\p{L}\p{N}]throw|^in|[^\._$\p{L}\p{N}]in|^of|[^\._$\p{L}\p{N}]of|^typeof|[^\._$\p{L}\p{N}]typeof|&&|\|\||\*)\s*(\{)
+r	\{
+r	([_$\p{L}][_$\p{L}\p{N}]*)\s*(:)(?=\s*\{)
+r	([_$\p{L}][_$\p{L}\p{N}]*)\s*(:)
+r	;
+r	/\*\*(?!/)
+r	(/\*)(?:\s*((@)internal)(?=\s|(\*/)))?
+r	(^[ \t]+)?((//)(?:\s*((@)internal)(?=\s|(?m:$)))?)
+r	/>
+r	path|types|no-default-lib|lib|name
+r	=
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))\@
+r	(?=(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(var|let)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))
+r	(?=(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(const(?!\s+enum\b))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?(?:(async)\s+)?(function\b)(?:\s*(\*))?(?:(?:\s+|(?<=\*))([_$\p{L}][_$\p{L}\p{N}]*))?\s*
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(?:(abstract)\s+)?\b(class)\b(?=\s+|/[/*])
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(?:(abstract)\s+)?\b(interface)\b(?=\s+|/[/*])
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?(?:\b(const)\s+)?\b(enum)\s+([_$\p{L}][_$\p{L}\p{N}]*)
+r	(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(namespace|module)\s+(?=[_$\p{L}"'`]))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(type)\b\s+([_$\p{L}][_$\p{L}\p{N}]*)\s*
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(import)(?:\s+(type))?\s+([_$\p{L}][_$\p{L}\p{N}]*)\s*(=)\s*(require)\s*(\()
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(import)(?:\s+(type))?\s+([_$\p{L}][_$\p{L}\p{N}]*)\s*(=)\s*(?!require\b)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(import)(?:\s+(type)(?!\s+from))?(?!\s*[:\(])(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(export)\s+(as)\s+(namespace)\s+([_$\p{L}][_$\p{L}\p{N}]*)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(export)(?:\s+(type))?(?:(?:\s*(=))|(?:\s+(default)(?=\s+)))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(export)(?:\s+(type))?\b(?!(\$)|(\s*:))((?=\s*[\{*])|((?=\s*[_$\p{L}][_$\p{L}\p{N}]*(\s|,))(?!\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b)))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?=\bswitch\s*\()
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))for(?=((\s+|(\s*\/\*([^\*]|(\*[^\/]))*\*\/\s*))await)?\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)?(\())
+r	(?=[;}]|(?m:$)|;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?=\bif\s*(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))\s*(?!\{))
+r	\}
+r	(?<=\})
+r	(?x)(?:(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*)?([_$\p{L}][_$\p{L}\p{N}]*)(?=\s*=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎))
+r	(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(\#?[\p{Lu}][_$\p{Nd}\p{Lu}]*)(?![_$\p{L}\p{N}])
+r	(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(\#?[_$\p{L}][_$\p{L}\p{N}]*)
+r	([\p{Lu}][_$\p{Nd}\p{Lu}]*)(?![_$\p{L}\p{N}])
+r	[_$\p{L}][_$\p{L}\p{N}]*
+r	'
+r	"
+r	([_$\p{L}][_$\p{L}\p{N}]*)?(`)
+r	\*/
+r	(?=\s)
+r	(?!(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(var|let)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))((?=;|}|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(of|in)\s+)|;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))|((?<!^let|[^\._$\p{L}\p{N}]let|^var|[^\._$\p{L}\p{N}]var)(?=\s*(?m:$))))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(var|let)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))\s*
+r	(,)\s*((?!\S)|(?=\/\/))
+r	(?!(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(const(?!\s+enum\b))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))((?=;|}|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(of|in)\s+)|;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))|((?<!^const|[^\._$\p{L}\p{N}]const)(?=\s*(?m:$))))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bexport)\s+)?(?:(\bdeclare)\s+)?\b(const(?!\s+enum\b))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))\s*
+r	(?=;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))|(?<=\})
+r	(?<=\})|(?=;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))
+r	([_$\p{L}][_$\p{L}\p{N}]*)
+r	(?=\}|;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))
+r	(=)\s*(intrinsic)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(=)\s*
+r	\)
+r	(?=;|(?m:$)|^)
+r	([_$\p{L}][_$\p{L}\p{N}]*)\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))
+r	(?<!^import|[^\._$\p{L}\p{N}]import)(?=;|(?m:$)|^)
+r	(?<=^import|[^\._$\p{L}\p{N}]import)(?!\s*["'])
+r	(?=(?m:$)|;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(switch)\s*(\()
+r	(?<=\))
+r	await
+r	\(
+r	(?=;|(?m:$)|\})
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(if)\s*(\()
+r	(?<=\))\s*\/(?![\/*])(?=(?:[^\/\\\[]|\\.|\[([^\]\\]|\\.)*\])+\/([dgimsuy]+|(?![\/\*])|(?=\/\*))(?!\s*[a-zA-Z0-9_$]))
+r	(?=\[)
+r	(?=[\'\"\`])
+r	(?x)(?=(\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$))|((?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$)))
+r	(?<=[\]\'\"\`])(?=\s*[\(\<])
+r	(?![_$\p{L}])([\p{Nd}]+)\s*(?=(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*:)
+r	(?x)(?:([_$\p{L}][_$\p{L}\p{N}]*)\s*(?=(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*:(\s*\/\*([^\*]|(\*[^\/]))*\*\/)*\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)))
+r	(?:[_$\p{L}][_$\p{L}\p{N}]*)\s*(?=(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*:)
+r	\.\.\.
+r	([_$\p{L}][_$\p{L}\p{N}]*)\s*(?=,|\}|(?m:$)|\/\/|\/\*)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(as)\s+(const)(?=\s*([,}]|(?m:$)))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(as)\s+
+r	(?=[_$\p{L}][_$\p{L}\p{N}]*\s*=)
+r	:
+r	(?<!\+\+|--|})(?<=[=(:,\[?+!]|^return|[^\._$\p{L}\p{N}]return|^case|[^\._$\p{L}\p{N}]case|=>|&&|\|\||\*\/)\s*(\/)(?![\/*])(?=(?:[^\/\\\[\()]|\\.|\[([^\]\\]|\\.)+\]|\(([^\)\\]|\\.)+\))+\/([dgimsuy]+|(?![\/\*])|(?=\/\*))(?!\s*[a-zA-Z0-9_$]))
+r	((?<![_$\p{L}\p{N})\]]|\+\+|--|}|\*\/)|((?<=^return|[^\._$\p{L}\p{N}]return|^case|[^\._$\p{L}\p{N}]case))\s*)\/(?![\/*])(?=(?:[^\/\\\[]|\\.|\[([^\]\\]|\\.)*\])+\/([dgimsuy]+|(?![\/\*])|(?=\/\*))(?!\s*[a-zA-Z0-9_$]))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(async)\s+)?(function\b)(?:\s*(\*))?(?:(?:\s+|(?<=\*))([_$\p{L}][_$\p{L}\p{N}]*))?\s*
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(abstract)\s+)?(class)\b(?=\s+|[<{]|\/[\/*])
+r	(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(\basync)\s+)?([_$\p{L}][_$\p{L}\p{N}]*)\s*(?==>)
+r	(?x) (?:⏎  (?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(\basync)⏎)? ((?<![})!\]])\s*⏎  (?=⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  )⏎)
+r	=>
+r	(?<=[(=,])\s*(async)?(?=\s*((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*))?\(\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))
+r	(?<=[(=,]|=>|^return|[^\._$\p{L}\p{N}]return)\s*(async)?(?=\s*((((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*))?\()|(<))\s*(?m:$))
+r	\s*(<)\s*(const)\s*(>)
+r	(?:(?<!\+\+|--)(?<=^return|[^\._$\p{L}\p{N}]return|^throw|[^\._$\p{L}\p{N}]throw|^yield|[^\._$\p{L}\p{N}]yield|^await|[^\._$\p{L}\p{N}]await|^default|[^\._$\p{L}\p{N}]default|[=(,:>*?\&\|\^]|[^_$\p{L}\p{N}](?:\+\+|\-\-)|[^\+]\+|[^\-]\-))\s*(<)(?!<?\=)(?!\s*(?m:$))
+r	(?:(?<=^))\s*(<)(?=[_$\p{L}][_$\p{L}\p{N}]*\s*>)
+r	(?!\?\.\s*[^\p{Nd}])(\?)(?!\?)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(new)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(instanceof)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(await)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(yield)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))(?=\s*\/\*([^\*]|(\*[^\/]))*\*\/\s*\*)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(yield)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))(?:\s*(\*))?
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))delete(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))in(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))(?!\()
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))of(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))(?!\()
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))instanceof(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))new(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))void(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(as)\s+(const)(?=\s*((?m:$)|[;,:})\]]))
+r	\*=|(?<!\()/=|%=|\+=|\-=
+r	\&=|\^=|<<=|>>=|>>>=|\|=
+r	<<|>>>|>>
+r	===|!==|==|!=
+r	<=|>=|<>|<|>
+r	(?<=[_$\p{L}\p{N}])(\!)\s*(?:(/=)|(?:(/)(?![/*])))
+r	\!|&&|\|\||\?\?
+r	\&|~|\^|\|
+r	\=
+r	--
+r	\+\+
+r	%|\*|/|-|\+
+r	(?<=[_$\p{L}\p{N})\]])\s*(?=(\/\*([^\*]|(\*[^\/]))*\*\/\s*)+(?:(/=)|(?:(/)(?![/*]))))
+r	(?<=[_$\p{L}\p{N})\]])\s*(?:(/=)|(?:(/)(?![/*])))
+r	(?=(((([_$\p{L}][_$\p{L}\p{N}]*)(\s*\??\.\s*(\#?[_$\p{L}][_$\p{L}\p{N}]*))*)|(\??\.\s*\#?[_$\p{L}][_$\p{L}\p{N}]*))|(?<=[\)]))\s*(?:(\?\.\s*)|(\!))?((<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))(([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>)*(?<!=)\>))*(?<!=)\>)*(?<!=)>\s*)?\())
+r	(?=(((([_$\p{L}][_$\p{L}\p{N}]*)(\s*\??\.\s*(\#?[_$\p{L}][_$\p{L}\p{N}]*))*)|(\??\.\s*\#?[_$\p{L}][_$\p{L}\p{N}]*))|(?<=[\)]))(<\s*[\{\[\(]\s*(?m:$)))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(arguments)\b(?!\$)
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(Array|ArrayBuffer|Atomics|BigInt|BigInt64Array|BigUint64Array|Boolean|DataView|Date|Float32Array⏎|Float64Array|Function|Generator|GeneratorFunction|Int8Array|Int16Array|Int32Array|Intl|Map|Number|Object|Proxy⏎|Reflect|RegExp|Set|SharedArrayBuffer|SIMD|String|Symbol|TypedArray⏎|Uint8Array|Uint16Array|Uint32Array|Uint8ClampedArray|WeakMap|WeakSet)\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))((Eval|Internal|Range|Reference|Syntax|Type|URI)?Error)\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(Promise)\b(?!\$)
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(clear(Interval|Timeout)|decodeURI|decodeURIComponent|encodeURI|encodeURIComponent|escape|eval|⏎isFinite|isNaN|parseFloat|parseInt|require|set(Interval|Timeout)|super|unescape|uneval)(?=\s*\()
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(Math)(?:\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(?:⏎(abs|acos|acosh|asin|asinh|atan|atan2|atanh|cbrt|ceil|clz32|cos|cosh|exp|⏎expm1|floor|fround|hypot|imul|log|log10|log1p|log2|max|min|pow|random|⏎round|sign|sin|sinh|sqrt|tan|tanh|trunc)⏎|⏎(E|LN10|LN2|LOG10E|LOG2E|PI|SQRT1_2|SQRT2)))?\b(?!\$)
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(console)(?:\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(⏎assert|clear|count|debug|dir|error|group|groupCollapsed|groupEnd|info|log⏎|profile|profileEnd|table|time|timeEnd|timeStamp|trace|warn))?\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(JSON)(?:\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(parse|stringify))?\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(import)\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(meta)\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(new)\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(target)\b(?!\$)
+r	(?x) (?:(\.)|(\?\.(?!\s*[\p{Nd}]))) \s* (?:⏎(?:(constructor|length|prototype|__proto__)\b(?!\$|\s*(<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?\())⏎|⏎(?:(EPSILON|MAX_SAFE_INTEGER|MAX_VALUE|MIN_SAFE_INTEGER|MIN_VALUE|NEGATIVE_INFINITY|POSITIVE_INFINITY)\b(?!\$)))
+r	(?x) (?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.)) \b (?:⏎(document|event|navigator|performance|screen|window)⏎|⏎(AnalyserNode|ArrayBufferView|Attr|AudioBuffer|AudioBufferSourceNode|AudioContext|AudioDestinationNode|AudioListener⏎|AudioNode|AudioParam|BatteryManager|BeforeUnloadEvent|BiquadFilterNode|Blob|BufferSource|ByteString|CSS|CSSConditionRule⏎|CSSCounterStyleRule|CSSGroupingRule|CSSMatrix|CSSMediaRule|CSSPageRule|CSSPrimitiveValue|CSSRule|CSSRuleList|CSSStyleDeclaration⏎|CSSStyleRule|CSSStyleSheet|CSSSupportsRule|CSSValue|CSSValueList|CanvasGradient|CanvasImageSource|CanvasPattern⏎|CanvasRenderingContext2D|ChannelMergerNode|ChannelSplitterNode|CharacterData|ChromeWorker|CloseEvent|Comment|CompositionEvent⏎|Console|ConvolverNode|Coordinates|Credential|CredentialsContainer|Crypto|CryptoKey|CustomEvent|DOMError|DOMException⏎|DOMHighResTimeStamp|DOMImplementation|DOMString|DOMStringList|DOMStringMap|DOMTimeStamp|DOMTokenList|DataTransfer⏎|DataTransferItem|DataTransferItemList|DedicatedWorkerGlobalScope|DelayNode|DeviceProximityEvent|DirectoryEntry⏎|DirectoryEntrySync|DirectoryReader|DirectoryReaderSync|Document|DocumentFragment|DocumentTouch|DocumentType|DragEvent⏎|DynamicsCompressorNode|Element|Entry|EntrySync|ErrorEvent|Event|EventListener|EventSource|EventTarget|FederatedCredential⏎|FetchEvent|File|FileEntry|FileEntrySync|FileException|FileList|FileReader|FileReaderSync|FileSystem|FileSystemSync⏎|FontFace|FormData|GainNode|Gamepad|GamepadButton|GamepadEvent|Geolocation|GlobalEventHandlers|HTMLAnchorElement⏎|HTMLAreaElement|HTMLAudioElement|HTMLBRElement|HTMLBaseElement|HTMLBodyElement|HTMLButtonElement|HTMLCanvasElement⏎|HTMLCollection|HTMLContentElement|HTMLDListElement|HTMLDataElement|HTMLDataListElement|HTMLDialogElement|HTMLDivElement⏎|HTMLDocument|HTMLElement|HTMLEmbedElement|HTMLFieldSetElement|HTMLFontElement|HTMLFormControlsCollection|HTMLFormElement⏎|HTMLHRElement|HTMLHeadElement|HTMLHeadingElement|HTMLHtmlElement|HTMLIFrameElement|HTMLImageElement|HTMLInputElement⏎|HTMLKeygenElement|HTMLLIElement|HTMLLabelElement|HTMLLegendElement|HTMLLinkElement|HTMLMapElement|HTMLMediaElement⏎|HTMLMetaElement|HTMLMeterElement|HTMLModElement|HTMLOListElement|HTMLObjectElement|HTMLOptGroupElement|HTMLOptionElement⏎|HTMLOptionsCollection|HTMLOutputElement|HTMLParagraphElement|HTMLParamElement|HTMLPreElement|HTMLProgressElement⏎|HTMLQuoteElement|HTMLScriptElement|HTMLSelectElement|HTMLShadowElement|HTMLSourceElement|HTMLSpanElement|HTMLStyleElement⏎|HTMLTableCaptionElement|HTMLTableCellElement|HTMLTableColElement|HTMLTableDataCellElement|HTMLTableElement|HTMLTableHeaderCellElement⏎|HTMLTableRowElement|HTMLTableSectionElement|HTMLTextAreaElement|HTMLTimeElement|HTMLTitleElement|HTMLTrackElement⏎|HTMLUListElement|HTMLUnknownElement|HTMLVideoElement|HashChangeEvent|History|IDBCursor|IDBCursorWithValue|IDBDatabase⏎|IDBEnvironment|IDBFactory|IDBIndex|IDBKeyRange|IDBMutableFile|IDBObjectStore|IDBOpenDBRequest|IDBRequest|IDBTransaction⏎|IDBVersionChangeEvent|IIRFilterNode|IdentityManager|ImageBitmap|ImageBitmapFactories|ImageData|Index|InputDeviceCapabilities⏎|InputEvent|InstallEvent|InstallTrigger|KeyboardEvent|LinkStyle|LocalFileSystem|LocalFileSystemSync|Location|MIDIAccess⏎|MIDIConnectionEvent|MIDIInput|MIDIInputMap|MIDIOutputMap|MediaElementAudioSourceNode|MediaError|MediaKeyMessageEvent⏎|MediaKeySession|MediaKeyStatusMap|MediaKeySystemAccess|MediaKeySystemConfiguration|MediaKeys|MediaRecorder|MediaStream⏎|MediaStreamAudioDestinationNode|MediaStreamAudioSourceNode|MessageChannel|MessageEvent|MessagePort|MouseEvent⏎|MutationObserver|MutationRecord|NamedNodeMap|Navigator|NavigatorConcurrentHardware|NavigatorGeolocation|NavigatorID⏎|NavigatorLanguage|NavigatorOnLine|Node|NodeFilter|NodeIterator|NodeList|NonDocumentTypeChildNode|Notification⏎|OfflineAudioCompletionEvent|OfflineAudioContext|OscillatorNode|PageTransitionEvent|PannerNode|ParentNode|PasswordCredential⏎|Path2D|PaymentAddress|PaymentRequest|PaymentResponse|Performance|PerformanceEntry|PerformanceFrameTiming|PerformanceMark⏎|PerformanceMeasure|PerformanceNavigation|PerformanceNavigationTiming|PerformanceObserver|PerformanceObserverEntryList⏎|PerformanceResourceTiming|PerformanceTiming|PeriodicSyncEvent|PeriodicWave|Plugin|Point|PointerEvent|PopStateEvent⏎|PortCollection|Position|PositionError|PositionOptions|PresentationConnectionClosedEvent|PresentationConnectionList⏎|PresentationReceiver|ProcessingInstruction|ProgressEvent|PromiseRejectionEvent|PushEvent|PushRegistrationManager⏎|RTCCertificate|RTCConfiguration|RTCPeerConnection|RTCSessionDescriptionCallback|RTCStatsReport|RadioNodeList|RandomSource⏎|Range|ReadableByteStream|RenderingContext|SVGAElement|SVGAngle|SVGAnimateColorElement|SVGAnimateElement|SVGAnimateMotionElement⏎|SVGAnimateTransformElement|SVGAnimatedAngle|SVGAnimatedBoolean|SVGAnimatedEnumeration|SVGAnimatedInteger|SVGAnimatedLength⏎|SVGAnimatedLengthList|SVGAnimatedNumber|SVGAnimatedNumberList|SVGAnimatedPoints|SVGAnimatedPreserveAspectRatio⏎|SVGAnimatedRect|SVGAnimatedString|SVGAnimatedTransformList|SVGAnimationElement|SVGCircleElement|SVGClipPathElement⏎|SVGCursorElement|SVGDefsElement|SVGDescElement|SVGElement|SVGEllipseElement|SVGEvent|SVGFilterElement|SVGFontElement⏎|SVGFontFaceElement|SVGFontFaceFormatElement|SVGFontFaceNameElement|SVGFontFaceSrcElement|SVGFontFaceUriElement⏎|SVGForeignObjectElement|SVGGElement|SVGGlyphElement|SVGGradientElement|SVGHKernElement|SVGImageElement|SVGLength⏎|SVGLengthList|SVGLineElement|SVGLinearGradientElement|SVGMPathElement|SVGMaskElement|SVGMatrix|SVGMissingGlyphElement⏎|SVGNumber|SVGNumberList|SVGPathElement|SVGPatternElement|SVGPoint|SVGPolygonElement|SVGPolylineElement|SVGPreserveAspectRatio⏎|SVGRadialGradientElement|SVGRect|SVGRectElement|SVGSVGElement|SVGScriptElement|SVGSetElement|SVGStopElement|SVGStringList⏎|SVGStylable|SVGStyleElement|SVGSwitchElement|SVGSymbolElement|SVGTRefElement|SVGTSpanElement|SVGTests|SVGTextElement⏎|SVGTextPositioningElement|SVGTitleElement|SVGTransform|SVGTransformList|SVGTransformable|SVGUseElement|SVGVKernElement⏎|SVGViewElement|ServiceWorker|ServiceWorkerContainer|ServiceWorkerGlobalScope|ServiceWorkerRegistration|ServiceWorkerState⏎|ShadowRoot|SharedWorker|SharedWorkerGlobalScope|SourceBufferList|StereoPannerNode|Storage|StorageEvent|StyleSheet⏎|StyleSheetList|SubtleCrypto|SyncEvent|Text|TextMetrics|TimeEvent|TimeRanges|Touch|TouchEvent|TouchList|Transferable⏎|TreeWalker|UIEvent|USVString|VRDisplayCapabilities|ValidityState|WaveShaperNode|WebGL|WebGLActiveInfo|WebGLBuffer⏎|WebGLContextEvent|WebGLFramebuffer|WebGLProgram|WebGLRenderbuffer|WebGLRenderingContext|WebGLShader|WebGLShaderPrecisionFormat⏎|WebGLTexture|WebGLTimerQueryEXT|WebGLTransformFeedback|WebGLUniformLocation|WebGLVertexArrayObject|WebGLVertexArrayObjectOES⏎|WebSocket|WebSockets|WebVTT|WheelEvent|Window|WindowBase64|WindowEventHandlers|WindowTimers|Worker|WorkerGlobalScope⏎|WorkerLocation|WorkerNavigator|XMLHttpRequest|XMLHttpRequestEventTarget|XMLSerializer|XPathExpression|XPathResult⏎|XSLTProcessor))\b(?!\$)
+r	(?x) (?:(\.)|(\?\.(?!\s*[\p{Nd}]))) \s* (?:⏎(ATTRIBUTE_NODE|CDATA_SECTION_NODE|COMMENT_NODE|DOCUMENT_FRAGMENT_NODE|DOCUMENT_NODE|DOCUMENT_TYPE_NODE⏎|DOMSTRING_SIZE_ERR|ELEMENT_NODE|ENTITY_NODE|ENTITY_REFERENCE_NODE|HIERARCHY_REQUEST_ERR|INDEX_SIZE_ERR⏎|INUSE_ATTRIBUTE_ERR|INVALID_CHARACTER_ERR|NO_DATA_ALLOWED_ERR|NO_MODIFICATION_ALLOWED_ERR|NOT_FOUND_ERR⏎|NOT_SUPPORTED_ERR|NOTATION_NODE|PROCESSING_INSTRUCTION_NODE|TEXT_NODE|WRONG_DOCUMENT_ERR)⏎|⏎(_content|[xyz]|abbr|above|accept|acceptCharset|accessKey|action|align|[av]Link(?:color)?|all|alt|anchors|appCodeName⏎|appCore|applets|appMinorVersion|appName|appVersion|archive|areas|arguments|attributes|availHeight|availLeft|availTop⏎|availWidth|axis|background|backgroundColor|backgroundImage|below|bgColor|body|border|borderBottomWidth|borderColor⏎|borderLeftWidth|borderRightWidth|borderStyle|borderTopWidth|borderWidth|bottom|bufferDepth|callee|caller|caption⏎|cellPadding|cells|cellSpacing|ch|characterSet|charset|checked|childNodes|chOff|cite|classes|className|clear⏎|clientInformation|clip|clipBoardData|closed|code|codeBase|codeType|color|colorDepth|cols|colSpan|compact|complete⏎|components|content|controllers|cookie|cookieEnabled|cords|cpuClass|crypto|current|data|dateTime|declare|defaultCharset⏎|defaultChecked|defaultSelected|defaultStatus|defaultValue|defaultView|defer|description|dialogArguments|dialogHeight⏎|dialogLeft|dialogTop|dialogWidth|dir|directories|disabled|display|docmain|doctype|documentElement|elements|embeds⏎|enabledPlugin|encoding|enctype|entities|event|expando|external|face|fgColor|filename|firstChild|fontFamily|fontSize⏎|fontWeight|form|formName|forms|frame|frameBorder|frameElement|frames|hasFocus|hash|headers|height|history|host⏎|hostname|href|hreflang|hspace|htmlFor|httpEquiv|id|ids|ignoreCase|images|implementation|index|innerHeight|innerWidth⏎|input|isMap|label|lang|language|lastChild|lastIndex|lastMatch|lastModified|lastParen|layer[sXY]|left|leftContext⏎|lineHeight|link|linkColor|links|listStyleType|localName|location|locationbar|longDesc|lowsrc|lowSrc|marginBottom⏎|marginHeight|marginLeft|marginRight|marginTop|marginWidth|maxLength|media|menubar|method|mimeTypes|multiline|multiple⏎|name|nameProp|namespaces|namespaceURI|next|nextSibling|nodeName|nodeType|nodeValue|noHref|noResize|noShade|notationName⏎|notations|noWrap|object|offscreenBuffering|onLine|onreadystatechange|opener|opsProfile|options|oscpu|outerHeight⏎|outerWidth|ownerDocument|paddingBottom|paddingLeft|paddingRight|paddingTop|page[XY]|page[XY]Offset|parent|parentLayer⏎|parentNode|parentWindow|pathname|personalbar|pixelDepth|pkcs11|platform|plugins|port|prefix|previous|previousDibling⏎|product|productSub|profile|profileend|prompt|prompter|protocol|publicId|readOnly|readyState|referrer|rel|responseText⏎|responseXML|rev|right|rightContext|rowIndex|rows|rowSpan|rules|scheme|scope|screen[XY]|screenLeft|screenTop|scripts⏎|scrollbars|scrolling|sectionRowIndex|security|securityPolicy|selected|selectedIndex|selection|self|shape|siblingAbove⏎|siblingBelow|size|source|specified|standby|start|status|statusbar|statusText|style|styleSheets|suffixes|summary⏎|systemId|systemLanguage|tagName|tags|target|tBodies|text|textAlign|textDecoration|textIndent|textTransform|tFoot|tHead⏎|title|toolbar|top|type|undefined|uniqueID|updateInterval|URL|URLUnencoded|useMap|userAgent|userLanguage|userProfile⏎|vAlign|value|valueType|vendor|vendorSub|version|visibility|vspace|whiteSpace|width|X[MS]LDocument|zIndex))\b(?!\$|\s*(<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?\()
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(Buffer|EventEmitter|Server|Pipe|Socket|REPLServer|ReadStream|WriteStream|Stream⏎|Inflate|Deflate|InflateRaw|DeflateRaw|GZip|GUnzip|Unzip|Zip)\b(?!\$)
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(process)(?:(?:(\.)|(\?\.(?!\s*[\p{Nd}])))(?:⏎  (arch|argv|config|connected|env|execArgv|execPath|exitCode|mainModule|pid|platform|release|stderr|stdin|stdout|title|version|versions)⏎  |⏎  (abort|chdir|cwd|disconnect|exit|[sg]ete?[gu]id|send|[sg]etgroups|initgroups|kill|memoryUsage|nextTick|umask|uptime|hrtime)⏎))?\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(exports)|(module)(?:(?:(\.)|(\?\.(?!\s*[\p{Nd}])))(exports|id|filename|loaded|parent|children))?)\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(global|GLOBAL|root|__dirname|__filename)\b(?!\$)
+r	(?x) (?:(\.)|(\?\.(?!\s*[\p{Nd}]))) \s*⏎(?:⏎ (on(?:Rowsinserted|Rowsdelete|Rowenter|Rowexit|Resize|Resizestart|Resizeend|Reset|⏎   Readystatechange|Mouseout|Mouseover|Mousedown|Mouseup|Mousemove|⏎   Before(?:cut|deactivate|unload|update|paste|print|editfocus|activate)|⏎   Blur|Scrolltop|Submit|Select|Selectstart|Selectionchange|Hover|Help|⏎   Change|Contextmenu|Controlselect|Cut|Cellchange|Clock|Close|Deactivate|⏎   Datasetchanged|Datasetcomplete|Dataavailable|Drop|Drag|Dragstart|Dragover|⏎   Dragdrop|Dragenter|Dragend|Dragleave|Dblclick|Unload|Paste|Propertychange|Error|⏎   Errorupdate|Keydown|Keyup|Keypress|Focus|Load|Activate|Afterupdate|Afterprint|Abort)⏎ ) |⏎ (shift|showModelessDialog|showModalDialog|showHelp|scroll|scrollX|scrollByPages|⏎   scrollByLines|scrollY|scrollTo|stop|strike|sizeToContent|sidebar|signText|sort|⏎   sup|sub|substr|substring|splice|split|send|set(?:Milliseconds|Seconds|Minutes|Hours|⏎   Month|Year|FullYear|Date|UTC(?:Milliseconds|Seconds|Minutes|Hours|Month|FullYear|Date)|⏎   Time|Hotkeys|Cursor|ZOptions|Active|Resizable|RequestHeader)|search|slice|⏎   savePreferences|small|home|handleEvent|navigate|char|charCodeAt|charAt|concat|⏎   contextual|confirm|compile|clear|captureEvents|call|createStyleSheet|createPopup|⏎   createEventObject|to(?:GMTString|UTCString|String|Source|UpperCase|LowerCase|LocaleString)|⏎   test|taint|taintEnabled|indexOf|italics|disableExternalCapture|dump|detachEvent|unshift|⏎   untaint|unwatch|updateCommands|join|javaEnabled|pop|push|plugins.refresh|paddings|parse|⏎   print|prompt|preference|enableExternalCapture|exec|execScript|valueOf|UTC|find|file|⏎   fileModifiedDate|fileSize|fileCreatedDate|fileUpdatedDate|fixed|fontsize|fontcolor|⏎   forward|fromCharCode|watch|link|load|lastIndexOf|anchor|attachEvent|atob|apply|alert|⏎   abort|routeEvents|resize|resizeBy|resizeTo|recalc|returnValue|replace|reverse|reload|⏎   releaseCapture|releaseEvents|go|get(?:Milliseconds|Seconds|Minutes|Hours|Month|Day|Year|FullYear|⏎   Time|Date|TimezoneOffset|UTC(?:Milliseconds|Seconds|Minutes|Hours|Day|Month|FullYear|Date)|⏎   Attention|Selection|ResponseHeader|AllResponseHeaders)|moveBy|moveBelow|moveTo|⏎   moveToAbsolute|moveAbove|mergeAttributes|match|margins|btoa|big|bold|borderWidths|blink|back⏎ ) |⏎ (acceptNode|add|addEventListener|addTextTrack|adoptNode|after|animate|append|⏎   appendChild|appendData|before|blur|canPlayType|captureStream|⏎   caretPositionFromPoint|caretRangeFromPoint|checkValidity|clear|click|⏎   cloneContents|cloneNode|cloneRange|close|closest|collapse|⏎   compareBoundaryPoints|compareDocumentPosition|comparePoint|contains|⏎   convertPointFromNode|convertQuadFromNode|convertRectFromNode|createAttribute|⏎   createAttributeNS|createCaption|createCDATASection|createComment|⏎   createContextualFragment|createDocument|createDocumentFragment|⏎   createDocumentType|createElement|createElementNS|createEntityReference|⏎   createEvent|createExpression|createHTMLDocument|createNodeIterator|⏎   createNSResolver|createProcessingInstruction|createRange|createShadowRoot|⏎   createTBody|createTextNode|createTFoot|createTHead|createTreeWalker|delete|⏎   deleteCaption|deleteCell|deleteContents|deleteData|deleteRow|deleteTFoot|⏎   deleteTHead|detach|disconnect|dispatchEvent|elementFromPoint|elementsFromPoint|⏎   enableStyleSheetsForSet|entries|evaluate|execCommand|exitFullscreen|⏎   exitPointerLock|expand|extractContents|fastSeek|firstChild|focus|forEach|get|⏎   getAll|getAnimations|getAttribute|getAttributeNames|getAttributeNode|⏎   getAttributeNodeNS|getAttributeNS|getBoundingClientRect|getBoxQuads|⏎   getClientRects|getContext|getDestinationInsertionPoints|getElementById|⏎   getElementsByClassName|getElementsByName|getElementsByTagName|⏎   getElementsByTagNameNS|getItem|getNamedItem|getSelection|getStartDate|⏎   getVideoPlaybackQuality|has|hasAttribute|hasAttributeNS|hasAttributes|⏎   hasChildNodes|hasFeature|hasFocus|importNode|initEvent|insertAdjacentElement|⏎   insertAdjacentHTML|insertAdjacentText|insertBefore|insertCell|insertData|⏎   insertNode|insertRow|intersectsNode|isDefaultNamespace|isEqualNode|⏎   isPointInRange|isSameNode|item|key|keys|lastChild|load|lookupNamespaceURI|⏎   lookupPrefix|matches|move|moveAttribute|moveAttributeNode|moveChild|⏎   moveNamedItem|namedItem|nextNode|nextSibling|normalize|observe|open|⏎   parentNode|pause|play|postMessage|prepend|preventDefault|previousNode|⏎   previousSibling|probablySupportsContext|queryCommandEnabled|⏎   queryCommandIndeterm|queryCommandState|queryCommandSupported|queryCommandValue|⏎   querySelector|querySelectorAll|registerContentHandler|registerElement|⏎   registerProtocolHandler|releaseCapture|releaseEvents|remove|removeAttribute|⏎   removeAttributeNode|removeAttributeNS|removeChild|removeEventListener|⏎   removeItem|replace|replaceChild|replaceData|replaceWith|reportValidity|⏎   requestFullscreen|requestPointerLock|reset|scroll|scrollBy|scrollIntoView|⏎   scrollTo|seekToNextFrame|select|selectNode|selectNodeContents|set|setAttribute|⏎   setAttributeNode|setAttributeNodeNS|setAttributeNS|setCapture|⏎   setCustomValidity|setEnd|setEndAfter|setEndBefore|setItem|setNamedItem|⏎   setRangeText|setSelectionRange|setSinkId|setStart|setStartAfter|setStartBefore|⏎   slice|splitText|stepDown|stepUp|stopImmediatePropagation|stopPropagation|⏎   submit|substringData|supports|surroundContents|takeRecords|terminate|toBlob|⏎   toDataURL|toggle|toString|values|write|writeln⏎ ) |⏎ (all|catch|finally|race|reject|resolve|then⏎ )⏎)(?=\s*\()
+r	([_$\p{L}][_$\p{L}\p{N}]*)(?=\s*\??\.\s*prototype\b(?!\$))
+r	(?x)(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(?:⏎  (\#?[\p{Lu}][_$\p{Nd}\p{Lu}]*) |⏎  (\#?[_$\p{L}][_$\p{L}\p{N}]*)⏎)(?=\s*\??\.\s*\#?[_$\p{L}][_$\p{L}\p{N}]*)
+r	(?x)(?:⏎  ([\p{Lu}][_$\p{Nd}\p{Lu}]*) |⏎  ([_$\p{L}][_$\p{L}\p{N}]*)⏎)(?=\s*\??\.\s*\#?[_$\p{L}][_$\p{L}\p{N}]*)
+r	,
+r	(?:(\.)|(\?\.(?!\s*[\p{Nd}])))
+r	(\')|((?:[^\\\n])(?m:$))
+r	(")|((?:[^\\\n])(?m:$))
+r	(?=(([_$\p{L}][_$\p{L}\p{N}]*\s*\??\.\s*)*|(\??\.\s*)?)([_$\p{L}][_$\p{L}\p{N}]*)(<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))(([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>)*(?<!=)\>))*(?<!=)\>)*(?<!=)>\s*)?`)
+r	([_$\p{L}][_$\p{L}\p{N}]*)?\s*(?=(<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))(([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>)*(?<!=)\>))*(?<!=)\>)*(?<!=)>\s*)`)
+r	`
+r	(?x)⏎((@)(?:access|api))⏎\s+⏎(private|protected|public)⏎\b
+r	(?x)⏎((@)author)⏎\s+⏎(⏎  [^@\s<>*/]⏎  (?:[^@<>*/]|\*[^/])*⏎)⏎(?:⏎  \s*⏎  (<)⏎  ([^>\s]+)⏎  (>)⏎)?
+r	(?x)⏎((@)borrows) \s+⏎((?:[^@\s*/]|\*[^/])+)    # <that namepath>⏎\s+ (as) \s+              # as⏎((?:[^@\s*/]|\*[^/])+)    # <this namepath>
+r	((@)example)\s+
+r	(?x) ((@)kind) \s+ (class|constant|event|external|file|function|member|mixin|module|namespace|typedef) \b
+r	(?x)⏎((@)see)⏎\s+⏎(?:⏎  # URL⏎  (⏎    (?=https?://)⏎    (?:[^\s*]|\*[^/])+⏎  )⏎  |⏎  # JSDoc namepath⏎  (⏎    (?!⏎      # Avoid matching bare URIs (also acceptable as links)⏎      https?://⏎      |⏎      # Avoid matching {@inline tags}; we match those below⏎      (?:\[[^\[\]]*\])? # Possible description [preceding]{@tag}⏎      {@(?:link|linkcode|linkplain|tutorial)\b⏎    )⏎    # Matched namepath⏎    (?:[^@\s*/]|\*[^/])+⏎  )⏎)
+r	(?x)⏎((@)template)⏎\s+⏎# One or more valid identifiers⏎(⏎  [A-Za-z_$]         # First character: non-numeric word character⏎  [\w$.\[\]]*        # Rest of identifier⏎  (?:                # Possible list of additional identifiers⏎    \s* , \s*⏎    [A-Za-z_$]⏎    [\w$.\[\]]*⏎  )*⏎)
+r	(?x)⏎(⏎  (@)⏎  (?:arg|argument|const|constant|member|namespace|param|var)⏎)⏎\s+⏎(⏎  [A-Za-z_$]⏎  [\w$.\[\]]*⏎)
+r	((@)typedef)\s+(?={)
+r	((@)(?:arg|argument|const|constant|member|namespace|param|prop|property|var))\s+(?={)
+r	(?x)⏎(⏎  (@)⏎  (?:define|enum|exception|export|extends|lends|implements|modifies⏎  |namespace|private|protected|returns?|suppress|this|throws|type⏎  |yields?)⏎)⏎\s+(?={)
+r	(?x)⏎(⏎  (@)⏎  (?:alias|augments|callback|constructs|emits|event|fires|exports?⏎  |extends|external|function|func|host|lends|listens|interface|memberof!?⏎  |method|module|mixes|mixin|name|requires|see|this|typedef|uses)⏎)⏎\s+⏎(⏎  (?:⏎    [^{}@\s*] | \*[^/]⏎  )+⏎)
+r	((@)(?:default(?:value)?|license|version))\s+(([''"]))
+r	((@)(?:default(?:value)?|license|tutorial|variation|version))\s+([^\s*]+)
+r	(?x) (@) (?:abstract|access|alias|api|arg|argument|async|attribute|augments|author|beta|borrows|bubbles |callback|chainable|class|classdesc|code|config|const|constant|constructor|constructs|copyright |default|defaultvalue|define|deprecated|desc|description|dict|emits|enum|event|example|exception |exports?|extends|extension(?:_?for)?|external|externs|file|fileoverview|final|fires|for|func |function|generator|global|hideconstructor|host|ignore|implements|implicitCast|inherit[Dd]oc |inner|instance|interface|internal|kind|lends|license|listens|main|member|memberof!?|method |mixes|mixins?|modifies|module|name|namespace|noalias|nocollapse|nocompile|nosideeffects |override|overview|package|param|polymer(?:Behavior)?|preserve|private|prop|property|protected |public|read[Oo]nly|record|require[ds]|returns?|see|since|static|struct|submodule|summary |suppress|template|this|throws|todo|tutorial|type|typedef|unrestricted|uses|var|variation |version|virtual|writeOnce|yields?) \b
+r	((@)(?:[_$\p{L}][_$\p{L}\p{N}]*))(?=\s+)
+r	(?=\S)
+r	(?<!=|:|^of|[^\._$\p{L}\p{N}]of|^in|[^\._$\p{L}\p{N}]in)\s*(?=\{)
+r	(?<!=|:|^of|[^\._$\p{L}\p{N}]of|^in|[^\._$\p{L}\p{N}]in)\s*(?=\[)
+r	(?x)([_$\p{L}][_$\p{L}\p{N}]*)(\!)?(?=\s*⏎# function assignment |⏎(=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)) |⏎# typeannotation is fn type: < | () | (... | (param: | (param, | (param? | (param= | (param) =>⏎(:\s*(⏎  (<) |⏎  ([(]\s*(⏎    ([)]) |⏎    (\.\.\.) |⏎    ([_$\p{L}\p{N}]+\s*(⏎      ([:,?=])|⏎      ([)]\s*=>)⏎    ))⏎  ))⏎)) |⏎(:\s*(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))Function(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))) |⏎(:\s*((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*))))))) |⏎(:\s*(=>|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(<[^<>]*>)|[^<>(),=])+=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)))
+r	([\p{Lu}][_$\p{Nd}\p{Lu}]*)(?![_$\p{L}\p{N}])(\!)?
+r	([_$\p{L}][_$\p{L}\p{N}]*)(\!)?
+r	(?<!=|!)(=)(?!=)(?=\s*\S)(?!\s*.*=>\s*(?m:$))
+r	(?<!=|!)(=)(?!=)
+r	(?<!,)(((?==|;|}|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(of|in)\s+)|^\s*(?m:$)))|((?<=\S)(?=\s*(?m:$))))
+r	(?x)([_$\p{L}][_$\p{L}\p{N}]*)(?=\s*⏎# function assignment |⏎(=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)) |⏎# typeannotation is fn type: < | () | (... | (param: | (param, | (param? | (param= | (param) =>⏎(:\s*(⏎  (<) |⏎  ([(]\s*(⏎    ([)]) |⏎    (\.\.\.) |⏎    ([_$\p{L}\p{N}]+\s*(⏎      ([:,?=])|⏎      ([)]\s*=>)⏎    ))⏎  ))⏎)) |⏎(:\s*(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))Function(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))) |⏎(:\s*((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*))))))) |⏎(:\s*(=>|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(<[^<>]*>)|[^<>(),=])+=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)))
+r	\*
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:\b(extends|implements)\b)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(<)
+r	(?=((\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)|(\[([^\[\]]|\[[^\[\]]*\])+\])))
+r	\bfrom\b
+r	(?=\})
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(case|default(?=:))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(:)\s*(\{)
+r	(:)
+r	(/)([dgimsuy]*)
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:\b(async)\s+)?(?:\b(get|set)\s+)?(?:(\*)\s*)?(?=\s*(((\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$))|((?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$))|([_$\p{L}][_$\p{L}\p{N}]*)|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)|(\[([^\[\]]|\[[^\[\]]*\])+\]))\s*(\??))\s*((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*))?[\(])
+r	(?=:)|((?<=[\]])(?=\s*[\(\<]))
+r	(?=:)|((?<=[\'\"\`])(?=((\s*[\(\<,}])|(\s+(as)\s+))))
+r	(?=:)|(?=\s*([\(\<,}])|(\s+as\s+))
+r	(?=\}|;|,)|(?<=\})
+r	(?=,|\})
+r	(?=[;),}\]:?\-\+\>]|\|\||\&\&|\!\=\=|(?m:$)|^|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(as)\s+))
+r	(?=,|\}|(?m:$)|\/\/|\/\*)
+r	(?<=:)\s*(async)?(?=\s*(<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)\(\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))
+r	(?<=:)\s*(async)?\s*(\()(?=\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))
+r	(?<=:)\s*(async)?\s*(?=\<\s*(?m:$))
+r	(?<=\>)\s*(\()(?=\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))
+r	(?=;)|(?<=\})
+r	(?==>|\{|(^\s*(export|function|class|interface|let|var|const|import|enum|namespace|module|type|abstract|declare)\s+))
+r	((?<=\}|\S)(?<!=>)|((?!\{)(?=\S)))(?!\/[\/\*])
+r	(?<=\)|^)\s*(:)(?=\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*=>)
+r	(\>)
+r	\s*(:)
+r	(?<=\))|(?=[;),}\]:?\-\+\>]|\|\||\&\&|\!\=\=|(?m:$)|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))new(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))function((\s+[_$\p{L}][_$\p{L}\p{N}]*)|(\s*[\(]))))
+r	(?<=\))|(?=[;),}\]:?\-\+\>]|\|\||\&\&|\!\=\=|(?m:$)|(([\&\~\^\|]\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s+instanceof(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))function((\s+[_$\p{L}][_$\p{L}\p{N}]*)|(\s*[\(]))))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))typeof(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?=^|[;),}\]:?\-\+\>]|\|\||\&\&|\!\=\=|(?m:$)|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(as)\s+)|(\s+\<))
+r	(?:(/=)|(?:(/)(?!\*([^\*]|(\*[^\/]))*\*\/)))
+r	(?<=\))(?!(((([_$\p{L}][_$\p{L}\p{N}]*)(\s*\??\.\s*(\#?[_$\p{L}][_$\p{L}\p{N}]*))*)|(\??\.\s*\#?[_$\p{L}][_$\p{L}\p{N}]*))|(?<=[\)]))\s*(?:(\?\.\s*)|(\!))?((<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))(([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>)*(?<!=)\>))*(?<!=)\>)*(?<!=)>\s*)?\())
+r	(?=(([_$\p{L}][_$\p{L}\p{N}]*)(\s*\??\.\s*(\#?[_$\p{L}][_$\p{L}\p{N}]*))*)|(\??\.\s*\#?[_$\p{L}][_$\p{L}\p{N}]*))
+r	(?<=\>)(?!(((([_$\p{L}][_$\p{L}\p{N}]*)(\s*\??\.\s*(\#?[_$\p{L}][_$\p{L}\p{N}]*))*)|(\??\.\s*\#?[_$\p{L}][_$\p{L}\p{N}]*))|(?<=[\)]))(<\s*[\{\[\(]\s*(?m:$)))
+r	\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$)
+r	\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$)
+r	\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$)
+r	(?x)⏎(?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))true(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))false(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))null(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))undefined(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))NaN(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))Infinity(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	\s*(\[)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))this\b(?!\$)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))super\b(?!\$)
+r	\\(x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}|u\{[0-9A-Fa-f]+\}|[0-2][0-7]{0,2}|3[0-6][0-7]?|37[0-7]?|[4-7][0-7]?|.|(?m:$))
+r	(?=`)
+r	(?=(([_$\p{L}][_$\p{L}\p{N}]*\s*\??\.\s*)*|(\??\.\s*)?)([_$\p{L}][_$\p{L}\p{N}]*))
+r	\$\{
+r	(?=@|\*/)
+r	^\s\*\s+
+r	\G(<)caption(>)
+r	[^\s@*](?:[^*]|\*[^/])*
+r	(?=\s|\*/|[^{}\[\]A-Za-z_$])
+r	(?:[^@\s*/]|\*[^/])+
+r	([A-Za-z_$][\w$.\[\]]*)
+r	(?x)⏎(\[)\s*⏎[\w$]+⏎(?:⏎  (?:\[\])?                                        # Foo[ ].bar properties within an array⏎  \.                                                # Foo.Bar namespaced parameter⏎  [\w$]+⏎)*⏎(?:⏎  \s*⏎  (=)                                                # [foo=bar] Default parameter value⏎  \s*⏎  (⏎    # The inner regexes are to stop the match early at */ and to not stop at escaped quotes⏎    (?>⏎      "(?:(?:\*(?!/))|(?:\\(?!"))|[^*\\])*?" |                      # [foo="bar"] Double-quoted⏎      '(?:(?:\*(?!/))|(?:\\(?!'))|[^*\\])*?' |                      # [foo='bar'] Single-quoted⏎      \[ (?:(?:\*(?!/))|[^*])*? \] |                                # [foo=[1,2]] Array literal⏎      (?:(?:\*(?!/))|\s(?!\s*\])|\[.*?(?:\]|(?=\*/))|[^*\s\[\]])*   # Everything else⏎    )*⏎  )⏎)?⏎\s*(?:(\])((?:[^*\s]|\*[^\s/])+)?|(?=\*/))
+r	(\3)|(?=(?m:$)|\*/)
+r	(\[)[^\]]+(\])(?={@(?:link|linkcode|linkplain|tutorial))
+r	({)((@)(?:link(?:code|plain)?|tutorial))\s*
+r	(?=(?m:$)|^|[;,=}]|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(of|in)\s+))
+r	(?=(?m:$)|^|[,);}\]]|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(of|in)\s+))
+r	(?=[,);}\]]|((?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(of|in)\s+))|(?=^\s*(?m:$))|(?<=\S)(?<!=)(?=\s*(?m:$))
+r	(?<=\))\s*(:)(?=\s*\S)
+r	(?<=\))\s*(:)
+r	(=>)(?=\s*\S)
+r	(?=\{)
+r	([_$\p{L}][_$\p{L}\p{N}]*)\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))(?=\s*[_$\p{L}][_$\p{L}\p{N}]*(\s*\??\.\s*[_$\p{L}][_$\p{L}\p{N}]*)*\s*)
+r	(>)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(extends)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(=)(?!>)
+r	(?<=:)\s*
+r	(?=,|\}|(?m:$))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(readonly)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))\s*
+r	(?=^)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(\bdefault)|(\*)|(\b[_$\p{L}][_$\p{L}\p{N}]*))\s+(as)\s+(?:(default(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))|([_$\p{L}][_$\p{L}\p{N}]*))
+r	\b(default)\b
+r	(?=:)
+r	\\[bB]|\^|\$
+r	\\[1-9]\d*|\\k<([a-zA-Z_$][\w$]*)>
+r	[?+*]|\{(\d+,\d+|\d+,|,\d+|\d+)\}\??
+r	\|
+r	(\()((\?=)|(\?!)|(\?<=)|(\?<!))
+r	\((?:(\?:)|(?:\?<([a-zA-Z_$][\w$]*)>))?
+r	(\[)(\^)?
+r	(?<=\>)
+r	(?=[,);}\]=>:&|{\?]|(?m:$)|;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))
+r	(?=\s*(?:(\?\.\s*)|(\!))?((<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))(([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>)*(?<!=)\>))*(?<!=)\>)*(?<!=)>\s*)?\())
+r	\?\.
+r	\!
+r	\<
+r	(?=(<\s*[\{\[\(]\s*(?m:$)))
+r	\]
+r	(?=(<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))(([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>|\<\s*(((keyof|infer|typeof|readonly)\s+)|(([_$\p{L}][_$\p{L}\p{N}]*|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))(?=\s*([\<\>\,\.\[]|=>|&(?!&)|\|(?!\|)))))([^<>\(]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(?<==)\>)*(?<!=)\>))*(?<!=)\>)*(?<!=)>\s*)?`)
+r	(</)caption(>)|(?=\*/)
+r	\G{(?:[^}*]|\*[^/}])+(?m:$)
+r	\G({)
+r	}|(?=\*/)
+r	\G((?=https?://)(?:[^|}\s*]|\*[/])+)(\|)?
+r	\G((?:[^{}@\s|*]|\*[^/])+)(\|)?
+r	(?:(\.\.\.)\s*)?(\{)
+r	(:)(?=\s*\S)
+r	(?:(\.\.\.)\s*)?(\[)
+r	(?<![:|&])(?=(?m:$)|^|[{};,]|//)
+r	(?<![:|&])((?=[{};,]|//|^\s*(?m:$))|((?<=\S)(?=\s*(?m:$))))
+r	(?<!=>)(?<![|&])(?=[,\]\)\{\}=;>:\?]|//|(?m:$))
+r	(?<!=>)(?<![|&])((?=[,\]\)\{\}=;:\?>]|//|^\s*(?m:$))|((?<=\S)(?=\s*(?m:$))))
+r	(?=\s|[;),}\]:\-\+]|;|^\s*(?m:$)|(?:^\s*(?:abstract|async|class|const|declare|enum|export|function|import|interface|let|module|namespace|return|type|var)\b))
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:\b(override)\s+)?(?:\b(public|private|protected)\s+)?(?:\b(abstract)\s+)?(?:\b(async)\s+)?\s*\b(constructor)\b(?!:)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:\b(override)\s+)?(?:\b(public|private|protected)\s+)?(?:\b(abstract)\s+)?(?:\b(async)\s+)?(?:(?:\s*\b(new)\b(?!:)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.)))|(?:(\*)\s*)?)(?=\s*((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*))?[\(])
+r	(?x)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:\b(override)\s+)?(?:\b(public|private|protected)\s+)?(?:\b(abstract)\s+)?(?:\b(async)\s+)?(?:\b(get|set)\s+)?(?:(\*)\s*)?(?=\s*(((\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$))|((?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$))|([_$\p{L}][_$\p{L}\p{N}]*)|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)|(\[([^\[\]]|\[[^\[\]]*\])+\]))\s*(\??))\s*((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*))?[\(])
+r	(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(readonly)\s*)?\s*(\[)\s*([_$\p{L}][_$\p{L}\p{N}]*)\s*(?=:)
+r	(?x)(?<!\()(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(readonly)\s+)?(?=\s*((\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$))|((?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$))|(\#?[_$\p{L}][_$\p{L}\p{N}]*)|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)|(\[([^\[\]]|\[[^\[\]]*\])+\]))\s*(?:(?:(\?)|(\!))\s*)?(=|:|;|,|\}|(?m:$)))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(abstract|declare|override|public|protected|private|readonly|static)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(get|set)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(async)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(string|number|bigint|boolean|symbol|any|void|never|unknown)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(this|true|false|undefined|null|object)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	\[
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(extends)\s+
+r	([&|])(?=\s*\{)
+r	[&|]
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))keyof(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(\?|\:)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))infer(?=\s+[_$\p{L}])
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))import(?=\s*\()
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(abstract)\s+)?(new)\b(?=\s*\<)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(abstract)\s+)?(new)\b\s*(?=\()
+r	(?x)(⏎  (?=⏎    [(]\s*(⏎      ([)]) |⏎      (\.\.\.) |⏎      ([_$\p{L}\p{N}]+\s*(⏎        ([:,?=])|⏎        ([)]\s*=>)⏎      ))⏎    )⏎  )⏎)
+r	([_$\p{L}][_$\p{L}\p{N}]*)\s*(?:(\.)|(\?\.(?!\s*[\p{Nd}])))\s*(<)
+r	([_$\p{L}][_$\p{L}\p{N}]*)\s*(<)
+r	(\))
+r	(\])
+r	(?:.|(\\(?:[0-7]{3}|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}))|(\\c[A-Z])|(\\.))\-(?:[^\]\\]|(\\(?:[0-7]{3}|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4}))|(\\c[A-Z])|(\\.))
+r	\\[wWsSdDtrnvf]|\.
+r	\\([0-7]{3}|x[0-9A-Fa-f]{2}|u[0-9A-Fa-f]{4})
+r	\\c[A-Z]
+r	\\.
+r	(?x)(?=((\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$))|((?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$))|([_$\p{L}][_$\p{L}\p{N}]*)|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)|(\[([^\[\]]|\[[^\[\]]*\])+\]))\s*(\??)\s*[\(\<])
+r	(?=\(|\<)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(override|public|protected|private|readonly)\s+(?=(override|public|protected|private|readonly)\s+)
+r	(?x)(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(override|public|private|protected|readonly)\s+)?(?:(\.\.\.)\s*)?(?<!=|:)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(this)|([_$\p{L}][_$\p{L}\p{N}]*))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))\s*(\??)(?=\s*⏎# function assignment |⏎(=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)) |⏎# typeannotation is fn type: < | () | (... | (param: | (param, | (param? | (param= | (param) =>⏎(:\s*(⏎  (<) |⏎  ([(]\s*(⏎    ([)]) |⏎    (\.\.\.) |⏎    ([_$\p{L}\p{N}]+\s*(⏎      ([:,?=])|⏎      ([)]\s*=>)⏎    ))⏎  ))⏎)) |⏎(:\s*(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))Function(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))) |⏎(:\s*((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*))))))) |⏎(:\s*(=>|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(<[^<>]*>)|[^<>(),=])+=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)))
+r	(?x)(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(override|public|private|protected|readonly)\s+)?(?:(\.\.\.)\s*)?(?<!=|:)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(this)|([_$\p{L}][_$\p{L}\p{N}]*))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))\s*(\??)(?=\s*[:,]|(?m:$))
+r	(?<=[:])(?=\s*\{)
+r	(\#?[_$\p{L}][_$\p{L}\p{N}]*)
+r	\>
+r	(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))import(?=\s*[\(]\s*[\"\'\`]))
+r	((}))\s*|(?=\*/)
+r	(?<![:|&])((?=(?m:$)|^|[,);\}\]]|//)|(?==[^>])|((?<=[\}>\]\)]|[_$\p{L}])\s*(?=\{)))
+r	(?<![:|&])((?=[,);\}\]]|//)|(?==[^>])|(?=^\s*(?m:$))|((?<=\S)(?=\s*(?m:$)))|((?<=[\}>\]\)]|[_$\p{L}])\s*(?=\{)))
+r	(?<=[:|&])(?=\s*\{)
+r	(?<==>)(?=\s*\{)
+r	(?=\}|;|,|(?m:$))|(?<=\})
+r	(\])\s*(\?\s*)?|(?m:$)
+r	(?x)(?=\}|;|,|(?m:$)|(^(?!\s*((\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$))|((?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$))|(\#?[_$\p{L}][_$\p{L}\p{N}]*)|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)|(\[([^\[\]]|\[[^\[\]]*\])+\]))\s*(?:(?:(\?)|(\!))\s*)?(=|:|;|,|(?m:$)))))|(?<=\})
+r	(?x)(\#?[_$\p{L}][_$\p{L}\p{N}]*)(?:(\?)|(\!))?(?=\s*\s*⏎# function assignment |⏎(=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)) |⏎# typeannotation is fn type: < | () | (... | (param: | (param, | (param? | (param= | (param) =>⏎(:\s*(⏎  (<) |⏎  ([(]\s*(⏎    ([)]) |⏎    (\.\.\.) |⏎    ([_$\p{L}\p{N}]+\s*(⏎      ([:,?=])|⏎      ([)]\s*=>)⏎    ))⏎  ))⏎)) |⏎(:\s*(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))Function(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))) |⏎(:\s*((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*))))))) |⏎(:\s*(=>|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(<[^<>]*>)|[^<>(),=])+=\s*(⏎  ((async\s+)?(⏎    (function\s*[(<*]) |⏎    (function\s+) |⏎    ([_$\p{L}][_$\p{L}\p{N}]*\s*=>)⏎  )) |⏎  ((async\s*)?(⏎    ((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))))) |⏎    # sure shot arrow functions even if => is on new line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?⏎  [(]\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*⏎  (⏎    ([)]\s*:) |                                                                                       # ():⏎    ((\.\.\.\s*)?[_$\p{L}][_$\p{L}\p{N}]*\s*:)                                                                  # [(]param: | [(]...param:⏎  )⏎) |⏎⏎# arrow function possible to detect only with => on same line⏎(⏎  (<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?                                                                                 # typeparameters⏎  \(\s*(\/\*([^\*]|(\*[^\/]))*\*\/\s*)*(([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])|(\.\.\.\s*[_$\p{L}]))([^()\'\"\`]|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`))*)?\)   # parameters⏎  (\s*:\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+)?                                                                        # return type⏎  \s*=>                                                                                               # arrow operator⏎)⏎  ))⏎)))
+r	\#?[_$\p{L}][_$\p{L}\p{N}]*
+r	\?
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))([_$\p{L}][_$\p{L}\p{N}]*)\s*(\?)?\s*(:)
+r	(?<=:)
+r	(?<=>)
+r	(?x)(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(public|private|protected|readonly)\s+)?(?:(\.\.\.)\s*)?(?<!=|:)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(this)|([_$\p{L}][_$\p{L}\p{N}]*))\s*(\??)(?=\s*(:\s*(⏎  (<) |⏎  ([(]\s*(⏎    ([)]) |⏎    (\.\.\.) |⏎    ([_$\p{L}\p{N}]+\s*(⏎      ([:,?=])|⏎      ([)]\s*=>)⏎    ))⏎  ))⏎)) |⏎(:\s*(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))Function(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))) |⏎(:\s*((<\s*(?m:$))|((<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<]|\<\s*([_$\p{L}]|(\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})|(\(([^\(\)]|(\(([^\(\)]|\([^\(\)]*\))*\)))*\))|(\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\]))([^=<>]|=[^<])*\>)*\>)*>\s*)?[\(]\s*((([\{\[]\s*)?(?m:$))|((\{([^\{\}]|(\{([^\{\}]|\{[^\{\}]*\})*\}))*\})\s*((:\s*\{?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*)))|((\[([^\[\]]|(\[([^\[\]]|\[[^\[\]]*\])*\]))*\])\s*((:\s*\[?(?m:$))|((\s*([^<>\(\)\{\}]|\<([^<>]|\<([^<>]|\<[^<>]+\>)+\>)+\>|\([^\(\)]+\)|\{[^\{\}]+\})+\s*)?=\s*))))))))
+r	(?x)(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(public|private|protected|readonly)\s+)?(?:(\.\.\.)\s*)?(?<!=|:)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(this)|([_$\p{L}][_$\p{L}\p{N}]*))\s*(\??)(?=:)
+r	(?<!=|:)\s*(?:(\.\.\.)\s*)?(\{)
+r	(?<!=|:)\s*(?:(\.\.\.)\s*)?(\[)
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(asserts)\s+)?(?!asserts)(?:(this)|([_$\p{L}][_$\p{L}\p{N}]*))\s(is)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(asserts)\s+(?!is)(?:(this)|([_$\p{L}][_$\p{L}\p{N}]*))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))asserts(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))is(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(_)(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))
+r	{
+r	(?x)(?=((\b(?<!\$)0(?:x|X)[0-9a-fA-F][0-9a-fA-F_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:b|B)[01][01_]*(n)?\b(?!\$))|(\b(?<!\$)0(?:o|O)?[0-7][0-7_]*(n)?\b(?!\$))|((?<!\$)(?:⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)| # 1.1E+3⏎  (?:\b[0-9][0-9_]*(\.)[eE][+-]?[0-9][0-9_]*(n)?\b)|             # 1.E+3⏎  (?:\B(\.)[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|             # .1E+3⏎  (?:\b[0-9][0-9_]*[eE][+-]?[0-9][0-9_]*(n)?\b)|                 # 1E+3⏎  (?:\b[0-9][0-9_]*(\.)[0-9][0-9_]*(n)?\b)|                      # 1.1⏎  (?:\b[0-9][0-9_]*(\.)(n)?\B)|                                  # 1.⏎  (?:\B(\.)[0-9][0-9_]*(n)?\b)|                                  # .1⏎  (?:\b[0-9][0-9_]*(n)?\b(?!\.))                                 # 1⏎)(?!\$))|([_$\p{L}][_$\p{L}\p{N}]*)|(\'([^\'\\]|\\.)*\')|(\"([^\"\\]|\\.)*\")|(\`([^\`\\]|\\.)*\`)|(\[([^\[\]]|\[[^\[\]]*\])+\]))\s*(:))
+r	(?x)(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(override|public|private|protected|readonly)\s+)?(?:(\.\.\.)\s*)?(?<!=|:)(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))(?:(this)|([_$\p{L}][_$\p{L}\p{N}]*))(?![_$\p{L}\p{N}])(?:(?=\.\.\.)|(?!\.))\s*(\??)
+r	(?:(?<![_$\p{L}\p{N}])(?:(?<=\.\.\.)|(?<!\.))([+-])?(readonly)\s*)?\s*(\[)\s*([_$\p{L}][_$\p{L}\p{N}]*)\s+(in)\s+
+r	\]|(?=\*/)
+r	(?:(\.\.\.)\s*)?([_$\p{L}][_$\p{L}\p{N}]*)
+r	(?=[,)])|(?==[^>])
+r	(\])([+-])?\s*(\?\s*)?|(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+c						directives
+m	1		1=1	+6		
+c						statements
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+c						shebang
+m	2	2	1=1			
+c	3					
+m	3			<		
+m	4		1=4;2=5	+16		
+c						declaration
+i	17
+i	18
+i	19
+i	20
+i	21
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+m	5	6				
+c						control-statement
+i	28
+i	29
+m	6	7				
+m	7		1=8;2=9			
+m	8	8				
+m	9		0=10	+30		
+m	10	11				
+i	31
+m	11	12				
+m	12	13				
+m	13	14				
+m	14	15				
+c						after-operator-block-as-object-literal
+m	15		1=16	+32		
+c						decl-block
+m	16		0=16	+33		
+c						label
+m	17		1=9;2=17	+34		
+m	18		1=9;2=17			
+c						expression
+i	35
+i	36
+i	37
+c						punctuation-semicolon
+m	19	18				
+c						string
+i	38
+i	39
+i	40
+c						comment
+m	20		0=1	+41		
+m	21		1=1;2=19;3=20	+42		
+m	22		1=21;2=22;3=1;4=19;5=20	+43		
+c	23					
+m	23		0=4	<		
+m	24	24				
+m	25	25				
+i	14
+c						decorator
+m	26		0=26	+44		
+c						var-expr
+m	27			+45		
+m	28			+46		
+c						function-declaration
+m	29		1=27;2=6;3=28;4=29;5=30;6=31,32	+47		
+c						class-declaration
+m	30		1=27;2=6;3=6;4=33	+48		
+c						interface-declaration
+m	31		1=27;2=6;3=6;4=34	+49		
+c						enum-declaration
+m	32		1=27;2=6;3=6;4=35;5=36	+50		
+c						namespace-declaration
+m	33		1=27;2=6;3=37	+51		
+c						type-alias-declaration
+m	34		1=27;2=6;3=38;4=39	+52		
+c						import-equals-declaration
+m	35		1=27;2=6;3=40;4=41;5=42;6=25;7=43;8=44	+53		
+m	36		1=27;2=6;3=40;4=41;5=42;6=25	+54		
+c						import-declaration
+m	37		1=27;2=6;3=40;4=41	+55		
+c						export-declaration
+m	38		1=27;2=45;3=37;4=46			
+m	39		1=27;2=41;3=25;4=47	+56		
+m	40		1=27;2=41	+57		
+c						switch-statement
+m	41			+58		
+c						for-loop
+m	42		0=8	+59		
+c						
+m	43			<		
+i	12
+c						if-statement
+m	44			+60		
+c	48					
+m	45		0=16	<		
+i	61
+c	49					
+m	45		0=16	<		
+i	4
+c						
+m	46			<		
+i	10
+c						expressionWithoutIdentifiers
+i	14
+i	62
+i	15
+i	63
+i	64
+i	65
+i	66
+i	67
+i	68
+i	69
+i	70
+i	71
+i	72
+i	73
+i	74
+i	75
+i	76
+c						identifiers
+i	77
+m	47		1=50;2=51;3=32			
+m	48		1=50;2=51;3=52			
+m	49		1=50;2=51;3=53			
+m	50	54				
+m	51	55				
+c						expressionPunctuations
+i	78
+i	79
+c						qstring-single
+m	52		0=56	+80		
+c						qstring-double
+m	53		0=56	+81		
+c						template
+i	82
+m	54		1=57;2=58	+83		
+c	59					
+m	55		0=1	<		
+i	84
+c	60					
+m	55		0=1	<		
+c		22				
+m	3			<		
+c	61					
+m	56			<		
+i	12
+c	62					
+m	57			<		
+m	58		1=27;2=6;3=63	+85		
+i	86
+i	87
+i	88
+i	15
+m	59		1=64	+89		
+i	78
+c	62					
+m	60			<		
+m	61		1=27;2=6;3=63	+90		
+i	91
+i	92
+i	88
+i	15
+m	59		1=64	+93		
+i	78
+c	65					
+m	62			<		
+i	94
+i	95
+c	66					
+m	46			<		
+i	96
+c	67					
+m	46			<		
+i	15
+i	97
+m	51		0=68			
+i	98
+i	99
+c	69					
+m	46			<		
+i	15
+m	16		0=16	+100		
+c	70					
+m	63			<		
+i	15
+i	14
+m	64	46				
+i	79
+i	10
+c	71					
+m	65			<		
+i	15
+i	98
+m	66		1=25;2=72	+101		
+m	67		1=25	+102		
+c	73					
+m	68		0=44	<		
+i	15
+i	14
+c	74					
+m	69			<		
+i	103
+i	15
+m	70		1=46;2=50;3=51			
+m	64	55				
+c	75					
+m	71			<		
+i	103
+i	15
+i	14
+m	72			+104		
+i	105
+c	76					
+m	73			<		
+i	21
+i	12
+c	77					
+m	73			<		
+i	105
+c	78					
+m	45		0=16	<		
+i	15
+m	74		1=11;2=44	+106		
+m	16		0=16	+107		
+c						
+m	75			<		
+i	15
+m	76	8				
+m	77		0=44	+108		
+c						
+m	78			<		
+i	15
+m	79		1=12;2=44	+109		
+m	80		0=56	+110		
+i	4
+c						object-member
+i	15
+i	111
+m	81			+112		
+m	82			+113		
+m	83			+114		
+m	84			+115		
+m	85	81	0=79;1=80			
+m	86	81	0=79;1=32			
+m	87	81	0=79			
+m	88		0=82	+116		
+m	89	81	1=55			
+m	90	81	1=45;2=6			
+m	91		1=45	+117		
+m	92			+118		
+m	93		0=79,83	+119		
+i	78
+c						regex
+m	94		1=56	+120		
+m	95		0=56	+121		
+c						function-expression
+m	96		1=28;2=29;3=30;4=31,32	+122		
+c						class-expression
+m	97		1=6;2=33	+123		
+c						arrow-function
+m	98	85	1=28;2=84			
+m	99		1=28	+124		
+m	100		0=86	+125		
+c						paren-expression-possibly-arrow
+m	101		1=28	+126		
+m	102		1=28	+127		
+i	128
+c						cast
+m	103	88	1=87;2=6;3=87			
+m	104		1=87	+129		
+m	105		1=87	+130		
+c						ternary-expression
+m	106		1=89	+131		
+c						new-expr
+m	107		1=90	+132		
+c						instanceof-expr
+m	108		1=91	+133		
+c						object-literal
+m	16		0=16	+134		
+c						expression-operators
+m	109	10				
+m	110		1=10	+135		
+m	111		1=10;2=30			
+m	112	92				
+m	113	93				
+m	114	94				
+m	115	91				
+m	116	90				
+i	136
+m	117	95				
+m	118		1=45;2=6			
+m	91		1=45	+137		
+m	88	82				
+m	119	96				
+m	120	97				
+m	121	98				
+m	122	99				
+m	123	100				
+m	124		1=101;2=96;3=102			
+m	125	101				
+m	126	103				
+m	127	25				
+m	128	104				
+m	129	105				
+m	130	102				
+m	131			+138		
+m	132		1=96;2=102			
+c						function-call
+m	133			+139		
+m	134			+140		
+c						literal
+i	141
+i	142
+i	143
+i	144
+i	145
+i	146
+i	147
+i	148
+c						support-objects
+m	135	106				
+m	136	107				
+m	137	108				
+m	138	109				
+m	139	110				
+m	140		1=111;2=50;3=51;4=112;5=113			
+m	141		1=114;2=50;3=51;4=115			
+m	142		1=116;2=50;3=51;4=117			
+m	143		1=40;2=50;3=51;4=118			
+m	144		1=90;2=50;3=51;4=119			
+m	145		1=50;2=51;3=120			
+m	146		1=121;2=122			
+m	147		1=50;2=51;3=123;4=124			
+m	148	125				
+m	149		1=126;2=50;3=51;4=127;5=128			
+m	150		1=129;2=129;3=50;4=51;5=129			
+m	151	130				
+m	152		1=50;2=51;3=131;4=110;5=132;6=133			
+c						paren-expression
+m	77		0=44	+149		
+c						object-identifiers
+m	153	134				
+m	154		1=50;2=51;3=135;4=136			
+m	155		1=137;2=138			
+c						punctuation-comma
+m	156	64				
+c						punctuation-accessor
+m	157		1=50;2=51			
+c	139					
+m	158		1=140;2=141	<		
+i	150
+c	142					
+m	159		1=140;2=141	<		
+i	150
+c						template-call
+m	160			+151		
+m	161		1=57	+152		
+c	143					
+m	162		0=144	<		
+i	153
+i	150
+c						docblock
+m	163		1=145;2=146;3=147			
+m	164		1=145;2=146;3=148;4=149;5=150;6=151			
+m	165		1=145;2=146;3=148;4=152;5=148			
+m	166		1=145;2=146	+154		
+m	167		1=145;2=146;3=153			
+m	168		1=145;2=146;3=154;4=148			
+m	169		1=145;2=146;3=155			
+m	170		1=145;2=146;3=155			
+m	171		1=145;2=146	+155		
+m	172		1=145;2=146	+156		
+m	173		1=145;2=146	+157		
+m	174		1=145;2=146;3=148			
+m	175		1=145;2=146;3=155;4=156	+158		
+m	176		1=145;2=146;3=155			
+m	177	145	1=146			
+i	159
+m	178		1=145;2=146			
+c						
+m	179			<		
+c						destructuring-variable
+m	180			+160		
+m	181			+161		
+c						var-single-variable
+m	182		1=157,32;2=158	+162		
+m	183		1=157,54;2=158	+163		
+m	184		1=157,55;2=158	+164		
+c						variable-initializer
+m	185		1=25	+165		
+m	186		1=25	+166		
+c						
+m	187			<		
+i	103
+i	15
+i	86
+i	87
+i	78
+c						
+m	179			<		
+c						destructuring-const
+m	180			+167		
+m	181			+168		
+c						var-single-const
+m	188		1=157,54,32	+169		
+m	64		1=157,54	+170		
+c						
+m	187			<		
+i	103
+i	15
+i	91
+i	92
+i	78
+c						function-name
+m	51	31,32				
+c						function-body
+i	15
+i	98
+i	171
+i	172
+i	173
+i	10
+m	189	30				
+c						class-declaration-or-expression-patterns
+i	15
+i	97
+m	51		0=159			
+i	98
+i	99
+c						class-or-interface-heritage
+m	190		1=6	+174		
+c						type-parameters
+m	191		1=160	+175		
+c						class-or-interface-body
+m	16		0=16	+176		
+c						
+m	45		0=16	<		
+i	15
+m	64		0=161	+177		
+m	192			+178		
+i	78
+c						
+m	65			<		
+i	179
+c						
+m	65			<		
+i	179
+c						single-line-comment-consuming-line-ending
+m	22		1=21;2=22;3=1;4=19;5=20	+180		
+c						
+m	193		0=162	<		
+i	105
+c						import-export-declaration
+i	15
+i	14
+i	181
+m	193	162				
+i	182
+c	163					
+m	68		0=44	<		
+i	12
+c	164					
+m	194			<		
+m	195		1=11	+183		
+m	196		1=165,166;2=49,16	+184		
+m	197		0=165,166			
+i	4
+c						
+m	68		0=44	<		
+i	18
+i	12
+i	13
+c						
+m	68		0=44	<		
+i	12
+c	167					
+m	198		1=140;2=168	<		
+i	185
+c						object-literal-method-declaration
+m	199		1=28;2=169;3=30	+186		
+c	81,79					
+m	200			<		
+i	15
+i	146
+c	81,79					
+m	201			<		
+i	15
+i	14
+c	81,79					
+m	202			<		
+i	15
+i	141
+c	170					
+m	203			<		
+i	95
+c	81					
+m	204			<		
+i	12
+c	81					
+m	205			<		
+i	179
+c	81					
+m	206			<		
+i	12
+c	81					
+m	204			<		
+m	207		1=28	+187		
+m	208		1=28;2=44	+188		
+m	209		1=28	+189		
+m	210		1=44	+190		
+i	128
+i	12
+c	167					
+m	198		1=140;2=168	<		
+i	185
+c	167					
+m	198		1=140;2=168	<		
+i	185
+c	171					
+m	211			<		
+i	94
+i	103
+i	95
+c	66					
+m	46			<		
+i	96
+c	85					
+m	212			<		
+i	15
+i	98
+i	171
+i	191
+i	128
+c	85					
+m	213			<		
+i	103
+i	10
+i	12
+c						
+m	75			<		
+i	192
+c						
+m	75			<		
+i	192
+c						possibly-arrow-return-type
+m	214		1=85,172,173	+193		
+c	88					
+m	215		1=87	<		
+i	179
+c	88					
+m	215		1=87	<		
+i	179
+c						
+m	216		1=89	<		
+i	12
+c	174					
+m	217			<		
+i	12
+c						
+m	218			<		
+i	179
+c	48					
+m	45		0=16	<		
+i	61
+c						
+m	189		0=30	<		
+i	15
+c						typeof-operator
+m	219		0=175	+194		
+c						
+m	220			<		
+i	179
+c						
+m	221		1=96;2=102	<		
+i	15
+c						
+m	222			<		
+m	223			+195		
+i	15
+i	196
+i	197
+i	76
+c						
+m	224			<		
+m	223			+198		
+i	15
+i	196
+i	197
+c						numeric-literal
+m	225	177	1=176			
+m	226	178	1=176			
+m	227	179	1=176			
+m	228		0=80;1=180;2=176;3=180;4=176;5=180;6=176;7=176;8=180;9=176;10=180;11=176;12=180;13=176;14=176			
+c						boolean-literal
+m	229	181				
+m	230	182				
+c						null-literal
+m	231	183				
+c						undefined-literal
+m	232	184				
+c						numericConstant-literal
+m	233	185				
+m	234	186				
+c						array-literal
+m	235		1=187	+199		
+c						this-literal
+m	236	188				
+c						super-literal
+m	237	189				
+c						
+m	68		0=44	<		
+i	12
+c						string-character-escape
+m	238	190				
+c	143					
+m	239			<		
+m	240			+200		
+i	197
+c	143					
+m	239			<		
+i	197
+c						template-substitution-element
+m	241		0=191	+201		
+c	192					
+m	242			<		
+m	243					
+m	244		0=193;1=149;2=151	+202		
+m	245		0=194			
+c						
+m	246			<		
+i	203
+m	247	148				
+c						
+m	246			<		
+i	203
+m	248	155				
+m	249	155	1=195;2=196;3=194;4=197;5=198			
+c						
+m	246			<		
+i	203
+c		155			b	
+m	250		0=155;1=199	<		b
+c						inline-tags
+m	251	202	1=200;2=201			
+m	252		1=203;2=145;3=204	+204		
+c	205					
+m	253			<		
+i	205
+i	206
+i	15
+c	206					
+m	253			<		
+i	207
+i	206
+i	15
+c	207					
+m	253			<		
+i	208
+c	207					
+m	253			<		
+i	208
+c	207					
+m	253			<		
+i	208
+c						
+m	254			<		
+i	12
+c						
+m	255			<		
+i	12
+c	205					
+m	253			<		
+i	209
+i	206
+i	15
+c	206					
+m	253			<		
+i	210
+i	206
+i	15
+c	207					
+m	253			<		
+i	208
+c	207					
+m	253			<		
+i	208
+c						function-parameters
+m	77		0=208	+211		
+c						return-type
+m	256		1=173	+212		
+m	257		1=173	+213		
+c						type-function-return-type
+m	258		1=86	+214		
+m	100		0=86	+215		
+c						
+m	259			<		
+i	15
+i	97
+i	98
+i	35
+m	260		1=46;2=50;3=51			
+m	64		1=209			
+i	37
+c	210					
+m	261		1=211	<		
+i	15
+m	262	6				
+i	179
+i	78
+m	263	25				
+c						
+m	45		0=16	<		
+i	15
+i	17
+m	264			+216		
+i	217
+i	218
+i	219
+i	14
+i	206
+i	88
+i	220
+i	221
+i	222
+i	9
+i	10
+i	12
+i	78
+i	13
+c						
+m	265			<		
+i	15
+i	88
+c						
+m	265			<		
+i	14
+i	146
+i	15
+i	88
+c						type
+i	15
+i	223
+i	141
+i	224
+i	225
+i	98
+i	226
+i	227
+i	228
+i	229
+i	230
+i	231
+i	173
+m	266		1=6			
+i	232
+c		22				
+m	267			<		
+c						import-export-block
+m	16		0=16	+233		
+c						import-export-clause
+i	15
+m	268		1=47;2=212;3=55;4=45;5=47;6=42			
+i	78
+m	189	212				
+m	269	47				
+m	64	42				
+c	165					
+m	270			<		
+i	12
+c		49				
+m	45		0=49,16	<		
+i	4
+c						regexp
+m	271	213				
+m	272		0=214;1=215			
+m	273	216				
+m	274	217				
+m	275		1=218;2=219;3=220;4=221;5=222;6=223	+234		
+m	276		0=218;1=224;2=215	+235		
+m	277		1=225;2=226	+236		
+i	237
+c	170					
+m	203			<		
+i	238
+i	95
+m	199		1=28;2=169;3=30	+239		
+c						
+m	75			<		
+i	98
+m	77		0=44	+240		
+c						
+m	68		0=44	<		
+i	241
+c						
+m	278			<		
+i	98
+c						
+m	68		0=44	<		
+i	241
+c						arrow-return-type
+m	257		1=173	+242		
+c						paren-expression-possibly-arrow-with-typeparameters
+i	98
+m	77		0=44	+243		
+c		85,172				
+m	212			<		
+i	244
+c						
+m	279			<		
+i	12
+c	227					
+m	280			<		
+i	245
+c						function-call-optionals
+m	281	227,51				
+m	282	227,158				
+c						type-arguments
+m	283		0=160	+246		
+c	227					
+m	284			<		
+i	245
+c	228					
+m	285		0=187	<		
+i	12
+i	78
+c						
+m	286			<		
+i	247
+m	64	57				
+c	229	230				
+m	45		0=231	<		
+i	12
+c		202				
+m	287		0=193;1=149;2=151	<		
+c						jsdoctype
+m	288	232				
+m	289		0=148;1=203	+248		
+c	148					
+m	290		0=233	<		
+m	291		1=154;2=234			
+m	292		1=235;2=234			
+c						object-binding-pattern
+m	293		1=236;2=237	+249		
+c						type-annotation
+m	294		1=173	+250		
+m	197		1=173	+251		
+c						array-binding-pattern
+m	295		1=236;2=238	+252		
+c						var-single-variable-type-annotation
+i	206
+i	14
+i	15
+c						object-binding-pattern-const
+m	293		1=236;2=237	+253		
+c						array-binding-pattern-const
+m	295		1=236;2=238	+254		
+c	239					
+m	68		0=240	<		
+i	255
+c	241					
+m	296			<		
+i	256
+c	241					
+m	297			<		
+i	256
+c	242					
+m	298			<		
+i	257
+c	242					
+m	299			<		
+i	257
+c						
+m	300			<		
+i	12
+c						method-declaration
+m	301		1=6;2=6;3=6;4=28;5=63	+258		
+m	302		1=6;2=6;3=6;4=28;5=90;6=30	+259		
+m	303		1=6;2=6;3=6;4=28;5=169;6=30	+260		
+c						indexer-declaration
+m	304		1=6;2=187;3=84	+261		
+c						field-declaration
+m	305		1=6	+262		
+c						access-modifier
+m	306	6				
+c						property-accessor
+m	307	169				
+c						async-modifier
+m	308	28				
+c						type-string
+i	38
+i	39
+i	263
+c						type-primitive
+m	309	243				
+c						type-builtin-literals
+m	310	244				
+c						type-tuple
+m	311		0=187	+264		
+c						type-object
+m	16		0=16	+265		
+c						type-conditional
+m	312		1=6	+266		
+c						type-operators
+i	136
+m	313		0=245	+267		
+m	314		0=245	+268		
+m	315	246				
+m	316	89				
+m	317	247				
+m	318	248				
+c						type-fn-type-parameters
+m	319		1=249,6;2=249,250	+269		
+m	320		1=6;2=250	+270		
+m	321			+271		
+c						type-paren-or-function-parameters
+m	77		0=44	+272		
+c						type-name
+m	322		1=46;2=50;3=51;4=210,160	+273		
+m	323		1=251;2=210,160	+274		
+m	70		1=46;2=50;3=51			
+m	51	251				
+c	49					
+m	45		0=16	<		
+i	182
+c	252					
+m	324		1=218	<		
+i	185
+c	253					
+m	68		0=218	<		
+i	185
+c	254					
+m	325		1=225	<		
+m	326	258	1=255;2=256;3=257;4=255;5=256;6=257			
+i	237
+c						regex-character-class
+m	327	259				
+m	328	255				
+m	329	256				
+m	330	257				
+c						method-declaration-name
+m	331			+275		
+c						
+m	332			<		
+i	238
+c						
+m	68		0=44	<		
+i	241
+c						expression-inside-possibly-arrow-parens
+i	35
+i	15
+i	14
+i	17
+i	276
+m	333		1=6			
+m	334		1=6;2=236;3=32,188;4=32;5=260			
+m	335		1=6;2=236;3=84,188;4=84;5=260			
+i	206
+i	88
+m	156	261				
+i	36
+i	37
+c	172					
+m	212			<		
+i	244
+c						
+m	68		0=44	<		
+i	241
+c						arrow-return-type-body
+m	336			+277		
+i	278
+i	179
+c						function-call-target
+i	247
+m	337	32				
+c	210					
+m	338		0=211	<		
+i	279
+c						support-function-call-identifiers
+i	74
+i	75
+i	77
+i	79
+m	339	248				
+c		148				
+m	340		1=148;2=233	<		
+i	280
+c						
+m	45		0=237	<		
+i	281
+c	262					
+m	341			<		
+i	179
+c	262					
+m	342			<		
+i	179
+c						
+m	285		0=238	<		
+i	282
+i	78
+c						
+m	45		0=237	<		
+i	283
+c						
+m	285		0=238	<		
+i	284
+i	78
+c						function-parameters-body
+i	15
+i	14
+i	17
+i	276
+i	285
+i	286
+i	88
+m	156	261				
+c						return-type-core
+i	15
+m	343			+287		
+i	278
+i	179
+c						type-function-return-type-core
+i	15
+m	344			+288		
+i	278
+i	179
+c	170					
+m	345			<		
+i	238
+i	95
+c	170					
+m	345			<		
+i	238
+i	95
+c	170					
+m	345			<		
+i	238
+i	95
+c	263					
+m	346		1=187;2=260	<		
+i	206
+c	264					
+m	347			<		
+i	88
+i	206
+i	14
+i	146
+i	141
+i	15
+m	348		1=265,32;2=260;3=158			
+m	349	265,266				
+m	350	260				
+m	282	158				
+c						template-type
+i	82
+m	54		1=57;2=58	+289		
+c	267					
+m	285		0=187	<		
+m	88	236				
+m	351		1=9;2=260;3=17			
+i	179
+i	78
+c	268					
+m	45		0=16	<		
+i	15
+i	217
+i	218
+i	290
+i	219
+i	206
+m	88		0=82	+291		
+i	78
+i	13
+i	179
+c						
+m	352			<		
+m	350		0=89	+292		
+i	179
+c						
+m	46			<		
+i	227
+c						
+m	179			<		
+c						
+m	353			<		
+i	15
+i	98
+c	249					
+m	75			<		
+i	171
+c	269					
+m	75			<		
+i	171
+c	270					
+m	68		0=44	<		
+m	354		1=6;2=236;3=32,188;4=32;5=260			
+m	355		1=6;2=236;3=84,188;4=84;5=260			
+i	206
+m	156	261				
+i	179
+c		210				
+m	261		1=210,211	<		
+i	279
+c		210				
+m	261		1=210,211	<		
+i	279
+c						
+m	332			<		
+i	14
+i	146
+i	141
+m	51	271,32				
+m	350	260				
+c						destructuring-parameter
+m	356		1=236;2=237	+293		
+m	357		1=236;2=238	+294		
+c						
+m	46			<		
+i	227
+c						type-predicate-operator
+m	358		1=272;2=84,188;3=84;4=273			
+m	359		1=272;2=84,188;3=84			
+m	360	272				
+m	361	273				
+c						type-arguments-body
+m	362		0=245			
+i	179
+i	78
+c						brackets
+m	363			+295		
+m	311			+296		
+c						object-binding-element
+i	15
+m	364			+297		
+i	205
+i	298
+i	88
+i	78
+c						binding-element
+i	15
+i	14
+i	141
+i	62
+i	205
+i	207
+i	298
+i	88
+c						object-binding-element-const
+i	15
+m	364			+299		
+i	209
+i	300
+i	88
+i	78
+c						binding-element-const
+i	15
+i	14
+i	141
+i	62
+i	209
+i	210
+i	300
+i	88
+c						parameter-name
+m	333		1=6			
+m	334		1=6;2=236;3=32,188;4=32;5=260			
+m	365		1=6;2=236;3=84,188;4=84;5=260			
+c						parameter-type-annotation
+m	197		1=173	+301		
+c						
+m	46			<		
+i	227
+c						
+m	46			<		
+i	227
+c	143					
+m	162		0=144	<		
+i	302
+i	150
+c						indexer-mapped-type-declaration
+m	366		1=274;2=6;3=187;4=251;5=93	+303		
+c						
+m	345			<		
+i	179
+c						
+m	93		0=89	<		
+i	179
+c	275					
+m	45		0=237	<		
+i	304
+c	276					
+m	285		0=238	<		
+i	305
+i	78
+c						
+m	290			<		
+i	280
+c						
+m	367			<		
+i	280
+c						
+m	204			<		
+i	306
+i	282
+c						destructuring-variable-rest
+m	368		1=236;2=157,55			
+c						
+m	204			<		
+i	306
+i	284
+c						destructuring-variable-rest-const
+m	368		1=236;2=157,54			
+c	262					
+m	369			<		
+i	179
+c						template-type-substitution-element
+m	241		0=191	+307		
+c	277					
+m	370		1=187;2=274;3=260	<		
+m	91		1=45			
+i	179
+c						parameter-object-binding-element
+i	15
+m	364			+308		
+i	309
+i	310
+i	88
+i	78
+c						parameter-binding-element
+i	15
+i	14
+i	141
+i	62
+i	309
+i	311
+i	310
+i	88
+c						object-binding-element-propertyName
+m	364			+312		
+c	229	230				
+m	45		0=231	<		
+i	179
+c						
+m	204			<		
+i	306
+i	305
+c						parameter-object-binding-pattern
+m	293		1=236;2=237	+313		
+c						destructuring-parameter-rest
+m	368		1=236;2=84			
+c						parameter-array-binding-pattern
+m	295		1=236;2=238	+314		
+c						
+m	197		0=278	<		
+i	14
+i	146
+i	141
+m	64	266				
+c						
+m	45		0=237	<		
+i	304
+c						
+m	285		0=238	<		
+i	305
+i	78

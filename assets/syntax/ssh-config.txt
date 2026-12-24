@@ -1,0 +1,223 @@
+s	source.ssh_config
+s	meta.block.host.ssh_config
+s	keyword.declaration.host-alias.ssh_config
+s	meta.block.match.ssh_config
+s	keyword.control.conditional.ssh_config
+s	meta.statement.conditional.ssh_config
+s	keyword.operator.logical.ssh_config
+s	constant.language.boolean.ssh_config
+s	keyword.other.ssh_config
+s	string.quoted.double.ssh_config
+s	punctuation.definition.string.begin.ssh_config
+s	meta.block.naked.ssh_config
+s	entity.name.label.host-alias.ssh_config
+s	keyword.operator.wildcard.ssh_config
+s	punctuation.definition.string.end.ssh_config
+s	source.embedded.shell
+s	punctuation.separator.sequence.ssh_config
+s	string.unquoted.ssh_config
+s	constant.character.escape.ssh_config
+s	meta.mapping.key.ssh_config
+s	keyword.declaration.host.ssh_config
+s	keyword.operator.assignment.ssh_config
+s	meta.mapping.value.ssh_config
+s	constant.language.set.ssh_config
+s	invalid.illegal.ssh_config
+s	constant.numeric.ssh_config
+s	meta.string.host.ssh_config
+s	constant.numeric.ip-address.v4.ssh_config
+s	constant.numeric.ip-address.v6.ssh_config
+s	string.unquoted.hostname.ssh_config
+r	
+r	^[ \t]*((?i:host))\b
+r	^[ \t]*((?i:match))\b
+r	(?!^[ \t]*(?i:host|match)\b)
+r	(?=\n)
+r	\n
+r	!
+r	\b(?i:all)\b
+r	\b(?i:canonical|final)\b
+r	\b((?i:exec))\b[ \t]*(\")
+r	\b((?i:exec))\b[ \t]+
+r	\b(?i:(?:original)?host)\b
+r	\b(?i:(?:local)?user)\b
+r	[^\s*?,]+
+r	\*|\?
+r	(?<!\\)\"(?=\s*(?:#.*)?)
+r	(?=(?<!\\)\"(?=\s*(?:#.*)?))
+r	,
+r	\S
+r	(?=^[ \t]*(?i:host|match)\b)
+r	%[%hiLlnpru]
+r	(?=[ \t]*(?i:all|canonical|exec|host|originalhost|user|localuser)\b)
+r	^[ \t]*((?i:hostname))\b[ \t]*(=)?
+r	^\s*((?i:localcommand))\b[ \t]*(=)?
+r	^\s*((?i:proxycommand))\b[ \t]*(=)?
+r	(?x:⏎  ^\s*((?i:⏎    (?:Pubkey|HostBased|Password|ChallengeResponse|⏎     KbdInteractive|(?:Rhosts)?RSA)⏎      Authentication| # Auth⏎    ForwardAgent|ForwardX11(?:Trusted)?|ClearAllForwardings|⏎      ExitOnForwardFailure| # Fwds⏎    BatchMode|CanonicalizeFallbackLocal|CheckHostIP|Compression|⏎    EnableSSHKeySign|GatewayPorts|HashKnownHosts|IdentitiesOnly|⏎    NoHostAuthenticationForLocalhost|PermitLocalCommand|ProxyUseFdpass|⏎    StreamLocalBindUnlink|TCPKeepAlive|UseKeychain|UsePrivilegedPort|⏎    VisualHostKey|⏎    GSSAPI(?:Authentication|KeyExchange|DelegateCredentials|⏎           RenewalForcesRekey|TrustDNS) # GSSAPI⏎  ))\b[ \t]*(=)?⏎)
+r	^\s*((?i:StrictHostKeyChecking|VerifyHostKeyDNS))\b[ \t]*(=)?
+r	^\s*([a-zA-Z1]+)\b[ \t]*(=)?
+r	none
+r	%[%CdhilnprTu]
+r	%[%hpr]
+r	[ \t]+\S+
+r	\S+
+r	\b(?i:ask)\b
+r	\b(?i:a(?:s?k)?)\b
+r	\b\d+(?=[\s,"])
+r	\"
+r	(?x:⏎  (⏎    ((?:\d{1,3}\.){3}\d{1,3})|     # simple IPv4⏎    ((?i:[a-f0-9:]+:+)+[a-f0-9]+)| # simple IPv6⏎    (\S+)                          # anything else⏎  )⏎  [ \t]*                           # any whitespace⏎  (\S*)                            # anything else on the line⏎)
+r	\b(?i:y(?:es?)?|no?)\b
+r	\b(?i:yes|no)\b
+r	%[%CdhiLlnprTu]
+r	\n|(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+c						comments
+i	198:3
+i	198:8
+c						host
+m	1		1=1,2	=7		
+c						match
+m	2		1=3,4	=8		
+c						naked-options
+m	3			+9		
+c	1					host-aliases
+m	4			=10		
+i	11
+c		3,5				match-conditions
+m	5			=12		
+m	6	6				
+m	7	7				
+m	8	8				
+m	9		1=8;2=9,10	+13,79:2	14	
+m	10		1=8	+15	16	
+m	11	8		+17		
+m	12	8		+18		
+c	11					
+i	19
+i	20
+c	1					host-body
+i	19
+i	20
+c						host-patterns
+m	6	6				
+m	13	12				
+m	14	12,13				
+c	3					match-body
+i	19
+i	20
+c						
+m	15		0=9,14	<		
+c						
+m	16			<		
+c		15				
+i	79:2
+c						
+i	21
+i	22
+c						
+i	22
+m	17	16				
+i	11
+c						
+i	22
+m	18	17				
+c						pop-before-next-host
+m	19			<		
+c						options
+i	3
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+c						match-exec-tokens
+m	20	18				
+c						pop-before-match-option
+i	198:5
+m	21			<		
+c						hostname
+m	22		1=19,20;2=21	+29		
+c						localcommand
+m	23		1=19,8;2=21	+30	31	
+c						proxycommand
+m	24		1=19,8;2=21	+32	33	
+c						boolean-option
+m	25		1=19,8;2=21	+34		
+c						boolean-option-plus
+m	26		1=19,8;2=21	+35		
+c						generic-option
+m	27		1=19,8;2=21	+36		
+c						
+i	198:6
+i	37
+c		22,15				
+m	28	23		<		
+i	79:2
+i	38
+c						
+m	29	18				
+c		22,15				
+m	28	23		<		
+i	79:2
+i	38
+c						
+m	30	18				
+c		22				
+i	38
+m	31	24				
+i	39
+m	32	24				
+c		22				
+i	38
+m	31	24				
+i	39
+m	33	23				
+m	34					
+m	32	24				
+c		22				
+i	40
+i	41
+m	35	25				
+m	36	10		+42		
+m	18	17		+43		
+i	38
+c						hostname-or-ip-value
+m	37	22	1=26;2=27;3=28;4=29;5=24			
+c						pop-nl-as-value
+m	5	22		<		
+c						boolean-value-with-typing
+i	40
+m	38					
+c						boolean-value
+m	39	7				
+c						tokens
+m	40	18				
+c	9					
+m	36	14		<		
+m	41	24		<		
+i	44
+c		17				
+i	198:5
+i	44
+c						generic-option-includes
+i	41
+m	14	13				
+m	6	6				
+m	17	16				
+i	200:7
+i	200:8
+i	200:9
+i	200:10
+i	198:17
+i	198:14
+i	198:18
+i	198:19

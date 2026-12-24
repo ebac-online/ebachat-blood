@@ -1,0 +1,38 @@
+s	text.tex.latex.haskell
+s	support.function.be.latex
+s	punctuation.definition.backslash.latex
+s	punctuation.definition.group.brace.begin.latex
+s	variable.parameter.function.latex
+s	punctuation.definition.group.brace.end.latex
+s	meta.function.embedded.haskell.latex
+s	source.haskell.embedded.latex
+s	meta.group.brace.latex
+r	
+r	(?:\s*)((\\)begin)(\{)(code)(\})
+r	\{
+r	((\\)end)(\{)(code)(\})
+r	\}
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	41:4
+i	41:5
+i	4
+i	41:6
+i	41:7
+i	41:8
+i	5
+c						prototype
+i	41:9
+c				3		haskell-code
+m	1		1=1;2=2;3=3;4=4;5=5	+6		
+c				3		global-braces
+m	2	3		+7		
+c	6	7		3		
+m	3		1=1;2=2;3=3;4=4;5=5	<		
+i	30:2
+c	8			3		
+m	4	5		<		
+i	2

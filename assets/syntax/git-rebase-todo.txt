@@ -1,0 +1,102 @@
+s	text.git.rebase
+s	punctuation.definition.comment.git.rebase
+s	comment.line.git.rebase
+s	meta.commit.git.rebase
+s	constant.other.hash.git.rebase
+s	invalid.illegal.hash-expected.git.rebase
+s	keyword.operator.commit.drop.git.rebase
+s	keyword.operator.commit.edit.git.rebase
+s	keyword.operator.commit.exec.git.rebase
+s	keyword.operator.commit.fixup.git.rebase
+s	keyword.operator.commit.pick.git.rebase
+s	keyword.operator.commit.reword.git.rebase
+s	keyword.operator.commit.squash.git.rebase
+s	invalid.illegal.command-expected.git.rebase
+s	markup.heading.git.rebase
+s	punctuation.separator.sequence.git.rebase
+s	punctuation.separator.mapping.pair.git.rebase
+s	string.unquoted.git.rebase
+s	meta.commands-help.drop.git.rebase
+s	meta.commands-help.edit.git.rebase
+s	meta.commands-help.exec.git.rebase
+s	meta.commands-help.fixup.git.rebase
+s	meta.commands-help.pick.git.rebase
+s	meta.commands-help.reword.git.rebase
+s	meta.commands-help.squash.git.rebase
+s	punctuation.separator.commit-range.git.rebase
+s	meta.rebase-msg.git.rebase
+s	meta.subject.git.commit
+r	
+r	^\s*([#;])
+r	^\s*
+r	^(?!\s*[#;])
+r	(?=\S)
+r	\b\h{7,}\b
+r	\S+
+r	(?:d|drop)\b
+r	(?:e|edit)\b
+r	(?:x|exec)\b
+r	(?:f|fixup)\b
+r	(?:p|pick)\b
+r	(?:r|reword)\b
+r	(?:s|squash)\b
+r	\b\w.+(?=:\s*(?m:$))
+r	\b(d)\s*(,)\s*(drop)\s*(=)\s*(.+)
+r	\b(e)\s*(,)\s*(edit)\s*(=)\s*(.+)
+r	\b(x)\s*(,)\s*(exec)\s*(=)\s*(.+)
+r	\b(f)\s*(,)\s*(fixup)\s*(=)\s*(.+)
+r	\b(p)\s*(,)\s*(pick)\s*(=)\s*(.+)
+r	\b(r)\s*(,)\s*(reword)\s*(=)\s*(.+)
+r	\b(s)\s*(,)\s*(squash)\s*(=)\s*(.+)
+r	Rebase\s+(\b\h{7,}\b)(?:(..)(\b\h{7,}\b))?.+(\b\h{7,}\b).*
+r	(?m:$)\n?
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+c						comments
+m	1		1=1	+5		
+c						commit
+m	2			+6,7,8		
+c	2					
+m	3			<		
+i	9
+i	10
+i	11
+c	3					commit-subject
+i	12
+m	4			=13		
+c						commit-hash
+m	5	4		<		
+i	12
+m	6	5		<		
+c						commit-commands
+m	7	6		<		
+m	8	7		<		
+m	9	8		<		
+m	10	9		<		
+m	11	10		<		
+m	12	11		<		
+m	13	12		<		
+i	12
+m	6	13		<		
+c						heading
+m	14	14				
+c						commands-help
+m	15	18	1=6;2=15;3=6;4=16;5=17			
+m	16	19	1=7;2=15;3=7;4=16;5=17			
+m	17	20	1=8;2=15;3=8;4=16;5=17			
+m	18	21	1=9;2=15;3=9;4=16;5=17			
+m	19	22	1=10;2=15;3=10;4=16;5=17			
+m	20	23	1=11;2=15;3=11;4=16;5=17			
+m	21	24	1=12;2=15;3=12;4=16;5=17			
+c						rebase-msg
+m	22	26,14	1=4;2=25;3=4;4=4			
+c						line-end
+m	23			<		
+c	3	27				
+i	19:4
+i	12

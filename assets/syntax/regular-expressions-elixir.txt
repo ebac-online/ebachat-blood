@@ -1,0 +1,359 @@
+s	source.regexp.elixir
+s	invalid.illegal.unexpected-quantifier.regexp.elixir
+s	keyword.control.quote.regexp.elixir
+s	punctuation.definition.quote.begin.regexp.elixir
+s	variable.other.subroutine.regexp.elixir
+s	invalid.illegal.subroutine.regexp.elixir
+s	keyword.other.subroutine.regexp.elixir
+s	keyword.other.back-reference.regexp.elixir
+s	variable.other.back-reference.regexp.elixir
+s	invalid.illegal.back-reference.regexp.elixir
+s	keyword.control.anchor.line-begin.regexp.elixir
+s	keyword.control.anchor.line-end.regexp.elixir
+s	keyword.control.anchor.simple.regexp.elixir
+s	constant.character.escape.match-reset.regexp.elixir
+s	constant.character.escape.unicode-newline.regexp.elixir
+s	constant.character.escape.extended-grapheme-cluster.regexp.elixir
+s	invalid.illegal.posix-class.regexp.elixir
+s	keyword.control.set.regexp.elixir
+s	punctuation.definition.set.begin.regexp.elixir
+s	keyword.operator.negation.regexp.elixir
+s	meta.literal.regexp.elixir
+s	punctuation.definition.annotation.begin.regexp.elixir
+s	storage.modifier.mode.letter.regexp.elixir
+s	invalid.illegal.unmatched-brace.regexp.elixir
+s	punctuation.definition.comment.begin.regexp.elixir
+s	keyword.control.group.regexp.elixir
+s	punctuation.definition.group.begin.regexp.elixir
+s	keyword.operator.alternation.regexp.elixir
+s	punctuation.definition.quantifier.begin.regexp.elixir
+s	constant.numeric.quantifier.min.regexp.elixir
+s	punctuation.separator.quantifier.regexp.elixir
+s	constant.numeric.quantifier.max.regexp.elixir
+s	punctuation.definition.quantifier.end.regexp.elixir
+s	meta.quantifier.regexp.elixir
+s	keyword.operator.quantifier.regexp.elixir
+s	keyword.other.any.regexp.elixir
+s	meta.quote.regexp.elixir
+s	punctuation.definition.quote.end.regexp.elixir
+s	comment.line.number-sign.regexp.elixir
+s	constant.other.escape-sequence.regexp.elixir
+s	meta.set.regexp.elixir
+s	punctuation.definition.set.end.regexp.elixir
+s	keyword.control.flag.regexp.elixir
+s	constant.numeric.integer.decimal.regexp.elixir
+s	invalid.illegal.inline-option.regexp.elixir
+s	punctuation.definition.annotation.end.regexp.elixir
+s	meta.backtracking.regexp.elixir
+s	keyword.control.verb.regexp.elixir
+s	punctuation.separator.sequence.regexp.elixir
+s	meta.group.regexp.elixir
+s	comment.block.group.regexp.elixir
+s	punctuation.definition.comment.end.regexp.elixir
+s	keyword.control.assertion.regexp.elixir
+s	entity.name.capture-group.regexp.elixir
+s	invalid.illegal.named-capture.regexp.elixir
+s	keyword.other.named-capture-group.regexp.elixir
+s	keyword.control.atomic-group.regexp.elixir
+s	keyword.control.non-capturing-group.regexp.elixir
+s	keyword.control.reset-numbers-group.regexp.elixir
+s	storage.modifier.mode.question.regexp.elixir
+s	storage.modifier.mode.letters.regexp.elixir
+s	storage.modifier.mode.colon.regexp.elixir
+s	storage.modifier.mode.regexp.elixir
+s	constant.other.escape-sequence.general-category.regexp.elixir
+s	constant.other.escape-sequence.script-name.regexp.elixir
+s	invalid.illegal.general-category.regexp.elixir
+s	constant.character.escape.quantifier.regexp.elixir
+s	constant.character.escape.dot.regexp.elixir
+s	invalid.illegal.escape.hex.regexp.elixir
+s	constant.character.escape.hex.regexp.elixir
+s	constant.character.escape.octal.regexp.elixir
+s	invalid.illegal.escape.octal.regexp.elixir
+s	constant.character.escape.ascii.regexp.elixir
+s	constant.character.escape.non-printable.regexp.elixir
+s	constant.character.escape.regexp.elixir
+s	invalid.deprecated.word-boundary.regexp.elixir
+s	keyword.control.set.posix.regexp.elixir
+s	punctuation.definition.posix-class.begin.regexp.elixir
+s	invalid.illegal.escape-sequence.regexp.elixir
+s	constant.character.escape.backspace.regexp.elixir
+s	punctuation.definition.group.end.regexp.elixir
+s	invalid.illegal.escape.ascii.regexp.elixir
+s	invalid.illegal.range.regexp.elixir
+s	constant.other.range.regexp.elixir
+s	meta.character-range.regexp.elixir
+s	constant.other.set.posix.regexp.elixir
+s	punctuation.definition.posix-class.end.regexp.elixir
+s	keyword.control.set.negation.regexp.elixir
+s	constant.other.posix-class.name.regexp.elixir
+s	invalid.illegal.unknown-posix-class.regexp.elixir
+s	invalid.illegal.backtracking-verb.regexp.elixir
+s	entity.name.constant.regexp.elixir
+s	invalid.illegal.conditional.regexp.elixir
+s	punctuation.definition.conditional.begin.regexp.elixir
+s	punctuation.definition.conditional.end.regexp.elixir
+s	keyword.control.conditional.regexp.elixir
+s	keyword.operator.range.regexp.elixir
+s	meta.conditional.regexp.elixir
+s	keyword.other.conditional.definition.regexp.elixir
+s	keyword.operator.recursion.regexp.elixir
+s	variable.other.recursion.regexp.elixir
+r	
+r	(?=.|\n)
+r	(?>[?*+]|{\d+,?\d*?})+
+r	\\Q
+r	(?x)⏎\\g(?:⏎  <( ((?>-[1-9]\d*|\d+) | [a-zA-Z_][a-zA-Z_\d]{,31}) | \g<-1>?([^\[\\(){}|^$.?*+\n]+) )> | '\g<1>' |⏎  (<([^\[\\(){}|^$.?*+\n]+*)>? | '\g<-1>'?) )
+r	(?x)⏎\(\?(?:⏎  ([+-]?\d+|R|(?:P>|&)[a-zA-Z_][a-zA-Z_\d]{,31})\) |⏎  (?:P>|&)([^\[\\(){}|^$.?*+\n]+)\)? |⏎  (R|P>|&)\)? )
+r	\\(?!0\d)\d+
+r	(?x)⏎\\g(?:⏎  (-?[1-9]\d*) |⏎  {((?:-?[1-9]\d*|[a-zA-Z_][a-zA-Z_\d]{,31}))} |⏎  {\g<-1>?([^\[\\(){}|^$.?*+\n]+)} |⏎  ({[^\[\\(){}|^$.?*+\n]+*}?|-?0) ) |⏎(\\g)
+r	(?x) \(\?P=([a-zA-Z_][a-zA-Z_\d]{,31})\) | \(\?(P=)\) | \(\?P=([^\[\\(){}|^$.?*+\n]+)\)? | \(\?(P=)
+r	(?x)⏎\\k(?:⏎  {(?<name> ([a-zA-Z_][a-zA-Z_\d]{,31}) | \g<-1>?([^\[\\(){}|^$.?*+\n]+) )} | <\g<name>> | '\g<name>' |⏎  ({([^\[\\(){}|^$.?*+\n]+*)}? | <\g<-1>>? | '\g<-1>'?) ) |⏎(\\k)
+r	\^
+r	\$
+r	\\[bBAzZG]
+r	(?=(\\{2})*\\ #)
+r	(?<=\s)#
+r	\\K
+r	\\R
+r	\\X
+r	\[:.*?:\]
+r	(\[)(\^?)(]?)
+r	(\(\*)((?>NO_START_OPT|UTF8?|UCP|CRLF|CR|LF|ANYCRLF|ANY|BSR_ANYCRLF|BSR_UNICODE|LIMIT_(?>MATCH|RECURSION)=))
+r	\(\*(?=[a-zA-Z:])
+r	\)
+r	\(\?#
+r	\(
+r	\|
+r	({)(\d+)(,)?(\d*)(})[?+]?
+r	[?*+][?+]?
+r	\.
+r	.|\n
+r	\\E
+r	#
+r	\n
+r	\\(?i)[dhsvw]
+r	\]
+r	(?<==)\d+
+r	[^)]+
+r	((?>ACCEPT|COMMIT|FAIL|F))(:?)
+r	MARK(?=:\))
+r	(?>MARK|THEN|PRUNE|SKIP|(?=:[^)]))
+r	\?<?[=!]
+r	(?x) \? (?>P?<([a-zA-Z_][a-zA-Z_\d]{,31})> | '\g<-1>' | (P)(?=') | P?(<>|'') | P?<([^\[\\(){}|^$.?*+\n]+?)> | P?'\g<-1>')
+r	\?>
+r	\?:
+r	\?\|
+r	(?x) (\?) ([imsxJUX]+(?:-[imsxJUX]*)? | (?:-[imsxJUX]*)+) (.*?) (:|(?=\)))
+r	(?=\?\()
+r	\\[pP]{\^?(?>C[cfnos]?|L[&lmotu]?|M[cen]?|N[dlo]?|P[cdefios]?|S[ckmo]?|Z[lps]?|X(?>an|ps|sp|wd|uc))}
+r	\\[pP][CLMNPSZ]
+r	\\[pP]{[\p{L}]+}
+r	\\[pP](?:({})|{([^\[\\(){}|^$.?*+\n]+*)}?)|(\\[pP])
+r	\\[?*+]
+r	\\\.
+r	\\x\h\h|(\\x(?!{))|(?>\\x(?>{\h+}|{(?>\h|([^}]))+}|({}?)|))
+r	\\0[0-7]{1,2}
+r	(\\o(?!{))|(?>\\o(?>{[0-7]+}|{(?>[0-7]|([^}]))+}|({}?)|))
+r	\\c
+r	\\[aefnrt]
+r	\\.
+r	(?=(\\x\h\h?|\\x{\h+}|\\[0-7]{1,3}|\o{[0-7]+}|\\c\p{ascii}|\\.|[^\\])-(?!])\g<1>)
+r	\[:[<>]:\]
+r	\[::\]
+r	(?x) (\[:) (?=(\\\\ | \[(?!:) | (?<=\\)[\[\]] | [^\[\]])*? :])
+r	\\N
+r	\\b
+r	\\x\h?\h?
+r	:
+r	\p{ascii}|(.?)
+r	(\\[dsw])|(\\x\h\h?|\\x{\h+}|\\[0-7]{1,3}|\o{[0-7]+}|\\c\p{ascii}|\\.|[^\\])
+r	:]
+r	(\^?)((?>alnum|alpha|ascii|blank|cntrl|digit|graph|lower|print|punct|space|upper|word|xdigit))
+r	.+?(?=:])
+r	[^)\n]+
+r	(?=\))
+r	\?((\()(\)))
+r	\?(\()
+r	-
+r	DEFINE(?=\))
+r	(R)(?:(&)([a-zA-Z_][a-zA-Z_\d]{,31})|(\d+)|(?=\)))
+r	<([a-zA-Z_][a-zA-Z_\d]{,31})>|'\g<-1>'|\g<-1>
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1			+4		
+c						unexpected_quantifier
+m	2	1				
+c						expression
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+c						quoted_sequence
+m	3	2,3		+19		
+c						subroutine_call
+m	4	6	1=;2=4;3=5;4=5;5=5			
+m	5	6	1=4;2=5;3=5			
+c						back_reference
+m	6	7				
+m	7	7	1=8;2=8;3=9;4=9;5=9			
+m	8	7	1=8;2=9;3=9;4=9			
+m	9	7	1=;2=8;3=9;4=9;5=9			
+c						assertion
+m	10	10		+20		
+m	11	11		+20		
+m	12	12		+20		
+c						comment
+m	13			+21		
+m	14			+22		
+c						escape_sequence
+m	15	13		+20		
+m	16	14				
+m	17	15				
+i	23
+c						class_set
+m	18	16		=20		
+m	19		1=17,18;2=19;3=20	+24		
+c						inline_option
+m	20		1=21;2=22	+25		
+c						backtracking_verb
+m	21	21		+26		
+c						group
+m	22	23				
+m	23	24		+27		
+m	24	25,26		+28		
+c						operator
+m	25	27		+20		
+c						quantifier
+m	26	33,34	1=28;2=29;3=30;4=31;5=32	+20		
+m	27	33,34		+20		
+c						dot_meta_char
+m	28	35				
+c						literal
+m	29	20				
+c	36					
+m	30	2,37		<		
+i	18
+c						unexpected_quantifier_pop
+i	3
+m	0			<		
+c						
+i	10
+m	31	20		<		
+c	38					
+m	32			<		
+c						common_escape_sequence
+m	33	39				
+i	29
+i	30
+c	40					
+i	31
+i	32
+i	33
+m	34	17,41		<		
+i	18
+c	42					
+m	35	43				
+m	36	44				
+m	22	45		=20		
+c	46					
+m	37		1=47;2=48	=34		
+m	38	47		=34		
+m	39	47		=35		
+i	34
+c	49,50					
+m	22	51		=20		
+c	49					
+m	40	52		=36,20		
+m	41	55	1=53;2=54;3=54;4=54	=36,20		
+m	42	56		=36,20		
+m	43	57		=36,20		
+m	44	58		=36,20		
+m	45	62	1=59;2=60;3=44;4=61	=36,20		
+m	46			=37		
+m	0			=36,20		
+c						character_property
+m	47	63				
+m	48	63				
+m	49	64				
+m	50	63	1=65;2=65;3=65			
+c						escaped_char
+m	51	66				
+m	52	67				
+m	53	69	1=68;2=68;3=68			
+m	54	70				
+m	55	70	1=71;2=71;3=71			
+m	56	72		+38		
+m	57	73				
+m	58	74				
+c						character_range
+m	59			+39		
+c						posix_character_class
+m	60	75				
+m	61	16				
+m	62	76,77		+40		
+c						class_set_escape_sequence
+m	63	78				
+m	64	79				
+m	65	69				
+i	23
+c						backtracking_verb_end
+m	0			=41		
+c						
+m	66	48		+42		
+i	34
+c		49				group_body
+m	22	49,25,80		<		
+i	4
+c		49				conditional_subpattern_pop
+i	43
+m	0			<		
+c						
+m	67	72	1=81	<		
+c						
+m	68	84	1=82;2=83	=44		
+c	85					
+m	69	76,86		<		
+m	70		1=87;2=88			
+m	71	89				
+c	46					
+m	72	90				
+m	22	45		=20		
+c	46	91				
+m	73			<		
+c						conditional_subpattern
+m	74	95	1=92;2=93;3=94	=36,20		
+m	75	95	1=93	+45		
+c						
+m	76	96		=46		
+c	97					
+m	77	98		=47		
+m	78		1=99;2=99;3=100;4=100	=47		
+m	79		1=8	=47		
+m	40	52		=48		
+m	0			=47		
+c	84					
+m	68		1=82;2=83	<		
+c		97				conditional_subpattern_end
+m	22	95,94		=36,20		
+m	36	92				
+c						
+i	3
+m	0			=49		
+c		97				
+m	73			=47		
+i	4

@@ -1,0 +1,356 @@
+s	source.Kotlin
+s	keyword.other.kotlin
+s	entity.name.package.kotlin
+s	punctuation.definition.comment.kotlin
+s	comment.line.double-slash.kotlin
+s	comment.block.kotlin
+s	entity.name.function.kotlin
+s	storage.modifier.kotlin
+s	keyword.operator.declaration.kotlin
+s	keyword.operator.assignment.kotlin
+s	storage.type.buildin.kotlin
+s	storage.type.buildin.array.kotlin
+s	storage.type.buildin.collection.kotlin
+s	punctuation.definition.string.begin.kotlin
+s	constant.language.kotlin
+s	constant.numeric.kotlin
+s	constant.other.kotlin
+s	keyword.control.catch-exception.kotlin
+s	keyword.control.kotlin
+s	keyword.operator.kotlin
+s	keyword.operator.comparison.kotlin
+s	keyword.other.by.kotlin
+s	keyword.operator.safenav.kotlin
+s	keyword.operator.dot.kotlin
+s	keyword.operator.elvis.kotlin
+s	keyword.operator.increment-decrement.kotlin
+s	keyword.operator.arithmetic.assign.kotlin
+s	keyword.operator.range.kotlin
+s	keyword.operator.arithmetic.kotlin
+s	keyword.operator.logical.kotlin
+s	punctuation.terminator.kotlin
+s	entity.name.type.class.kotlin
+s	entity.other.inherited-class.kotlin
+s	entity.name.variable.kotlin
+s	string.quoted.third.kotlin
+s	punctuation.definition.string.end.kotlin
+s	variable.parameter.template.kotlin
+s	constant.character.escape.kotlin
+s	string.quoted.double.kotlin
+s	string.quoted.single.kotlin
+s	storage.type.generic.kotlin
+s	variable.parameter.function.kotlin
+r	
+r	^\s*(package)\b(?:\s*([^ ;$]+)\s*)?
+r	/\*
+r	\s*((//).*(?m:$)\n?)
+r	^\s*(import)\s+[^ $]+\s+(as)?
+r	\*/
+r	\b(namespace)\b
+r	\{
+r	(?=\s*(?:type))
+r	(?<!::)(?=\b(?:companion|class|object|interface)\b)
+r	(?=\s*\b(?:fun)\b)
+r	(?=\s*\b(?:var|val)\b)
+r	\b(get)\b\s*\(\s*\)
+r	\b(set)\b\s*(?=\()
+r	\(
+r	\}
+r	(?=(?m:$))
+r	\b(type)\b
+r	<
+r	(?=(?m:$)|\})
+r	\b(companion\s*)?(class|object|interface)\b
+r	(:)
+r	\b(fun)\b
+r	(=)
+r	(?=:|=|(\b(by)\b)|(?m:$))
+r	\b(var|val)\b
+r	\b(by)\b
+r	\}|(?=\bset\b)|(?m:$)
+r	\}|(?=\bget\b)|(?m:$)
+r	\)
+r	\b(Nothing|Any|Unit|String|CharSequence|Int|Boolean|Char|Long|Double|Float|Short|Byte|dynamic)\b
+r	\b(IntArray|BooleanArray|CharArray|LongArray|DoubleArray|FloatArray|ShortArray|ByteArray)\b
+r	\b(Array|Collection|List|Map|Set|MutableList|MutableMap|MutableSet|Sequence)<\b
+r	\w+<
+r	(->)
+r	"""
+r	"
+r	'
+r	`
+r	\b(true|false|null|this|super)\b
+r	\b((0(x|X)[0-9a-fA-F]*)|(([0-9]+\.?[0-9]*)|(\.[0-9]+))((e|E)(\+|-)?[0-9]+)?)([LlFf])?\b
+r	\b([A-Z][A-Z0-9_]+)\b
+r	\b(var|val|public|private|protected|abstract|final|sealed|enum|open|attribute|annotation|override|inline|vararg|in|out|internal|data|tailrec|operator|infix|const|yield|typealias|typeof|reified|suspend)\b
+r	\b(try|catch|finally|throw)\b
+r	\b(if|else|while|for|do|return|when|where|break|continue)\b
+r	\b(in|is|!in|!is|as|as\?|assert)\b
+r	(==|!=|===|!==|<=|>=|<|>)
+r	(::)
+r	(\?\.)
+r	(\.)
+r	(\?:)
+r	(\-\-|\+\+)
+r	(\+=|\-=|\*=|\/=)
+r	(\.\.)
+r	(\-|\+|\*|\/|%)
+r	(!|&&|\|\|)
+r	(;)
+r	>
+r	(?=<|\{|\(|:|(?m:$))
+r	\w+
+r	(?={|(?m:$))
+r	(?=\()
+r	([\.<\?>\w]+\.)?(\w+)
+r	(?={|=|(?m:$))
+r	(?=\})
+r	(?==|(?m:$))
+r	(?=(?m:$)|\bset\b)
+r	(\$\w+|\$\{[^\}]+\})
+r	\\.
+r	(?=,|>)
+r	(?=,|\)|=)
+r	(?=,|\))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1		1=1;2=2			
+i	4
+i	5
+c						comments
+m	2		0=3	+6		
+m	3		1=4;2=3			
+c						imports
+m	4		1=1;2=1			
+c						statements
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+c	5					
+m	5		0=3	<		
+c						namespaces
+m	6	1				
+m	7			+14		
+c						typedefs
+m	8			+15		
+c						classes
+m	9			+16		
+c						functions
+m	10			+17		
+c						variables
+m	11			+18		
+c						getters-and-setters
+m	12		1=6	+19		
+m	13		1=6	+20		
+c						expressions
+m	14			+21		
+i	22
+i	23
+i	24
+i	3
+i	25
+c						
+m	15			<		
+i	5
+c						
+m	16			<		
+m	17	1				
+m	18			+26		
+i	13
+c						
+m	19			<		
+i	3
+m	20		1=7;2=7	+27		
+m	18			+28		
+m	14			+29		
+m	21		1=8	+30		
+m	7			+31		
+c						
+m	19			<		
+m	22		1=1	+32		
+m	14			+33		
+m	21		1=8	+34		
+m	7			+35		
+m	23		1=9	+36		
+c						
+m	24			<		
+m	25		1=1	+37		
+m	21		1=8	+38		
+m	26		1=1	+39		
+m	23		1=9	+40		
+c						
+m	27			<		
+m	23		1=9	+41		
+m	7			+42		
+c						
+m	28			<		
+m	14			+43		
+m	23		1=9	+44		
+m	7			+45		
+c						
+m	29			<		
+i	13
+c						types
+m	30	10				
+m	31	11				
+m	32		1=12	+46		
+m	33			+47		
+m	7			+48		
+m	14			+49		
+m	34	8				
+c						strings
+m	35		0=13	+50		
+m	36		0=13	+51		
+m	37		0=13	+52		
+m	38		0=13	+53		
+c						constants
+m	39	14				
+m	40	15				
+m	41	16				
+c						keywords
+m	42	7				
+m	43	17				
+m	44	18				
+m	45	19				
+m	46	20				
+m	23	9				
+m	47	19				
+m	21	8				
+m	26	21				
+m	48	22				
+m	49	23				
+m	50	24				
+m	51	25				
+m	52	26				
+m	53	27				
+m	54	28				
+m	55	29				
+m	56	30				
+c						
+m	57			<		
+i	54
+c						
+m	58			<		
+i	3
+m	59	31				
+c						
+m	57			<		
+i	54
+c						
+m	29			<		
+i	55
+c						
+m	60			<		
+m	59	32				
+m	14			+56		
+c						
+m	15			<		
+i	5
+c						
+m	61			<		
+m	18			+57		
+m	62		2=6			
+c						
+m	29			<		
+i	55
+c						
+m	63			<		
+i	22
+c						
+m	64			<		
+i	5
+c						
+m	16			<		
+i	13
+c						
+m	24			<		
+m	18			+58		
+m	62		2=33			
+c						
+m	65			<		
+i	22
+i	12
+c						
+m	16			<		
+i	13
+c						
+m	16			<		
+i	13
+i	12
+c						
+m	66			<		
+i	13
+c						
+m	15			<		
+i	13
+c						
+m	29			<		
+i	55
+c						
+m	66			<		
+i	13
+c						
+m	15			<		
+i	13
+c						
+m	57			<		
+i	22
+i	25
+c						
+m	57			<		
+i	22
+i	25
+c						
+m	15			<		
+i	5
+c						
+m	29			<		
+i	22
+c	34					
+m	35		0=35	<		
+m	67	36				
+m	68	37				
+c	38					
+m	36		0=35	<		
+m	67	36				
+m	68	37				
+c	39					
+m	37		0=35	<		
+m	68	37				
+c	39					
+m	38		0=35	<		
+c						generics
+m	21		1=8	+59		
+i	25
+m	59	40				
+c						parameters
+m	21		1=8	+60		
+m	23		1=8	+61		
+i	25
+m	59	41				
+c						
+m	29			<		
+i	13
+c						
+m	57			<		
+i	54
+c						
+m	57			<		
+i	54
+c						
+m	69			<		
+i	22
+c						
+m	70			<		
+i	22
+c						
+m	71			<		
+i	13

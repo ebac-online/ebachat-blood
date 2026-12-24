@@ -1,0 +1,214 @@
+/// "Add <person> to a Channel", from their card.
+/// Ported from `src/chat/add_to_channel.rs`.
+namespace eb.add_to_channel
+
+const INPUT: str = "atc-input"
+const LIST: str = "atc-list"
+
+/// What only this module keeps.
+pub struct State {
+    user: str = ""
+    text: str = ""
+    open: bool = false
+    sel: u64 = 0
+    /// The chosen channel's id.
+    picked: str = ""
+    checking: bool = false
+    member: bool = false
+    saving: bool = false
+    error: str = ""
+}
+
+pub enum Msg { Close, Over(u64), Pick(str), Member(str), Submit, Added }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Close => a.close_modal(mut u)
+        .Over(i) => a.s.add_to_channel.sel = i
+        .Pick(id) => a.atc_pick(mut u, id)
+        .Member(id) => {
+            // 404 means they are not in it.
+            if !r.ok && r.status != 404 { a.fail(mut u, r); return }
+            if a.s.add_to_channel.picked == id { a.s.add_to_channel.checking = false; a.s.add_to_channel.member = r.ok }
+        }
+        .Submit => a.atc_submit()
+        .Added => {
+            a.s.add_to_channel.saving = false
+            if !r.ok { a.s.add_to_channel.error = r.reason() } else if a.modal == .AddToChannel { a.close_modal(mut u) }
+        }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(INPUT) { return false }
+    let text = u.field_text(k)
+    if what == gx.F_CHANGE && text != a.s.add_to_channel.text {
+        a.s.add_to_channel.open = !text.is_empty()
+        a.s.add_to_channel.text = text
+        a.s.add_to_channel.picked = ""
+        a.s.add_to_channel.member = false
+        a.s.add_to_channel.sel = 0
+    }
+    u.dirty = true
+    true
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if a.modal != .AddToChannel || m.cmd || m.opt || m.shift { return false }
+    if code != gx.KEY_DOWN && code != gx.KEY_UP && code != gx.KEY_ENTER { return false }
+    let rows = a.atc_rows()
+    let sel = a.s.add_to_channel.sel
+    u.dirty = true
+    if code == gx.KEY_ENTER {
+        if sel < rows.len() { a.atc_pick(mut u, rows[sel]) } else { a.atc_submit() }
+        return true
+    }
+    if rows.is_empty() { return false }
+    let next = eb.dm_dialog.step(sel.to_i64(), rows.len(), code == gx.KEY_DOWN)
+    a.s.add_to_channel.sel = next
+    u.reveal(gx.id(LIST), gx.id2("atc-row", next))
+    true
+}
+
+/// Mattermost's channel suggestions: archived ones last, then those that begin with the text, public before
+/// private, by name without its punctuation.
+pub fn choices(all: [eb.Channel], text: str) -> Vec<str> {
+    let t = eb.lower(text)
+    let found: Vec<((u8, str), (str, str))> = []
+    for c in all {
+        let name = eb.lower(c.display_name)
+        if !std.text.contains(name, t) { continue }
+        let rank: u8 = (if c.delete_at > 0 { 4 } else { 0 }) + (if name.starts_with(t) { 0 } else { 2 }) + (if c.kind == "P" { 1 } else { 0 })
+        found.push(((rank, bare(name)), (eb.lower(c.name), c.id.clone())))
+    }
+    found.sort_by { x, y =>
+        if x.0.0 != y.0.0 { x.0.0.cmp(y.0.0) } else {
+            let by = eb.name_order(x.0.1, y.0.1)
+            if by == .Equal { x.1.0.cmp(y.1.0) } else { by }
+        }
+    }
+    let out: Vec<str> = []
+    for (_, y) in found { out.push(y.1.clone()) }
+    out
+}
+priv fn bare(s: str) -> str {
+    let out = ""
+    for c in s.chars() { let one = std.text.from_scalar(c); if !std.text.contains(".,'\"/#!$%^&*;:{}=-_`~()", one) { out.push(one) } }
+    out
+}
+/// The team's channels one may add people to; none while the list is closed.
+priv fn eb.App.atc_rows(a: eb.App) -> Vec<str> {
+    if !a.s.add_to_channel.open { return [] }
+    let all: Vec<eb.Channel> = []
+    for c in a.channels.list {
+        if c.team_id != a.team_id || (c.kind != "O" && c.kind != "P") { continue }
+        if a.may_in(c.id, if c.kind == "O" { "manage_public_channel_members" } else { "manage_private_channel_members" }) { all.push(c.clone()) }
+    }
+    choices(all, a.s.add_to_channel.text)
+}
+
+pub fn eb.App.open_add_to_channel(mut a: eb.App, mut u: gx.Ui, user: str) needs { eb.Io } {
+    a.s.add_to_channel = State { user: user.clone() }
+    a.profile = .None
+    a.modal = .AddToChannel
+    u.field_set(gx.id(INPUT), "")
+    u.focus_on(gx.id(INPUT))
+    u.dirty = true
+    let ids: Vec<str> = []
+    for c in a.channels.list { if c.team_id == a.team_id && (c.kind == "O" || c.kind == "P") { ids.push(c.id.clone()) } }
+    for id in ids { a.load_rights(mut u, id) }
+}
+/// Escape closes the open list first.
+pub fn eb.App.add_to_channel_escape(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    let was = a.modal == .AddToChannel && a.s.add_to_channel.open
+    if was { a.s.add_to_channel.open = false; u.dirty = true }
+    was
+}
+priv fn eb.App.atc_pick(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let name: str = if a.channels.get(id) is .Some(c) { c.display_name.clone() } else { "" }
+    let user = a.s.add_to_channel.user.clone()
+    a.s.add_to_channel = State { user: user.clone(), text: name.clone(), picked: id.clone(), checking: true, saving: a.s.add_to_channel.saving }
+    u.field_set(gx.id(INPUT), name)
+    u.focus_on(gx.id(INPUT))
+    a.get_or("/channels/$id/members/$user", .AddToChannel(.Member(id.clone())))
+}
+priv fn eb.App.atc_submit(mut a: eb.App) needs { eb.Io } {
+    let d = a.s.add_to_channel
+    if d.picked.is_empty() || d.member || d.checking || d.saving { return }
+    let w = eb.js.obj()
+    w.str("user_id", d.user)
+    let to = "/channels/${d.picked}/members"
+    a.s.add_to_channel.saving = true
+    a.post_or(to, w.done(), .AddToChannel(.Added))
+}
+
+pub fn eb.App.render_add_to_channel(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.add_to_channel
+    let name: str = ""
+    if a.users.get(d.user) is .Some(x) {
+        name = "${x.first_name} ${x.last_name}".trim()
+        if name.is_empty() { name = "@${x.username}" }
+    }
+    a.modal_head(mut u, 600.0)
+    u.text(a.fmt("Add {name} to a Channel", [("name", name.clone())]))
+    a.modal_body(mut u, .AddToChannel(.Close))
+    u.el(gx.vflex().pt(4.0).mb(-28.0).pb(4.0).text_size(14.0))
+    u.label(gx.div().mb(10.0).text_size(12.6).line_height(18.0), a.tr("Type to find a channel. Use ↑↓ to browse, ↵ to select, ESC to dismiss."))
+    let on = u.focus == gx.id(INPUT)
+    let s = gx.hflex().w_full().h(34.0).rounded(4.0).cursor_text()
+    u.el(if on { s.border_2().px(11.0).border_color(t.button_bg) } else { s.border_1().px(12.0).border_color(t.fg(0.16)) })
+    u.field(gx.div().flex_1().min_w0().line_height(20.0), gx.id(INPUT), "", gx.FieldOpts {}, [])
+    u.end()
+
+    let rows = a.atc_rows()
+    if !rows.is_empty() {
+        u.el(gx.div().w_full().h(0.0))
+        u.layer(gx.Place { at: gx.TL, dy: 3.0, margin: 8.0, prio: 1 })
+        let s = gx.div().w(536.0).max_h(292.0).scroll_y().pb(12.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).text_color(t.center_text)
+        u.el(gx.Style { shadow: gx.LIFT + 4, ..s })
+        u.scrolls(gx.id(LIST))
+        u.occlude()
+        for i in 0..rows.len() {
+            if a.channels.get(rows[i]) is .Some(c) {
+                let lit = d.sel == i
+                let s = gx.hflex().flex_none().h(40.0).px(32.0).text_size(14.0).pointer()
+                u.el(if lit { s.bg(t.fg(0.08)) } else { s })
+                u.set_id(gx.id2("atc-row", i))
+                if !lit { u.on_move(.AddToChannel(.Over(i))) }
+                u.on_click(.AddToChannel(.Pick(c.id.clone())))
+                u.el(gx.div().size(24.0).flex_none().mr(12.0).flex().items_center().justify_center().opacity(0.73))
+                u.icon(if c.delete_at > 0 { "archive" } else if c.kind == "P" { "lock" } else { "globe" }, 18.0)
+                u.end()
+                u.label(gx.div().min_w0().truncate(), c.display_name)
+                u.end()
+            }
+        }
+        u.end()
+        u.end()
+        u.end()
+    }
+    let problem = if d.saving { "" } else if !d.error.is_empty() { d.error.clone() } else if d.member { a.fmt("{name} is already a member of that channel", [("name", name)]) } else { "" }
+    if !problem.is_empty() { u.label(gx.div().mt(6.0).text_size(13.3).line_height(19.0).text_color(t.error), problem) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .AddToChannel(.Close))
+    a.mm_button(mut u, .Primary, "Add", if d.picked.is_empty() || d.member || d.checking || d.saving { .None } else { .AddToChannel(.Submit) })
+    u.end()
+    a.modal_end(mut u)
+}
+
+test "the order of channels to add somebody to" {
+    let ch = [
+        eb.Channel { id: "1", kind: "O", name: "b", display_name: "My team" }
+        eb.Channel { id: "2", kind: "P", name: "t2", display_name: "Team B" }
+        eb.Channel { id: "3", kind: "O", name: "t10", display_name: "(Team) 10" }
+        eb.Channel { id: "4", kind: "O", name: "t", display_name: "team 2" }
+        eb.Channel { id: "5", kind: "O", name: "a", display_name: "Team A", delete_at: 1 }
+        eb.Channel { id: "6", kind: "O", name: "x", display_name: "Other" }
+    ]
+    assert choices(ch, "TEAM") == ["4", "2", "1", "3", "5"]
+    assert choices(ch, "zz").is_empty()
+}

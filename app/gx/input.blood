@@ -1,0 +1,1774 @@
+/// The pointer, the keyboard, text inputs, text selection and long lists.
+namespace gx
+
+struct Leave { id: u64, msg: eb.Msg, seen: bool = true }
+
+/// A selection inside one group of texts: two ends, each a text key and a byte in that text.
+@derive(Copy)
+pub struct Sel {
+    group: u64 = 0
+    ka: u64 = 0
+    a: u32 = 0
+    kb: u64 = 0
+    b: u32 = 0
+    /// One of the ends has been over a text: until then a drag beside the texts selects nothing.
+    hit: bool = false
+    /// A double or triple click (`by` clicks) and what it selected in text `ka`: a drag goes on by the same.
+    by: u32 = 0
+    ku: u64 = 0
+    ua: u32 = 0
+    ub: u32 = 0
+}
+
+// What an input reports in `eb.Msg.Field(id, what)`.
+pub const F_CHANGE: u8 = 0
+pub const F_ENTER: u8 = 1
+pub const F_FOCUS: u8 = 2
+pub const F_BLUR: u8 = 3
+pub const F_ESCAPE: u8 = 4
+
+struct Past { text: Vec<u8>, a: u64, b: u64 }
+
+pub struct Field {
+    text: Vec<u8> = []
+    /// The selection's fixed end and the caret.
+    a: u64 = 0
+    b: u64 = 0
+    multi: bool = false
+    mask: bool = false
+    read_only: bool = false
+    past: Vec<Past> = []
+    future: Vec<Past> = []
+    /// Typing on from here joins the last undo step.
+    typed_at: u64 = 0
+    x: f32 = 0.0
+    y: f32 = 0.0
+    /// How tall its text and its window are.
+    ch: f32 = 0.0
+    vh: f32 = 0.0
+    goal: f32 = -1.0
+    /// Its text in the last frame, and the box it scrolls in.
+    t: u32 = 0
+    seen: u32 = 0
+    reveal: bool = false
+    max: u64 = 0
+}
+
+/// How an input looks and behaves.
+@derive(Copy)
+pub struct FieldOpts {
+    multi: bool = false
+    mask: bool = false
+    read_only: bool = false
+    /// Colour of the placeholder.
+    hint: Color = UNSET
+    /// Longest text, in bytes (0: no limit).
+    max: u64 = 0
+}
+
+/// The words the speller does not know, as byte ranges of the field being drawn.
+@derive(Copy)
+pub struct Mark { a: u32 = 0, b: u32 = 0 }
+
+pub fn Ui.field_text(u: Ui, k: u64) -> str {
+    if u.fi(k) is .Some(i) { std.text.from_utf8_lossy(u.fields[i].text) } else { "" }
+}
+
+pub fn Ui.field_empty(u: Ui, k: u64) -> bool {
+    if u.fi(k) is .Some(i) { u.fields[i].text.is_empty() } else { true }
+}
+
+/// Where the caret stands and the other end of the selection.
+pub fn Ui.field_caret(u: Ui, k: u64) -> (u64, u64) {
+    if u.fi(k) is .Some(i) { (u.fields[i].b, u.fields[i].a) } else { (0, 0) }
+}
+
+/// Where the caret of input `k` stood in the last frame: x, top, height, logical pixels.
+pub fn Ui.caret_place(u: Ui, k: u64) -> Option<(f32, f32, f32)> {
+    let .Some(i) = u.fi(k) else { return .None }
+    let t = u.fields[i].t.to_u64()
+    if t >= u.texts.len() || u.texts[t].field != k { return .None }
+    let tx = u.texts[t]
+    let nd = u.nodes[tx.node.to_u64()]
+    let (x, line) = if tx.hint { (ZERO, tx.l0.to_u64()) } else { u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), tx.a + u.field_to_shown(i, u.fields[i].b).to_u32()) }
+    let h = fmin(tx.size * 1.25 * u.scale, tx.lh)
+    .Some(((nd.ax + x) / u.scale, (nd.ay + (line - tx.l0.to_u64()).to_f32() * tx.lh + (tx.lh - h) / 2.0) / u.scale, h / u.scale))
+}
+
+/// Replaces the text; the caret goes to the end.
+pub fn Ui.field_set(mut u: Ui, k: u64, s: str) {
+    let i = u.field_ix_for(k)
+    u.fields[i].text.clear()
+    u.fields[i].text.push_str(s)
+    u.fields[i].a = u.fields[i].text.len()
+    u.fields[i].b = u.fields[i].a
+    u.fields[i].past.clear()
+    u.fields[i].future.clear()
+    u.fields[i].reveal = true
+    u.dirty = true
+}
+
+/// Replaces bytes `from..to` as if typed; the caret goes after the new text.
+pub fn Ui.field_replace(mut u: Ui, k: u64, from: u64, to: u64, s: str) {
+    let i = u.field_ix_for(k)
+    let n = u.fields[i].text.len()
+    u.fields[i].a = std.num.min(from, n)
+    u.fields[i].b = std.num.min(to, n)
+    u.fields[i].put(std.bytes.of_str(s), false, 0)
+    u.dirty = true
+}
+
+pub fn Ui.field_select(mut u: Ui, k: u64, from: u64, to: u64) {
+    let i = u.field_ix_for(k)
+    u.fields[i].a = std.num.min(from, u.fields[i].text.len())
+    u.fields[i].b = std.num.min(to, u.fields[i].text.len())
+    u.fields[i].reveal = true
+    u.dirty = true
+}
+
+pub fn Ui.field_drop(mut u: Ui, k: u64) {
+    if u.fi(k) is .Some(i) {
+        u.fields[i] = Field {}
+        let _ = u.field_ix.remove(k)
+    }
+    if u.focus == k { u.focus = 0 }
+}
+
+pub fn Ui.focus_on(mut u: Ui, k: u64) {
+    if u.focus == k { return }
+    if u.focus != 0 && u.field_ix.contains(u.focus) { u.out.push(.Field(u.focus, F_BLUR)) }
+    u.focus = k
+    u.blink = u.now
+    u.preedit = ""
+    u.preedit_at = 0
+    if k != 0 && u.field_ix.contains(k) { u.out.push(.Field(k, F_FOCUS)) }
+    u.dirty = true
+}
+
+fn Field.lo(f: Field) -> u64 { std.num.min(f.a, f.b) }
+fn Field.hi(f: Field) -> u64 { std.num.max(f.a, f.b) }
+
+fn Field.keep(mut f: Field) {
+    if f.past.len() >= 200 { f.past.drop_front(50) }
+    f.past.push(Past { text: f.text.clone(), a: f.a, b: f.b })
+    f.future.clear()
+}
+
+/// Replaces the selection. `typing` joins neighbouring keystrokes into one undo step.
+fn Field.put(mut f: Field, s: [u8], typing: bool, now: u64) {
+    if f.max > 0 && f.text.len() - (f.hi() - f.lo()) + s.len > f.max { return }
+    if !(typing && now - std.num.min(f.typed_at, now) < 800000000 && !f.past.is_empty()) { f.keep() }
+    f.typed_at = if typing { now } else { 0 }
+    let lo = f.lo()
+    let hi = f.hi()
+    let out: Vec<u8> = Vec.with_capacity(f.text.len() + s.len)
+    out.push_bytes(f.text[0..lo])
+    out.push_bytes(s)
+    out.push_bytes(f.text[hi..])
+    f.text = out
+    f.a = lo + s.len
+    f.b = f.a
+    f.goal = -1.0
+    f.reveal = true
+}
+
+fn Field.prev(f: Field, at: u64) -> u64 {
+    let i = at
+    loop {
+        if i == 0 { return 0 }
+        i -= 1
+        while i > 0 && !is_lead(f.text[i]) { i -= 1 }
+        let (c, _n) = scalar(f.text, i)
+        if break_class(c) == C_CM { continue }
+        // A joined emoji goes as one.
+        if i >= 3 {
+            let j = i - 1
+            while j > 0 && !is_lead(f.text[j]) { j -= 1 }
+            let (p, _m) = scalar(f.text, j)
+            if p == 0x200D { continue }
+        }
+        return i
+    }
+}
+
+fn Field.next(f: Field, at: u64) -> u64 {
+    let i = at
+    let n = f.text.len()
+    if i >= n { return n }
+    let joined = true
+    while i < n {
+        let (c, k) = scalar(f.text, i)
+        if !joined && break_class(c) != C_CM { return i }
+        joined = c == 0x200D
+        i += k
+    }
+    n
+}
+
+priv fn kind_of(c: u32) -> u8 {
+    if c == 32 || c == 9 || c == 10 || c == 0xA0 { return 0 }
+    if c < 128 {
+        let b = c.to_u8()
+        return if (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' { 1 } else { 2 }
+    }
+    1
+}
+
+fn word_left(t: [u8], at: u64) -> u64 {
+    let i = at
+    let kind: u8 = 0
+    while i > 0 {
+        let j = i - 1
+        while j > 0 && !is_lead(t[j]) { j -= 1 }
+        let (c, _n) = scalar(t, j)
+        let k = kind_of(c)
+        if kind != 0 && k != kind { return i }
+        kind = k
+        i = j
+    }
+    0
+}
+
+fn word_right(t: [u8], at: u64) -> u64 {
+    let i = at
+    let kind: u8 = 9
+    while i < t.len {
+        let (c, n) = scalar(t, i)
+        let k = kind_of(c)
+        if kind == 9 { kind = k } else if k != kind {
+            if k != 0 { return i }
+            kind = 0
+        }
+        i += n
+    }
+    t.len
+}
+
+/// The word (or run of the same kind) around a byte.
+fn word_at(t: [u8], at: u64) -> (u64, u64) {
+    if t.len == 0 { return (0, 0) }
+    let i = std.num.min(at, t.len)
+    if i == t.len {
+        i -= 1
+        while i > 0 && !is_lead(t[i]) { i -= 1 }
+    }
+    let (c, _n) = scalar(t, i)
+    let kind = kind_of(c)
+    let a = i
+    while a > 0 {
+        let j = a - 1
+        while j > 0 && !is_lead(t[j]) { j -= 1 }
+        let (d, _m) = scalar(t, j)
+        if kind_of(d) != kind { break }
+        a = j
+    }
+    let b = i
+    while b < t.len {
+        let (d, m) = scalar(t, b)
+        if kind_of(d) != kind { break }
+        b += m
+    }
+    (a, b)
+}
+
+/// An input: a box of style `s` with the field's text (or `hint` when empty) inside.
+/// Colours, size and line height come from the style around, as for any text.
+pub fn Ui.field(mut u: Ui, s: Style, k: u64, hint: str, o: FieldOpts, marks: [Mark]) needs { ui.WindowHost } {
+    let i = u.field_ix_for(k)
+    let on = u.focus == k
+    let shown = Vec.new<u8>()
+    let empty = false
+    let a: u64 = 0
+    let b: u64 = 0
+    u.fields[i].multi = o.multi
+    u.fields[i].mask = o.mask
+    u.fields[i].read_only = o.read_only
+    u.fields[i].max = o.max
+    u.fields[i].seen = u.frame_no
+    empty = u.fields[i].text.is_empty()
+    a = u.fields[i].lo()
+    b = u.fields[i].hi()
+    if o.mask {
+        let n: u64 = 0
+        for c in u.fields[i].text { if is_lead(c) { n += 1 } }
+        for _ in 0..n { shown.push_str("•") }
+    } else { shown.append_copy(u.fields[i].text) }
+    let box = Style { cursor: CUR_TEXT, ox: HIDDEN, oy: HIDDEN, nowrap: if o.multi { 2 } else { 1 }, ..s }
+    u.el(box)
+    u.set_id(k)
+    let act = u.act()
+    u.acts[act].focusable = true
+    u.tabs.push(k)
+    let n = u.top()
+    u.nodes[n].kind = K_BOX
+    u.nodes[n].field = true
+    u.el(if o.multi { div().w_full() } else { div().flex_none() })
+    u.rich_begin()
+    let pre = if on { u.preedit.clone() } else { "" }
+    if empty && pre.is_empty() {
+        u.ink(hint, Ink { color: o.hint })
+    } else if !pre.is_empty() && !o.mask {
+        u.bytes_span(shown[0..a], Ink {})
+        u.ink(pre, Ink { line: true })
+        u.bytes_span(shown[a..], Ink {})
+    } else {
+        // The speller's words get a line under them.
+        let at: u64 = 0
+        for m in marks {
+            let ma = m.a.to_u64()
+            let mb = m.b.to_u64()
+            if ma < at || mb > shown.len() || mb <= ma { continue }
+            u.bytes_span(shown[at..ma], Ink {})
+            u.bytes_span(shown[ma..mb], Ink { bad: true })
+            at = mb
+        }
+        u.bytes_span(shown[at..], Ink {})
+    }
+    let t = u.texts.len() - 1
+    u.texts[t].field = k
+    u.texts[t].live = true
+    u.texts[t].hint = empty && pre.is_empty()
+    let ti = t.to_u32()
+    u.fields[i].t = ti
+    u.rich_end()
+    // What is selected is lit while the input has the keyboard, but not under a word being composed.
+    if on && pre.is_empty() && a < b {
+        u.texts[t].sa = u.texts[t].a + u.field_to_shown(i, a).to_u32()
+        u.texts[t].sb = u.texts[t].a + u.field_to_shown(i, b).to_u32()
+    }
+    u.end()
+    u.end()
+}
+
+/// The field's byte offset shown at display byte `at` (masked text shows 3 bytes a character).
+fn Ui.field_from_shown(u: Ui, i: u64, at: u64) -> u64 {
+    if !u.fields[i].mask { return std.num.min(at, u.fields[i].text.len()) }
+    let want = at / 3
+    let n: u64 = 0
+    for j in 0..u.fields[i].text.len() {
+        if is_lead(u.fields[i].text[j]) {
+            if n == want { return j }
+            n += 1
+        }
+    }
+    u.fields[i].text.len()
+}
+
+fn Ui.field_to_shown(u: Ui, i: u64, at: u64) -> u64 {
+    if !u.fields[i].mask { return at }
+    let n: u64 = 0
+    for j in 0..at { if is_lead(u.fields[i].text[j]) { n += 1 } }
+    n * 3
+}
+
+/// Scrolls an input so that its caret shows; called while its box is being placed.
+fn Ui.place_field(mut u: Ui, n: u32) -> (f32, f32) {
+    let nd = u.nodes[n.to_u64()]
+    let .Some(i) = u.fi(nd.id) else { return (0.0, 0.0) }
+    let ly = u.lays[n.to_u64()]
+    let iw = nd.w - ly.pl - ly.pr - ly.bl - ly.br
+    let ih = nd.h - ly.pt - ly.pb - ly.bt - ly.bb
+    let inner = u.nodes[nd.first.to_u64()]
+    let t = u.fields[i].t
+    let (cx, cy, lh) = u.caret_at(t, u.field_to_shown(i, u.fields[i].b) + (if u.focus == nd.id { u.preedit_at } else { 0 }), inner.w)
+    let x: f32 = 0.0
+    let y: f32 = 0.0
+    x = u.fields[i].x
+    y = u.fields[i].y
+    // A line that does not wrap may be wider than its box, and goes 10 px past its end, as in the original.
+    let multi = u.fields[i].multi
+    let clear = if multi { 2.0 } else { 10.0 * u.scale }
+    let tx = u.texts[t.to_u64()]
+    let wide = if multi { inner.w } else { u.caret_at(t, (tx.b - tx.a).to_u64(), inner.w).0 }
+    // All of it selected: it stays where it is.
+    let all = !u.fields[i].text.is_empty() && u.fields[i].hi() - u.fields[i].lo() == u.fields[i].text.len()
+    let reveal = u.fields[i].reveal && !all
+    if reveal { if cy - y < 0.0 { y = cy } else if cy + lh - y > ih { y = cy + lh - ih } }
+    u.fields[i].reveal = false
+    x = snap(line_x(x, cx, wide, iw, clear, reveal))
+    y = snap(fmax(0.0, fmin(y, fmax(inner.h - ih, 0.0))))
+    u.fields[i].x = x
+    u.fields[i].y = y
+    u.fields[i].ch = inner.h
+    u.fields[i].vh = ih
+    (x, y)
+}
+
+/// How far a line `wide` long is scrolled in a box `iw` wide, with `clear` kept free after the caret at `cx`.
+fn line_x(x: f32, cx: f32, wide: f32, iw: f32, clear: f32, reveal: bool) -> f32 {
+    let x = if !reveal { x } else if cx < x { cx } else { fmax(x, cx + clear - iw) }
+    fmax(0.0, fmin(x, wide + clear - iw))
+}
+test "a line longer than its box follows the caret" {
+    assert line_x(0.0, 90.0, 90.0, 100.0, 10.0, true) == 0.0
+    assert line_x(0.0, 150.0, 150.0, 100.0, 10.0, true) == 60.0
+    assert line_x(60.0, 70.0, 150.0, 100.0, 10.0, true) == 60.0
+    assert line_x(60.0, 20.0, 150.0, 100.0, 10.0, true) == 20.0
+    // The text got shorter; the caret is not looked for.
+    assert line_x(60.0, 0.0, 95.0, 100.0, 10.0, false) == 5.0
+}
+
+/// Position of display byte `at` inside text `t` laid out `w` wide: x, line top, line height.
+fn Ui.caret_at(mut u: Ui, t: u32, at: u64, w: f32) -> (f32, f32, f32) {
+    let tx = u.texts[t.to_u64()]
+    if tx.hint { return (0.0, 0.0, tx.lh) }
+    let l0 = u.tlines.len()
+    let _ = u.break_text(t.to_u64(), if tx.nowrap { NONE } else { w + 0.01 }, NONE)
+    let l1 = u.tlines.len()
+    let (x, line) = u.caret_in(tx, l0, l1, tx.a + at.to_u32())
+    u.tlines.truncate(l0)
+    (x, (line - l0).to_f32() * tx.lh, tx.lh)
+}
+
+/// The line (index into `tlines`) and x of frame byte `at` among lines `l0..l1`.
+fn Ui.caret_in(u: Ui, tx: Text, l0: u64, l1: u64, at: u32) -> (f32, u64) {
+    let li = l0
+    while li + 1 < l1 && u.tlines[li + 1].a <= at { li += 1 }
+    if li >= l1 { return (0.0, l0) }
+    let l = u.tlines[li]
+    for pi in l.p0.to_u64()..l.p1.to_u64() {
+        let pc = u.pieces[pi]
+        if at >= pc.a && at <= pc.b && pc.b > pc.a { return (u.x_of(pc, at) - l.x, li) }
+    }
+    let _ = tx
+    (if at > l.a { l.w } else { 0.0 }, li)
+}
+
+/// Which line of text `tx` is `y` below its top; the last one below all.
+fn Ui.row_at(u: Ui, tx: Text, y: f32) -> u64 {
+    let li = tx.l0.to_u64()
+    while li + 1 < tx.l1.to_u64() && y >= u.tlines[li + 1].y { li += 1 }
+    li - tx.l0.to_u64()
+}
+
+/// The frame byte nearest to a window point in text `t` (which must have been laid out).
+fn Ui.byte_at(u: Ui, t: u64, x: f32, y: f32) -> u32 { u.byte_in(t, x, y, false) }
+/// `under`: where the letter under the point begins, not the nearer of its two sides: what a double click asks.
+fn Ui.byte_in(u: Ui, t: u64, x: f32, y: f32, under: bool) -> u32 {
+    let tx = u.texts[t]
+    if tx.hint || tx.l1 <= tx.l0 { return tx.a }
+    let nd = u.nodes[tx.node.to_u64()]
+    let row = u.row_at(tx, y - nd.ay)
+    if y < nd.ay && tx.field == 0 { return tx.a }
+    if y >= nd.ay + nd.ah && tx.field == 0 { return tx.b }
+    let l = u.tlines[tx.l0.to_u64() + row]
+    let lx = nd.ax
+    if tx.align == A_CENTER { lx += (nd.aw - l.w) / 2.0 } else if tx.align == A_END { lx += nd.aw - l.w }
+    let want = x - lx + l.x
+    let best = l.a
+    let gap: f32 = 1.0e30
+    for pi in l.p0.to_u64()..l.p1.to_u64() {
+        let pc = u.pieces[pi]
+        let i = std.num.max(pc.a, l.a)
+        let end = std.num.min(pc.b, l.b)
+        while i <= end {
+            let d = want - u.x_of(pc, i)
+            let past = under && d < 0.0 && i > l.a
+            if d < 0.0 { d = 0.0 - d }
+            // The end of a wrapped line belongs to the next one.
+            if d < gap && !past && !(i == l.b && i < tx.b && u.bytes[i.to_u64()] != '\n' && tx.l0.to_u64() + row + 1 < tx.l1.to_u64()) {
+                gap = d
+                best = i
+            }
+            if pc.xs == NIL { i = if i < end { end } else { end + 1 }; continue }
+            i += 1
+            while i < end && !is_lead(u.bytes[i.to_u64()]) { i += 1 }
+        }
+    }
+    best
+}
+
+/// 1 + the span under a window point that has handlers, 0 when there is none.
+fn Ui.span_at(u: Ui, t: u64, x: f32, y: f32) -> u32 {
+    let tx = u.texts[t]
+    if tx.l1 <= tx.l0 { return 0 }
+    let nd = u.nodes[tx.node.to_u64()]
+    if y < nd.ay { return 0 }
+    let l = u.tlines[tx.l0.to_u64() + u.row_at(tx, y - nd.ay)]
+    if y >= nd.ay + l.y + l.h { return 0 }
+    let lx = nd.ax
+    if tx.align == A_CENTER { lx += (nd.aw - l.w) / 2.0 } else if tx.align == A_END { lx += nd.aw - l.w }
+    for pi in l.p0.to_u64()..l.p1.to_u64() {
+        let pc = u.pieces[pi]
+        if u.spans[pc.span.to_u64()].act == 0 { continue }
+        let a = std.num.max(pc.a, l.a)
+        let b = std.num.min(pc.b, l.b)
+        let sp = u.spans[pc.span.to_u64()]
+        if a < b && x >= lx + u.x_of(pc, a) - l.x - sp.pl && x < lx + u.x_of(pc, b) - l.x + sp.pr { return pc.span + 1 }
+    }
+    0
+}
+
+// ---- Selection --------------------------------------------------------------------------------
+
+/// Bytes `a..b` of text `tx` that are selected, as frame offsets (`a == b`: none).
+/// `state` walks the group: 0 before the selection, 1 inside, 2 after.
+fn Ui.sel_range(u: Ui, tx: Text, state: u8) -> (u32, u32, u8) {
+    let s = u.sel
+    let at_a = tx.key == s.ka
+    let at_b = tx.key == s.kb
+    let n = tx.b - tx.a
+    if at_a && at_b {
+        let lo = std.num.min(std.num.min(s.a, s.b), n)
+        let hi = std.num.min(std.num.max(s.a, s.b), n)
+        return (tx.a + lo, tx.a + hi, 2)
+    }
+    if at_a || at_b {
+        let off = std.num.min(if at_a { s.a } else { s.b }, n)
+        if state == 0 { return (tx.a + off, tx.b, 1) }
+        return (tx.a, tx.a + off, 2)
+    }
+    if state == 1 { (tx.a, tx.b, 1) } else { (tx.a, tx.a, state) }
+}
+
+/// Marks what is selected in every text of the frame; painting reads it back.
+fn Ui.mark_selection(mut u: Ui) {
+    if u.sel.group == 0 { return }
+    // The texts move under a pointer at rest: only a list scrolled by the drag takes the end along.
+    if u.selecting && u.pulled { u.extend_to(u.mx, u.my) }
+    if !u.sel.hit { return }
+    // A selection goes with the texts of its ends, as in the original.
+    let ends: u32 = 0
+    for tx in u.texts { if tx.sel == u.sel.group { if tx.key == u.sel.ka { ends |= 1 }; if tx.key == u.sel.kb { ends |= 2 } } }
+    if ends != 3 { u.sel = Sel {}; u.selecting = false; return }
+    if u.li(u.sel.group) is .Some(i) {
+        for tx in u.texts {
+            if tx.sel != u.sel.group { continue }
+            if tx.key == u.sel.ka { u.lists[i].hold_a = u.item_of(i, tx.node) }
+            if tx.key == u.sel.kb { u.lists[i].hold_b = u.item_of(i, tx.node) }
+        }
+    }
+    let state: u8 = 0
+    for i in 0..u.texts.len() {
+        let tx = u.texts[i]
+        if tx.sel != u.sel.group { continue }
+        let (a, b, next) = u.sel_range(tx, state)
+        state = next
+        u.texts[i].sa = a
+        u.texts[i].sb = b
+    }
+}
+
+/// The item of list `i` that node `n` is in.
+priv fn Ui.item_of(u: Ui, i: u64, n: u32) -> u64 {
+    let c = n
+    while c != NIL {
+        let up = u.nodes[c.to_u64()].parent
+        if up == NIL { return 0 }
+        if u.nodes[up.to_u64()].list {
+            let j = u.lists[i].from
+            let s = u.nodes[up.to_u64()].first
+            while s != NIL && s != c { if !u.nodes[s.to_u64()].layer && !u.lays[s.to_u64()].absolute { j += 1 }; s = u.nodes[s.to_u64()].next }
+            return if j < u.lists[i].ids.len() { u.lists[i].ids[j] } else { 0 }
+        }
+        c = up
+    }
+    0
+}
+
+/// The selected text, paragraphs on lines of their own; "" when nothing is selected.
+pub fn Ui.selected(u: Ui) -> str { u.selected_of(0) }
+/// The same of the texts of `owner` alone (0: of all).
+pub fn Ui.selected_of(u: Ui, owner: u64) -> str {
+    let out = std.bytes.Bytes.new()
+    if u.sel.group != 0 {
+        for tx in u.texts {
+            if tx.sel != u.sel.group || tx.sb <= tx.sa || owner != 0 && tx.owner != owner { continue }
+            if !out.is_empty() { out.push_str("\n") }
+            out.push_bytes(u.bytes[tx.sa.to_u64()..tx.sb.to_u64()])
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn Ui.unselect(mut u: Ui) {
+    if u.sel.group != 0 { u.dirty = true }
+    u.sel = Sel {}
+    u.selecting = false
+}
+
+/// Paints the highlight of `tx.sa..sb` behind one line.
+fn Ui.paint_selection(mut u: Ui, tx: Text, l: TLine, x: f32, y: f32, c: Clip) {
+    let nd = u.nodes[tx.node.to_u64()]
+    let a = std.num.max(tx.sa, l.a)
+    let b = std.num.min(tx.sb, l.b)
+    // In an input a line break counts, a line cut to fit doesn't. The end of a cut line is also the next one's start: a selection from there isn't on this line.
+    let more = tx.sb > l.b && tx.sa <= l.b && (u.bytes[l.b.to_u64()] == '\n' || (tx.field == 0 && tx.sa < l.b))
+    if a >= b && !more { return }
+    // When the selection goes on into the next line: all of the box, in an input a space more (0.26 of the size, Open Sans).
+    let xa = if a > l.a { x + u.x_in(l, std.num.min(a, l.b)) } else if tx.sa < l.a && tx.field == 0 { nd.ax } else { x }
+    let xb = if more { if tx.field == 0 { nd.ax + nd.aw } else { x + l.w + 0.26 * tx.size * u.scale } } else if b >= l.b { x + l.w } else { x + u.x_in(l, b) }
+    if xb > xa { u.fill(snap(xa), y, snap(xb) - snap(xa), l.h, 0.0, u.sel_color, c) }
+}
+
+/// Paints what `found` marked on one line of text `t`.
+fn Ui.paint_found(mut u: Ui, t: u32, tx: Text, l: TLine, x: f32, y: f32, alpha: f32, c: Clip) {
+    for i in 0..u.founds.len() {
+        let f = u.founds[i]
+        if f.t != t { continue }
+        let a = std.num.max(f.a, l.a)
+        let b = std.num.min(f.b, l.b)
+        if a >= b { continue }
+        let xa = snap(x + u.x_in(l, a))
+        let xb = snap(x + (if b >= l.b { l.w } else { u.x_in(l, b) }))
+        u.fill(xa, y, xb - xa, l.h, 0.0, f.color.opacity(alpha), c)
+    }
+}
+
+fn Ui.x_in(u: Ui, l: TLine, at: u32) -> f32 {
+    for pi in l.p0.to_u64()..l.p1.to_u64() {
+        let pc = u.pieces[pi]
+        if at >= pc.a && at <= pc.b && pc.b > pc.a { return u.x_of(pc, at) - l.x }
+    }
+    l.w
+}
+
+/// The caret of an input, on the line that holds it.
+fn Ui.paint_caret(mut u: Ui, tx: Text, li: u64, l: TLine, x: f32, y: f32, c: Clip) needs { ui.WindowHost } {
+    let _ = l
+    if u.focus != tx.field || !u.active { return }
+    let .Some(i) = u.fi(tx.field) else { return }
+    let at = if tx.hint { tx.a } else { tx.a + u.field_to_shown(i, u.fields[i].b).to_u32() + u.preedit_at.to_u32() }
+    let (cx, line) = if tx.hint { (ZERO, tx.l0.to_u64()) } else { u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), std.num.min(at, tx.b)) }
+    if line != li { return }
+    let k = u.scale
+    let _ = ui.WindowHost.set_ime_cursor(u.host, [ui.ImeCursor { x: (x + cx) / k, y: y / k, w: 1.0, h: tx.lh / k, sel_start: 0, sel_end: 0, active: 1, pad: 0 }])
+    let ms = (u.now - std.num.min(u.blink, u.now)) / 1000000
+    // It stays lit after ten idle seconds: nothing to redraw then.
+    if ms < 10000 {
+        u.wake_in(500 - ms % 500)
+        if (ms / 500) % 2 == 1 { return }
+    }
+    let h = snap(fmin(tx.size * 1.25 * k, tx.lh))
+    u.fill(snap(x + cx), snap(y + (tx.lh - h) / 2.0), snap_stroke(k), h, 0.0, u.caret_color, c)
+}
+
+// ---- Long lists -------------------------------------------------------------------------------
+
+/// A list whose items are declared only where they show. Its place is kept as an item and an
+/// offset into it, so what loads above or below does not move what is on screen.
+pub struct List {
+    /// Heights of items seen, device pixels, for a width of `w`.
+    tall: Map<u64, f32> = Map.new<u64, f32>()
+    w: f32 = 0.0
+    vh: f32 = 0.0
+    /// Follows the end.
+    stick: bool = true
+    /// Stands at its start when short, see `list_start`.
+    start: bool = false
+    top: u64 = 0
+    off: f32 = 0.0
+    /// Pixels to scroll by at the next placing.
+    by: f32 = 0.0
+    /// The top item is there for context: at most a third of the view, see `list_after`.
+    context: bool = false
+    from: u64 = 0
+    to: u64 = 0
+    n: u64 = 0
+    more_up: f32 = 0.0
+    more_down: f32 = 0.0
+    /// Items on screen after the last placing.
+    vis_a: u64 = 0
+    vis_b: u64 = 0
+    /// Declared items end above the bottom: how far the list is from its end (0: there).
+    left: f32 = 0.0
+    step: f32 = 78.0
+    seen: u32 = 0
+    /// For the scroll bar: the items, how much lies above the window and in all.
+    ids: Vec<u64> = []
+    before: f32 = 0.0
+    total: f32 = 0.0
+    /// Placed at this width before; some items have no height yet.
+    calm: bool = false
+    unknown: bool = false
+    /// The items a selection starts and ends in: they stay declared while they are out of sight
+    /// (GPUI's list drops them, and the selection with them).
+    hold_a: u64 = 0
+    hold_b: u64 = 0
+}
+/// A list no longer than this has all its items measured, as GPUI's `measure_all`; a longer one guesses.
+priv const MEASURE: u64 = 1500
+
+@derive(Copy)
+pub struct ListAt {
+    from: u64 = 0
+    to: u64 = 0
+    vis_a: u64 = 0
+    vis_b: u64 = 0
+    stick: bool = true
+    /// How far its end lies under what shows, and how much shows.
+    left: f32 = 0.0
+    vh: f32 = 0.0
+}
+
+priv const ZERO: f32 = 0.0
+priv const OVERDRAW: f32 = 300.0
+
+fn Ui.fi(u: Ui, k: u64) -> Option<u64> { if u.field_ix.get_view(k) is .Some(i) { .Some(i.to_owned()) } else { .None } }
+fn Ui.li(u: Ui, k: u64) -> Option<u64> { if u.list_ix.get_view(k) is .Some(i) { .Some(i.to_owned()) } else { .None } }
+
+fn Ui.field_ix_for(mut u: Ui, k: u64) -> u64 {
+    if u.fi(k) is .Some(i) { return i }
+    u.fields.push(Field {})
+    let i = u.fields.len() - 1
+    u.field_ix.insert(k, i)
+    i
+}
+
+fn Ui.list_ix_for(mut u: Ui, k: u64) -> u64 {
+    if u.li(k) is .Some(i) { return i }
+    u.lists.push(List {})
+    let i = u.lists.len() - 1
+    u.list_ix.insert(k, i)
+    i
+}
+
+priv fn Ui.tall_of(u: Ui, i: u64, id: u64) -> f32 {
+    if u.lists[i].tall.get_view(id) is .Some(h) { h.to_owned() } else { 40.0 }
+}
+
+/// Opens a list of items `ids` in an element of style `s`; answers which of them to declare,
+/// each in an element with `key(ids[i])`. Close it with `end`.
+pub fn Ui.list(mut u: Ui, s: Style, k: u64, ids: [u64]) -> (u64, u64) {
+    let i = u.list_ix_for(k)
+    let from: u64 = 0
+    let to = ids.len
+    // GPUI's lists move by lines of 20 px, whatever the text's line is.
+    let step = 60.0 * u.scale
+    let guess_h = u.height * u.scale
+    u.lists[i].step = step
+    u.lists[i].n = ids.len
+    u.lists[i].seen = u.frame_no
+    let vh = if u.lists[i].vh > 0.0 { u.lists[i].vh } else { guess_h }
+    let at = ids.len
+    if !u.lists[i].stick {
+        at = 0
+        let found = false
+        // The anchor is usually near where it was.
+        for j in 0..ids.len { if ids[j] == u.lists[i].top { at = j; found = true; break } }
+        if !found {
+            at = std.num.min(u.lists[i].vis_a, ids.len)
+            if at < ids.len { u.lists[i].top = ids[at]; u.lists[i].off = 0.0 }
+        }
+    }
+    u.lists[i].ids.clear()
+    for x in ids { u.lists[i].ids.push(x) }
+    let known: f32 = 0.0
+    let count: f32 = 0.0
+    for x in ids { if u.lists[i].tall.get_view(x) is .Some(h) { known += h; count += 1.0 } }
+    let guess = if count > 0.0 { known / count } else { 40.0 }
+    let total: f32 = 0.0
+    let before: f32 = 0.0
+    for j in 0..ids.len {
+        if j == at { before = total }
+        total += if u.lists[i].tall.get_view(ids[j]) is .Some(h) { h.to_owned() } else { guess }
+    }
+    u.lists[i].total = total
+    u.lists[i].before = if u.lists[i].stick { fmax(total - vh, 0.0) } else { before + u.lists[i].off }
+    let up = OVERDRAW + u.lists[i].more_up + (if u.lists[i].stick { vh } else { 0.0 }) - fmin(u.lists[i].by, 0.0)
+    from = at
+    let have: f32 = 0.0
+    while from > 0 && have < up {
+        from -= 1
+        have += u.tall_of(i, ids[from])
+    }
+    to = at
+    let down = OVERDRAW + u.lists[i].more_down + vh + u.lists[i].off + fmax(u.lists[i].by, 0.0)
+    have = 0.0
+    while to < ids.len && have < down {
+        have += u.tall_of(i, ids[to])
+        to += 1
+    }
+    if u.sel.hit && u.sel.group == k && ids.len <= MEASURE {
+        for j in 0..ids.len {
+            if ids[j] != u.lists[i].hold_a && ids[j] != u.lists[i].hold_b { continue }
+            from = std.num.min(from, j)
+            to = std.num.max(to, j + 1)
+        }
+    }
+    // Once the list stands, every item is laid out for a frame, so that its length is known and not guessed.
+    if u.lists[i].calm && u.lists[i].unknown && ids.len <= MEASURE {
+        from = 0
+        to = ids.len
+        u.measuring = true
+    }
+    u.lists[i].from = from
+    u.lists[i].to = to
+    u.el(Style { oy: HIDDEN, ox: HIDDEN, ..s })
+    u.set_id(k)
+    let n = u.top()
+    u.nodes[n].list = true
+    (from, to)
+}
+
+/// Works out how far down the declared items a list starts and learns their heights.
+fn Ui.place_list(mut u: Ui, n: u32) -> f32 {
+    let nd = u.nodes[n.to_u64()]
+    let .Some(i) = u.li(nd.id) else { return 0.0 }
+    let ly = u.lays[n.to_u64()]
+    let first = ly.pt + ly.bt
+    let total: f32 = first
+    let top_y: f32 = NONE
+    let kids = Vec.new<Hit>()
+    let c = nd.first
+    while c != NIL {
+        let cn = u.nodes[c.to_u64()]
+        if !cn.layer && !u.lays[c.to_u64()].absolute {
+            kids.push(Hit { n: c, y0: cn.y, y1: cn.y + snap(cn.h) })
+            total = fmax(total, cn.y + snap(cn.h))
+        }
+        c = cn.next
+    }
+    let sy: f32 = 0.0
+    let again = false
+    u.lists[i].calm = u.lists[i].w == nd.w
+    if !u.lists[i].calm {
+        u.lists[i].tall.clear()
+        u.lists[i].w = nd.w
+    }
+    u.lists[i].vh = nd.h - first - ly.pb - ly.bb
+    // The items as the list was given them: an element's own id is made from its parent's too.
+    let its: Vec<u64> = []
+    for j in 0..kids.len() { its.push(if u.lists[i].from + j < u.lists[i].ids.len() { u.lists[i].ids[u.lists[i].from + j] } else { 0 }) }
+    for j in 0..kids.len() {
+        u.lists[i].tall.insert(its[j], kids[j].y1 - kids[j].y0)
+        if its[j] == u.lists[i].top { top_y = kids[j].y0 }
+    }
+    u.lists[i].unknown = false
+    for x in u.lists[i].ids { if !u.lists[i].tall.contains(x) { u.lists[i].unknown = true; break } }
+    if u.lists[i].unknown && u.lists[i].n <= MEASURE { u.dirty = true }
+    let bottom = total - (nd.h - ly.pb - ly.bb)
+    if u.lists[i].context && some(top_y) && !u.lists[i].stick {
+        let h = u.tall_of(i, u.lists[i].top)
+        u.lists[i].off = fmax(h - u.lists[i].vh / 3.0, 0.0)
+        // What follows shows at the end of the list too: it stays there.
+        if u.lists[i].to == u.lists[i].n && top_y + h - first >= bottom { u.lists[i].stick = true }
+    }
+    if u.lists[i].stick || !some(top_y) { sy = bottom } else { sy = top_y - first + u.lists[i].off }
+    sy += u.lists[i].by
+    if u.lists[i].from > 0 && sy < 0.0 {
+        // Items above are missing: ask for more and try again.
+        u.lists[i].more_up += 0.0 - sy + OVERDRAW
+        again = true
+    } else if u.lists[i].to < u.lists[i].n && sy > bottom {
+        u.lists[i].more_down += sy - bottom + OVERDRAW
+        again = true
+    } else {
+        u.lists[i].more_up = 0.0
+        u.lists[i].more_down = 0.0
+        u.lists[i].by = 0.0
+        u.lists[i].context = false
+        let was = (u.lists[i].vis_a, u.lists[i].vis_b, u.lists[i].stick, (u.lists[i].left / 100.0).to_i64())
+        if u.lists[i].start {
+            if sy > bottom { sy = fmax(bottom, 0.0) }
+        } else if sy > bottom - 0.5 && u.lists[i].to == u.lists[i].n {
+            sy = bottom
+            u.lists[i].stick = true
+        } else { u.lists[i].stick = false }
+        if sy < 0.0 && !(u.lists[i].from == 0 && u.lists[i].to == u.lists[i].n && bottom < 0.0) { sy = 0.0 }
+        // Half pixels of the wheel are kept, the drawing stands on whole ones.
+        let exact = sy
+        sy = snap(sy)
+        let left = fmax(bottom - sy, 0.0)
+        for j in u.lists[i].to..u.lists[i].n { left += u.tall_of(i, u.lists[i].ids[j]) }
+        u.lists[i].left = left
+        u.lists[i].vis_a = u.lists[i].to
+        u.lists[i].vis_b = u.lists[i].from
+        let j = u.lists[i].from
+        for k in kids {
+            if k.y1 - sy > first && k.y0 - sy < nd.h {
+                if u.lists[i].vis_a == u.lists[i].to {
+                    u.lists[i].vis_a = j
+                    if !u.lists[i].stick {
+                        u.lists[i].top = its[j - u.lists[i].from]
+                        u.lists[i].off = exact - k.y0 + first
+                    }
+                }
+                u.lists[i].vis_b = j + 1
+            }
+            j += 1
+        }
+        // The app sees where the list stands when it draws next.
+        if was != (u.lists[i].vis_a, u.lists[i].vis_b, u.lists[i].stick, (u.lists[i].left / 100.0).to_i64()) { u.dirty = true }
+    }
+    if again { u.again = true }
+    sy
+}
+
+pub fn Ui.list_at(u: Ui, k: u64) -> ListAt {
+    let .Some(i) = u.li(k) else { return ListAt {} }
+    let l = u.lists[i]
+    ListAt { from: l.from, to: l.to, vis_a: l.vis_a, vis_b: l.vis_b, stick: l.stick, left: l.left / u.scale, vh: l.vh / u.scale }
+}
+
+/// The list is new: it shows its first item, and stands at the top of its place when it is short.
+pub fn Ui.list_start(mut u: Ui, k: u64) {
+    let i = u.list_ix_for(k)
+    u.lists[i].start = true
+    u.lists[i].stick = false
+    u.lists[i].top = 0
+    u.lists[i].off = 0.0
+    u.lists[i].by = 0.0
+    u.lists[i].vis_a = 0
+    u.dirty = true
+}
+
+/// Puts item `id` at the top of the list, `off` pixels into it.
+pub fn Ui.list_go(mut u: Ui, k: u64, id: u64, off: f32) {
+    let i = u.list_ix_for(k)
+    let s = u.scale
+    u.lists[i].stick = false
+    u.lists[i].top = id
+    u.lists[i].off = off * s
+    u.lists[i].by = 0.0
+    u.lists[i].context = false
+    u.dirty = true
+}
+
+/// Puts what follows item `id` near the top: the item is shown above it, or its last lines when it is tall.
+pub fn Ui.list_after(mut u: Ui, k: u64, id: u64) {
+    u.list_go(k, id, 0.0)
+    let i = u.list_ix_for(k)
+    u.lists[i].context = true
+}
+
+/// Scrolls just enough to show item `id`.
+pub fn Ui.list_reveal(mut u: Ui, k: u64, id: u64) {
+    let i = u.list_ix_for(k)
+    let l = u.list_at(k)
+    let at = u.lists[i].ids.len()
+    for j in 0..u.lists[i].ids.len() { if u.lists[i].ids[j] == id { at = j; break } }
+    if at == u.lists[i].ids.len() || at > l.vis_a && at + 1 < l.vis_b { return }
+    if at <= l.vis_a { u.list_go(k, id, 0.0) } else { u.list_go(k, id, fmin(u.tall_of(i, id) / u.scale - l.vh, 0.0)) }
+}
+
+/// Shows the end of the list and stays there as it grows.
+pub fn Ui.list_end(mut u: Ui, k: u64) {
+    let i = u.list_ix_for(k)
+    u.lists[i].start = false
+    u.lists[i].stick = true
+    u.lists[i].by = 0.0
+    u.dirty = true
+}
+
+/// Scrolls list `i` to `y` device pixels from its start.
+fn Ui.list_to(mut u: Ui, i: u64, y: f32) {
+    let n = u.lists[i].ids.len()
+    let guess = u.lists[i].total / fmax(n.to_f32(), 1.0)
+    let have: f32 = 0.0
+    for j in 0..n {
+        let x = u.lists[i].ids[j]
+        let h = if u.lists[i].tall.get_view(x) is .Some(h) { h.to_owned() } else { guess }
+        if have + h > y || j + 1 == n {
+            u.lists[i].stick = false
+            u.lists[i].top = x
+            u.lists[i].off = y - have
+            u.lists[i].by = 0.0
+            return
+        }
+        have += h
+    }
+}
+
+pub fn Ui.list_by(mut u: Ui, k: u64, dy: f32) {
+    let i = u.list_ix_for(k)
+    let s = u.scale
+    u.lists[i].by += dy * s
+    if dy < 0.0 && u.lists[i].stick { u.lists[i].by = fmin(u.lists[i].by, -1.0) }
+    u.dirty = true
+}
+
+/// The rows of a list of equal rows that show in scroll area `k`: `from..to`, each `h` high.
+pub fn Ui.rows(u: Ui, k: u64, n: u64, h: f32) -> (u64, u64) {
+    let s = u.scroll_at(k)
+    let vh = if s.vh > 0.0 { s.vh / u.scale } else { u.height }
+    let a = std.num.min((s.y / u.scale / h).to_u64(), n)
+    (std.num.max(a, 2) - 2, std.num.min(a + (vh / h).to_u64() + 4, n))
+}
+
+// ---- Events -----------------------------------------------------------------------------------
+
+priv fn Ui.fire(mut u: Ui, m: u32) {
+    if m == 0 { return }
+    u.out.push(u.msgs[m.to_u64() - 1].clone())
+    u.dirty = true
+}
+
+/// Tells elements the pointer came over them or went away; called after each layout and move.
+fn Ui.is_side(u: Ui, k: u64) -> bool { if u.bars.get_view(k) is .Some(b) { b.side != 0 } else { false } }
+
+fn Ui.hover_changed(mut u: Ui) {
+    let now = Vec.new<u64>()
+    for n in u.over { now.push(u.nodes[n.to_u64()].id) }
+    let k: u64 = 0
+    while k < u.leaves.len() {
+        if now.contains(u.leaves[k].id) { k += 1; continue }
+        u.out.push(u.leaves[k].msg.clone())
+        let _ = u.leaves.remove(k) catch { std.NotFound { .. } => break }
+        u.dirty = true
+    }
+    for n in 0..u.over.len() {
+        let nd = u.nodes[u.over[n].to_u64()]
+        if nd.act == 0 || u.hover_ids.contains(nd.id) { continue }
+        let a = u.acts[nd.act.to_u64() - 1]
+        // What a key moved under a pointer that lies still is entered once the pointer moves.
+        if u.keyed && a.enter != 0 {
+            now = now.filter { x => x != nd.id }
+            continue
+        }
+        u.fire(a.enter)
+        if a.leave != 0 { u.leaves.push(Leave { id: nd.id, msg: u.msgs[a.leave.to_u64() - 1].clone() }) }
+    }
+    u.hover_ids = now
+    // The link under the pointer, the cursor and the tooltip.
+    u.span_over = 0
+    let cur: u8 = 0
+    let tip: u64 = 0
+    for n in u.over {
+        let nd = u.nodes[n.to_u64()]
+        if nd.kind == K_TEXT {
+            let t = nd.aux.to_u64()
+            let s = u.span_at(t, u.mx, u.my)
+            if s != 0 {
+                if u.span_over == 0 { u.span_over = s }
+                let sa = u.spans[s.to_u64() - 1].act
+                let on = if sa != 0 { u.acts[sa.to_u64() - 1] } else { Act {} }
+                if cur == 0 { cur = if on.click != 0 { CUR_HAND } else if u.texts[t].sel != 0 { CUR_TEXT } else { CUR_ARROW } }
+                if tip == 0 && on.tb > on.ta {
+                    tip = hash(nd.id, s.to_u64())
+                    if tip != u.tip_id { u.tip_t = if u.moving { u.now } else { 0 } }
+                    u.tip_text = std.text.from_utf8_lossy(u.bytes[on.ta.to_u64()..on.tb.to_u64()])
+                }
+            } else if cur == 0 && (u.texts[t].sel != 0 || u.texts[t].field != 0) { cur = CUR_TEXT }
+        } else if cur == 0 { cur = u.styles[n.to_u64()].cursor }
+        if tip == 0 && nd.act != 0 {
+            let a = u.acts[nd.act.to_u64() - 1]
+            if a.tb > a.ta {
+                tip = nd.id
+                if tip != u.tip_id { u.tip_t = if u.moving { u.now } else { 0 } }
+                u.tip_text = std.text.from_utf8_lossy(u.bytes[a.ta.to_u64()..a.tb.to_u64()])
+            }
+        }
+    }
+    u.span_msg = .None
+    if u.span_over != 0 {
+        let a = u.spans[u.span_over.to_u64() - 1].act
+        if a != 0 { let c = u.acts[a.to_u64() - 1].click; if c != 0 { u.span_msg = u.msgs[c.to_u64() - 1].clone() } }
+    }
+    if u.keyed { tip = 0 }
+    if tip != u.tip_id {
+        if u.tip_on { u.dirty = true }
+        u.tip_id = tip
+        u.tip_on = false
+    }
+    if tip != 0 && !u.tip_on && !u.held && u.tip_t != 0 {
+        let at = u.tip_t + 500000000
+        if u.now >= at { u.tip_on = true; u.tip_x = u.mx / u.scale; u.tip_y = u.my / u.scale; u.dirty = true } else if u.wake == 0 || at < u.wake { u.wake = at }
+    }
+    u.cursor = cur
+}
+
+pub fn Ui.moved(mut u: Ui, x: f32, y: f32) {
+    if u.keyed { u.keyed = false; u.dirty = true }
+    if u.tip_t == 0 { u.tip_t = u.now; u.dirty = true }
+    let k = u.scale
+    // The host cuts the place to a sixteenth: 1003 came as 1002.98 and missed what begins there.
+    u.mx = (x * k + 0.5).floor()
+    u.my = (y * k + 0.5).floor()
+    let far = (u.mx - u.press_x) * (u.mx - u.press_x) + (u.my - u.press_y) * (u.my - u.press_y) > 16.0 * k * k
+    if u.held && u.bar_drag != 0 {
+        if u.bars.get_view(u.bar_drag) is .Some(b) { let to = (if b.side != 0 { u.mx } else { u.my }) - b.y0 - u.bar_grab; u.bar_to(u.bar_drag, to) }
+        return
+    }
+    if u.held && u.selecting {
+        u.extend_to(u.mx, u.my)
+        if far && u.sel.hit && (u.sel.ka != u.sel.kb || u.sel.a != u.sel.b) { u.press_id = 0 }
+    }
+    if u.held && u.field_drag != 0 {
+        u.field_point(u.field_drag, true, 1)
+        return
+    }
+    if u.held && far && !u.dragging && u.drag_from != 0 {
+        u.dragging = true
+        u.press_id = 0
+        u.fire(u.drag_msg)
+    }
+    let before = u.over.clone()
+    u.find_over()
+    let span = u.span_over
+    u.moving = true
+    u.hover_changed()
+    u.moving = false
+    if before != u.over || span != u.span_over { u.dirty = true }
+    if u.dragging { u.out.push(.DragMove) }
+    for i in 0..u.over.len() {
+        let a = u.nodes[u.over[i].to_u64()].act
+        if a != 0 && u.acts[a.to_u64() - 1].move_ != 0 {
+            u.fire(u.acts[a.to_u64() - 1].move_)
+            break
+        }
+    }
+}
+
+pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
+    u.moved(x, y)
+    u.held = button == 0
+    u.middle_held = button == 2
+    u.tip_on = false
+    u.tip_t = 0 // as in GPUI, only the next move of the pointer asks for a tooltip again
+    let k = u.scale
+    let near = (u.mx - u.click_x) * (u.mx - u.click_x) + (u.my - u.click_y) * (u.my - u.click_y) < 25.0 * k * k
+    if button == 0 {
+        u.clicks = if near && t - std.num.min(u.click_t, t) < 500000000 { u.clicks + 1 } else { 1 }
+        u.click_t = t
+        u.click_x = u.mx
+        u.click_y = u.my
+        u.press_x = u.mx
+        u.press_y = u.my
+    }
+    // Presses outside.
+    for i in 0..u.nodes.len() {
+        let a = u.nodes[i].act
+        if a != 0 && u.acts[a.to_u64() - 1].out != 0 && !u.inside(i.to_u32()) { u.fire(u.acts[a.to_u64() - 1].out) }
+    }
+    u.press_id = 0
+    u.drag_from = 0
+    u.selecting = false
+    u.field_drag = 0
+    let focus: u64 = 0
+    let text = false
+    let stopped = false
+    let down = false
+    for i in 0..u.over.len() {
+        let n = u.over[i].to_u64()
+        let nd = u.nodes[n]
+        if button == 0 && nd.kind == K_TEXT {
+            if u.span_over != 0 && u.press_id == 0 { u.press_id = hash(nd.id, u.span_over.to_u64()) }
+            let tx = u.texts[nd.aux.to_u64()]
+            if tx.sel != 0 && !text && u.press_id == 0 || tx.sel != 0 && !text && u.span_over != 0 {
+                text = true
+                u.start_selection(nd.aux.to_u64())
+            }
+            continue
+        }
+        if button == 1 && nd.field { u.field_right(nd.id) }
+        if nd.act == 0 { continue }
+        let a = u.acts[nd.act.to_u64() - 1]
+        if button == 0 {
+            if a.bar != 0 { u.bar_pressed(a.bar, if u.is_side(a.bar) { nd.ax } else { nd.ay }); return }
+            if a.focusable && focus == 0 { focus = nd.id }
+            if nd.field && u.field_drag == 0 {
+                u.field_drag = nd.id
+                u.focus_on(nd.id)
+                u.field_point(nd.id, u.mods.shift, u.clicks)
+                break
+            }
+            if a.drag != 0 && u.drag_from == 0 {
+                u.drag_from = nd.id
+                u.drag_msg = a.drag
+            }
+            if a.down != 0 && u.press_id == 0 { u.fire(a.down); u.press_id = nd.id; down = true; break }
+            if a.click != 0 && u.press_id == 0 { u.press_id = nd.id }
+            if a.stop {
+                // What keeps the press from the list keeps it from starting a selection in it.
+                if text && u.list_over(i) { text = false }
+                stopped = true
+                break
+            }
+        } else if button == 1 && a.right != 0 {
+            u.fire(a.right)
+            break
+        } else if button == 2 && a.middle != 0 {
+            u.fire(a.middle)
+            break
+        }
+    }
+    if button == 1 && u.span_over != 0 {
+        let a = u.spans[u.span_over.to_u64() - 1].act
+        if a != 0 { u.fire(u.acts[a.to_u64() - 1].right) }
+    }
+    // On a dialog or a menu the window does not see the press, so the focus stays, as in GPUI.
+    let over = stopped || u.over.len() > 0 && u.occludes(u.over[u.over.len() - 1])
+    if button != 0 && u.focus != 0 && !over {
+        // The other buttons take the focus away too, except over an input.
+        let field = false
+        for n in u.over { field = field || u.nodes[n.to_u64()].field }
+        if !field { u.focus_on(0) }
+    }
+    if button == 0 {
+        if !text {
+            // A drag may begin beside the texts of a list.
+            let from: u64 = 0
+            if !stopped && !down && u.drag_from == 0 && u.field_drag == 0 && u.clicks == 1 {
+                for n in u.over { if u.nodes[n.to_u64()].list { from = u.nodes[n.to_u64()].id; break } }
+            }
+            let at = u.sel_end(from, u.mx, u.my)
+            if from != 0 && at is .Some(e) {
+                u.sel_box = from
+                if u.mods.shift && u.sel.group == from { u.selecting = true; u.extend_to(u.mx, u.my) } else {
+                    u.unselect()
+                    u.selecting = true
+                    u.sel = Sel { group: from, ka: u.texts[e.0].key, a: e.1, kb: u.texts[e.0].key, b: e.1 }
+                }
+            } else { u.unselect() }
+        }
+        // A link in a text takes the press and leaves the focus where it is.
+        let link = u.span_over != 0 && u.spans[u.span_over.to_u64() - 1].act != 0
+        if u.focus != focus && (focus != 0 || text || !over) && !(link && focus == 0) && u.field_drag == 0 { u.focus_on(focus) }
+        u.dirty = true
+    }
+}
+
+/// Is there a list under the pointer behind the `i`th element there?
+priv fn Ui.list_over(u: Ui, i: u64) -> bool {
+    for j in i + 1..u.over.len() { if u.nodes[u.over[j].to_u64()].list { return true } }
+    false
+}
+
+priv fn Ui.occludes(u: Ui, n: u32) -> bool {
+    let a = u.nodes[n.to_u64()].act
+    a != 0 && u.acts[a.to_u64() - 1].occlude
+}
+
+priv fn Ui.inside(u: Ui, n: u32) -> bool {
+    // A layer inside the element counts as inside it, as its children do.
+    for o in u.over {
+        let c = o
+        while c != NIL {
+            if c == n { return true }
+            c = u.nodes[c.to_u64()].parent
+        }
+    }
+    false
+}
+
+pub fn Ui.released(mut u: Ui, x: f32, y: f32, button: u32) {
+    if button == 2 { u.middle_held = false }
+    let k = u.scale
+    u.mx = (x * k + 0.5).floor()
+    u.my = (y * k + 0.5).floor()
+    u.find_over()
+    u.hover_changed()
+    if button != 0 { return }
+    u.held = false
+    u.selecting = false
+    u.field_drag = 0
+    if u.bar_drag != 0 { u.bar_drag = 0; u.dirty = true; return }
+    if u.dragging {
+        for i in 0..u.over.len() {
+            let a = u.nodes[u.over[i].to_u64()].act
+            if a != 0 && u.acts[a.to_u64() - 1].drop != 0 {
+                u.fire(u.acts[a.to_u64() - 1].drop)
+                break
+            }
+        }
+        u.dragging = false
+        u.out.push(.DragEnd)
+        u.dirty = true
+        return
+    }
+    if u.press_id == 0 { return }
+    let id = u.press_id
+    u.press_id = 0
+    for i in 0..u.over.len() {
+        let nd = u.nodes[u.over[i].to_u64()]
+        if nd.kind == K_TEXT && u.span_over != 0 && hash(nd.id, u.span_over.to_u64()) == id {
+            let a = u.spans[u.span_over.to_u64() - 1].act
+            if a != 0 { u.fire(u.acts[a.to_u64() - 1].click) }
+            return
+        }
+        if nd.id == id && nd.act != 0 {
+            u.fire(u.acts[nd.act.to_u64() - 1].click)
+            return
+        }
+    }
+}
+
+/// `dx`, `dy` in wheel notches. The innermost box that still goes that way moves and the ones around it
+/// stay (GPUI moves them all at once: the Forward dialog slid away with its list).
+pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
+    u.tip_on = false
+    u.tip_t = 0
+    let dx = dx
+    let dy = dy
+    let row: u64 = 0
+    let top = u.over.len()
+    for i in 0..top + u.under.len() {
+        if dx == 0.0 && dy == 0.0 { return }
+        let n = if i < top { u.over[i] } else { u.under[i - top] }
+        let nd = u.nodes[n.to_u64()]
+        if nd.act != 0 && u.acts[nd.act.to_u64() - 1].wheel != 0 {
+            u.wheel = dy
+            u.fire(u.acts[nd.act.to_u64() - 1].wheel)
+            return
+        }
+        if nd.list {
+            let step: f32 = 0.0
+            if u.li(nd.id) is .Some(li) { step = u.lists[li].step }
+            u.list_by(nd.id, 0.0 - dy * step / u.scale)
+            dy = 0.0
+            continue
+        }
+        if nd.field {
+            let .Some(fi) = u.fi(nd.id) else { continue }
+            let step = u.texts[u.fields[fi].t.to_u64()].lh * 3.0
+            let y = fmax(0.0, fmin(u.fields[fi].y - dy * step, fmax(nd.ch - nd.h, 0.0)))
+            if y == u.fields[fi].y { continue }
+            u.fields[fi].y = y
+            u.dirty = true
+            dy = 0.0
+            continue
+        }
+        if u.lays[n.to_u64()].ox != SCROLL && u.lays[n.to_u64()].oy != SCROLL { continue }
+        let s = u.scroll_at(nd.id)
+        if row == 0 && s.max_y <= 0.0 && s.max_x > 0.0 && u.lays[n.to_u64()].oy != SCROLL { row = nd.id }
+        let (mx, my) = s.wheel(dx, dy, u.scale)
+        if !mx && !my { continue }
+        if mx { dx = 0.0 }
+        if my { dy = 0.0 }
+        u.scrolls.insert(nd.id, s)
+        u.dirty = true
+    }
+    // Nothing here goes up or down: a row wider than its box goes sideways.
+    if dy != 0.0 && row != 0 {
+        let s = u.scroll_at(row)
+        let _ = s.wheel(dy, 0.0, u.scale)
+        u.scrolls.insert(row, s)
+        u.dirty = true
+    }
+}
+/// Moves by wheel notches; says which ways it went.
+fn Scroll.wheel(mut s: Scroll, dx: f32, dy: f32, scale: f32) -> (bool, bool) {
+    let x = fmax(0.0, fmin(s.x - dx * s.step * scale, s.max_x))
+    let y = fmax(0.0, fmin(s.y - dy * s.step * scale, s.max_y))
+    let went = (dx != 0.0 && x != s.x, dy != 0.0 && y != s.y)
+    s.x = x
+    s.y = y
+    went
+}
+
+priv fn Ui.start_selection(mut u: Ui, t: u64) {
+    let tx = u.texts[t]
+    let at = u.byte_in(t, u.mx, u.my, u.clicks == 2) - tx.a
+    u.selecting = true
+    u.sel_box = u.box_over()
+    if u.mods.shift && u.sel.group == tx.sel { u.extend_to(u.mx, u.my) } else {
+        let (a, b) = u.unit_at(t, at, u.clicks)
+        u.sel = Sel { group: tx.sel, ka: tx.key, a, kb: tx.key, b, hit: true, by: if u.clicks >= 2 { u.clicks } else { 0 }, ku: tx.key, ua: a, ub: b }
+    }
+    u.dirty = true
+}
+
+/// The word (two clicks), the line of code or the paragraph (three) at byte `at` of text `t`.
+priv fn Ui.unit_at(u: Ui, t: u64, at: u32, clicks: u32) -> (u32, u32) {
+    if clicks < 2 { return (at, at) }
+    let tx = u.texts[t]
+    let s = u.bytes[tx.a.to_u64()..tx.b.to_u64()]
+    if clicks == 2 {
+        let (a, b) = word_at(s, at.to_u64())
+        return (a.to_u32(), b.to_u32())
+    }
+    if tx.face != FACE_MONO { return (0, s.len.to_u32()) }
+    let a = std.num.min(at.to_u64(), s.len)
+    let b = a
+    while a > 0 && s[a - 1] != '\n' { a -= 1 }
+    while b < s.len && s[b] != '\n' { b += 1 }
+    (a.to_u32(), b.to_u32())
+}
+
+/// Where a point falls among the texts of `group`: the text, the byte in it, and whether it is
+/// on its letters. Beside them all it is the end of the text above.
+priv fn Ui.sel_end(u: Ui, group: u64, x: f32, y: f32) -> Option<(u64, u32, bool)> {
+    let above = NONE
+    let first = NONE
+    let ia: u64 = 0
+    let i0: u64 = 0
+    for i in 0..u.texts.len() {
+        let tx = u.texts[i]
+        if group == 0 || tx.sel != group || tx.y1 <= tx.y0 { continue }
+        let nd = u.nodes[tx.node.to_u64()]
+        if x >= nd.ax && x < nd.ax + nd.aw && y >= tx.y0 && y < tx.y1 {
+            let l = u.tlines[tx.l0.to_u64() + u.row_at(tx, y - nd.ay)]
+            return .Some((i, u.byte_at(i, x, y) - tx.a, x < nd.ax + l.w))
+        }
+        if nd.ay <= y && !(nd.ay <= above) { above = nd.ay; ia = i }
+        if !(nd.ay >= first) { first = nd.ay; i0 = i }
+    }
+    if first != first { return .None }
+    let i = if above == above { ia } else { i0 }
+    .Some((i, u.byte_at(i, x, y) - u.texts[i].a, false))
+}
+
+/// Moves the live end of the selection to a point.
+priv fn Ui.extend_to(mut u: Ui, x: f32, y: f32) {
+    let .Some((t, at, on)) = u.sel_end(u.sel.group, x, y) else { return }
+    let s = u.sel
+    let n = Sel { kb: u.texts[t].key, b: at, hit: s.hit || on, ..s }
+    if s.by >= 2 {
+        let home: u64 = 0
+        for i in 0..u.texts.len() { if u.texts[i].sel == s.group && u.texts[i].key == s.ku { home = i } }
+        let (a, b) = if on { u.unit_at(t, u.byte_in(t, x, y, s.by == 2) - u.texts[t].a, s.by) } else { (at, at) }
+        n = if t < home || t == home && at < s.ua { Sel { ka: s.ku, a: s.ub, b: a, ..n } }
+            else if t > home || at > s.ub { Sel { ka: s.ku, a: s.ua, b, ..n } }
+            else { Sel { ka: s.ku, a: s.ua, kb: s.ku, b: s.ub, ..n } }
+    }
+    if n.ka != s.ka || n.a != s.a || n.kb != s.kb || n.b != s.b || n.hit != s.hit { u.sel = n; u.dirty = true }
+}
+
+/// The innermost list or box under the pointer that goes up and down.
+priv fn Ui.box_over(u: Ui) -> u64 {
+    for n in u.over {
+        let nd = u.nodes[n.to_u64()]
+        if nd.list || (u.lays[n.to_u64()].oy == SCROLL && u.scroll_at(nd.id).max_y > 0.0) { return nd.id }
+    }
+    0
+}
+
+/// A drag near an edge of its list or box, or past it, scrolls it: the further the faster.
+fn Ui.drag_scroll(mut u: Ui) {
+    let ms = fmin(((u.now - std.num.min(u.sel_t, u.now)) / 1000000).to_f32(), 48.0)
+    u.sel_t = u.now
+    u.pulled = false
+    if !u.held || !u.selecting || u.sel_box == 0 { return }
+    let id = u.sel_box
+    for k in 0..u.nodes.len() {
+        let nd = u.nodes[k]
+        if nd.id != id || !(nd.list || u.lays[k].oy == SCROLL) { continue }
+        let s = u.scroll_at(id)
+        let (before, left) = (s.y, s.max_y - s.y)
+        if nd.list {
+            let .Some(i) = u.li(id) else { return }
+            before = u.lists[i].before
+            left = u.lists[i].left
+        }
+        let y = u.my / u.scale
+        let past = y - (nd.ay + nd.ah) / u.scale + 16.0
+        let up = nd.ay / u.scale + 16.0 - y
+        let by = (12.0 + fmin(fmax(past, up) / 96.0, 1.0) * 52.0) * ms / 16.0
+        if past <= 0.0 || left <= 0.0 {
+            if up <= 0.0 || before <= 0.0 { return }
+            by = 0.0 - by
+        }
+        if nd.list { u.list_by(id, by) } else {
+            s.y = fmax(0.0, fmin(s.y + by * u.scale, s.max_y))
+            u.scrolls.insert(id, s)
+        }
+        u.pulled = true
+        u.ticking = true
+        return
+    }
+}
+
+/// Puts the caret of input `k` under the pointer.
+pub fn Ui.field_point(mut u: Ui, k: u64, extend: bool, clicks: u32) {
+    let .Some(i) = u.fi(k) else { return }
+    let t = u.fields[i].t.to_u64()
+    if t >= u.texts.len() || u.texts[t].field != k { return }
+    let at = u.field_from_shown(i, (u.byte_in(t, u.mx, u.my, clicks == 2) - u.texts[t].a).to_u64())
+    if clicks == 2 {
+        let (a, b) = word_at(u.fields[i].text, at)
+        u.fields[i].a = a
+        u.fields[i].b = b
+    } else if clicks >= 3 {
+        u.fields[i].a = 0
+        u.fields[i].b = u.fields[i].text.len()
+    } else {
+        u.fields[i].b = at
+        if !extend { u.fields[i].a = at }
+    }
+    u.fields[i].goal = -1.0
+    u.fields[i].typed_at = 0
+    u.fields[i].reveal = true
+    u.blink = u.now
+    u.dirty = true
+}
+
+/// A right press takes the focus and, outside what is selected, the caret.
+priv fn Ui.field_right(mut u: Ui, k: u64) {
+    u.focus_on(k)
+    let .Some(i) = u.fi(k) else { return }
+    let (a, b) = (u.fields[i].a, u.fields[i].b)
+    u.field_point(k, false, 1)
+    let at = u.fields[i].b
+    if at >= std.num.min(a, b) && at < std.num.max(a, b) { u.fields[i].a = a; u.fields[i].b = b }
+}
+
+/// Text typed or pasted into the focused input.
+pub fn Ui.type_text(mut u: Ui, s: str, typing: bool) {
+    let .Some(i) = u.fi(u.focus) else { return }
+    if u.fields[i].read_only { return }
+    let clean = std.bytes.of_str(s)
+    if !u.fields[i].multi {
+        for j in 0..clean.len() { if clean[j] == '\n' || clean[j] == '\r' || clean[j] == '\t' { clean[j] = ' ' } }
+    }
+    let now = u.now
+    u.fields[i].put(clean, typing, now)
+    u.out.push(.Field(u.focus, F_CHANGE))
+    u.blink = u.now
+    u.dirty = true
+}
+
+/// What an input method composes in the focused input, its caret at byte `at`; "" ends it.
+pub fn Ui.compose(mut u: Ui, s: str, at: u64) {
+    let .Some(i) = u.fi(u.focus) else { u.preedit = ""; return }
+    if u.fields[i].read_only { return }
+    if !s.is_empty() && u.preedit.is_empty() && u.fields[i].a != u.fields[i].b { u.type_text("", false) }
+    u.preedit = s.clone()
+    u.preedit_at = std.num.min(at, s.len())
+    u.fields[i].reveal = true
+    u.blink = u.now
+    u.dirty = true
+}
+
+// Host key codes.
+pub const KEY_TAB: i32 = 9
+pub const KEY_ENTER: i32 = 13
+pub const KEY_ESC: i32 = 27
+pub const KEY_SPACE: i32 = 32
+pub const KEY_BACK: i32 = 127
+pub const KEY_UP: i32 = 63232
+pub const KEY_DOWN: i32 = 63233
+pub const KEY_LEFT: i32 = 63234
+pub const KEY_RIGHT: i32 = 63235
+pub const KEY_F1: i32 = 63236
+pub const KEY_DEL: i32 = 63272
+pub const KEY_HOME: i32 = 63273
+pub const KEY_END: i32 = 63275
+pub const KEY_PGUP: i32 = 63276
+pub const KEY_PGDN: i32 = 63277
+
+/// A key the app did not take. True when the interface used it.
+pub fn Ui.key_down(mut u: Ui, key: i32, m: ui.Mods) -> bool needs { ui.WindowHost } {
+    if u.fi(u.focus) is .Some(i) { if u.edit(i, key, m) { return true } }
+    if m.cmd && key == 99 {
+        let s = u.selected()
+        if s.is_empty() { return false }
+        let _ = ui.WindowHost.clipboard_write(u.host, s)
+        return true
+    }
+    if key == KEY_TAB && !m.cmd && !u.tabs.is_empty() {
+        let n = u.tabs.len()
+        let at = n
+        for i in 0..n { if u.tabs[i] == u.focus { at = i } }
+        let next = if at == n { if m.shift { n - 1 } else { 0 } } else if m.shift { (at + n - 1) % n } else { (at + 1) % n }
+        u.focus_on(u.tabs[next])
+        return true
+    }
+    if (key == KEY_ENTER || key == KEY_SPACE) && u.focus != 0 {
+        for i in 0..u.nodes.len() {
+            if u.nodes[i].id == u.focus && u.nodes[i].act != 0 {
+                u.fire(u.acts[u.nodes[i].act.to_u64() - 1].click)
+                return true
+            }
+        }
+    }
+    false
+}
+
+priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.WindowHost } {
+    let k = u.focus
+    let ro = u.fields[i].read_only
+    let multi = u.fields[i].multi
+    let changed = false
+    let used = true
+    let now = u.now
+    if key == KEY_SPACE && !m.cmd && !m.opt && !ro {
+        // The host sends a plain space as a key alone, never as text.
+        u.type_text(" ", true)
+        return true
+    } else if m.cmd && !m.opt && (key == 99 || key == 120) {
+        let f = u.fields[i]
+        if f.a == f.b { return false }
+        if !f.mask { let _ = ui.WindowHost.clipboard_write(u.host, f.text[f.lo()..f.hi()]) }
+        if key == 99 || ro { return true }
+        u.fields[i].put([], false, now)
+        changed = true
+    } else if m.cmd && key == 118 {
+        let s = u.clipboard()
+        if !s.is_empty() { u.type_text(s.replace("\r\n", "\n"), false) }
+        return true
+    } else if key == KEY_UP || key == KEY_DOWN {
+        if !multi { return false }
+        let t = u.fields[i].t.to_u64()
+        let tx = u.texts[t]
+        let at = tx.a + u.field_to_shown(i, u.fields[i].b).to_u32()
+        let (x, line) = u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), at)
+        let goal = u.fields[i].goal
+        if goal < 0.0 { goal = x }
+        let to: u64 = 0
+        if key == KEY_UP && line == tx.l0.to_u64() { to = 0 } else if key == KEY_DOWN && line + 1 >= tx.l1.to_u64() {
+            to = u.fields[i].text.len()
+        } else {
+            let row = (if key == KEY_UP { line - 1 } else { line + 1 }) - tx.l0.to_u64()
+            let nd = u.nodes[tx.node.to_u64()]
+            to = u.field_from_shown(i, (u.byte_at(t, nd.ax + goal, nd.ay + (row.to_f32() + 0.5) * tx.lh) - tx.a).to_u64())
+        }
+        u.fields[i].b = to
+        if !m.shift { u.fields[i].a = to }
+        u.fields[i].goal = goal
+        u.fields[i].typed_at = 0
+        u.fields[i].reveal = true
+    } else if key == KEY_HOME || key == KEY_END {
+        let t = u.fields[i].t.to_u64()
+        let tx = u.texts[t]
+        let at = tx.a + u.field_to_shown(i, u.fields[i].b).to_u32()
+        let (_x, line) = u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), at)
+        let to = if key == KEY_HOME { 0 } else { u.fields[i].text.len() }
+        if multi && !m.cmd && !tx.hint && line < tx.l1.to_u64() {
+            let l = u.tlines[line]
+            let b = if key == KEY_HOME { l.a } else { l.b }
+            // The end of a wrapped line is before the space that wrapped it.
+            if key == KEY_END && line + 1 < tx.l1.to_u64() && b > l.a && u.bytes[b.to_u64()] != '\n' { b -= 1 }
+            to = u.field_from_shown(i, (b - tx.a).to_u64())
+        }
+        u.fields[i].b = to
+        if !m.shift { u.fields[i].a = to }
+        u.fields[i].goal = -1.0
+        u.fields[i].typed_at = 0
+        u.fields[i].reveal = true
+    } else if key == KEY_ENTER {
+        if multi && (m.shift || u.plain_enter) && !ro {
+            u.fields[i].put("\n", false, now)
+            changed = true
+        } else { u.out.push(.Field(k, F_ENTER)) }
+    } else if key == KEY_ESC {
+        u.out.push(.Field(k, F_ESCAPE))
+    } else {
+        if key == KEY_LEFT || key == KEY_RIGHT {
+            let left = key == KEY_LEFT
+            let to = if u.fields[i].a != u.fields[i].b && !m.shift && !m.cmd { if left { u.fields[i].lo() } else { u.fields[i].hi() } } else if m.cmd {
+                if left { word_left(u.fields[i].text, u.fields[i].b) } else { word_right(u.fields[i].text, u.fields[i].b) }
+            } else if left { u.fields[i].prev(u.fields[i].b) } else { u.fields[i].next(u.fields[i].b) }
+            u.fields[i].b = to
+            if !m.shift { u.fields[i].a = to }
+            u.fields[i].goal = -1.0
+            u.fields[i].typed_at = 0
+            u.fields[i].reveal = true
+        } else if key == KEY_BACK && !ro {
+            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if m.cmd { word_left(u.fields[i].text, u.fields[i].b) } else { u.fields[i].prev(u.fields[i].b) } }
+            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !m.cmd, now); changed = true }
+        } else if key == KEY_DEL && !ro {
+            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if m.cmd { word_right(u.fields[i].text, u.fields[i].b) } else { u.fields[i].next(u.fields[i].b) } }
+            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !m.cmd, now); changed = true }
+        } else if m.cmd && !m.opt && key == 97 {
+            u.fields[i].a = 0
+            u.fields[i].b = u.fields[i].text.len()
+        } else if m.cmd && !m.opt && !ro && (key == 122 && !m.shift) {
+            if !u.fields[i].past.is_empty() {
+                let p = u.fields[i].past.pop() ?? Past { text: [], a: 0, b: 0 }
+                u.fields[i].future.push(Past { text: u.fields[i].text.clone(), a: u.fields[i].a, b: u.fields[i].b })
+                u.fields[i].text = p.text
+                u.fields[i].a = p.a
+                u.fields[i].b = p.b
+                u.fields[i].typed_at = 0
+                u.fields[i].reveal = true
+                changed = true
+            }
+        } else if m.cmd && !m.opt && !ro && (key == 121 || key == 122) {
+            if !u.fields[i].future.is_empty() {
+                let p = u.fields[i].future.pop() ?? Past { text: [], a: 0, b: 0 }
+                u.fields[i].past.push(Past { text: u.fields[i].text.clone(), a: u.fields[i].a, b: u.fields[i].b })
+                u.fields[i].text = p.text
+                u.fields[i].a = p.a
+                u.fields[i].b = p.b
+                u.fields[i].reveal = true
+                changed = true
+            }
+        } else { used = false }
+    }
+    if changed { u.out.push(.Field(k, F_CHANGE)) }
+    if used {
+        u.blink = u.now
+        u.dirty = true
+    }
+    used
+}
+
+/// The text on the clipboard.
+pub fn Ui.clipboard(u: Ui) -> str needs { ui.WindowHost } {
+    let none: Vec<u8> = []
+    let n = ui.WindowHost.clipboard_read(u.host, mut none)
+    if n == 0 || n > 64000000 { return "" }
+    let b = Vec.zeroed_u8(n)
+    let got = ui.WindowHost.clipboard_read(u.host, mut b)
+    b.truncate(std.num.min(got, n))
+    std.text.from_utf8_lossy(b)
+}
+
+pub fn Ui.put_clip(u: Ui, s: str) needs { ui.WindowHost } { let _ = ui.WindowHost.clipboard_write(u.host, s) }
+
+test "a tooltip after a press waits for the next move" {
+    let u = Ui { width: 100.0, height: 100.0, now: 1000000000 }
+    u.begin()
+    // The root's first child has the id 0, which is "none": the box is one deeper.
+    u.el(div())
+    u.el(div().w(50.0).h(50.0))
+    u.tip("t")
+    u.end()
+    let _ = u.finish()
+    u.moved(10.0, 10.0)
+    u.now += 1000000000
+    u.hover_changed()
+    assert u.tip_on
+    u.pressed(10.0, 10.0, 0, u.now)
+    u.released(10.0, 10.0, 0)
+    u.now += 5000000000
+    u.hover_changed()
+    assert !u.tip_on
+    u.moved(11.0, 10.0)
+    assert !u.tip_on
+    u.now += 1000000000
+    u.hover_changed()
+    assert u.tip_on
+    u.wheeled(0.0, 1.0)
+    u.hover_changed()
+    assert !u.tip_on
+}
+
+test "what comes under a still pointer shows no tooltip" {
+    let u = Ui { width: 100.0, height: 100.0, now: 1000000000 }
+    for shown in [false, true] {
+        u.begin()
+        u.el(div())
+        u.el(div().w(50.0).h(50.0))
+        if shown { u.tip("t") }
+        u.end()
+        let _ = u.finish()
+        if !shown { u.moved(10.0, 10.0) }
+        u.now += 1000000000
+    }
+    u.hover_changed()
+    assert !u.tip_on
+    u.moved(11.0, 10.0)
+    u.now += 1000000000
+    u.hover_changed()
+    assert u.tip_on
+}
+
+test "a composition replaces the selection and is typed once done" {
+    let u = Ui { width: 100.0, height: 100.0, now: 1000000000 }
+    u.field_set(7, "abc")
+    u.focus_on(7)
+    u.fields[0].a = 1
+    u.fields[0].b = 2
+    u.compose("\u{306b}", 3)
+    assert u.field_text(7) == "ac"
+    assert u.preedit == "\u{306b}" && u.preedit_at == 3
+    u.compose("", 0)
+    u.type_text("\u{65e5}", true)
+    assert u.field_text(7) == "a\u{65e5}c"
+    assert u.preedit == ""
+}
+
+test "the wheel moves the inner box, and the outer one once that is at its end" {
+    let s = Scroll { max_y: 100.0 }
+    let first = s.wheel(0.0, 0.0 - 1.0, 1.0)
+    assert !first.0 && first.1
+    assert s.y == 78.0
+    let _ = s.wheel(0.0, 0.0 - 1.0, 1.0)
+    assert s.y == 100.0
+    // At its end it takes nothing: the box around it gets the notch.
+    let last = s.wheel(0.0, 0.0 - 1.0, 1.0)
+    assert !last.1
+    assert s.wheel(0.0, 1.0, 1.0).1
+}

@@ -1,0 +1,179 @@
+/// The preview's player for videos and sound: a page of ours in the system's web view, which reads the file through us.
+/// Ported from `src/chat/web_player.rs`. The native side (`native/web.cpp`) serves `/media` piece by piece with the token,
+/// which the page never sees, and lets it go nowhere else.
+namespace eb.web_player
+
+pub struct State {
+    /// 0: nothing is open.
+    id: i64 = 0
+    file: eb.FileInfo = eb.FileInfo {}
+    /// The picture's size, 0 for sound, once the file can play.
+    size: Option<(u32, u32)> = .None
+    failed: bool = false
+    fullscreen: bool = false
+    /// The window went full screen for it and has to come back.
+    went: bool = false
+    /// The interface's size before that.
+    was_w: f32 = 0.0
+    was_h: f32 = 0.0
+}
+pub enum Msg { None }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+const PAGE: str = "<!doctype html><html><head><meta charset=\"utf-8\">
+<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:__BG__}#m{display:block;width:100%;height:100%;outline:none}</style>
+</head><body><video id=\"m\" controls src=\"/media\"></video><script>(function () {
+var m = document.getElementById('m');
+function say(s) { try { window.chrome.webview.postMessage('ebachat:' + s); } catch (e) {} }
+m.addEventListener('loadedmetadata', function () { say('ready:' + (m.videoWidth | 0) + ':' + (m.videoHeight | 0)); });
+m.addEventListener('error', function () { say('error'); });
+document.addEventListener('fullscreenchange', function () { say(document.fullscreenElement ? 'full:1' : 'full:0'); });
+document.addEventListener('keydown', function (e) {
+ if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || (e.key === 'Escape' && !document.fullscreenElement)) {
+ say('key:' + e.key);
+ }
+});
+})();</script></body></html>"
+const AUDIO_H: f32 = 54.0
+
+@derive(Copy, Eq)
+enum Said { None, Ready(u32, u32), Error, Full(bool), Step(i64), Close }
+
+/// What the page says; anything else is not listened to.
+fn parse_msg(s: str) -> Said {
+    if !s.starts_with("ebachat:") { return .None }
+    match s[8..s.len()] {
+        "error" => return .Error
+        "full:1" => return .Full(true)
+        "full:0" => return .Full(false)
+        "key:ArrowLeft" => return .Step(-1)
+        "key:ArrowRight" => return .Step(1)
+        "key:Escape" => return .Close
+        _ => {}
+    }
+    let p: Vec<str> = []
+    for x in s.split(":") { p.push(x.clone()) }
+    if p.len() != 4 || p[1] != "ready" { return .None }
+    let w = std.num.parse_u64(p[2]) catch { _ => { return .None } }
+    let h = std.num.parse_u64(p[3]) catch { _ => { return .None } }
+    if w > 0xffffffff || h > 0xffffffff { return .None }
+    .Ready(w.to_u32(), h.to_u32())
+}
+/// The biggest box of the video's shape in the room.
+fn fill(w: u32, h: u32, room: (f32, f32)) -> Option<(f32, f32)> {
+    if w == 0 || h == 0 || !(room.0 > 0.0 && room.1 > 0.0) { return .None }
+    let k = std.num.min(room.0 / w.to_f32(), room.1 / h.to_f32())
+    .Some((w.to_f32() * k, h.to_f32() * k))
+}
+pub fn eb.App.cant_play(a: eb.App) -> str { if a.lang.code == "ru" { "Этот файл не получается воспроизвести здесь" } else { "This file can't be played here" } }
+
+fn tenth(v: f32) -> u32 { (v * 0.1 * 255.0 + 0.5).to_u32() }
+
+/// Where the browser keeps its own files.
+pub fn data_dir() -> str needs { eb.Io } { "${eb.cache_root()}\\webview" }
+
+pub fn eb.App.open_player(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } {
+    a.close_player(mut u)
+    let id = a.net.next
+    a.net.next += 1
+    a.s.web_player = State { id, file: f.clone() }
+    // Almost black, with a tint of the theme.
+    let c = a.t.center_bg
+    let (red, green, blue) = (tenth(c.r), tenth(c.g), tenth(c.b))
+    eb.native.Sys.web_open(id, u.host, PAGE.replace("__BG__", "rgb($red,$green,$blue)"), a.net.url("/files/${f.id}"), a.net.auth(), f.mime_type, data_dir(), blue * 65536 + green * 256 + red)
+}
+pub fn eb.App.close_player(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let _ = a.leave_player_fullscreen(mut u)
+    if a.s.web_player.id != 0 { eb.native.Sys.web_close(a.s.web_player.id) }
+    a.s.web_player = State {}
+}
+priv fn eb.App.window_back(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.web_player.fullscreen = false
+    if a.s.web_player.went && eb.native.Sys.win(u.host, eb.native.W_IS_FULL, 0) != 0 {
+        let _ = ui.WindowHost.toggle_fullscreen(u.host)
+        // The news of the size comes after the next drawing; lists drawn that tall once lose their place.
+        u.width = a.s.web_player.was_w
+        u.height = a.s.web_player.was_h
+    }
+    a.s.web_player.went = false
+}
+pub fn eb.App.leave_player_fullscreen(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if !a.s.web_player.fullscreen { return false }
+    eb.native.Sys.web_script(a.s.web_player.id, "if (document.fullscreenElement) { document.exitFullscreen(); }")
+    a.window_back(mut u)
+    true
+}
+/// Something from a web view: the player's or the HTML page's.
+pub fn eb.App.web_came(mut a: eb.App, mut u: gx.Ui, e: eb.native.Event) needs { eb.Io } {
+    let (id, what, text) = (e.f[1], e.f[2], eb.native.text(e.data))
+    u.dirty = true
+    if id == a.s.html_view.id { a.html_said(mut u, what, text); return }
+    if id == a.s.admin_console.id { a.console_said(mut u, what, text); return }
+    if id != a.s.web_player.id { return }
+    if what == 4 { a.download(mut u, a.s.web_player.file.clone()); return }
+    match if what == 1 { Said.Error } else { parse_msg(text) } {
+        .Ready(w, h) => if (w == 0 || h == 0) && !a.s.web_player.file.mime_type.starts_with("audio/") { a.player_failed(mut u) } else { a.s.web_player.size = .Some((w, h)) }
+        .Error => a.player_failed(mut u)
+        .Full(on) => {
+            if on && !a.s.web_player.fullscreen {
+                a.s.web_player.fullscreen = true
+                a.s.web_player.was_w = u.width
+                a.s.web_player.was_h = u.height
+                a.s.web_player.went = eb.native.Sys.win(u.host, eb.native.W_IS_FULL, 0) == 0
+                if a.s.web_player.went { let _ = ui.WindowHost.toggle_fullscreen(u.host) }
+            } else if !on && a.s.web_player.fullscreen { a.window_back(mut u) }
+        }
+        .Step(by) => a.preview_step(mut u, by)
+        .Close => { let _ = a.close_lightbox(mut u) }
+        .None => {}
+    }
+}
+priv fn eb.App.player_failed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.close_player(mut u)
+    a.s.web_player.failed = true
+}
+
+/// The box the player stands in; sound is a bar at the foot of the room.
+pub fn eb.App.render_player(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.web_player
+    let room = if s.fullscreen { (u.width, u.height) } else { (std.num.max(u.width - 96.0, 160.0), std.num.max(u.height - 72.0 - 96.0, 90.0)) }
+    let size = room
+    let sound = false
+    if s.size is .Some(z) {
+        sound = z.0 == 0 || z.1 == 0
+        size = if sound { (room.0, AUDIO_H) } else { fill(z.0, z.1, room) ?? room }
+    }
+    if sound && !s.fullscreen { u.el(gx.vflex().h(room.1).justify_end()) }
+    u.el(gx.div().relative().flex_none().w(size.0).h(size.1))
+    u.set_id(gx.id("web-box"))
+    u.on_click(.None)
+    u.end()
+    if sound && !s.fullscreen { u.end() }
+}
+/// Puts the web view where its box was just drawn; one pixel there until it has something to show.
+pub fn eb.App.place_web(a: eb.App, u: gx.Ui) needs { eb.Io } {
+    let page = a.s.html_view.id != 0
+    let id = if page { a.s.html_view.id } else { a.s.web_player.id }
+    if id == 0 { return }
+    let .Some(r) = u.rect_of(gx.id("web-box")) else { return }
+    let on = page || !a.s.web_player.size.is_none()
+    let k = u.scale
+    eb.native.Sys.web_place(id, std.f32.round(r.0 * k).to_i32(), std.f32.round(r.1 * k).to_i32(), if on { std.f32.round(r.2 * k).to_i32() } else { 1 }, if on { std.f32.round(r.3 * k).to_i32() } else { 1 })
+}
+
+test "what the page says" {
+    assert parse_msg("ebachat:ready:640:360") == .Ready(640, 360) && parse_msg("ebachat:ready:0:0") == .Ready(0, 0)
+    assert parse_msg("ebachat:error") == .Error && parse_msg("ebachat:full:1") == .Full(true) && parse_msg("ebachat:full:0") == .Full(false)
+    assert parse_msg("ebachat:key:ArrowLeft") == .Step(-1) && parse_msg("ebachat:key:Escape") == .Close
+    for x in ["", "ready:1:2", "ebachat:", "ebachat:ready:1", "ebachat:ready:-1:2", "ebachat:ready:1:2:3", "ebachat:ready:99999999999:2", "ebachat:key:a", "ebachat:error:1", "ebachat:full:2"] { assert parse_msg(x) == .None }
+}
+test "the player's box" {
+    let none = (0.0f32, 0.0f32)
+    assert (fill(1600, 900, (800.0, 800.0)) ?? none) == (800.0, 450.0)
+    assert (fill(100, 50, (400.0, 100.0)) ?? none) == (200.0, 100.0)
+    assert fill(0, 50, (400.0, 100.0)).is_none() && fill(5, 5, (0.0, 100.0)).is_none()
+}

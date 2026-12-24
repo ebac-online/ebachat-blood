@@ -1,0 +1,662 @@
+/// Text: a shaping cache over DirectWrite, line breaking and truncation with GPUI's rules.
+namespace gx
+
+@derive(Copy)
+pub struct Span {
+    a: u32 = 0
+    b: u32 = 0
+    face: u8 = 0
+    size: f32 = 0.0
+    color: Color = UNSET
+    bg: Color = UNSET
+    line: bool = false
+    strike: bool = false
+    /// 1 + the handlers of a link.
+    act: u32 = 0
+    hover_line: bool = false
+    bad: bool = false
+    /// A picture in place of the text, `iw` x `ih` device pixels (0: the size its text takes).
+    img: u32 = 0
+    iw: f32 = 0.0
+    ih: f32 = 0.0
+    /// How far the picture's top is above the baseline: 0 centres it on the line, less than 0 stands it on the line's bottom.
+    rise: f32 = 0.0
+    /// The picture takes the text's colour.
+    tinted: bool = false
+    /// Space before and after, device pixels, on every line the span takes.
+    pl: f32 = 0.0
+    pr: f32 = 0.0
+    /// Its background is a rounded box: 1 as high as the line, 2 around the letters (code), 3 a button of 22 px.
+    boxed: u8 = 0
+    /// The button's border.
+    edge: Color = UNSET
+    /// An object: a line box of its own, which stands on the line's baseline.
+    obj: bool = false
+    /// Its baseline from its top.
+    up: f32 = 0.0
+    /// Breaks only when it does not fit on a line of its own.
+    solid: bool = false
+    /// Spans of one link light up together (0: alone).
+    link: u32 = 0
+}
+
+/// Bytes of a text that light up.
+@derive(Copy)
+pub struct Found { t: u32, a: u32, b: u32, color: Color }
+
+@derive(Copy)
+pub struct Text {
+    a: u32 = 0
+    b: u32 = 0
+    s0: u32 = 0
+    s1: u32 = 0
+    p0: u32 = 0
+    p1: u32 = 0
+    size: f32 = 0.0
+    /// Device pixels.
+    lh: f32 = 0.0
+    /// The line height an element in the text sees, in whole logical pixels as `Window::line_height` has it.
+    olh: f32 = 0.0
+    asc: f32 = 0.0
+    desc: f32 = 0.0
+    /// Width of "…" in the base face.
+    dots: f32 = 0.0
+    face: u8 = 0
+    nowrap: bool = false
+    ellipsis: bool = false
+    align: u8 = 0
+    clamp: u16 = 0
+    /// Widest paragraph on one line, device pixels, and how many paragraphs there are.
+    natural: f32 = 0.0
+    paras: u32 = 1
+    /// Selection: the group this text belongs to (0: not selectable) and its key there.
+    sel: u64 = 0
+    key: u64 = 0
+    /// The input this text belongs to (0: none).
+    field: u64 = 0
+    /// Takes the pointer: it has links, can be selected or is an input.
+    live: bool = false
+    /// Shows an input's placeholder.
+    hint: bool = false
+    /// Its lines grow with the pictures in them and stand on the base face's baseline (gpui-base's `InlineFlow`).
+    flow: bool = false
+    /// Has words that light up, see `Ui.found`.
+    lit: bool = false
+    /// Whose text it is, for `Ui.selected_of`.
+    owner: u64 = 0
+    /// The part of its box that shows, from and to: a folded message keeps texts below its fold.
+    y0: f32 = 0.0
+    y1: f32 = 0.0
+    /// The selected bytes.
+    sa: u32 = 0
+    sb: u32 = 0
+    node: u32 = 0
+    l0: u32 = 0
+    l1: u32 = 0
+}
+
+/// A run of one span inside one paragraph; `xs` holds the x of every byte boundary.
+@derive(Copy)
+struct Piece {
+    a: u32 = 0
+    b: u32 = 0
+    span: u32 = 0
+    xs: u32 = 0
+    /// x of the piece in its paragraph.
+    x: f32 = 0.0
+    /// Starts a paragraph.
+    para: bool = false
+}
+
+@derive(Copy)
+pub struct TLine {
+    a: u32 = 0
+    b: u32 = 0
+    /// x in the paragraph where the line starts, and its width.
+    x: f32 = 0.0
+    w: f32 = 0.0
+    p0: u32 = 0
+    p1: u32 = 0
+    dots: bool = false
+    /// Top in the text, height, and the baseline from the top.
+    y: f32 = 0.0
+    h: f32 = 0.0
+    up: f32 = 0.0
+}
+
+@derive(Copy)
+struct FaceM {
+    asc: f32 = 0.0
+    desc: f32 = 0.0
+    dots: f32 = 0.0
+    cap: f32 = 0.0
+}
+
+pub const FACE_SANS: u8 = 16
+pub const FACE_ITALIC: u8 = 17
+pub const FACE_SEMI: u8 = 18
+pub const FACE_BOLD: u8 = 19
+pub const FACE_BOLD_ITALIC: u8 = 20
+pub const FACE_HEAD: u8 = 21
+pub const FACE_MONO: u8 = 22
+pub const FACE_MONO_BOLD: u8 = 23
+pub const FACE_MONO_ITALIC: u8 = 24
+/// What Windows takes for the letters the heading font lacks.
+pub const FACE_HEAD_ELSE: u8 = 25
+priv const FACES: u64 = 32
+
+pub fn face_of(family: u8, weight: u16, slant: bool) -> u8 {
+    if family == HEAD { return FACE_HEAD }
+    if family == MONO {
+        return if weight >= 600 { FACE_MONO_BOLD } else if slant { FACE_MONO_ITALIC } else { FACE_MONO }
+    }
+    if slant { return if weight >= 600 { FACE_BOLD_ITALIC } else { FACE_ITALIC } }
+    // There is no medium face: 500 is drawn with the next heavier one, as in GPUI.
+    if weight >= 700 { FACE_BOLD } else if weight >= 500 { FACE_SEMI } else { FACE_SANS }
+}
+
+@overflow(wrap)
+pub fn hash(seed: u64, v: u64) -> u64 {
+    let k = (seed ^ v) * 0x9E3779B97F4A7C15
+    k ^ (k >> 29)
+}
+
+@overflow(wrap)
+pub fn hash_bytes(seed: u64, b: [u8]) -> u64 {
+    let h = seed ^ 0xcbf29ce484222325
+    let i: u64 = 0
+    while i < b.len {
+        h = (h ^ b[i].to_u64()) * 0x100000001b3
+        i += 1
+    }
+    h ^ (h >> 32)
+}
+
+@inline
+fn is_lead(b: u8) -> bool { (b & 0xC0) != 0x80 }
+
+/// Ascent and descent of a face at a size, in device pixels, and its "…" width.
+fn Ui.face_m(mut u: Ui, face: u8, size: f32) -> FaceM needs { ui.WindowHost } {
+    let key = (size * 16.0).round().to_u64() * FACES + face.to_u64() - 16
+    if u.face_ms.get_view(key) is .Some(m) { return m.to_owned() }
+    let out: Vec<f32> = std.Vec.filled<f32>(4, 0.0)
+    let _ = ui.WindowHost.font_metrics(u.host, size * u.zoom, face.to_u64(), mut out)
+    let at: Vec<u64> = [3]
+    let w: Vec<f32> = [0.0]
+    let _ = ui.WindowHost.field_offsets(u.host, "…", size * u.zoom, face.to_u64(), at, mut w)
+    let k = u.host_scale()
+    let m = FaceM { asc: out[0] * k, desc: out[1] * k, dots: w[0] * k, cap: out[3] * k }
+    u.face_ms.insert(key, m)
+    m
+}
+
+/// Index into `xs` of the byte offsets of `bytes[a..b]` in one face and size.
+fn Ui.shape(mut u: Ui, a: u64, b: u64, face: u8, size: f32) -> u32 needs { ui.WindowHost } {
+    let key = hash_bytes(hash(face.to_u64() + 1, (size * 16.0).round().to_u64()), u.bytes[a..b])
+    if u.shaped.get_view(key) is .Some(at) { return at.to_owned() }
+    let n = b - a
+    u.pos.clear()
+    let i: u64 = 0
+    while i <= n {
+        u.pos.push(i)
+        i += 1
+    }
+    let at = u.xs.len()
+    u.shape_out.clear()
+    let k: u64 = 0
+    while k <= n {
+        u.shape_out.push(0.0)
+        k += 1
+    }
+    let _ = ui.WindowHost.field_offsets(u.host, u.bytes[a..b], size * u.zoom, face.to_u64(), u.pos, mut u.shape_out)
+    let s = u.host_scale()
+    for x in u.shape_out { u.xs.push(x * s) }
+    u.shaped.insert(key, at.to_u32())
+    at.to_u32()
+}
+
+const PIECE_MAX: u64 = 1024
+
+/// Whether a heading has letters Metropolis lacks (its cmap: Latin and a few marks), Cyrillic first of all.
+fn head_lacks(b: [u8]) -> bool {
+    let i: u64 = 0
+    while i < b.len {
+        let c = b[i]
+        if c < 0x80 { i += 1; continue }
+        let d: u8 = if i + 1 < b.len { b[i + 1] } else { 0 }
+        let e: u8 = if i + 2 < b.len { b[i + 2] } else { 0 }
+        if c == 0xE2 && d == 0x80 {
+            if !(e == 0x93 || e == 0x94 || e == 0x98 || e == 0x99 || e == 0x9C || e == 0x9D || e == 0xA6) { return true }
+            i += 3
+            continue
+        }
+        if c > 0xC5 || c == 0xC2 && !(d == 0xA0 || d == 0xA3 || d == 0xBF) { return true }
+        i += 2
+    }
+    false
+}
+test "letters the heading font lacks" {
+    assert !head_lacks(std.bytes.of_str("Search Results for “café” – 1…")) && head_lacks(std.bytes.of_str("Обсуждение")) && head_lacks(std.bytes.of_str("a «b»"))
+    assert head_lacks(std.bytes.of_str("a • b")) && head_lacks([0xE2]) && !head_lacks([0xC3]) && !head_lacks([])
+}
+
+/// Cuts text `t` into shaped pieces and measures its paragraphs on one line.
+fn Ui.prepare(mut u: Ui, t: u64) needs { ui.WindowHost } {
+    let tx = u.texts[t]
+    let m = u.face_m(tx.face, tx.size)
+    tx.asc = m.asc
+    tx.desc = m.desc
+    tx.dots = m.dots
+    tx.p0 = u.pieces.len().to_u32()
+    tx.paras = 1
+    let widest: f32 = 0.0
+    let x: f32 = 0.0
+    let start = true
+    for si in tx.s0.to_u64()..tx.s1.to_u64() {
+        let sp = u.spans[si]
+        if !tx.flow && (sp.face != tx.face || sp.size != tx.size) {
+            let fm = u.face_m(sp.face, sp.size)
+            tx.asc = fmax(tx.asc, fm.asc)
+            tx.desc = fmax(tx.desc, fm.desc)
+        }
+        // DirectWrite counts the fonts a line ends up in, the one behind the heading font too.
+        // ponytail: Segoe UI for every script; ask the shaper for the font it took if CJK headings stand off.
+        if !tx.flow && sp.face == FACE_HEAD && head_lacks(u.bytes[sp.a.to_u64()..sp.b.to_u64()]) {
+            let fm = u.face_m(FACE_HEAD_ELSE, sp.size)
+            tx.asc = fmax(tx.asc, fm.asc)
+            tx.desc = fmax(tx.desc, fm.desc)
+        }
+        if sp.obj {
+            let m = u.face_m(sp.face, sp.size)
+            let k = u.scale
+            u.spans[si].up = if sp.boxed == 3 { fmax((tx.olh - 22.0 * k) / 2.0, 0.0) + k + (20.0 * k - m.asc - m.desc) / 2.0 + m.asc } else { (tx.olh - m.asc - m.desc) / 2.0 + m.asc }
+        }
+        x += sp.pl
+        if sp.iw > 0.0 {
+            u.pieces.push(Piece { a: sp.a, b: sp.b, span: si.to_u32(), xs: NIL, x, para: start })
+            start = false
+            x += sp.iw + sp.pr
+            widest = fmax(widest, x)
+            continue
+        }
+        let i = sp.a.to_u64()
+        let end = sp.b.to_u64()
+        let x0 = x
+        while i < end {
+            if u.bytes[i] == '\n' {
+                if start { u.pieces.push(Piece { a: i.to_u32(), b: i.to_u32(), span: si.to_u32(), xs: NIL, x: 0.0, para: true }) }
+                x = 0.0
+                start = true
+                tx.paras += 1
+                i += 1
+                continue
+            }
+            let j = i
+            let cut = i
+            while j < end && u.bytes[j] != '\n' {
+                if j - i >= PIECE_MAX && is_lead(u.bytes[j]) { break }
+                if u.bytes[j] == ' ' { cut = j + 1 }
+                j += 1
+            }
+            if j < end && u.bytes[j] != '\n' && cut > i { j = cut }
+            let xs = u.shape(i, j, sp.face, sp.size)
+            u.pieces.push(Piece { a: i.to_u32(), b: j.to_u32(), span: si.to_u32(), xs, x, para: start })
+            start = false
+            x += u.xs[xs.to_u64() + (j - i)]
+            widest = fmax(widest, x + sp.pr)
+            i = j
+        }
+        if sp.obj {
+            // An element in the text: as wide as whole logical pixels hold its words, as GPUI measures one.
+            let w = x - x0
+            let more = ((w / u.scale).ceil() * u.scale).ceil() - w
+            u.spans[si].pr = sp.pr + more
+            widest = fmax(widest, x + sp.pr + more)
+            x += more
+        }
+        x += sp.pr
+    }
+    if start && tx.paras > 1 {
+        u.pieces.push(Piece { a: tx.b, b: tx.b, span: if tx.s1 > tx.s0 { tx.s1 - 1 } else { tx.s0 }, xs: NIL, x: 0.0, para: true })
+    }
+    tx.p1 = u.pieces.len().to_u32()
+    tx.natural = widest
+    u.texts[t] = tx
+}
+
+/// x of byte `at` in the paragraph of piece `p`.
+@inline
+fn Ui.x_of(u: Ui, p: Piece, at: u32) -> f32 {
+    if p.xs == NIL { return p.x + (if at >= p.b { u.spans[p.span.to_u64()].iw } else { 0.0 }) }
+    p.x + u.xs[(p.xs + (at - p.a)).to_u64()]
+}
+
+@inline
+fn Ui.piece_end(u: Ui, p: Piece) -> f32 { if p.b == p.a && p.xs == NIL { p.x } else { u.x_of(p, p.b) + u.spans[p.span.to_u64()].pr } }
+
+// Line-break classes of UAX #14, as far as chat text needs them.
+priv const C_AL: u8 = 0
+priv const C_SP: u8 = 1
+priv const C_OP: u8 = 2
+priv const C_CL: u8 = 3
+priv const C_CP: u8 = 4
+priv const C_EX: u8 = 5
+priv const C_IS: u8 = 6
+priv const C_SY: u8 = 7
+priv const C_HY: u8 = 8
+priv const C_BA: u8 = 9
+priv const C_QU: u8 = 10
+priv const C_NU: u8 = 11
+priv const C_ID: u8 = 12
+priv const C_GL: u8 = 13
+priv const C_CM: u8 = 14
+priv const C_ZW: u8 = 15
+priv const C_B2: u8 = 16
+priv const C_PO: u8 = 17
+priv const C_PR: u8 = 18
+priv const C_NS: u8 = 19
+
+fn break_class(c: u32) -> u8 {
+    if c < 128 {
+        if (c >= 97 && c <= 122) || (c >= 65 && c <= 90) { return C_AL }
+        if c >= 48 && c <= 57 { return C_NU }
+        return match c.to_u8() {
+            ' ' => C_SP
+            '\t' | '|' => C_BA
+            '(' | '[' | '{' => C_OP
+            '}' => C_CL
+            ')' | ']' => C_CP
+            '!' | '?' => C_EX
+            ',' | '.' | ':' | ';' => C_IS
+            '/' => C_SY
+            '-' => C_HY
+            '"' | '\'' => C_QU
+            '%' => C_PO
+            '$' | '+' | '\\' => C_PR
+            _ => C_AL
+        }
+    }
+    if c == 0xA0 || c == 0x202F || c == 0x2060 || c == 0x2011 { return C_GL }
+    if c == 0x200B { return C_ZW }
+    if c == 0x200D || c == 0xFE0F || c == 0xFE0E || c == 0x20E3 || (c >= 0x300 && c <= 0x36F) || (c >= 0x1F3FB && c <= 0x1F3FF) || (c >= 0xE0020 && c <= 0xE007F) { return C_CM }
+    if c == 0xAB || c == 0xBB || (c >= 0x2018 && c <= 0x201F) { return C_QU }
+    if c == 0x2014 { return C_B2 }
+    if c == 0x2010 || c == 0x2012 || c == 0x2013 || (c >= 0x2000 && c <= 0x200A) || c == 0x2027 || c == 0xAD { return C_BA }
+    if c == 0x20BD || c == 0xB0 { return C_PO }
+    if c == 0x20AC || c == 0xA3 || c == 0x2116 || c == 0xB1 { return C_PR }
+    if c == 0x3001 || c == 0x3002 || c == 0xFF0C || c == 0xFF0E || c == 0x300D || c == 0x300F || c == 0xFF09 { return C_CL }
+    if c == 0x300C || c == 0x300E || c == 0xFF08 { return C_OP }
+    if c == 0xFF01 || c == 0xFF1F { return C_EX }
+    if (c >= 0x2E80 && c <= 0xA4CF) || (c >= 0xAC00 && c <= 0xD7A3) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFF00 && c <= 0xFF60)
+        || (c >= 0x1F000 && c <= 0x1FAFF) || (c >= 0x2600 && c <= 0x27BF) || (c >= 0x231A && c <= 0x231B) || (c >= 0x20000 && c <= 0x3FFFD) { return C_ID }
+    C_AL
+}
+
+/// May a line break come between two characters? `spaced`: only spaces stand between them.
+fn may_break(a: u8, b: u8, spaced: bool) -> bool {
+    if b == C_SP || b == C_ZW { return false }
+    if a == C_ZW { return true }
+    if b == C_CM { return false }
+    if spaced {
+        if b == C_CL || b == C_CP || b == C_EX || b == C_IS || b == C_SY { return false }
+        return a != C_OP && !(a == C_QU && b == C_OP) && !(a == C_B2 && b == C_B2)
+    }
+    if a == C_GL || (b == C_GL && a != C_BA && a != C_HY) { return false }
+    if b == C_CL || b == C_CP || b == C_EX || b == C_IS || b == C_SY || a == C_OP { return false }
+    if a == C_QU || b == C_QU { return false }
+    if a == C_B2 || b == C_B2 { return true }
+    if b == C_BA || b == C_HY || b == C_NS { return false }
+    if a == C_BA { return true }
+    if a == C_HY || a == C_SY { return b != C_NU }
+    if a == C_ID { return b != C_PO }
+    if b == C_ID { return a != C_PR }
+    if a == C_EX || a == C_CL { return true }
+    false
+}
+
+fn breaks(a: str, b: str, spaced: bool) -> bool { may_break(break_class(a.byte(0).to_u32()), break_class(b.byte(0).to_u32()), spaced) }
+test "where a line may break" {
+    assert breaks("a", "b", true) && !breaks("a", ":", true) && !breaks("a", ".", true) && !breaks("a", ")", true) && !breaks("\"", "(", true)
+    assert !breaks("a", "b", false) && breaks("/", "b", false) && breaks("-", "b", false) && !breaks("-", "1", false)
+}
+
+/// The Unicode scalar at byte `i` and its length.
+fn scalar(b: [u8], i: u64) -> (u32, u64) {
+    let c = b[i].to_u32()
+    if c < 0x80 { return (c, 1) }
+    let n: u64 = if c < 0xE0 { 2 } else if c < 0xF0 { 3 } else { 4 }
+    if i + n > b.len { return (0xFFFD, 1) }
+    let v = if n == 2 { c & 0x1F } else if n == 3 { c & 0x0F } else { c & 7 }
+    for k in 1..n { v = (v << 6) | (b[i + k].to_u32() & 0x3F) }
+    (v, n)
+}
+
+/// Breaks text `t` into lines no wider than `wrap` (NaN: never) and leaves them in `u.tlines`;
+/// answers the widest line. `limit` is the width an ellipsis has to keep to (NaN: none).
+fn Ui.break_text(mut u: Ui, t: u64, wrap: f32, limit: f32) -> f32 {
+    let tx = u.texts[t]
+    let l0 = u.tlines.len()
+    let widest: f32 = 0.0
+    let max_lines: u64 = if tx.clamp > 0 { tx.clamp.to_u64() } else { std.u64.MAX }
+    let p = tx.p0.to_u64()
+    let pe = tx.p1.to_u64()
+    if p == pe { u.tlines.push(TLine { a: tx.a, b: tx.a, p0: tx.p0, p1: tx.p0 }) }
+    while p < pe {
+        // One paragraph: pieces p..q.
+        let q = p + 1
+        while q < pe && !u.pieces[q].para { q += 1 }
+        let width = u.piece_end(u.pieces[q - 1])
+        let end = u.pieces[q - 1].b
+        let dots = false
+        if some(limit) && width.floor() > limit {
+            let (cut, w) = u.cut_line(p, q, 0, 0.0, limit, tx.dots)
+            end = cut
+            width = w
+            dots = true
+        }
+        let from = u.pieces[p].a
+        let from_x: f32 = 0.0
+        let from_p = p
+        if some(wrap) && width > wrap {
+            let cand: u32 = NIL
+            let cand_x: f32 = 0.0
+            let cand_p = p
+            // What gpui-base counts too much in this line and in it from `cand` on: the padding of every word of long code.
+            let over: f32 = 0.0
+            let cand_over: f32 = 0.0
+            let prev: u8 = C_SP
+            let spaced = false
+            let first = true
+            let k = p
+            let full = false
+            while k < q && !full {
+                let pc = u.pieces[k]
+                let sp = u.spans[pc.span.to_u64()]
+                let i = pc.a
+                let whole = pc.xs == NIL || (sp.solid && u.piece_end(pc) - pc.x + sp.pl <= wrap)
+                while i < pc.b && i < end {
+                    let n: u32 = pc.b - i
+                    let cl = C_AL
+                    if !whole {
+                        let (ch, len) = scalar(u.bytes, i.to_u64())
+                        n = len.to_u32()
+                        cl = break_class(ch)
+                        if sp.solid {
+                            n = word_len(u.bytes[i.to_u64()..pc.b.to_u64()]).to_u32()
+                            if u.x_of(pc, i + n) - u.x_of(pc, i) + sp.pl + sp.pr > wrap { n = len.to_u32() }
+                            if i > pc.a { over += sp.pl + sp.pr }
+                        }
+                    }
+                    // A picture, an object and code are letters to the breaker.
+                    let word = whole || sp.solid
+                    if word { cl = C_AL }
+                    let x = u.x_of(pc, i) - (if i == pc.a || sp.solid { sp.pl } else { 0.0 })
+                    if !first && (!word || i == pc.a) && may_break(prev, cl, spaced) {
+                        cand = i
+                        cand_x = x
+                        cand_p = k
+                        cand_over = 0.0
+                    } else if sp.solid && !whole && i > pc.a { cand_over += sp.pl + sp.pr }
+                    if cl == C_SP { spaced = true } else {
+                        if cl != C_CM { prev = cl }
+                        spaced = false
+                    }
+                    first = false
+                    let next = u.x_of(pc, i + n) + (if i + n == pc.b || sp.solid { sp.pr } else { 0.0 })
+                    if next + over - from_x > wrap && i > from && cl != C_CM {
+                        if over > 0.0 && width - from_x <= wrap { full = true; break }
+                        if u.tlines.len() - l0 + 1 >= max_lines { full = true; break }
+                        let (ba, bx, bp, bo) = if cand != NIL && next + cand_over - cand_x <= wrap || cand == i { (cand, cand_x, cand_p, cand_over) } else { (i, x, k, ZERO) }
+                        if ba > from {
+                            // The words' own end is a padding further than the next line's start.
+                            let we = bx + (if bp == k && ba > pc.a && sp.solid { sp.pl + sp.pr } else { 0.0 })
+                            u.tlines.push(TLine { a: from, b: ba, x: from_x, w: we - from_x, p0: from_p.to_u32(), p1: (bp + 1).to_u32() })
+                            widest = fmax(widest, we - from_x)
+                            from = ba
+                            from_x = bx
+                            from_p = bp
+                            over = bo
+                        }
+                        cand = NIL
+                        cand_over = 0.0
+                    }
+                    i += n
+                }
+                k += 1
+            }
+        }
+        // The last line allowed, and there is more: "…" at its end (the original cuts the text there without a mark).
+        if some(wrap) && tx.clamp > 0 && u.tlines.len() - l0 + 1 >= max_lines && (width - from_x > wrap || q < pe) {
+            let (cut, w) = u.cut_line(from_p, q, from, from_x, wrap, tx.dots)
+            end = cut
+            width = from_x + w
+            dots = true
+        }
+        u.tlines.push(TLine { a: from, b: end, x: from_x, w: width - from_x, p0: from_p.to_u32(), p1: q.to_u32(), dots })
+        widest = fmax(widest, width - from_x)
+        p = q
+        if u.tlines.len() - l0 >= max_lines { break }
+    }
+    u.stack_lines(t, l0, wrap)
+    widest
+}
+
+/// Puts the lines of text `t` from `l0` on under each other.
+fn Ui.stack_lines(mut u: Ui, t: u64, l0: u64, wrap: f32) {
+    let tx = u.texts[t]
+    let base = (tx.lh - tx.asc - tx.desc) / 2.0 + tx.asc
+    let y: f32 = 0.0
+    for li in l0..u.tlines.len() {
+        let l = u.tlines[li]
+        let up = base
+        let down = tx.lh - base
+        if tx.flow {
+            for pi in l.p0.to_u64()..l.p1.to_u64() {
+                let pc = u.pieces[pi]
+                if pc.a < l.a || pc.b > l.b || pc.a == pc.b { continue }
+                let sp = u.spans[pc.span.to_u64()]
+                if sp.obj {
+                    up = fmax(up, sp.up)
+                    down = fmax(down, snap(tx.olh) - sp.up)
+                }
+                if pc.xs != NIL { continue }
+                let h = picture_h(sp, wrap)
+                let r = rise_of(sp, h, tx.lh, base)
+                up = fmax(up, r)
+                down = fmax(down, h - r)
+            }
+        }
+        u.tlines[li].y = y
+        u.tlines[li].h = up + down
+        u.tlines[li].up = up
+        y += up + down
+    }
+}
+/// Height of a picture in a line `wrap` wide: one that is wider shrinks to it.
+fn picture_h(sp: Span, wrap: f32) -> f32 { if some(wrap) && sp.iw > wrap { sp.ih * wrap / sp.iw } else { sp.ih } }
+/// How far a picture's top is above the baseline.
+fn rise_of(sp: Span, h: f32, lh: f32, base: f32) -> f32 {
+    if sp.rise > 0.0 { return sp.rise }
+    if sp.rise < 0.0 { return fmax(h - (lh - base), 0.0) }
+    fmin(fmax(h / 2.0 + base - lh / 2.0, 0.0), h)
+}
+
+/// Bytes of the word (UAX #29, near enough) that `b` starts with.
+fn word_len(b: [u8]) -> u64 {
+    let (c, n) = scalar(b, 0)
+    let kind = word_kind(c)
+    let i = n
+    while i < b.len {
+        let (d, m) = scalar(b, i)
+        let k = word_kind(d)
+        if kind == 1 && (d == 46 || d == 39) && i + m < b.len {
+            // `a.b` and `1.5` are one word.
+            let (e, _m) = scalar(b, i + m)
+            if word_kind(e) != 1 { break }
+        } else if kind == 0 || k != kind { break }
+        i += m
+    }
+    i
+}
+fn word_kind(c: u32) -> u8 { if c == 32 { 2 } else if c == 95 || is_wordy(c) { 1 } else { 0 } }
+
+/// What "…" does not follow: it takes the place of white space and ASCII punctuation at the cut.
+// ponytail: ASCII white space only; GPUI drops a no-break space too.
+fn dropped(b: u8) -> bool { b <= 47 || (b >= 58 && b <= 64) || (b >= 91 && b <= 96) || (b >= 123 && b <= 127) }
+test "what goes before three dots" {
+    for b in std.bytes.of_str(" .,-(!_~\"") { assert dropped(b) }
+    for b in std.bytes.of_str("aZ09\u{e9}") { assert !dropped(b) }
+}
+/// GPUI's `truncate_line`: where to cut pieces `p..q`, from byte `from` at `from_x` on, so that "…" still fits, and the new width.
+priv fn Ui.cut_line(u: Ui, p: u64, q: u64, from: u32, from_x: f32, limit: f32, dots: f32) -> (u32, f32) {
+    let ix = std.num.max(from, u.pieces[p].a)
+    let at: f32 = 0.0
+    for k in p..q {
+        let pc = u.pieces[k]
+        let i = std.num.max(from, pc.a)
+        while i < pc.b {
+            let n: u32 = if pc.xs == NIL { pc.b - pc.a } else { 1 }
+            if n == 1 { while i + n < pc.b && !is_lead(u.bytes[(i + n).to_u64()]) { n += 1 } }
+            let x = u.x_of(pc, i) - from_x
+            if x + dots < limit && (i == ix || !dropped(u.bytes[(i - 1).to_u64()])) {
+                ix = i
+                at = x
+            }
+            if (u.x_of(pc, i + n) - from_x).floor() > limit { return (ix, at + dots) }
+            i += n
+        }
+    }
+    // It fits as it is: the dots stand for the lines below.
+    let e = u.pieces[q - 1]
+    let w = u.piece_end(e) - from_x
+    if w + dots < limit && !dropped(u.bytes[e.b.to_u64() - 1]) { (e.b, w + dots) } else { (ix, at + dots) }
+}
+
+/// GPUI's text measure: `kw` is the width already known, `aw` the space on offer (device pixels).
+fn Ui.measure_text(mut u: Ui, t32: u32, kw: f32, aw: f32) -> Size {
+    let t = t32.to_u64()
+    let tx = u.texts[t]
+    let wrap = if tx.nowrap { NONE } else { or(kw, known_of(aw)) }
+    let limit = NONE
+    if tx.ellipsis { limit = or(kw, known_of(aw)) }
+    let w = tx.natural
+    let lines = tx.paras
+    let h = tx.lh * lines.to_f32()
+    if (some(wrap) && w > wrap) || (some(limit) && w > limit) || tx.flow || (tx.clamp > 0 && lines > tx.clamp) {
+        let l0 = u.tlines.len()
+        w = u.break_text(t, wrap, limit)
+        let l = u.tlines[u.tlines.len() - 1]
+        h = l.y + l.h
+        u.tlines.truncate(l0)
+    }
+    let k = u.scale
+    Size { w: ((w / k).ceil() * k).ceil(), h: h.ceil() }
+}
+
+/// First baseline of text `t` from the top of its box.
+@inline
+fn Ui.text_baseline(u: Ui, t: u32) -> f32 {
+    let tx = u.texts[t.to_u64()]
+    (tx.lh - tx.asc - tx.desc) / 2.0 + tx.asc
+}
+fn is_wordy(c: u32) -> bool { if std.text.Char.check(c) is .Some(x) { std.text.is_alphanumeric(x) } else { false } }

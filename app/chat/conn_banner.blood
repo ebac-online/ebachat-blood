@@ -1,0 +1,76 @@
+/// The yellow bar while the server is out of reach. Ported from `src/chat/conn_banner.rs`.
+namespace eb.conn_banner
+
+const BAR_AFTER_FAILS: i64 = 2
+
+pub struct State {}
+
+pub enum Msg { Reconnect, TryAgain, Close, Tick }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Reconnect => {
+            a.ws_wake()
+            a.conn_retry_at = 0
+        }
+        .TryAgain => {
+            a.net_error = false
+            a.resync(mut u)
+            a.flush_waiting(mut u)
+        }
+        .Close => a.net_error = false
+        .Tick => if a.conn_error { a.later(1000, .ConnBanner(.Tick)) }
+    }
+    u.dirty = true
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The websocket closed ("closed": how often in a row in `status`, the wait in `ask`, ms) or said hello.
+pub fn eb.App.conn_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    if r.what == "closed" {
+        if r.status == 1 || r.status == BAR_AFTER_FAILS { a.note("websocket: ${r.message} (${r.status} in a row)") }
+        a.conn_retry_at = a.now + r.ask.to_u64() * 1000000
+        if r.status >= BAR_AFTER_FAILS && !a.conn_error {
+            a.conn_error = true
+            a.later(1000, .ConnBanner(.Tick))
+        }
+        if a.conn_error { u.dirty = true }
+    } else if r.what == "hello" {
+        if a.conn_error { a.note("websocket: connected again") }
+        a.conn_error = false
+        a.net_error = false
+        a.conn_retry_at = 0
+        a.flush_waiting(mut u)
+        u.dirty = true
+    }
+}
+
+pub fn eb.App.render_conn_bar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.conn_error && !a.net_error { return }
+    let yellow = gx.rgb(0xffbc1f)
+    u.el(gx.hflex().gap(12.0).px(20.0).py(6.0).bg(a.t.center_bg.blend(yellow.alpha(0.16))).border_b(1.0).border_color(yellow.alpha(0.4)).text_color(a.t.center_text).text_size(13.0))
+    u.icon_in(gx.div().text_color(yellow), "wifi-off", 16.0)
+    let words = gx.div().flex_1().min_w0()
+    if a.conn_error {
+        let left = if a.conn_retry_at > a.now { (a.conn_retry_at - a.now + 999999999) / 1000000000 } else { 0 }
+        if left > 0 {
+            u.label(words, a.fmt("No connection to the server. Trying again in {seconds}s…", [("seconds", "$left")]))
+            a.bar_button(mut u, a.tr("Reconnect now"), .ConnBanner(.Reconnect))
+        } else { u.label(words, a.tr("No connection to the server. Reconnecting…")) }
+    } else {
+        u.label(words, a.tr("Couldn't reach the server. Check your internet connection and try again."))
+        a.bar_button(mut u, a.tr("Try again"), .ConnBanner(.TryAgain))
+        u.el(gx.div().shrink0().pointer())
+        u.on_click(.ConnBanner(.Close))
+        u.icon("x", 14.0)
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.bar_button(a: eb.App, mut u: gx.Ui, label: str, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.div().shrink0().px(8.0).py(2.0).rounded(4.0).border_1().border_color(a.t.fg(0.4)).semibold().pointer().hover_bg(a.t.fg(0.08)))
+    u.on_click(move m)
+    u.text(label)
+    u.end()
+}

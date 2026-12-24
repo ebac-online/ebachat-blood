@@ -1,0 +1,102 @@
+s	text.tex.latex.rd
+s	keyword.other.section.rd
+s	punctuation.definition.function.rd
+s	punctuation.definition.group.brace.begin.rd
+s	support.function.code.rd
+s	punctuation.definition.backslash.rd
+s	support.function.sexpr.rd
+s	punctuation.definition.group.bracket.begin.rd
+s	punctuation.definition.group.bracket.end.rd
+s	support.function.usage.rd
+s	support.function.examples.rd
+s	punctuation.definition.group.brace.begin.latex
+s	meta.section.rd
+s	entity.name.function.rd
+s	punctuation.definition.group.brace.end.rd
+s	meta.function.code.rd
+s	source.r.embedded
+s	meta.function.sexpr.rd
+s	meta.function.usage.rd
+s	meta.function.examples.rd
+s	support.function.deqn.rd
+s	support.function.eqn.rd
+s	meta.group.brace.latex
+s	punctuation.definition.group.brace.end.latex
+s	meta.function.deqn.rd
+s	meta.environment.math
+s	meta.function.eqn.rd
+r	
+r	((\\)name)(\{)
+r	((\\)(?:alias|docType|keyword|title))(\{)
+r	((\\)(?:code))(\{)
+r	((\\)(?:Sexpr))(?:(\[)(?:[^\]]*)(\]))?(\{)
+r	((\\)(?:usage))(\{)(?:\n)?
+r	((\\)(?:examples))(\{)(?:\n)?
+r	\{
+r	(\})
+r	\}
+r	\\%
+r	((\\)(?:deqn))(\{)
+r	((\\)(?:eqn))(\{)
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+i	5
+i	6
+i	41:6
+i	41:7
+i	41:8
+i	7
+c						prototype
+i	41:9
+c				3		rd-stucture
+m	1		1=1;2=2;3=3	+8		
+m	2		1=1;2=2;3=3	+9		
+c				3		r-code
+m	3		1=4;2=5;3=3	+10		
+m	4		1=6;2=5;3=7;4=8;5=3	+11		
+m	5		1=9;2=5;3=3	+12		
+m	6		1=10;2=5;3=3	+13		
+c				3		latex-equations
+i	14
+i	15
+c				3		global-braces
+m	7	11		+16		
+c	12	13		3		
+m	8		1=14	<		
+i	2
+c	12			3		
+m	8		1=14	<		
+i	2
+c	15	16		3		
+m	9	14		<		
+m	10					
+i	64:2
+c	17	16		3		
+m	9	14		<		
+m	10					
+i	64:2
+c	18	16		3		
+m	9	14		<		
+m	10					
+i	64:2
+c	19	16		3		
+m	9	14		<		
+m	10					
+i	64:2
+c				3		deqn
+m	11		1=20;2=5;3=3	+17		
+c				3		eqn
+m	12		1=21;2=5;3=3	+18		
+c	22			3		
+m	9	23		<		
+i	2
+c	24	25		3		
+i	41:130
+m	9	14		<		
+c	26	25		3		
+i	41:130
+m	9	14		<		

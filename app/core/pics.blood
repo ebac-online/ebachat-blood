@@ -1,0 +1,338 @@
+/// Pictures, icons and drawn marks, each uploaded once and let go when nobody shows it any more.
+/// Keys are the original's: "u:<user>" a face, "s:<hex>" an emoji, "f:<file>" a preview and so on;
+/// `net.blood` turns a key into an address.
+namespace eb
+
+pub const P_WANTED: u8 = 0
+pub const P_LOADING: u8 = 1
+pub const P_READY: u8 = 2
+pub const P_FAILED: u8 = 3
+/// Known, but its pixels were let go; asked for again when drawn.
+pub const P_GONE: u8 = 4
+
+pub struct Pic {
+    key: str = ""
+    img: u32 = 0
+    state: u8 = 0
+    /// Its own size, pixels.
+    w: f32 = 0.0
+    h: f32 = 0.0
+    /// The size of what was decoded.
+    iw: u32 = 0
+    ih: u32 = 0
+    /// An animation's frames, ms each; the one shown and when it gives way (0: not playing yet).
+    delays: Vec<u32> = []
+    cur: u32 = 0
+    due: u64 = 0
+    seen: u64 = 0
+}
+
+pub struct Pics {
+    ix: Map<str, u64> = Map.new<str, u64>()
+    list: Vec<Pic> = []
+    /// Drawn but not loaded yet, oldest first.
+    want: Vec<u64> = []
+    /// Emoji met in texts by their pictures' keys ("": not one we know), and those to look up.
+    emoji: Map<str, str> = Map.new<str, str>()
+    emoji_ask: Vec<str> = []
+    /// Changed on the server: their copies on the disk are old.
+    old: Vec<str> = []
+    /// Icons and other SVG by name and size; the picture's id.
+    marks: Map<u64, u32> = Map.new<u64, u32>()
+    /// The font's own emoji in colour, by text, size and ink.
+    glyphs: Map<u64, u32> = Map.new<u64, u32>()
+    /// SVG sources read from the assets folder.
+    sources: Map<str, Vec<u8>> = Map.new<str, Vec<u8>>()
+    swept: u64 = 0
+    /// When the last frame was drawn: what it showed has this for `seen`.
+    drawn: u64 = 0
+    /// Pictures don't move (the setting, or a window in the background).
+    still: bool = false
+    syntax: eb.highlight.Syntaxes = eb.highlight.Syntaxes {}
+    md: eb.markup.Cache = eb.markup.Cache {}
+}
+
+/// Pictures' ids among the network layer's results start here.
+pub const PIC_BASE: i64 = 1099511627776
+
+/// Asks for a picture; true when it can be drawn now.
+pub fn gx.Ui.has_pic(mut u: gx.Ui, key: str) -> bool {
+    if key.is_empty() { return false }
+    if u.measuring { return if u.x.ix.lookup(key) is .Some(i) { u.x.list[i].img != 0 } else { false } }
+    let .Some(i) = u.x.ix.lookup(key) else {
+        let i = u.x.list.len()
+        u.x.list.push(Pic { key: key.clone(), seen: u.now })
+        u.x.ix.insert(key.clone(), i)
+        u.x.want.push(i)
+        return false
+    }
+    u.x.list[i].seen = u.now
+    if u.x.list[i].state == P_GONE {
+        u.x.list[i].state = P_WANTED
+        u.x.want.push(i)
+    }
+    // The old picture stays until a new one is here.
+    u.x.list[i].img != 0
+}
+/// The picture of an emoji standing in a text; 0 for an unknown one and until it has come.
+pub fn gx.Ui.emoji_img(mut u: gx.Ui, s: str) -> u32 {
+    let .Some(key) = u.x.emoji.lookup(s) else { u.x.emoji_ask.push(s.clone()); return 0 }
+    if !u.has_pic(key) { return 0 }
+    u.x.list[u.x.ix.lookup(key) ?? 0].img
+}
+/// An emoji no picture comes for, one newer than Mattermost's too, by the system's font: `w`×`h` pixels, its baseline at `base`.
+/// 0 while a picture may still come.
+pub fn gx.Ui.emoji_glyph(mut u: gx.Ui, s: str, em: f32, w: u32, h: u32, base: f32, ink: u32) -> u32 needs { ui.WindowHost, eb.native.Sys } {
+    let .Some(key) = u.x.emoji.lookup(s) else { return 0 }
+    if !key.is_empty() && !u.pic_failed(key) || w == 0 || h == 0 || w > 1024 || h > 1024 { return 0 }
+    let k = gx.id2(s, ((em * 64.0).to_u64() << 24) | ink.to_u64())
+    if u.x.glyphs.lookup(k) is .Some(id) { return id }
+    // ponytail: the first 200, a message can bring any number and the host's places are few; the rest stay in one colour.
+    if u.x.glyphs.len() >= 200 { return 0 }
+    let px = std.Vec.filled<u8>(w.to_u64() * h.to_u64() * 4, 0)
+    let id = if eb.native.Sys.emoji_draw(std.bytes.of_str(s), em, w, h, base, ink, mut px) == 0 { 0u32 } else { ui.WindowHost.image(u.host, 0, px, w.to_u64(), h.to_u64()).to_u32() }
+    u.x.glyphs.insert(k, id)
+    id
+}
+/// Nothing came back for it.
+pub fn gx.Ui.pic_failed(u: gx.Ui, key: str) -> bool {
+    if u.x.ix.lookup(key) is .Some(i) { u.x.list[i].state == P_FAILED } else { false }
+}
+/// Its own size, once it is loaded.
+pub fn gx.Ui.pic_size(u: gx.Ui, key: str) -> Option<(f32, f32)> {
+    if u.x.ix.lookup(key) is .Some(i) { if u.x.list[i].w > 0.0 { return .Some((u.x.list[i].w, u.x.list[i].h)) } }
+    .None
+}
+/// The picture's id for `Ui.img` and `Ui.span_img`, 0 when it is not there yet. Moves an animation on, but only in the
+/// window being used: behind others it stands still and costs nothing.
+pub fn gx.Ui.pic_id(mut u: gx.Ui, key: str) -> u32 needs { Io } {
+    if !u.has_pic(key) { return 0 }
+    let i = u.x.ix.lookup(key) ?? 0
+    if u.x.list[i].delays.len() > 1 && !u.x.still && u.active { u.step_pic(i) }
+    u.x.list[i].img
+}
+/// Draws the picture filling `s`; `fit` 0 stretches, 1 contains, 2 covers. False when it is not there yet.
+pub fn gx.Ui.pic(mut u: gx.Ui, s: gx.Style, key: str, fit: u8) -> bool needs { Io } {
+    let id = u.pic_id(key)
+    if id == 0 { return false }
+    let i = u.x.ix.lookup(key) ?? 0
+    u.img(s, gx.Fixed { img: id, fit, iw: u.x.list[i].iw.to_f32(), ih: u.x.list[i].ih.to_f32() })
+    true
+}
+
+/// The frame on at `now` and when it ends, from frame `cur` ending at `due`. Drawn late, it skips what it missed;
+/// back on the screen after more than a second, it goes on from where it was.
+priv fn frame_at(delays: [u32], cur: u32, due: u64, now: u64) -> (u32, u64) {
+    let k = cur.to_u64()
+    let at = due
+    if now > due + 1000 * NS { at = now + delays[k].to_u64() * NS }
+    while now >= at { k = (k + 1) % delays.len(); at += std.num.max(delays[k], 1).to_u64() * NS }
+    (k.to_u32(), at)
+}
+test "an animation keeps its own speed" {
+    let d: Vec<u32> = [100, 50, 200]
+    assert frame_at(d, 0, 100 * NS, 99 * NS) == (0, 100 * NS)
+    assert frame_at(d, 0, 100 * NS, 100 * NS) == (1, 150 * NS)
+    assert frame_at(d, 0, 100 * NS, 160 * NS) == (2, 350 * NS)
+    assert frame_at(d, 2, 100 * NS, 200 * NS) == (1, 250 * NS)
+    assert frame_at(d, 1, 0, 5000 * NS) == (1, 5050 * NS)
+}
+priv fn gx.Ui.step_pic(mut u: gx.Ui, i: u64) needs { Io } {
+    let was = u.x.list[i].cur
+    let (k, due) = frame_at(u.x.list[i].delays, was, u.x.list[i].due, u.now)
+    u.x.list[i].due = due
+    u.wake_in((due - u.now) / NS + 1)
+    if k == was { return }
+    u.x.list[i].cur = k
+    let px = std.Vec.filled<u8>(u.x.list[i].iw.to_u64() * u.x.list[i].ih.to_u64() * 4, 0)
+    if eb.native.Sys.film_frame(i.to_i64(), k, mut px) != 0 {
+        let _ = ui.WindowHost.image(u.host, u.x.list[i].img.to_u64(), px, u.x.list[i].iw.to_u64(), u.x.list[i].ih.to_u64())
+    }
+}
+
+/// A result of the picture loader. True when something on the screen changed.
+pub fn gx.Ui.pic_came(mut u: gx.Ui, e: eb.native.Event) -> bool needs { Io } {
+    if e.f[1] < PIC_BASE { return false }
+    let i = (e.f[1] - PIC_BASE).to_u64()
+    if i >= u.x.list.len() { return false }
+    if e.f[0] == eb.native.PIC_FAILED {
+        u.x.list[i].state = if u.x.list[i].img != 0 { P_READY } else { P_FAILED }
+        return true
+    }
+    let w = (e.f[2] & 0xffffffff).to_u32()
+    let h = (e.f[2] >> 32).to_u32()
+    let n = e.f[3].to_u32()
+    // Animated pictures come as frames with delays, SVG as bare pixels.
+    let size = w.to_u64() * h.to_u64() * 4
+    let head: u64 = if e.data.len() == size { 0 } else { 4 }
+    if size == 0 || e.data.len() < size + head { return false }
+    let old = if u.x.list[i].iw == w && u.x.list[i].ih == h { u.x.list[i].img } else { u.drop_img(i); 0 }
+    let id = ui.WindowHost.image(u.host, old.to_u64(), e.data[head..head + size], w.to_u64(), h.to_u64())
+    if id == 0 { u.x.list[i].state = P_FAILED; return true }
+    u.x.list[i].img = id.to_u32()
+    u.x.list[i].state = P_READY
+    u.x.list[i].iw = w
+    u.x.list[i].ih = h
+    // As big as it was read, a point a pixel; a drawing as big as it says.
+    u.x.list[i].w = if head == 0 { (e.f[4] & 0xffffffff).to_f32() } else { w.to_f32() }
+    u.x.list[i].h = if head == 0 { (e.f[4] >> 32).to_f32() } else { h.to_f32() }
+    u.x.list[i].cur = 0
+    u.x.list[i].due = 0
+    if u.x.list[i].delays.len() > 1 { eb.native.Sys.film(i.to_i64(), [], 0, 0) }
+    u.x.list[i].delays.clear()
+    // An animation: the other frames' delays follow, then its file.
+    let file = head + size + std.num.max(n.to_u64(), 1) * 4 - 4
+    if n > 1 && e.data.len() > file {
+        u.x.list[i].delays.push(u32_at(e.data, 0))
+        for f in 0..n.to_u64() - 1 { u.x.list[i].delays.push(u32_at(e.data, head + size + f * 4)) }
+        eb.native.Sys.film(i.to_i64(), e.data[file..e.data.len()], w, h)
+    }
+    true
+}
+priv fn u32_at(b: [u8], i: u64) -> u32 { b[i].to_u32() | (b[i + 1].to_u32() << 8) | (b[i + 2].to_u32() << 16) | (b[i + 3].to_u32() << 24) }
+priv fn gx.Ui.drop_img(mut u: gx.Ui, i: u64) needs { Io } {
+    if u.x.list[i].img != 0 { let _ = ui.WindowHost.release_image(u.host, u.x.list[i].img.to_u64()) }
+    u.x.list[i].img = 0
+    if u.x.list[i].delays.len() > 1 { eb.native.Sys.film(i.to_i64(), [], 0, 0) }
+    u.x.list[i].delays = []
+}
+/// The picture changed (a new avatar): what is shown is asked for again, the rest when it is drawn next.
+pub fn gx.Ui.pic_again(mut u: gx.Ui, key: str) {
+    u.x.old.push(key.clone())
+    if u.x.ix.lookup(key) is .Some(i) { if u.x.list[i].state != P_LOADING && !u.x.want.contains(i) { u.x.want.push(i) } }
+}
+/// Large pictures of messages kept, the last drawn: a few screens' worth.
+priv const KEEP_PICTURES: u64 = 30
+/// Faces and emoji kept. The host has 2048 places, icons included.
+priv const KEEP_SMALL: u64 = 1200
+
+/// Which of `list` (when it was last drawn, its place) go: the ones drawn longest ago, past the last
+/// `keep`, unless they were drawn since `fresh`.
+priv fn oldest(list: Vec<(u64, u64)>, keep: u64, fresh: u64) -> Vec<u64> {
+    if list.len() <= keep { return [] }
+    let by = list.clone()
+    by.sort_by { x, y => y.0.cmp(x.0) }
+    let out: Vec<u64> = []
+    for i in keep..by.len() { if by[i].0 < fresh { out.push(by[i].1) } }
+    out
+}
+test "the pictures drawn longest ago go first" {
+    let l: Vec<(u64, u64)> = [(5, 0), (9, 1), (1, 2), (7, 3)]
+    assert oldest(l, 2, 6) == [0, 2]
+    assert oldest(l, 2, 5) == [2]
+    assert oldest(l, 4, 99).is_empty()
+}
+
+/// Lets go of the pictures drawn longest ago; they come back from the disk when drawn again.
+pub fn gx.Ui.sweep_pics(mut u: gx.Ui) needs { Io } {
+    u.x.drawn = u.now
+    if u.now < u.x.swept + 2000000000 { return }
+    u.x.swept = u.now
+    let large: Vec<(u64, u64)> = []
+    let small: Vec<(u64, u64)> = []
+    for i in 0..u.x.list.len() {
+        if u.x.list[i].state != P_READY { continue }
+        let k = u.x.list[i].key.clone()
+        if k.starts_with("f:") || k.starts_with("m:") || k.starts_with("e:") || k.starts_with("T:") || k.starts_with("F:") || k.starts_with("R:") || k.starts_with("v:") {
+            large.push((u.x.list[i].seen, i))
+        } else { small.push((u.x.list[i].seen, i)) }
+    }
+    // Drawn within the last second is on the screen.
+    let fresh = u.now - std.num.min(u.now, 1000000000)
+    let gone = oldest(large, KEEP_PICTURES, fresh)
+    for i in oldest(small, KEEP_SMALL, fresh) { gone.push(i) }
+    for i in gone {
+        u.drop_img(i)
+        u.x.list[i].state = P_GONE
+    }
+}
+
+// ---- Icons and drawn marks ----------------------------------------------------------------------
+
+/// An icon of `size` in the text colour around it.
+pub fn gx.Ui.icon(mut u: gx.Ui, name: str, size: f32) needs { Io } { u.icon_in(gx.div(), name, size) }
+/// The same in an element of style `s`, which may set the colour, a hover and so on.
+pub fn gx.Ui.icon_in(mut u: gx.Ui, s: gx.Style, name: str, size: f32) needs { Io } {
+    let px = icon_px(size * u.scale)
+    let id = u.icon_id(name, size)
+    u.img(s.size(size).shrink0(), gx.Fixed { img: id, inherit: true, iw: px.to_f32(), ih: px.to_f32() })
+}
+/// GPUI draws icons twice as big and lets the screen shrink them.
+priv fn icon_px(size: f32) -> u32 { (gx.snap(size) * 2.0).to_u32() }
+/// The picture of an icon, for text that holds one.
+pub fn gx.Ui.icon_id(mut u: gx.Ui, name: str, size: f32) -> u32 needs { Io } {
+    let px = icon_px(size * u.scale)
+    let k = gx.id2(name, px.to_u64())
+    if u.x.marks.lookup(k) is .Some(id) { return id }
+    let src = u.asset_svg("icons/${name}.svg")
+    if src.is_empty() { src = u.asset_svg("lucide/${name}.svg") }
+    u.draw_mark(k, src, px, px, true)
+}
+/// A coloured picture of the app's own, `w`×`h`: `u.art(gx.div(), "intro-public.svg", 130.0, 102.0)`.
+pub fn gx.Ui.art(mut u: gx.Ui, s: gx.Style, file: str, w: f32, h: f32) needs { Io } { u.art_in(s, file, w, h, []) }
+/// The same with words of the file replaced: the colours of the theme.
+pub fn gx.Ui.art_in(mut u: gx.Ui, s: gx.Style, file: str, w: f32, h: f32, words: [(str, str)]) needs { Io } { u.art_at(s, file, w, h, words, 2.0) }
+/// The same drawn at the screen's own pixels, as the original's `Chat::art`. `file` may be SVG text.
+pub fn gx.Ui.art_sharp(mut u: gx.Ui, s: gx.Style, file: str, w: f32, h: f32, words: [(str, str)]) needs { Io } { u.art_at(s, file, w, h, words, 1.0) }
+priv fn gx.Ui.art_at(mut u: gx.Ui, s: gx.Style, file: str, w: f32, h: f32, words: [(str, str)], finer: f32) needs { Io } {
+    let name = file.clone()
+    for x in words { name.push(x.1) }
+    let pw = (w * u.scale * finer + 0.5).to_u32()
+    let ph = (h * u.scale * finer + 0.5).to_u32()
+    let k = gx.id2(name, pw.to_u64() * 65536 + ph.to_u64())
+    let id = u.x.marks.lookup(k) ?? 0
+    if id == 0 {
+        let src = if file.starts_with("<svg") { file.clone() } else { std.text.from_utf8_lossy(u.asset_svg(file)) }
+        for x in words { src = src.replace(x.0, x.1) }
+        id = u.draw_mark(k, std.bytes.of_str(src), pw, ph, false)
+    }
+    u.img(s.w(w).h(h).shrink0(), gx.Fixed { img: id, iw: pw.to_f32(), ih: ph.to_f32() })
+}
+/// SVG text drawn at `size`, which is rounded to whole pixels of the screen; answers the size used.
+pub fn gx.Ui.mark(mut u: gx.Ui, s: gx.Style, svg: str, size: f32) -> f32 needs { Io } {
+    let dev = std.num.max((size * u.scale + 0.5).to_u32(), 1)
+    let k = gx.id2(svg, dev.to_u64())
+    let id = u.x.marks.lookup(k) ?? 0
+    if id == 0 { id = u.draw_mark(k, svg, dev, dev, false) }
+    let real = dev.to_f32() / u.scale
+    u.img(s.size(real).shrink0(), gx.Fixed { img: id, iw: dev.to_f32(), ih: dev.to_f32() })
+    real
+}
+priv fn gx.Ui.asset_svg(mut u: gx.Ui, file: str) -> Vec<u8> needs { Io } {
+    if u.x.sources.get_view(file) is .Some(v) { return v.to_owned() }
+    let b = asset(file)
+    u.x.sources.insert(file.clone(), b.clone())
+    b
+}
+priv fn gx.Ui.draw_mark(mut u: gx.Ui, k: u64, src: [u8], w: u32, h: u32, mask: bool) -> u32 needs { Io } {
+    if w == 0 || h == 0 || w > 4096 || h > 4096 { return 0 }
+    let px = std.Vec.filled<u8>(w.to_u64() * h.to_u64() * 4, 0)
+    if src.is_empty() || eb.native.Sys.svg(src, w, h, mut px) == 0 { return 0 }
+    if mask {
+        let i: u64 = 0
+        while i < px.len() {
+            px[i] = 255
+            px[i + 1] = 255
+            px[i + 2] = 255
+            i += 4
+        }
+    }
+    let id = ui.WindowHost.image(u.host, 0, px, w.to_u64(), h.to_u64()).to_u32()
+    // ponytail: marks are never let go; there are a few hundred small ones at most.
+    u.x.marks.insert(k, id)
+    id
+}
+test "an emoji without a picture has the font's colours" {
+    let px = std.Vec.filled<u8>(40 * 40 * 4, 0)
+    let gold = false
+    provide { eb.native.Sys } { assert eb.native.Sys.emoji_draw(std.bytes.of_str("\u{1F600}"), 24.0, 40, 40, 30.0, 0xFFFFFF, mut px) != 0 }
+    for i in 0u64..1600 { if px[i * 4 + 3] == 255 && px[i * 4] > 200 && px[i * 4 + 2] < 120 { gold = true } }
+    assert gold
+}
+test "a drawing's pictures are never read" {
+    let svg = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='4' height='4'><rect width='4' height='4' fill='#00ff00'/><image width='4' height='4' xlink:href='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z/AfAAQAAf8iCjrwAAAAAElFTkSuQmCC'/></svg>"
+    let out: Vec<u8> = []
+    for _ in 0..64 { out.push(0) }
+    provide { eb.native.Sys } { assert eb.native.Sys.svg(std.bytes.of_str(svg), 4, 4, mut out) != 0 }
+    assert out[20] == 0 && out[21] == 255 && out[22] == 0
+}

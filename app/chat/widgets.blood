@@ -1,0 +1,454 @@
+/// Pieces every screen uses: faces, status dots, emoji, buttons, tooltips, the window's own buttons.
+namespace eb.widgets
+
+pub struct State {}
+
+pub enum Msg {
+    /// The title bar was pressed: move the window, or its size changes on a double click.
+    Caption
+    Minimize
+    Maximize
+    Close
+    Resize(eb.Drag)
+    /// Shuts the menu, the card or the picker that floats.
+    Dismiss
+    /// Empties an input and leaves the caret in it.
+    Clear(u64)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Caption => { let _ = eb.native.Sys.win(u.host, if u.clicks >= 2 { eb.native.W_TOGGLE_MAX } else { eb.native.W_DRAG }, 0) }
+        .Minimize => { let _ = eb.native.Sys.win(u.host, eb.native.W_MINIMIZE, 0) }
+        .Maximize => { let _ = eb.native.Sys.win(u.host, eb.native.W_TOGGLE_MAX, 0) }
+        .Close => a.close_window(mut u)
+        .Resize(d) => {
+            if u.clicks >= 2 {
+                a.drag = .None
+                match d {
+                    .Lhs => a.session.lhs_width = 0.0
+                    .Rhs => a.session.rhs_width = 0.0
+                    .Threads => a.session.threads_width = 0.0
+                    .None | .Theme => {}
+                }
+                a.save_session()
+            } else { a.drag = d }
+            u.dirty = true
+        }
+        .Dismiss => { a.menu = .None; a.submenu = .None; a.emoji_on = false; a.profile = .None; u.dirty = true }
+        .Clear(k) => { u.field_set(k, ""); u.focus_on(k); u.dirty = true; eb.field(mut u, mut a, k, gx.F_CHANGE) }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub const TEAMBAR_W: f32 = 48.0
+pub const TEAM_FACE: f32 = 26.0
+pub const TEAM_FACE_R: f32 = 6.0
+pub const TEAM_TILE_R: f32 = 10.0
+pub const MOBILE_W: f32 = 768.0
+pub const HEADER_H: f32 = 40.0
+pub const CARD_R: f32 = 8.0
+pub const PANE_HEADER_H: f32 = 52.0
+pub const CARD_GAP: f32 = 4.0
+pub const CENTER_MIN: f32 = 400.0
+pub const LHS_DEFAULT: f32 = 264.0
+pub const RHS_DEFAULT: f32 = 400.0
+/// `Style.shadow` of the cards on the window's frame.
+pub const SHADOW_CARD: u8 = 7
+pub const SHADOW_CARD_DARK: u8 = 8
+
+/// "IMPORTANT" and "URGENT"; nothing for another level.
+pub fn eb.App.priority_tag(a: eb.App, mut u: gx.Ui, level: str) needs { eb.Io } {
+    let (label, glyph, bg) = if level == "important" { ("IMPORTANT", "circle-alert", a.t.link) } else if level == "urgent" { ("URGENT", "triangle-alert", a.t.dnd) } else { return }
+    u.el(gx.hflex().gap(2.0).px(4.0).h(16.0).rounded(4.0).bg(bg).text_color(gx.WHITE).text_size(10.0).semibold())
+    u.icon(glyph, 12.0)
+    u.text(label)
+    u.end()
+}
+
+/// What a file is, by its extension: image, audio, video, excel, ppt, pdf, word, patch, text, code, generic.
+pub fn file_kind(ext: str) -> str {
+    let e = eb.lower(ext)
+    match e {
+        "jpg" | "gif" | "bmp" | "png" | "jpeg" | "tiff" | "tif" | "webp" | "svg" => "image"
+        "mp3" | "wav" | "wma" | "m4a" | "flac" | "aac" | "ogg" | "m4r" => "audio"
+        "mp4" | "avi" | "webm" | "mkv" | "wmv" | "mpg" | "mov" | "flv" => "video"
+        "xlsx" | "csv" => "excel"
+        "ppt" | "pptx" => "ppt"
+        "pdf" => "pdf"
+        "doc" | "docx" => "word"
+        "patch" => "patch"
+        "txt" | "rtf" | "vtt" => "text"
+        _ => if !e.contains(" ") && !e.is_empty() && CODE.contains(" $e ") { "code" } else { "generic" }
+    }
+}
+const CODE: str = " applescript as atom bas bash boot c c++ cake cc cjsx cl2 clj cljc cljs cljs.hl cljscm cljx _coffee coffee cpp cs csharp cson css d dart delphi dfm di diff django docker dockerfile dpr erl ex exs f90 f95 freepascal fs fsharp gcode gemspec go groovy gyp h h++ handlebars hbs hic hpp hs html html.handlebars html.hbs hx iced irb java jinja jl js json jsp jsx kt ktm kts lazarus less lfm lisp log lpr lua m mak matlab md mk mkd mkdown ml mm nc obj-c objc osascript pas pascal perl php php3 php4 php5 php6 pl plist podspec pp ps ps1 py r rb rs rss ruby scala scm scpt scss sh sld sql st styl swift tex thor v vb vbnet vbs veo xhtml xml xsl yaml zsh "
+/// A file's picture by its kind.
+pub fn gx.Ui.file_icon(mut u: gx.Ui, s: gx.Style, kind: str, w: f32, h: f32) needs { eb.Io } { u.art(s, "file-icons/${kind}.svg", w, h) }
+
+/// Minimize, maximize and close at the end of a title bar. `close` is what the cross sends.
+pub fn eb.App.window_buttons(a: eb.App, mut u: gx.Ui, fg: gx.Color, hover: gx.Color, move close: eb.Msg) needs { eb.Io } {
+    let max = eb.native.Sys.win(u.host, eb.native.W_IS_MAX, 0) != 0
+    let b = gx.div().w(46.0).h_full().flex().items_center().justify_center().text_color(fg)
+    u.el(gx.hflex().h_full().ml(8.0).shrink0())
+    u.el(b.hover_bg(hover))
+    u.occlude()
+    u.on_click(.Widgets(.Minimize))
+    u.icon("window-minimize", 16.0)
+    u.end()
+    u.el(b.hover_bg(hover))
+    u.set_id(gx.id("win-max"))
+    u.occlude()
+    u.on_click(.Widgets(.Maximize))
+    u.icon(if max { "window-restore" } else { "window-maximize" }, 16.0)
+    u.end()
+    u.el(b.hover_bg(gx.rgb(0xe81123)).hover_text(gx.WHITE))
+    u.occlude()
+    u.on_click(move close)
+    u.icon("window-close", 16.0)
+    u.end()
+    u.end()
+}
+
+/// How many of `widths` fit into `room`, in order.
+pub fn fit_count(room: f32, widths: [f32]) -> u64 {
+    let left = room
+    let n: u64 = 0
+    for w in widths {
+        left -= w
+        if left < 0.0 { break }
+        n += 1
+    }
+    n
+}
+
+// ---- Tooltips -----------------------------------------------------------------------------------
+// `u.tip(..)` takes one string; these make strings `render_tip` knows how to draw.
+
+/// A title and a dim line under it.
+pub fn tip_lines(title: str, hint: str) -> str { if hint.is_empty() { title.clone() } else { "$title\u{2}$hint" } }
+/// The words and the keys that do the same.
+pub fn tip_keys(text: str, keys: [str]) -> str {
+    let s = text.clone()
+    for k in keys { s.push("\u{1}$k") }
+    s
+}
+/// An emoji's big picture over a title and a hint.
+pub fn emoji_tip(name: str, title: str, hint: str) -> str { "\u{3}$name\u{2}$title\u{2}$hint" }
+
+/// Our own name, the colour of our presence, the status' emoji and words: the button of the account menu.
+pub fn account_tip(name: str, presence: str, emoji: str, text: str) -> str { "\u{4}$name\u{2}$presence\u{2}$emoji\u{2}$text" }
+
+/// Draws the tooltip of what the pointer rests on.
+pub fn eb.App.render_tip(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !u.tip_on || u.tip_text.is_empty() { return }
+    let s = u.tip_text.clone()
+    u.layer(gx.Place { fixed: true, x: u.tip_x, y: u.tip_y, flip: true, prio: 90 })
+    let box = gx.div().m(13.0).border_1().border_color(gx.CLEAR).bg(gx.BLACK).text_color(gx.WHITE).rounded(4.0).px(8.0).py(4.0).text_size(12.0).semibold().shadow_md().max_w(320.0)
+    if s.starts_with("\u{3}") {
+        let p = s[1..s.len()].clone().split("\u{2}")
+        u.el(box.flex_col().items_center().gap(2.0).max_w(220.0).flex())
+        u.el(gx.div().pt(1.0))
+        a.emoji_big(mut u, p[0])
+        u.end()
+        u.label(gx.div().line_height(15.0).text_center(), p[1])
+        if p.len() > 2 && !p[2].is_empty() { u.label(gx.div().text_size(11.0).line_height(16.0).text_color(gx.WHITE.alpha(0.64)), p[2]) }
+        u.end()
+    } else if s.starts_with("\u{4}") {
+        let p = s[1..s.len()].clone().split("\u{2}")
+        while p.len() < 4 { p.push("") }
+        u.el(gx.vflex().m(13.0).border_1().border_color(gx.CLEAR).bg(gx.BLACK).text_color(gx.WHITE).rounded(6.0).px(10.0).py(6.0).shadow_md())
+        u.el(gx.vflex().items_center().gap(4.0).py(2.0).text_size(13.0))
+        u.el(gx.hflex().gap(6.0).bold())
+        u.text(p[0])
+        if p[1] == "online" || p[1] == "away" || p[1] == "dnd" {
+            u.leaf_el(gx.div().size(8.0).rounded_full().bg(if p[1] == "online" { a.t.online } else if p[1] == "away" { a.t.away } else { a.t.dnd }))
+        }
+        u.end()
+        if !p[2].is_empty() || !p[3].is_empty() {
+            u.el(gx.hflex().gap(6.0).normal())
+            if !p[2].is_empty() { a.emoji_el(mut u, p[2], 16.0) }
+            if !p[3].is_empty() { u.text(p[3]) }
+            u.end()
+        }
+        u.end()
+        u.end()
+    } else if s.contains("\u{2}") {
+        let p = s.split("\u{2}")
+        u.el(box.flex_col().items_center().flex())
+        u.label(gx.div().line_height(15.0), p[0])
+        u.label(gx.div().text_size(11.0).line_height(16.0).text_color(gx.WHITE.alpha(0.73)), p[1])
+        u.end()
+    } else {
+        let p = s.split("\u{1}")
+        u.el(box.flex_row().items_center().gap(6.0).flex())
+        u.text(a.tr(p[0]))
+        for i in 1u64..p.len() { u.label(gx.div().px(4.0).rounded(3.0).bg(gx.WHITE.alpha(0.16)).text_size(11.0), p[i]) }
+        u.end()
+    }
+    u.end()
+}
+
+// ---- Drawn marks --------------------------------------------------------------------------------
+
+/// A 13 px checkbox or radio button.
+pub fn gx.Ui.control(mut u: gx.Ui, radio: bool, on: bool) needs { eb.Io } {
+    let body = if radio {
+        if on { "<circle cx=\"6.5\" cy=\"6.5\" r=\"5.85\" fill=\"#fff\" stroke=\"#0075ff\" stroke-width=\"1.3\"/><circle cx=\"6.5\" cy=\"6.5\" r=\"3.3\" fill=\"#0075ff\"/>" }
+        else { "<circle cx=\"6.5\" cy=\"6.5\" r=\"6\" fill=\"#fff\" stroke=\"#767676\"/>" }
+    } else if on { "<rect width=\"13\" height=\"13\" rx=\"2.5\" fill=\"#0075ff\"/><path d=\"M3.2 6.8l2.3 2.3 4.4-4.7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" }
+        else { "<rect x=\"0.5\" y=\"0.5\" width=\"12\" height=\"12\" rx=\"2\" fill=\"#fff\" stroke=\"#767676\"/>" }
+    let _ = u.mark(gx.div(), "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 13 13\">$body</svg>", 13.0)
+}
+/// A small filled triangle.
+pub fn gx.Ui.caret(mut u: gx.Ui, down: bool, color: gx.Color, size: f32) needs { eb.Io } {
+    let path = if down { "M7 10l5 5 5-5z" } else { "M10 17l5-5-5-5z" }
+    let _ = u.mark(gx.div(), "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"$path\" fill=\"${eb.color_hex(color)}\" fill-opacity=\"${color.a}\"/></svg>", size)
+}
+pub fn avatar_radius(size: f32) -> f32 { (size * 0.22 + 0.5).to_i64().to_f32() }
+
+priv fn status_svg(status: str, t: eb.Palette, ring: gx.Color, fg: gx.Color) -> str {
+    let body = match status {
+        "online" => "<circle cx=\"8\" cy=\"8\" r=\"5.6\" fill=\"${eb.color_hex(t.online)}\"/>"
+        "away" => "<circle cx=\"8\" cy=\"8\" r=\"5.6\" fill=\"${eb.color_hex(t.away)}\"/>"
+        "dnd" => "<circle cx=\"8\" cy=\"8\" r=\"5.6\" fill=\"${eb.color_hex(t.dnd)}\"/>"
+        _ => "<circle cx=\"8\" cy=\"8\" r=\"4.6\" fill=\"none\" stroke=\"${eb.color_hex(fg)}\" stroke-opacity=\"0.72\" stroke-width=\"2\"/>"
+    }
+    "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\"><circle cx=\"8\" cy=\"8\" r=\"8\" fill=\"${eb.color_hex(ring)}\"/>$body</svg>"
+}
+/// A user's status in a corner of a face `avatar` big; `ring` is the colour it stands on.
+pub fn eb.App.status_dot(a: eb.App, mut u: gx.Ui, uid: str, ring: gx.Color, avatar: f32) needs { eb.Io } {
+    let (size, out): (f32, f32) = if avatar >= 64.0 { (24.0, -3.0) } else if avatar >= 28.0 { (14.0, -4.0) } else { (12.0, -3.0) }
+    a.status_mark(mut u, gx.div().absolute().bottom(out).right(out), a.status(uid), ring, size)
+}
+/// The same mark anywhere, for a status rather than a user.
+pub fn eb.App.status_mark(a: eb.App, mut u: gx.Ui, s: gx.Style, status: str, ring: gx.Color, size: f32) needs { eb.Io } {
+    let fg = if ring == a.t.sidebar_bg { a.t.sidebar_text } else { a.t.center_text }
+    let _ = u.mark(s, status_svg(status, a.t, ring, fg), size)
+}
+/// A user's face; `ring` set shows the status on that background, `gx.UNSET` shows none.
+pub fn eb.App.avatar(a: eb.App, mut u: gx.Ui, uid: str, size: f32, ring: gx.Color) needs { eb.Io } {
+    let r = avatar_radius(size)
+    u.el(gx.div().size(size).shrink0())
+    if !u.pic(gx.div().size(size).rounded(r), "${if size > 40.0 { "U" } else { "u" }}:$uid", 2) {
+        let name = a.username(uid)
+        u.el(gx.div().size(size).rounded(r).overflow_hidden().bg(a.t.fg(0.16)).flex().items_center().justify_center().text_size(size * 0.45).text_color(a.t.fg(0.64)))
+        u.text(if name.is_empty() { "?" } else { eb.upper(eb.take_chars(name, 1)) })
+        u.end()
+    }
+    if ring.is_set() { a.status_dot(mut u, uid, ring, size) }
+    u.end()
+}
+
+/// The picture key of an emoji: "c:<id>" the server's own, "s:<hex>" a standard one, "" for no such emoji.
+pub fn eb.App.emoji_key(a: eb.App, name: str) -> str {
+    if a.custom_emoji.get_view_str(name) is .Some(id) { return "c:$id" }
+    let h = a.emojis.hex(name)
+    if h.is_empty() { "" } else { "s:$h" }
+}
+/// An emoji by name, `size` big; the font's own glyph until its picture has come.
+pub fn eb.App.emoji_el(a: eb.App, mut u: gx.Ui, name: str, size: f32) needs { eb.Io } {
+    let k = a.emoji_key(name)
+    if k.is_empty() { u.leaf_el(gx.div()); return }
+    if u.pic(gx.div().size(size).shrink0(), k, 0) { return }
+    u.el(gx.div().size(size).shrink0().overflow_hidden().flex().items_center().justify_center().text_size(size * 0.8))
+    if k.starts_with("s:") { u.text(a.emoji_char(name)) }
+    u.end()
+}
+priv fn eb.App.emoji_big(a: eb.App, mut u: gx.Ui, name: str) needs { eb.Io } {
+    let k = a.emoji_key(name)
+    if k.is_empty() { return }
+    let big = "${if k.starts_with("c:") { "C:" } else { "S:" }}${k[2..k.len()]}"
+    if u.pic(gx.div().size(48.0), big, 0) { return }
+    if !u.pic(gx.div().size(48.0), k, 0) { u.leaf_el(gx.div().size(48.0)) }
+}
+/// One line of text with its ":emoji:" drawn, cut with "…".
+pub fn eb.App.label_el(a: eb.App, mut u: gx.Ui, label: str, size: f32) needs { eb.Io } {
+    u.el(gx.div().min_w0().truncate())
+    a.emoji_text(mut u, label, size)
+    u.end()
+}
+/// The server's logo in the text's colour.
+pub fn eb.App.system_logo(a: eb.App, mut u: gx.Ui, s: gx.Style, size: f32) needs { eb.Io } {
+    let svg = std.text.from_utf8_lossy(eb.asset("ebac-logo.svg")).replace("fill=\"#22053d\"", "fill=\"${eb.color_hex(a.t.center_text)}\"")
+    let _ = u.mark(s, svg, size)
+}
+
+/// Opens an icon button: add `on_click` and `tip`, then `u.end()`.
+pub fn gx.Ui.icon_btn(mut u: gx.Ui, name: str, size: f32, fg: gx.Color, hover: gx.Color) needs { eb.Io } { u.icon_btn_in(gx.div().rounded(4.0), name, size, fg, hover) }
+/// The same on top of a style of the caller's: margins, a corner, a fill.
+pub fn gx.Ui.icon_btn_in(mut u: gx.Ui, s: gx.Style, name: str, size: f32, fg: gx.Color, hover: gx.Color) needs { eb.Io } {
+    let lit = fg.alpha(if fg.a + 0.16 > 1.0 { 1.0 } else { fg.a + 0.16 })
+    u.el(s.size(size).shrink0().flex().items_center().justify_center().pointer().text_color(fg).hover_bg(hover).hover_text(lit))
+    u.stop_press()
+    u.icon(name, size * 0.56)
+}
+
+/// "Loading" and three dots in turn.
+pub fn eb.App.loading_indicator(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.hflex().justify_center())
+    u.label(gx.div().mx(2.8).text_size(14.0).font_weight(500).text_color(a.t.center_text), a.tr("Loading"))
+    let d = u.cycle(750)
+    for k in 0..3 {
+        let x = d - 0.2 * (k + 1).to_f32() / 0.75
+        if x < 0.0 { x += 1.0 }
+        u.leaf_el(gx.div().size(4.0).mx(2.0).rounded_full().bg(a.t.center_text).opacity(1.0 - 0.9 * x))
+    }
+    u.end()
+}
+/// A circle with a gap that turns once a second.
+pub fn eb.App.turning_circle(a: eb.App, mut u: gx.Ui, size: f32, color: gx.Color) needs { eb.Io } {
+    // Sixty drawings, each kept once drawn.
+    let at = if eb.native.Sys.animations() == 0 { 0 } else { (u.cycle(1000) * 60.0).to_u32() * 6 }
+    let _ = u.mark(gx.div(), "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"${eb.color_hex(color)}\" stroke-width=\"2\" stroke-linecap=\"round\"><path transform=\"rotate($at 12 12)\" d=\"M21 12a9 9 0 1 1-6.219-8.56\"/></svg>", size)
+}
+pub fn eb.App.loading_row(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.div().w_full().h(54.0).flex().items_center().justify_center())
+    a.loading_indicator(mut u)
+    u.end()
+}
+
+/// The words over a pane while files are dragged over the window.
+pub fn eb.App.drop_overlay(a: eb.App, mut u: gx.Ui, right: bool) needs { eb.Io } {
+    u.el(gx.div().absolute().inset0().flex().items_center().justify_center().bg(gx.BLACK.alpha(0.75)).text_color(gx.WHITE))
+    u.el(gx.vflex().items_center().gap(20.0))
+    u.icon("file-up", if right { 96.0 } else { 128.0 })
+    u.label(gx.div().text_size(if right { 18.0 } else { 20.0 }).semibold(), a.tr("Drop a file to upload it."))
+    u.end()
+    u.end()
+}
+
+// ---- Widths -------------------------------------------------------------------------------------
+
+pub fn eb.App.mobile(a: eb.App) -> bool { a.vw < MOBILE_W }
+pub fn eb.App.teambar_w(a: eb.App) -> f32 { if a.teams.len() > 1 { TEAMBAR_W } else { 0.0 } }
+pub fn eb.App.lhs_w(a: eb.App) -> f32 { if a.session.lhs_width > 0.0 { a.session.lhs_width } else { LHS_DEFAULT } }
+pub fn eb.App.rhs_w(a: eb.App) -> f32 {
+    let want = if a.session.rhs_width > 0.0 { a.session.rhs_width } else { RHS_DEFAULT }
+    std.num.max(std.num.min(want, a.vw - a.teambar_w() - a.lhs_w() - CENTER_MIN), 320.0)
+}
+/// The right side lies over the centre: there is no room beside it.
+pub fn eb.App.rhs_over(a: eb.App) -> bool {
+    let side = if a.mobile() { 0.0 } else { a.teambar_w() + a.lhs_w() }
+    !(a.rhs is .None) && !a.rhs_expanded && !a.thread_pane() && (a.mobile() || a.vw - side - a.rhs_w() < CENTER_MIN)
+}
+pub fn eb.App.center_w(a: eb.App) -> f32 {
+    if a.mobile() { return a.vw }
+    a.vw - a.teambar_w() - a.lhs_w() - (if !(a.rhs is .None) && !a.rhs_over() { a.rhs_w() } else { 0.0 })
+}
+pub fn eb.App.rhs_pane_w(a: eb.App) -> f32 {
+    if a.mobile() { return a.vw }
+    let card = a.vw - a.teambar_w() - a.lhs_w()
+    if a.thread_pane() { card - (if a.vw > 1020.0 { a.threads_list_w() } else { 0.0 }) }
+    else if a.rhs_expanded { card }
+    else { a.rhs_w() }
+}
+
+/// The edge between two panes, dragged to resize them.
+pub fn eb.App.resize_handle(a: eb.App, mut u: gx.Ui, drag: eb.Drag) needs { eb.Io } {
+    u.el(gx.div().w(0.0).h_full().shrink0())
+    // A layer, it would lie over the pages that cover the window: not there then.
+    if a.lightbox_on || a.modal != .None || a.emoji_page_on || a.error_page != .None || a.team_page() || a.mfa_on {
+        u.end()
+        return
+    }
+    let inset = if drag == .Lhs { CARD_GAP + CARD_R } else { 0.0 }
+    let lit = a.t.sidebar_active_border.alpha(0.8)
+    u.layer(gx.Place { dx: -4.0, prio: 1 })
+    u.el(gx.div().w(8.0).h(a.pane_h).cursor_ew().group(30))
+    u.set_id(gx.id2("resize", match drag { .Lhs => 1, .Rhs => 2, _ => 3 }))
+    u.occlude()
+    u.on_down(.Widgets(.Resize(drag)))
+    let bar = gx.div().absolute().top(inset).bottom(inset).left(3.0).w(2.0).rounded_full()
+    u.leaf_el(if a.drag == drag { bar.bg(lit) } else { bar.hover_bg(lit).by_group(30) })
+    u.end()
+    u.end()
+    u.end()
+}
+
+/// The cross that empties an input.
+pub fn eb.App.clear_button(a: eb.App, mut u: gx.Ui, k: u64) needs { eb.Io } {
+    if u.field_empty(k) { return }
+    u.el(gx.div().flex_none().ml(4.0).text_color(a.t.fg(0.9)).hover_text(a.t.fg(0.7)).pointer())
+    u.on_click(.Widgets(.Clear(k)))
+    u.icon("x", 12.0)
+    u.end()
+}
+
+/// Mattermost's own buttons, 40 px: `.None` for `m` makes one dead.
+@derive(Copy, Eq)
+pub enum Mm { Primary, Secondary, Tertiary, Danger }
+pub fn eb.App.mm_button(a: eb.App, mut u: gx.Ui, kind: Mm, label: str, move m: eb.Msg) needs { eb.Io } {
+    a.mm_button_open(mut u, kind, move m)
+    if !label.is_empty() { u.text(a.tr(label)) }
+    u.end()
+}
+/// The same with whatever the caller puts into it before `u.end()`.
+pub fn eb.App.mm_button_open(a: eb.App, mut u: gx.Ui, kind: Mm, move m: eb.Msg) needs { eb.Io } {
+    a.mm_button_as(mut u, kind, gx.div().h(40.0).px(20.0).gap(8.0).text_size(14.0), move m)
+}
+/// The small one: 32 px.
+pub fn eb.App.mm_small(a: eb.App, mut u: gx.Ui, kind: Mm, label: str, move m: eb.Msg) needs { eb.Io } {
+    a.mm_button_as(mut u, kind, gx.div().h(32.0).px(16.0).gap(8.0).text_size(12.0), move m)
+    u.text(a.tr(label))
+    u.end()
+}
+/// Opens one of a shape of its own: `shape` has the height, the padding, the gap and the letters' size.
+pub fn eb.App.mm_button_as(a: eb.App, mut u: gx.Ui, kind: Mm, shape: gx.Style, move m: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    let dead = m is .None
+    let none = gx.BLACK.alpha(0.0)
+    let s = gx.Style { flex: true, items: gx.A_CENTER, ..shape }.flex_none().justify_center().rounded(4.0).semibold()
+    let pale = t.fg(0.32)
+    if dead {
+        u.el(if kind == .Secondary { s.text_color(pale).border_1().border_color(pale) } else { s.bg(t.fg(0.08)).text_color(pale) })
+        u.on_down(.None)
+        return
+    }
+    let (bg, fg, over) = match kind {
+        .Primary => (t.button_bg, t.button_text, eb.darker(t.button_bg, 0.1))
+        .Secondary => (none, t.button_bg, t.button_bg.alpha(0.08))
+        .Tertiary => (t.button_bg.alpha(0.08), t.button_bg, t.button_bg.alpha(0.12))
+        .Danger => (t.error, gx.WHITE, eb.darker(t.error, 0.1))
+    }
+    let k = s.bg(bg).text_color(fg).pointer().hover_bg(over)
+    u.el(if kind == .Secondary { k.border_1().border_color(t.button_bg) } else { k })
+    u.on_click(move m)
+}
+
+/// The look of a dialog's buttons.
+@derive(Copy, Eq)
+pub enum Btn { Primary, Danger, Plain }
+/// A button of 36 px with words: `.None` for `m` makes it dead and pale.
+pub fn eb.App.button(a: eb.App, mut u: gx.Ui, kind: Btn, label: str, move m: eb.Msg) needs { eb.Io } {
+    let dead = m is .None
+    let t = a.t
+    let (bg, fg, over) = match kind {
+        .Primary => (t.button_bg, t.button_text, t.primary_hover())
+        .Danger => (t.error, gx.WHITE, eb.darker(t.error, 0.08))
+        .Plain => (t.button_bg.alpha(0.08), t.button_bg, t.button_bg.alpha(0.12))
+    }
+    let s = gx.div().flex().items_center().justify_center().h(36.0).px(16.0).rounded(4.0).shrink0().bg(bg).text_color(fg).text_size(14.0).semibold()
+    u.el(if dead { s.opacity(0.5) } else { s.pointer().hover_bg(over) })
+    if !dead { u.on_click(move m) }
+    u.text(label)
+    u.end()
+}
+
+/// The scroll bar over the area `k`, declared inside a relative box around it; `on`: the pointer is over the area.
+/// Its greys are GPUI Component's, the same for every theme.
+pub fn eb.App.scroll_bar(a: eb.App, mut u: gx.Ui, k: u64, on: bool) {
+    let c = a.bar_ink()
+    u.scroll_bar(k, on, c.alpha(0.9), c)
+}
+fn eb.App.bar_ink(a: eb.App) -> gx.Color { gx.rgb(if a.t.is_dark() { 0x525252 } else { 0xa3a3a3 }) }
+/// The bar under an area that scrolls sideways.
+pub fn eb.App.side_bar(a: eb.App, mut u: gx.Ui, k: u64) { u.side_bar(k, a.bar_ink().alpha(0.9), a.bar_ink()) }
+/// A many-line input with its scroll bar.
+pub fn eb.App.area(a: eb.App, mut u: gx.Ui, s: gx.Style, k: u64, hint: str, o: gx.FieldOpts, marks: [gx.Mark]) needs { eb.Io } {
+    u.el(gx.div().relative().w_full())
+    u.field(s, k, hint, gx.FieldOpts { multi: true, ..o }, marks)
+    a.scroll_bar(mut u, k, false)
+    u.end()
+}

@@ -1,0 +1,508 @@
+/// The whole state of the app, named as in the original's `struct Chat`, and what every module uses.
+///
+/// Views read it (`fn eb.App.render_x(a: eb.App, mut u: gx.Ui)`), messages change it
+/// (`update(mut u, mut a, r, m)`). What only one module needs sits in that module's own `State`.
+namespace eb
+
+@derive(Copy, Eq)
+pub enum View { Channel, Threads, Drafts }
+@derive(Copy, Eq)
+pub enum Pane { Center, Rhs, Edit }
+pub fn Pane.ix(p: Pane) -> u64 { match p { .Center => 0, .Rhs => 1, .Edit => 2 } }
+/// The input of a pane: the composer, the reply box, the box of a post being edited.
+pub fn Pane.box(p: Pane) -> u64 { match p { .Center => gx.id("composer"), .Rhs => gx.id("reply"), .Edit => gx.id("edit") } }
+@derive(Copy, Eq)
+pub enum Scroller { Sidebar, Center, Rhs, Threads }
+/// A scroll area's key for `u.scrolls` / `u.list`.
+pub fn Scroller.key(s: Scroller) -> u64 { match s { .Sidebar => gx.id("sidebar"), .Center => gx.id("posts"), .Rhs => gx.id("rhs"), .Threads => gx.id("threads") } }
+@derive(Copy, Eq)
+pub enum Drag { None, Lhs, Rhs, Threads, Theme }
+
+/// One line of a message list.
+pub enum Row {
+    LoadMore
+    Intro
+    LoadNewer
+    MoreResults
+    ResultHead(str)
+    FileResult(str)
+    ResultsGap(str)
+    NoResults
+    Date(str)
+    NewMessages
+    Replies(i64)
+    Loading
+    /// A post; `cont`: it follows one of the same author and shows no name of its own.
+    Post { id: str, cont: bool }
+    Activity { ids: Vec<str> }
+}
+
+pub enum Rhs {
+    None
+    Thread(str)
+    Results { title: str, terms: str, ids: Vec<str>, loading: bool }
+    Info
+    Members
+    EditHistory(str)
+    Card(str)
+}
+pub fn Rhs.is_none(r: Rhs) -> bool { r is .None }
+
+/// What a channel's list holds.
+pub struct ChanPosts {
+    ids: Vec<str> = []
+    /// There are older posts, newer posts, a page on its way, a page has come.
+    more: bool = false
+    newer: bool = false
+    loading: bool = false
+    loaded: bool = false
+}
+/// A post and how often it changed.
+pub struct Entry { p: Post = Post {}, rev: u32 = 1 }
+
+@derive(Copy, Eq)
+pub enum SettingsTab { Notifications, Display, Sidebar, Advanced, Profile, Security }
+/// The dialog that is open; what it holds is in its module's state.
+@derive(Copy, Eq)
+pub enum Modal {
+    None
+    Settings
+    Browse
+    Forward
+    AddToChannel
+    NewChannel
+    EditCategory
+    Invite
+    TeamMembers
+    Confirm
+    RestoreVersion
+    Notice
+    PublicLink
+    CustomStatus
+    StatusReset
+    RequestJoin
+    MarkAllRead
+    Shortcuts
+    Dialog
+    EditHeader
+    EditPurpose
+    ChannelSettings
+    TeamSettings
+    Dm
+    TeamInvite
+    Reminder
+    Dnd
+    ChannelNotify
+}
+
+pub enum Menu {
+    Channel(str)
+    Category(str)
+    Header(str)
+    /// A message's drop-down: post, action.
+    Action(str, str)
+    DialogOption(str)
+    Post(str, Pane)
+    Team
+    Account
+    History
+    Plus
+    AddChannels
+    Priority
+    Format(Pane, u64)
+    Thread(str)
+    Email(str)
+    Link(str)
+    /// A picture: its key, its file ("" when it is not one), its name.
+    Image(str, str, str)
+    FileFilter
+    File(str)
+    SearchTeam
+    Member(str)
+    TeamMember(str)
+    BrowseFilter
+    /// Where, the word's bytes and the word itself; the rest is in `eb.spelling`'s state.
+    Spelling(Pane, u64, u64, str)
+}
+pub struct MenuAt { x: f32, y: f32, menu: Menu }
+
+pub enum EmojiTarget {
+    /// Puts the emoji into a pane's box.
+    Compose(Pane)
+    React(str)
+    /// The emoji of the status dialog.
+    Status
+}
+
+pub struct Toast { text: str = "", undo: Msg = .None, serial: u64 = 0 }
+
+pub struct Typing { user: str = "", root: str = "", at: u64 = 0 }
+
+/// A team's channels while another team is open.
+pub struct TeamSnap { channels: Table<Channel>, members: Table<Member>, categories: Vec<Category> }
+
+/// What a question asks; the dialog is `Modal.Confirm`.
+pub struct Confirm {
+    title: str = ""
+    body: str = ""
+    button: str = ""
+    danger: bool = true
+    action: Msg = .None
+    /// A second action instead of "Cancel".
+    alt_label: str = ""
+    alt: Msg = .None
+    alert: bool = false
+    cancel: str = ""
+    /// Where the keyboard goes back to.
+    back: u64 = 0
+}
+
+pub struct App {
+    net: Net = Net {}
+    session: Session = Session {}
+    lang: Lang = Lang {}
+    emojis: EmojiTable = EmojiTable {}
+    /// HTML's named characters, for markdown.
+    entities: Map<str, str> = Map.new<str, str>()
+    /// The palette.
+    t: Palette = Palette {}
+    prefs: Prefs = Prefs {}
+    s: Modules = Modules {}
+    /// Nobody is signed in: the login screen shows.
+    signed_in: bool = false
+    /// Milliseconds since 1970 and the engine's clock (ns), both of this turn of the loop.
+    now_ms: i64 = 0
+    now: u64 = 0
+    /// The time zone chosen by hand, "" for the system's.
+    zone: str = ""
+    me: User = User {}
+    /// The window is in front.
+    active: bool = true
+
+    teams: Vec<Team> = []
+    /// (unread, mentions) by team.
+    team_unread: Map<str, (i64, i64)> = Map.new<str, (i64, i64)>()
+    team_urgent: Set<str> = Set.new<str>()
+    /// Muted channels of the other teams.
+    muted_other: Set<str> = Set.new<str>()
+    team_id: str = ""
+    channels: Table<Channel> = Table<Channel> {}
+    members: Table<Member> = Table<Member> {}
+    categories: Vec<Category> = []
+    team_snaps: Table<TeamSnap> = Table<TeamSnap> {}
+    collapsed: Set<str> = Set.new<str>()
+    unread_filter: bool = false
+    sidebar_loaded: bool = false
+    /// The first channel is there: the loading picture goes away.
+    ready: bool = false
+
+    channel_id: str = ""
+    view: View = .Channel
+    history: Vec<str> = []
+    hist_pos: u64 = 0
+    member_counts: Map<str, i64> = Map.new<str, i64>()
+
+    posts: Table<Entry> = Table<Entry> {}
+    chan: Table<ChanPosts> = Table<ChanPosts> {}
+    rows: Vec<Row> = []
+    rhs_rows: Vec<Row> = []
+    new_since: i64 = 0
+    /// The post that lights up after a jump.
+    highlight: str = ""
+    /// First new post below and how many, when scrolled up.
+    unseen: Option<(str, u64)> = .None
+    scrolled_up: bool = false
+    far_from_bottom: bool = false
+    jump_dismissed: bool = false
+    rhs_unseen: Option<(str, u64)> = .None
+    rhs_scrolled_up: bool = false
+    /// The dialog a command or a button of ours may open; a dialog with another id is not for us.
+    dialog_trigger: str = ""
+    toggled_previews: Set<str> = Set.new<str>()
+    unfolded: Set<str> = Set.new<str>()
+    expanded_activity: Set<str> = Set.new<str>()
+    removed: Set<str> = Set.new<str>()
+
+    users: Table<User> = Table<User> {}
+    by_username: Map<str, str> = Map.new<str, str>()
+    users_pending: Set<str> = Set.new<str>()
+    statuses: Map<str, str> = Map.new<str, str>()
+    my_dnd_end: i64 = 0
+    /// Custom emoji: name to id.
+    custom_emoji: Map<str, str> = Map.new<str, str>()
+    typing: Table<Vec<Typing>> = Table<Vec<Typing>> {}
+
+    /// By "channel/root", see [[draft_key]].
+    drafts: Table<Draft> = Table<Draft> {}
+    /// The draft each pane's box is holding; "" when none. Panes in the order of `Pane.ix`.
+    composer_key: [str; 2] = ["", ""]
+    attachments: [Vec<FileInfo>; 3] = [[], [], []]
+    reply_refs: Map<str, str> = Map.new<str, str>()
+    /// The post being edited and where.
+    editing: Option<(str, Pane)> = .None
+    /// "", important or urgent.
+    priority: str = ""
+    show_format: bool = true
+
+    rhs: Rhs = .None
+    rhs_prev: Option<Rhs> = .None
+    rhs_expanded: bool = false
+    thread_ids: Vec<str> = []
+    thread_loading: bool = false
+    threads: Vec<UserThread> = []
+    threads_team: str = ""
+    threads_unread: i64 = 0
+    threads_mentions: i64 = 0
+    threads_urgent: i64 = 0
+    threads_unread_tab: bool = false
+    threads_loading: bool = false
+
+    menu: Option<MenuAt> = .None
+    submenu: Option<u64> = .None
+    modal: Modal = .None
+    confirm_box: Confirm = Confirm {}
+    /// Title and words of `Modal.Notice`.
+    notice_title: str = ""
+    notice_body: str = ""
+    toast: Option<Toast> = .None
+    /// The profile card: a user and where.
+    profile: Option<(str, f32, f32)> = .None
+    error: Option<str> = .None
+    conn_error: bool = false
+    net_error: bool = false
+    checking_session: bool = false
+    drag: Drag = .None
+    /// The sidebar slid over a narrow window.
+    drawer: bool = false
+    /// A window of its own for one conversation.
+    popout: bool = false
+    window_title: str = ""
+    /// The window's width and the height under its title bar, set before each drawing.
+    vw: f32 = 1000.0
+    pane_h: f32 = 600.0
+    /// The mention words (longest first; true: match case) and "@" words in lower case.
+    mention_words: Vec<(str, bool)> = []
+    at_keys: Vec<str> = []
+    /// Channel names in lower case to what they are called, for "~name".
+    channel_names: Map<str, str> = Map.new<str, str>()
+    save_session_at: u64 = 0
+    quit: bool = false
+
+    /// Channels picked in the sidebar with Ctrl and Shift.
+    selection: Vec<str> = []
+    /// The channel that stays in the unread filter while it is open, and whether it was unread.
+    last_unread: Option<(str, bool)> = .None
+    /// The reply box takes the keyboard when the thread has opened.
+    focus_reply: bool = false
+    /// What was just copied ("post:<id>" and so on), for the check mark that follows.
+    link_copied: str = ""
+    push_enabled: bool = false
+    /// The team whose drafts are loaded; load them once the team is known.
+    drafts_team: str = ""
+    drafts_wanted: bool = false
+    /// Drafts the server holds too.
+    drafts_remote: Set<str> = Set.new<str>()
+    /// Posts of threads opened before, by root.
+    threads_cache: Table<Vec<str>> = Table<Vec<str>> {}
+    /// The window shows one thread or list alone.
+    rhs_window: bool = false
+    restored: bool = false
+    /// The settings' page is open on a narrow window.
+    settings_page: bool = false
+    /// Long posts, which can be folded.
+    tall: Set<str> = Set.new<str>()
+    /// People on the server, -1 when not known.
+    total_users: i64 = -1
+    /// Which floating things are open; what they hold is their modules' business.
+    emoji_on: bool = false
+    switcher_on: bool = false
+    search_on: bool = false
+    lightbox_on: bool = false
+    emoji_page_on: bool = false
+    mfa_on: bool = false
+    /// The pane whose suggestions are open.
+    ac_on: Option<Pane> = .None
+    autoscroll_on: bool = false
+    error_page: eb.error_page.ErrorPage = .None
+    /// When a mention came last, and when the websocket is tried again (ns).
+    mention_at: u64 = 0
+    conn_retry_at: u64 = 0
+    /// Search: the team chosen, the kind of files, files rather than messages, channels of other teams.
+    search_team: Option<str> = .None
+    files_filter: eb.file_results.FileFilter = .All
+    results_files: bool = false
+    result_channels: Table<Channel> = Table<Channel> {}
+    /// Show the "New messages" line once the channel is drawn; it was opened with new messages.
+    unread_jump: bool = false
+    jump_new: bool = false
+    /// Files are being dragged over the window.
+    files_over: bool = false
+}
+
+pub fn draft_key(channel: str, root: str) -> str { "$channel/$root" }
+pub fn key_channel(k: str) -> str { let c = k.find("/") catch { std.NotFound { .. } => k.len() }; k[0..c].clone() }
+pub fn key_root(k: str) -> str { let c = k.find("/") catch { std.NotFound { .. } => { return "" } }; k[c + 1..k.len()].clone() }
+
+// ---- Texts and time -----------------------------------------------------------------------------
+
+pub fn App.tr(a: App, en: str) -> view str from { a, en } { a.lang.tr(en) }
+pub fn App.fmt(a: App, en: str, args: [(str, str)]) -> str { a.lang.fmt(en, args) }
+/// Seconds the user's time zone was ahead of UTC at a moment.
+pub fn App.utc_offset(a: App, ms: i64) -> i64 needs { Io } { (if a.zone.is_empty() { eb.native.Sys.utc_offset(ms) } else { eb.native.Sys.zone_offset(a.zone, ms) }).to_i64() }
+/// Milliseconds since 1970 in the user's time zone.
+pub fn App.local(a: App, ms: i64) -> Time needs { Io } { Time.at(ms, a.utc_offset(ms)) }
+pub fn App.today(a: App) -> Time needs { Io } { a.local(a.now_ms) }
+/// "14:05" or "2:05 PM".
+pub fn App.time(a: App, ms: i64) -> str needs { Io } { a.lang.time_hm(a.local(ms), a.prefs.military()) }
+/// "Today", "Yesterday", "October 15".
+pub fn App.day_label(a: App, t: Time) -> str needs { Io } {
+    let now = a.today()
+    if t.day == now.day { return a.tr("Today").to_owned() }
+    if t.day == now.day - 1 { return a.tr("Yesterday").to_owned() }
+    a.lang.month_day(t, t.year != now.year)
+}
+pub fn App.relative_time(a: App, ms: i64) -> str needs { Io } { a.lang.relative_time(a.local(ms), a.today(), (a.now_ms - ms) / 1000) }
+pub fn human_size(b: i64) -> str {
+    let n = b.to_f64()
+    let units: [(str, f64); 3] = [("TB", 1099511627776.0), ("GB", 1073741824.0), ("MB", 1048576.0)]
+    for x in units {
+        if n > x.1 {
+            let v = n / x.1
+            if v < 10.0 {
+                let t = (v * 10.0 + 0.5).to_i64()
+                return if t % 10 == 0 { "${t / 10}${x.0}" } else { "${t / 10}.${t % 10}${x.0}" }
+            }
+            return "${(v + 0.5).to_i64()}${x.0}"
+        }
+    }
+    if n > 1024.0 { "${(n / 1024.0 + 0.5).to_i64()}KB" } else { "${b}B" }
+}
+
+// ---- Errors -------------------------------------------------------------------------------------
+
+/// A request failed: the bar says so, unless it is the connection's fault or the session ended.
+pub fn App.fail(mut a: App, mut u: gx.Ui, r: Reply) needs { Io } {
+    a.note(r.words())
+    let up = a.ready
+    a.ready = true
+    if up && r.unreached { return }
+    if r.status == 401 {
+        if a.session.token.is_empty() || a.checking_session { return }
+        a.checking_session = true
+        a.get_or("/users/me", .Checked)
+        return
+    }
+    a.show_error(r)
+    u.dirty = true
+}
+pub fn App.show_error(mut a: App, r: Reply) {
+    if r.lost { a.net_error = true; return }
+    a.error = .Some(r.words())
+}
+/// Kept for "Save diagnostics".
+pub fn App.note(mut a: App, line: str) {
+    a.s.diag.lines.push("${a.now_ms} $line")
+    if a.s.diag.lines.len() > 50 { let _ = a.s.diag.lines.remove(0) catch { std.NotFound { .. } => "" } }
+}
+
+// ---- The session --------------------------------------------------------------------------------
+
+pub fn App.save_session(a: App) needs { Io } { if !a.popout { a.session.save() } }
+pub fn App.save_session_soon(mut a: App) { if a.save_session_at == 0 { a.save_session_at = a.now + 30000000000 } }
+
+// ---- Look-ups -----------------------------------------------------------------------------------
+
+pub fn App.user(a: App, id: str) -> Option<view User> from { a } { a.users.get(id) }
+pub fn App.channel(a: App, id: str) -> Option<view Channel> from { a } { a.channels.get(id) }
+pub fn App.member(a: App, id: str) -> Option<view Member> from { a } { a.members.get(id) }
+pub fn App.post_of(a: App, id: str) -> Option<view Post> from { a } { if a.posts.find(id) is .Some(i) { .Some(a.posts.list[i].p) } else { .None } }
+pub fn App.username(a: App, id: str) -> str { if a.users.get(id) is .Some(x) { x.username.clone() } else { "" } }
+pub fn App.user_named(a: App, name: str) -> Option<view User> from { a } {
+    if a.by_username.get_view_str(name) is .Some(id) { a.users.get(id) } else { .None }
+}
+pub fn App.status(a: App, id: str) -> str { a.statuses.get_cloned_str(id) ?? "" }
+pub fn App.config_is(a: App, k: str) -> bool { a.prefs.cfg(k) == "true" }
+pub fn App.is_guest(a: App) -> bool { has_role(a.me.roles, "system_guest") }
+pub fn App.is_admin(a: App) -> bool { has_role(a.me.roles, "system_admin") }
+pub fn has_role(roles: str, r: str) -> bool {
+    for x in roles.split(" ") { if x == r { return true } }
+    false
+}
+/// Works a post's text out again and draws it anew.
+pub fn App.touch_post(mut a: App, id: str) { if a.posts.find(id) is .Some(i) { a.posts.list[i].rev += 1 } }
+pub fn App.menu_is(a: App, m: Menu) -> bool { if a.menu is .Some(x) { same_menu(x.menu, m) } else { false } }
+pub fn same_menu(a: Menu, b: Menu) -> bool {
+    match a {
+        .Channel(x) => b is .Channel(y) && x == y
+        .Category(x) => b is .Category(y) && x == y
+        .Header(x) => b is .Header(y) && x == y
+        .Action(x, p) => b is .Action(y, q) && x == y && p == q
+        .DialogOption(x) => b is .DialogOption(y) && x == y
+        .Post(x, p) => b is .Post(y, q) && x == y && p == q
+        .Team => b is .Team
+        .Account => b is .Account
+        .History => b is .History
+        .Plus => b is .Plus
+        .AddChannels => b is .AddChannels
+        .Priority => b is .Priority
+        .Format(p, _) => b is .Format(q, _) && p == q
+        .Thread(x) => b is .Thread(y) && x == y
+        .Email(x) => b is .Email(y) && x == y
+        .Link(x) => b is .Link(y) && x == y
+        .Image(x, _, _) => b is .Image(y, _, _) && x == y
+        .FileFilter => b is .FileFilter
+        .File(x) => b is .File(y) && x == y
+        .SearchTeam => b is .SearchTeam
+        .Member(x) => b is .Member(y) && x == y
+        .TeamMember(x) => b is .TeamMember(y) && x == y
+        .BrowseFilter => b is .BrowseFilter
+        .Spelling(_, _, _, x) => b is .Spelling(_, _, _, y) && x == y
+    }
+}
+
+// ---- Dragging the panes' edges --------------------------------------------------------------------
+
+pub fn App.drag_move(mut a: App, mut u: gx.Ui) {
+    if a.drag is .None { a.sidebar_drag_over(mut u); return }
+    let x = u.mx / u.scale
+    let w = u.width
+    match a.drag {
+        .None => {}
+        .Lhs => a.session.lhs_width = between(x - a.teambar_w(), 200.0, between(w - 640.0, 200.0, 640.0))
+        .Rhs => a.session.rhs_width = between(w - x, 320.0, between(w - a.teambar_w() - a.lhs_w() - 400.0, 320.0, 1000.0))
+        .Threads => a.session.threads_width = between(x - a.teambar_w() - a.lhs_w(), 280.0, a.threads_list_max())
+        .Theme => a.theme_dragged(mut u)
+    }
+    u.dirty = true
+}
+pub fn App.drag_end(mut a: App, mut u: gx.Ui) needs { Io } {
+    a.drag_ended()
+    if a.drag is .None { return }
+    a.drag = .None
+    a.save_session()
+    u.dirty = true
+}
+pub fn between(x: f32, lo: f32, hi: f32) -> f32 { if x < lo { lo } else if x > hi { hi } else { x } }
+
+/// `/users/me` answered after a request was refused with 401: is it the session or only that request?
+pub fn App.session_checked(mut a: App, mut u: gx.Ui, r: Reply) needs { Io } {
+    a.checking_session = false
+    if r.status == 401 { a.end_session(mut u, true) }
+}
+
+pub fn App.end_session(mut a: App, mut u: gx.Ui, expired: bool) needs { Io } {
+    if expired { a.tell_expired(mut u) }
+    // It is signed in with this session.
+    a.close_console()
+    // A window of its own has no sign-in: the main one asks.
+    if a.popout { a.quit = true; return }
+    a.tell_popouts("quit")
+    a.session.token = ""
+    a.net.token = ""
+    a.save_session()
+    a.ws_stop()
+    a.signed_in = false
+    a.s.login.expired = expired
+    a.open_login(mut u)
+    u.dirty = true
+}

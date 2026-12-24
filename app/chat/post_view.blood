@@ -1,0 +1,1004 @@
+/// The lists of messages: the rows between them, a message with all that hangs on it, files, linked pictures,
+/// permalinks. Ported from `src/chat/post_view.rs`.
+namespace eb.post_view
+
+/// Hover groups: a message's row, a file or a picture in it.
+pub const POST: u8 = 51
+const FILE: u8 = 52
+/// A long message shows this much of itself.
+const FOLD: f32 = 600.0
+const CARD_FOLD: f32 = 200.0
+/// The width of the column "centered" messages stand in.
+const CENTERED: f32 = 1000.0
+
+pub struct State {}
+
+pub enum Msg {
+    /// A press on a message, on what opens its menu.
+    Row(str, eb.Pane)
+    Menu(str, eb.Pane)
+    /// The pointer came over a message's tools.
+    Tools(str, eb.Pane)
+    /// The author's name, the time.
+    Name(str)
+    Permalink(str)
+    MyStatus
+    Dismiss(str)
+    Card(str)
+    React(str, str)
+    AddReaction(str)
+    Thread(str)
+    Quote(str, eb.Pane)
+    Save(str)
+    /// "Show more" and "Show less".
+    Fold(str)
+    FileMenu(str)
+    CopyLink(str)
+    /// The row that loads newer messages, more results, is on screen.
+    Newer
+    MoreResults
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    let at = (u.mx / u.scale, u.my / u.scale)
+    match m {
+        .Row(id, pane) => {
+            let p = if a.post_of(id) is .Some(x) { x.clone() } else { return }
+            if system(p) || eb.sending.is_local(p) { return }
+            if u.mods.opt { if p.delete_at == 0 { a.mark_unread(mut u, id) }; return }
+            let dx = (u.mx - u.press_x) / u.scale
+            let dy = (u.my - u.press_y) / u.scale
+            if pane == .Center && a.prefs.click_to_reply() && u.clicks == 1 && dx * dx + dy * dy < 16.0 { a.open_thread(mut u, if p.root_id.is_empty() { id } else { p.root_id }) }
+        }
+        .Menu(id, pane) => { a.note_quote_pick(mut u, id, pane); a.menu_here(mut u, .Post(id, pane)) }
+        .Tools(id, pane) => a.note_quote_pick(mut u, id, pane)
+        .Name(id) => {
+            let uid = if a.post_of(id) is .Some(p) { if p.is_webhook() { "" } else { p.user_id.clone() } } else { "" }
+            if !uid.is_empty() { a.open_profile(mut u, uid, at) }
+        }
+        .Permalink(id) => a.open_permalink(mut u, id)
+        .MyStatus => { let x = u.width - 24.0; a.open_menu(mut u, x, 22.0, .Account) }
+        .Dismiss(id) => a.dismiss_ephemeral(mut u, id)
+        .Card(id) => a.rhs = .Card(id)
+        .React(id, emoji) => a.toggle_reaction(mut u, id, emoji)
+        .AddReaction(id) => a.open_emoji(mut u, .React(id), at)
+        .Thread(root) => a.open_thread(mut u, root)
+        .Quote(id, pane) => a.quote_post(mut u, id, pane)
+        .Save(id) => a.toggle_saved(mut u, id)
+        .Fold(k) => if !a.unfolded.remove(k) { let _ = a.unfolded.insert(k) }
+        .FileMenu(id) => a.menu_here(mut u, .File(id))
+        .CopyLink(id) => a.copy_file_link(mut u, id)
+        .Newer => { let ch = a.channel_id.clone(); a.load_newer(mut u, ch) }
+        .MoreResults => a.more_results(mut u)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Said by the app rather than by someone.
+fn system(p: eb.Post) -> bool { p.is_system() && p.kind != "system_auto_responder" }
+/// The list of a pane; its texts are selected together.
+pub fn list_key(pane: eb.Pane) -> u64 { (if pane == .Rhs { eb.Scroller.Rhs } else { eb.Scroller.Center }).key() }
+
+// ---- The list -------------------------------------------------------------------------------------
+
+/// The list of messages of a pane (`a.rows` or `a.rhs_rows`), filling its parent.
+pub fn eb.App.render_rows(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let k = list_key(pane)
+    let ids: Vec<u64> = []
+    if pane == .Rhs { for r in a.rhs_rows { ids.push(eb.posts.row_id(r)) } } else { for r in a.rows { ids.push(eb.posts.row_id(r)) } }
+    let l = u.list_at(k)
+    let (from, to) = u.list(gx.div().size_full().pb(8.0), k, ids)
+    for i in from..to {
+        u.el(gx.div().w_full())
+        u.key(ids[i])
+        a.render_row(mut u, i, pane, i >= l.vis_a && i < l.vis_b)
+        u.end()
+    }
+    u.end()
+    a.scroll_bar(mut u, k, u.is_over(k))
+}
+
+fn line(mut u: gx.Ui, c: gx.Color) { u.leaf_el(gx.div().flex_1().h(1.0).bg(c)) }
+/// Text that can be selected together with the messages around it.
+fn words(mut u: gx.Ui, pane: eb.Pane, k: u64, s: str) needs { eb.Io } {
+    u.rich_begin()
+    u.span(s)
+    u.selectable(list_key(pane), k)
+    u.rich_end()
+}
+
+/// One row; `seen`: it is on the screen.
+priv fn eb.App.render_row(a: eb.App, mut u: gx.Ui, ix: u64, pane: eb.Pane, seen: bool) needs { eb.Io } {
+    let t = a.t
+    let row = if pane == .Rhs { a.rhs_rows[ix].clone() } else { a.rows[ix].clone() }
+    match row {
+        .LoadMore => {
+            let busy = if a.chan.get(a.channel_id) is .Some(c) { c.loading } else { true }
+            if seen && !busy { u.out.push(.Posts(.Older)) }
+            a.loading_row(mut u)
+        }
+        .LoadNewer => {
+            let busy = if a.chan.get(a.channel_id) is .Some(c) { c.loading } else { true }
+            if seen && !busy { u.out.push(.PostView(.Newer)) }
+            a.loading_row(mut u)
+        }
+        .MoreResults => {
+            if seen { u.out.push(.PostView(.MoreResults)) }
+            a.loading_row(mut u)
+        }
+        .NoResults => a.results_empty(mut u)
+        .Loading => a.loading_row(mut u)
+        .Intro => a.render_intro(mut u)
+        .Date(label) => {
+            u.el(gx.hflex().w_full().px(20.0).py(8.0).gap(12.0))
+            line(mut u, t.fg(0.12))
+            u.el(gx.div().text_size(13.0).bold().text_color(t.center_text))
+            words(mut u, pane, gx.id("date-text-$label"), label)
+            u.end()
+            line(mut u, t.fg(0.12))
+            u.end()
+        }
+        .NewMessages => {
+            u.el(gx.hflex().w_full().px(20.0).py(4.0).gap(12.0))
+            line(mut u, t.new_separator)
+            u.label(gx.div().text_size(14.0).text_color(t.new_separator), a.tr("New Messages"))
+            line(mut u, t.new_separator)
+            u.end()
+        }
+        .Replies(n) => {
+            u.el(gx.hflex().w_full().px(20.0).py(10.0).gap(12.0))
+            u.label(gx.div().text_size(14.0).text_color(t.fg(0.64)), a.fmt("{totalReplies, plural, =0 {Reply} =1 {# reply} other {# replies}}", [("totalReplies", "$n")]))
+            line(mut u, t.fg(0.12))
+            u.end()
+        }
+        .ResultHead(id) => a.result_head(mut u, id)
+        .FileResult(id) => a.file_result_row(mut u, id)
+        .ResultsGap(id) => {
+            let day = ""
+            if a.post_of(id) is .Some(p) { day = a.result_date(p.create_at) }
+            u.el(gx.hflex().mx(20.0).my(8.0).px(12.0).py(8.0).gap(8.0).rounded(4.0).bg(t.fg(0.06)).text_size(12.0).text_color(t.fg(0.72)))
+            u.icon("info", 14.0)
+            u.label(gx.div().min_w0(), a.fmt("Not all results from {date} are shown: the server gives at most 100 for one search.", [("date", day)]))
+            u.end()
+        }
+        .Post { id, cont } => a.render_post(mut u, id, cont, pane)
+        .Activity { ids } => a.render_post(mut u, "activity-${ids[0]}", false, pane)
+    }
+}
+
+priv fn eb.App.results_empty(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let terms = if a.rhs is .Results { terms, .. } { terms.clone() } else { return }
+    let sub = a.tr("Check the spelling or try another search.").to_owned()
+    let glyph: str = "search"
+    let title: str = ""
+    if terms.starts_with(eb.file_results.CHANNEL_FILES) {
+        let all = a.files_filter == .All
+        glyph = if all { "file-text" } else { "file-search" }
+        title = a.tr(if all { "No files yet" } else { "No files found" }).to_owned()
+        sub = a.tr(if all { "Files posted in this channel will show here." } else { "This channel doesn't contain any files with the selected file format." }).to_owned()
+    } else if a.results_files {
+        glyph = "file-search"
+        title = a.fmt("No file results for “{searchTerm}”", [("searchTerm", terms)])
+    } else if terms == "\u{0}saved" {
+        glyph = "bookmark"
+        title = a.tr("No saved messages yet").to_owned()
+        sub = a.fmt("To save something for later, open the context menu on a message and choose {buttonText}. Saved messages are only visible to you", [("buttonText", a.tr("Save").to_owned())])
+    } else if terms.starts_with("\u{0}pinned") {
+        glyph = "pin"
+        title = a.tr("No pinned messages yet").to_owned()
+        sub = a.fmt("To pin important messages, open the context menu on a message and choose {text}. Pinned messages will be visible to everyone in this channel.", [("text", a.tr("Pin to Channel").to_owned())])
+    } else if terms == eb.rhs.MENTIONS {
+        glyph = "at-sign"
+        title = a.tr("No mentions yet").to_owned()
+        sub = a.tr("Messages where someone mentions you or includes your trigger words are saved here.").to_owned()
+    } else if terms == eb.reactions.REACTIONS {
+        glyph = "face-slightly-smiling"
+        title = a.tr("No reactions yet").to_owned()
+        sub = a.tr("Your recent messages that others react to show here, the newest reaction first.").to_owned()
+    } else { title = a.fmt("No results for “{channelName}”", [("channelName", terms)]) }
+    u.el(gx.vflex().w_full().items_center().px(24.0).pt(48.0).pb(24.0).gap(8.0))
+    u.el(gx.div().size(96.0).mb(16.0).rounded_full().bg(t.button_bg.alpha(0.08)).flex().items_center().justify_center().text_color(t.button_bg))
+    u.icon(glyph, 40.0)
+    u.end()
+    u.label(gx.div().text_center().heading().text_size(20.0).semibold().text_color(t.center_text), title)
+    u.label(gx.div().max_w(320.0).text_center().text_size(14.0).text_color(t.fg(0.72)), sub)
+    u.end()
+}
+
+// ---- The words of a message -----------------------------------------------------------------------
+
+/// The linked pictures of `md` with the sizes the server told ("WxH" as their title), each on a line of its own.
+pub fn with_image_sizes(md: str, images: [eb.ImageSize]) -> str {
+    let out = md.clone()
+    for im in images {
+        let tail = "](${im.url})"
+        let from: u64 = 0
+        while true {
+            let at = out.find_from(tail, from) catch { NotFound => break }
+            // Its "![".
+            let start = at
+            while start > 0 && !(out.byte(start - 1) == '!' && out.byte(start) == '[') { start -= 1 }
+            if start == 0 { break }
+            start -= 1
+            let end = at + tail.len()
+            let titled = if im.width > 0 && im.height > 0 { "](${im.url} \"${im.width}x${im.height}\")" } else { tail.clone() }
+            let linked = start > 0 && out.byte(start - 1) == '['
+            let b = start
+            while b > 0 && out.byte(b - 1) == ' ' { b -= 1 }
+            let before = !linked && b > 0 && out.byte(start - 1) != '\n'
+            let e = end
+            while e < out.len() && out.byte(e) == ' ' { e += 1 }
+            let after = !linked && e < out.len() && out.byte(e) != '\n'
+            let new = "${if before { "  \n" } else { "" }}${out[start..at]}$titled${if after { "  \n" } else { "" }}"
+            out = "${out[0..start]}$new${out[end..out.len()]}"
+            from = start + new.len()
+        }
+    }
+    out
+}
+/// `md` with "Edited" after its last word; `own`: a press on it opens the history.
+pub fn with_edited_mark(md: str, post: str, edit_at: i64, own: bool) -> str {
+    let mine: u64 = if own { 1 } else { 0 }
+    let mark = "[Edited](mm:edited/$post/$edit_at/$mine)"
+    let e = md.len()
+    while e > 0 && eb.is_space(md.byte(e - 1).to_u32()) { e -= 1 }
+    let body = md[0..e].clone()
+    let from = e
+    while from > 0 && body.byte(from - 1) != '\n' { from -= 1 }
+    let last = body[from..e].trim()
+    // Nothing follows a table's row or the end of a code block on its line, and an open one takes in all.
+    let alone = body.is_empty() || body.count("```") % 2 == 1 || last.starts_with("```") || last.starts_with("~~~") || last.starts_with("|")
+    if body.is_empty() { mark } else if alone { "$body\n\n$mark" } else { "$body $mark" }
+}
+/// A message's pieces: its own texts and the quotes between them; the last one is a text when it was edited.
+priv fn eb.App.pieces(a: eb.App, p: eb.Post) -> Vec<eb.reply_ref.Segment> {
+    let out: Vec<eb.reply_ref.Segment> = []
+    if a.quote_split(p) is .Some(list) { out = list.clone() } else {
+        out.push(eb.reply_ref.Segment { text: if a.reply_split(p) is .Some(x) { x.0.clone() } else { p.message.clone() } })
+    }
+    if p.edit_at > 0 && !p.is_system() { if out[out.len() - 1].quote { out.push(eb.reply_ref.Segment {}) } }
+    out
+}
+/// A piece as markdown ready to be read.
+priv fn eb.App.piece_md(a: eb.App, p: eb.Post, s: eb.reply_ref.Segment, last: bool) -> str {
+    if s.quote { return a.quoted_md(s.text) }
+    let text = s.text.clone()
+    let ours = false
+    if a.add_to_channel_markdown(p) is .Some(x) { text = x.clone(); ours = true } else if a.system_markdown(p) is .Some(x) { text = x.clone(); ours = true }
+    let named = Map.new<str, str>()
+    if p.props.contains("channel_mentions") {
+        let team = a.team_name()
+        let d = eb.js.doc(std.bytes.of_str(p.props))
+        if eb.js.root(d) is .Some(n) { if eb.js.get(n, "channel_mentions") is .Some(m) { if m.is_object() {
+            let it = m.fields()
+            while it.next(m) is .Some(f) { if eb.js.s(f.value, "team_name") == team { named.insert(eb.lower(f.key_str()), eb.js.s(f.value, "display_name")) } }
+        } } }
+    }
+    let md = eb.interactive.route_inline_actions(with_image_sizes(a.prepare_post(text, named, ours), p.images), p)
+    if last && p.edit_at > 0 && !p.is_system() { with_edited_mark(md, p.id, p.edit_at, p.user_id == a.me.id) } else { md }
+}
+/// Draws the words of a message; answers nothing to it when it is deleted.
+priv fn eb.App.post_words(a: eb.App, mut u: gx.Ui, p: eb.Post, rev: u32, pane: eb.Pane) needs { eb.Io } {
+    let owner = gx.id(p.id)
+    let base = gx.hash(owner, rev.to_u64())
+    let list = a.pieces(p)
+    for i in 0..list.len() {
+        let k = gx.hash(base, i)
+        if u.md_has(k) { continue }
+        a.md_put(mut u, k, a.piece_md(p, list[i], i + 1 == list.len()))
+        if i == 0 {
+            let own = a.own_words(p, "\n")
+            u.md_set_jumbo(k, own.len() <= 512 && eb.markup.is_jumbo(a.prepare(own)))
+        }
+    }
+    let jumbo = u.md_jumbo(gx.hash(base, 0))
+    let many = list.len() > 1
+    if many { u.el(gx.vflex().w_full()) }
+    let found: Vec<str> = if pane == .Rhs { a.found_words(p.id) } else { [] }
+    for i in 0..list.len() {
+        let k = gx.hash(base, i)
+        let s = list[i]
+        if s.quote {
+            u.el(gx.div().w_full().text_size(14.0))
+            a.render_reply_quote(mut u, s.post, p, k, eb.reply_ref.unescape_name(s.name), pane, "${p.id}-$i")
+            u.end()
+            continue
+        }
+        u.x.md.found = found.clone()
+        let look = eb.markup.Look { group: list_key(pane), owner, tools: POST }
+        a.md_show(mut u, k, if jumbo { eb.markup.Look { size: 32.0, lh: 32.0 * LINE, ..look } } else { look })
+        u.x.md.found = []
+    }
+    if many { u.end() }
+}
+const LINE: f32 = 1.618034
+
+/// A shade over the end of a folded text that darkens with the row it stands in.
+fn fade(mut u: gx.Ui, s: gx.Style, bg: gx.Color, over: gx.Color, group: u8) {
+    if group == 0 { u.leaf_el(s.gradient(bg.alpha(0.0), bg, 0.0, 1.0)); return }
+    u.leaf_el(s.gradient(bg.alpha(0.0), bg, 0.0, 1.0).by_group(group).hover_opacity(0.0))
+    u.leaf_el(s.gradient(over.alpha(0.0), over, 0.0, 1.0).invisible().by_group(group).hover_show())
+}
+/// "Show more" between two lines.
+priv fn eb.App.fold_toggle(a: eb.App, mut u: gx.Ui, k: str, open: bool) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().w_full().gap(8.0).pb(10.0).pt(if open { 10.0 } else { 0.0 }))
+    line(mut u, t.fg(0.1))
+    u.el(gx.hflex().gap(4.0).px(8.0).h(25.6).rounded(2.0).border_1().border_color(t.fg(0.1)).bg(t.center_bg).pointer().text_size(13.0).bold().text_color(t.link).hover_bg(t.link).hover_text(t.center_bg).hover_border(t.link))
+    u.stop_press()
+    u.on_click(.PostView(.Fold(k.clone())))
+    u.icon(if open { "chevron-up" } else { "chevron-down" }, 14.0)
+    u.text(a.tr(if open { "Show less" } else { "Show more" }))
+    u.end()
+    line(mut u, t.fg(0.1))
+    u.end()
+}
+/// What stands over the end of a folded text: `bar` high under a shade `shade` high.
+fn fold_over(mut u: gx.Ui, bg: gx.Color, over: gx.Color, shade: f32, bar: f32, group: u8) {
+    u.el(gx.div().absolute().inset0().when_cut())
+    fade(mut u, gx.div().absolute().left(0.0).right(0.0).bottom(bar).h(shade), bg, over, group)
+    let s = gx.div().absolute().left(0.0).right(0.0).bottom(0.0).h(bar).flex().items_end().bg(bg)
+    u.el(if group == 0 { s } else { s.by_group(group).hover_bg(over) })
+}
+fn lines_in(s: str) -> u64 {
+    let n: u64 = 0
+    for i in 0..s.len() { if s.byte(i) == '\n' { n += 1 } }
+    if s.is_empty() || s.ends_with("\n") { n } else { n + 1 }
+}
+
+// ---- A message ------------------------------------------------------------------------------------
+
+/// Opens a button of a message's tools.
+fn tool(mut u: gx.Ui, t: eb.Palette, tip: str) {
+    u.el(tool_box(t).w(28.0))
+    u.tip(tip)
+}
+fn tool_box(t: eb.Palette) -> gx.Style { gx.div().h(28.0).shrink0().rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.fg(0.64)).hover_bg(t.fg(0.08)).hover_text(t.fg(0.8)) }
+
+priv fn eb.App.render_post(a: eb.App, mut u: gx.Ui, id: str, cont: bool, pane: eb.Pane) needs { eb.Io } {
+    let .Some(at) = a.posts.find(id) else { return }
+    let p = a.posts.list[at].p
+    let rev = a.posts.list[at].rev
+    let t = a.t
+    let rid = u.cur_id()
+    let bar_id = gx.hash(rid, 5)
+    let here = "$id-${pane.ix()}"
+    let editing = if a.editing is .Some(e) { e.0 == id && e.1 == pane } else { false }
+    let deleted = p.delete_at > 0
+    let sys = system(p)
+    let unsent = eb.sending.is_local(p)
+    let actions = !sys && !deleted && !unsent && !editing
+    let compact = a.prefs.compact()
+    let menu_open = a.menu_is(.Post(id.clone(), pane))
+    let on_tools = u.is_over(bar_id)
+    let centered = pane == .Center && a.prefs.centered()
+    let pad = if compact { 2.0 } else if cont { 0.0 } else { 8.0 }
+    let gap = if compact { 4.0 } else { 12.0 }
+
+    let s = gx.hflex().w_full().relative().items_start().gap(gap).px(20.0).pt(pad).pb(3.0).group(POST).hover_bg(t.fg(0.04))
+    if a.highlight == id { s = s.bg(t.mention_highlight_bg.alpha(0.24)) } else if editing { s = s.bg(t.fg(0.08)) } else if menu_open || on_tools { s = s.bg(t.fg(0.04)) }
+    // A message that has just come fades in.
+    if a.now_ms - p.create_at < 3000 && p.pending_post_id.is_empty() {
+        let left = 1.0 - u.anim(gx.hash(rid, 6), 220)
+        s = s.opacity(1.0 - left * left * left * left * left)
+    }
+    u.el(s)
+    u.set_id(rid)
+    u.on_click(.PostView(.Row(id.clone(), pane)))
+    if actions { u.on_right(.PostView(.Menu(id.clone(), pane))) }
+    if centered { u.el(gx.hflex().relative().w_full().max_w(CENTERED).mx_auto().pl(5.0).pr(6.5).items_start().gap(gap)) }
+
+    a.gutter(mut u, p, cont, compact, sys, pane)
+    u.el(gx.vflex().flex_1().min_w0().gap(2.0))
+    if !cont && !compact { a.post_header(mut u, p, sys, unsent, pane) }
+
+    let answered = ""
+    if !deleted && !editing { if a.reply_split(p) is .Some(x) { answered = x.1.clone(); a.render_reply_quote(mut u, answered, p, 0, "", pane, id) } }
+
+    // The message, folded when it is long.
+    let fold_key = "$id:${pane.ix()}"
+    let unfolded = a.unfolded.contains(fold_key)
+    let foldable = !deleted && !editing && (p.message.len() > 800 || lines_in(p.message) > 12 || p.message.contains("!["))
+    if editing { a.render_edit(mut u) } else {
+        if compact {
+            u.el(gx.hflex().items_start().gap(6.0))
+            if !cont {
+                u.el(gx.hflex().shrink0().text_size(14.0).semibold().text_color(t.center_text))
+                let who = if a.users.get(p.user_id) is .Some(x) && !sys && a.prefs.colorize() { eb.name_color.username_color(x.username, t.center_bg) } else { t.center_text }
+                u.el(gx.div().text_color(who))
+                words(mut u, pane, gx.hash(rid, 7), if sys { a.tr("System").to_owned() } else { a.display_name(p) })
+                u.end()
+                u.text(":")
+                u.end()
+            }
+            u.el(gx.div().flex_1().min_w0())
+        }
+        let box = gx.div().relative().w_full()
+        u.el(if foldable && !unfolded { box.max_h(FOLD).overflow_hidden() } else { box })
+        u.el(gx.div().w_full().shrink0().text_size(14.0).text_color(if sys { t.fg(0.75) } else { t.center_text }))
+        u.set_id(gx.hash(rid, 8))
+        if deleted { u.text(a.tr("(message deleted)")) } else { a.post_words(mut u, p, rev, pane) }
+        u.end()
+        if foldable && !unfolded {
+            fold_over(mut u, t.center_bg, t.center_bg.blend(t.fg(0.04)), 90.0, 36.0, POST)
+            a.fold_toggle(mut u, fold_key, false)
+            u.end()
+            u.end()
+        }
+        u.end()
+        if compact { u.end(); u.end() }
+        if foldable && unfolded {
+            // Measured in the last frame; until then what was unfolded was long.
+            let tall = if u.rect_of(gx.hash(rid, 8)) is .Some(q) { q.3 > FOLD } else { true }
+            if tall { a.fold_toggle(mut u, fold_key, true) }
+        }
+    }
+    if !deleted {
+        a.render_attachments(mut u, p, pane, here)
+        if !editing { a.post_files(mut u, p, id) }
+        a.post_embeds(mut u, p, answered, pane)
+        a.post_reactions(mut u, p, here)
+        if pane == .Center && p.reply_count > 0 { a.thread_footer(mut u, p) }
+    }
+    u.end()
+
+    if actions && (menu_open || on_tools || u.is_over(rid)) {
+        let b = gx.hflex().absolute().p(4.0).rounded(4.0).bg(t.center_bg).border_1().border_color(t.fg(0.2)).shadow_sm()
+        u.el(if centered { b.top(0.0 - 16.0 - pad).right(0.0) } else { b.top(-16.0).right(20.0) })
+        u.set_id(bar_id)
+        u.occlude_but_wheel()
+        u.stop_press()
+        u.on_enter(.PostView(.Tools(id.clone(), pane)))
+        a.post_tools(mut u, p, pane, menu_open)
+        u.end()
+    }
+    if centered { u.end() }
+    a.failed_post_actions(mut u, id, pane)
+    u.end()
+}
+
+/// Left of a message: its author's face, or its time.
+priv fn eb.App.gutter(a: eb.App, mut u: gx.Ui, p: eb.Post, cont: bool, compact: bool, sys: bool, pane: eb.Pane) needs { eb.Io } {
+    let t = a.t
+    if cont || compact {
+        let busy = a.is_sending(p.id)
+        let s = gx.div().w(if compact { 52.0 } else { 32.0 }).shrink0().pt(if compact { 2.0 } else { 3.0 }).text_size(if compact { 12.0 } else { 10.0 }).text_color(t.fg(if cont { 0.5 } else { 0.56 }))
+        u.el(if cont && !busy { s.invisible().by_group(POST).hover_show() } else { s })
+        u.tip(a.lang.full_date_time(a.local(p.create_at), a.prefs.military()))
+        if busy { a.clock(mut u) } else {
+            let at = a.local(p.create_at)
+            let h24 = a.prefs.military()
+            let h = if h24 { at.hour } else if at.hour % 12 == 0 { 12 } else { at.hour % 12 }
+            let shown = "${if h24 { eb.pad2(h) } else { "$h" }}:${eb.pad2(at.min)}"
+            if cont { u.text(shown) } else { words(mut u, pane, gx.id("gtime-${p.id}"), shown) }
+        }
+        u.end()
+    } else if sys { a.system_logo(mut u, gx.div().shrink0(), 32.0) } else if p.is_webhook() { a.webhook_avatar(mut u, p, 32.0) } else {
+        a.need_user(mut u, p.user_id)
+        u.el(gx.div().pointer())
+        u.stop_press()
+        u.on_click(.Threads(.Face(p.user_id.clone())))
+        a.avatar(mut u, p.user_id, 32.0, if a.prefs.availability() { t.center_bg } else { gx.UNSET })
+        u.end()
+    }
+}
+/// The mark of a message on its way.
+priv fn eb.App.clock(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.div().shrink0().text_color(a.t.fg(0.56)))
+    u.tip(a.tr("Sending"))
+    u.icon("clock-outline", 12.0)
+    u.end()
+}
+
+/// The line over a message: who, when and what else there is to know.
+priv fn eb.App.post_header(a: eb.App, mut u: gx.Ui, p: eb.Post, sys: bool, unsent: bool, pane: eb.Pane) needs { eb.Io } {
+    let t = a.t
+    let muted = t.fg(0.64)
+    let bot = p.is_webhook()
+    let guest = false
+    let robot = false
+    if a.users.get(p.user_id) is .Some(x) {
+        robot = x.is_bot
+        for r in x.roles.split(" ") { if r == "system_guest" { guest = !a.config_is("HideGuestTags") } }
+    }
+    u.el(gx.hflex().gap(8.0))
+    u.el(gx.div().pointer().hover_underline().text_size(14.0).semibold().text_color(t.center_text))
+    u.on_click(.PostView(.Name(p.id.clone())))
+    words(mut u, pane, gx.id("name-${p.id}"), if sys { a.tr("System").to_owned() } else { a.display_name(p) })
+    u.end()
+    if a.config_is("EnableCustomUserStatuses") && !sys && !bot {
+        let has = if a.custom_status(p.user_id) is .Some(x) { !x.0.is_empty() } else { false }
+        if has { a.status_emoji(mut u, p.user_id, 16.0, "status-${p.id}-${pane.ix()}") } else if pane == .Center && p.user_id == a.me.id && !robot && a.custom_status_tutorial() {
+            let k = gx.id("update-status-${p.id}")
+            u.el(gx.hflex().h(20.0).px(6.0).rounded(4.0).bg(if u.press_id == k { t.button_bg.alpha(0.08) } else { t.fg(0.08) }).pointer())
+            u.set_id(k)
+            u.stop_press()
+            u.on_click(.PostView(.MyStatus))
+            u.icon_in(gx.div().mr(4.0).text_color(muted), "emoji-tab", 12.0)
+            u.label(gx.div().text_size(12.0).text_color(t.fg(0.75)), a.tr("Update your status"))
+            u.end()
+        }
+    }
+    let tag = gx.div().px(4.0).rounded(2.0).bg(t.fg(0.08)).text_size(10.0).bold().text_color(muted)
+    if bot || robot { u.label(tag, a.tr("BOT")) } else if guest { u.label(tag, a.tr("GUEST")) }
+    if p.kind == "system_auto_responder" { u.label(tag, a.tr("AUTOMATIC REPLY")) }
+    let time = gx.div().text_size(12.5).text_color(muted)
+    u.el(if unsent { time } else { time.pointer().hover_underline() })
+    if !unsent { u.on_click(.PostView(.Permalink(p.id.clone()))) }
+    u.tip(a.lang.full_date_time(a.local(p.create_at), a.prefs.military()))
+    words(mut u, pane, gx.id("time-${p.id}"), if pane == .Rhs && !(a.rhs is .Results { .. }) { a.relative_time(p.create_at) } else { a.time(p.create_at) })
+    u.end()
+    if a.is_sending(p.id) { a.clock(mut u) }
+    if eb.commands.is_ephemeral(p) {
+        u.label(gx.div().px(4.0).text_size(12.6).text_color(t.fg(0.75)), a.tr("(Only visible to you)"))
+        u.leaf_el(gx.div().flex_1())
+        u.el(gx.div().invisible().by_group(POST).hover_show())
+        u.el(gx.div().pointer().text_size(20.0).line_height(20.0).semibold().text_color(t.link.alpha(0.5)).hover_text(t.link.alpha(0.8)))
+        u.stop_press()
+        u.on_click(.PostView(.Dismiss(p.id.clone())))
+        u.text("×")
+        u.end()
+        u.end()
+    }
+    if p.props.contains("\"card\"") && !p.prop("card").is_empty() {
+        let open = if a.rhs is .Card(c) { c == p.id } else { false }
+        u.icon_btn("info", 20.0, if open { t.button_bg } else { t.fg(0.3) }, t.fg(0.08))
+        u.tip(a.tr("View additional info"))
+        u.on_click(.PostView(.Card(p.id.clone())))
+        u.end()
+    }
+    a.priority_tag(mut u, p.priority)
+    if p.is_pinned { a.mark_of(mut u, "pin", "Pinned") }
+    if a.prefs.saved(p.id) { a.mark_of(mut u, "bookmark", "Saved") }
+    u.end()
+}
+priv fn eb.App.mark_of(a: eb.App, mut u: gx.Ui, glyph: str, label: str) needs { eb.Io } {
+    u.el(gx.hflex().gap(2.0).text_size(12.0).text_color(a.t.link))
+    u.icon(glyph, 12.0)
+    u.text(a.tr(label))
+    u.end()
+}
+
+priv fn eb.App.post_files(a: eb.App, mut u: gx.Ui, p: eb.Post, id: str) needs { eb.Io } {
+    if p.files.is_empty() { return }
+    let files = eb.preview.sorted_files(p)
+    if files.is_empty() { return }
+    u.el(gx.hflex().flex_wrap().gap(8.0).mt(4.0))
+    if eb.media_gallery.wants_gallery(files) { a.render_gallery(mut u, files, id, POST) } else { for f in files { a.render_file(mut u, f, id, files.len() == 1) } }
+    u.end()
+}
+
+priv fn eb.App.post_embeds(a: eb.App, mut u: gx.Ui, p: eb.Post, answered: str, pane: eb.Pane) needs { eb.Io } {
+    if p.embeds.is_empty() { return }
+    let quoted: Vec<str> = [answered.clone()]
+    if a.quote_split(p) is .Some(list) { for s in list { if s.quote { quoted.push(s.post.clone()) } } }
+    for e in p.embeds {
+        let d = eb.js.doc(std.bytes.of_str(e))
+        let .Some(n) = eb.js.root(d) else { continue }
+        match eb.js.s(n, "type") {
+            "opengraph" => if a.prefs.link_previews() { a.render_link_preview(mut u, e, p, POST) }
+            "image" => a.image_embed(mut u, eb.js.s(n, "url"), p)
+            "permalink" => {
+                let from = eb.reply_ref.embed_post_id(e) ?? ""
+                // The quote over it shows it already.
+                if from.is_empty() || !quoted.contains(from) { a.render_permalink(mut u, e, list_key(pane)) }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// An emoji under a message and who put it there, first come first.
+struct Reacted { emoji: str, n: u64 = 0, me: bool = false, names: Vec<str> = [] }
+
+priv fn eb.App.post_reactions(a: eb.App, mut u: gx.Ui, p: eb.Post, here: str) needs { eb.Io } {
+    if p.reactions.is_empty() { return }
+    let t = a.t
+    let list: Vec<Reacted> = []
+    let sorted = p.reactions.clone()
+    // The emoji stand in the order they came from the server, the people by when they reacted.
+    for r in p.reactions { if !has_emoji(list, r.emoji_name) { list.push(Reacted { emoji: r.emoji_name.clone() }) } }
+    sorted.sort_by { x, y => x.create_at.cmp(y.create_at) }
+    for r in sorted {
+        a.need_user(mut u, r.user_id)
+        for i in 0..list.len() {
+            if list[i].emoji != r.emoji_name { continue }
+            list[i].n += 1
+            if r.user_id == a.me.id { list[i].me = true } else if a.users.get(r.user_id) is .Some(x) { list[i].names.push(a.user_name(x)) }
+            break
+        }
+    }
+    u.el(gx.hflex().flex_wrap().gap(4.0).mt(4.0))
+    for r in list {
+        let names: Vec<str> = []
+        if r.me { names.push(a.tr("You").to_owned()) }
+        for x in r.names { names.push(x.clone()) }
+        let others = "${r.n - names.len()}"
+        let who = std.text.join(names, ", ")
+        if r.n > names.len() {
+            who = if names.is_empty() { a.fmt("{otherUsers, number} {otherUsers, plural, one {user} other {users}}", [("otherUsers", others)]) } else { a.fmt("{users} and {otherUsers, number} other {otherUsers, plural, one {user} other {users}}", [("users", who), ("otherUsers", others)]) }
+        } else if names.len() > 1 {
+            let n = names.len() - 1
+            who = a.fmt("{users} and {lastUser}", [("users", std.text.join(names[0..n].to_vec(), ", ")), ("lastUser", names[n].clone())])
+        }
+        let text = a.fmt("{users} {reactionVerb} with {emoji}", [("users", who), ("reactionVerb", a.tr("reacted").to_owned()), ("emoji", ":${r.emoji}:")])
+        let s = gx.hflex().gap(4.0).px(6.0).h(24.0).rounded(4.0).border_1().pointer().text_size(11.0).bold().hover_bg(t.center_bg)
+        u.el(if r.me { s.border_color(t.button_bg).bg(t.button_bg.alpha(0.08)).text_color(t.button_bg) } else { s.border_color(t.fg(0.0)).bg(t.fg(0.08)).text_color(t.fg(0.64)).hover_border(t.fg(0.16)).hover_text(t.fg(0.75)) })
+        u.set_id(gx.id("re-$here-${r.emoji}"))
+        u.stop_press()
+        u.on_click(.PostView(.React(p.id.clone(), r.emoji.clone())))
+        u.tip(eb.widgets.emoji_tip(r.emoji, text, a.tr(if r.me { "(click to remove)" } else { "(click to add)" })))
+        a.emoji_el(mut u, r.emoji, 18.0)
+        u.text("${r.n}")
+        u.end()
+    }
+    u.el(gx.div().invisible().by_group(POST).hover_show())
+    u.el(gx.hflex().px(5.0).h(24.0).rounded(4.0).border_1().border_color(t.fg(0.0)).bg(t.fg(0.08)).pointer().text_color(t.fg(0.64)).hover_bg(t.center_bg).hover_border(t.fg(0.16)))
+    u.stop_press()
+    u.on_click(.PostView(.AddReaction(p.id.clone())))
+    u.tip(a.tr("Add a reaction"))
+    u.icon("face-slightly-smiling-plus", 16.0)
+    u.end()
+    u.end()
+    u.end()
+}
+fn has_emoji(list: [Reacted], name: str) -> bool {
+    for x in list { if x.emoji == name { return true } }
+    false
+}
+
+/// Under a message with answers: who answered, how many, "Follow".
+priv fn eb.App.thread_footer(a: eb.App, mut u: gx.Ui, p: eb.Post) needs { eb.Io } {
+    let t = a.t
+    let soft = t.fg(0.75)
+    let following = a.is_following(p.id)
+    let unread: i64 = 0
+    let people: Vec<str> = []
+    for x in p.participants { people.push(x.id.clone()) }
+    for th in a.threads {
+        if th.id != p.id { continue }
+        unread = th.unread_replies
+        if people.is_empty() { for x in th.participants { people.push(x.id.clone()) } }
+        break
+    }
+    people.reverse()
+    let sep = gx.div().ml(4.0).w(1.0).h(15.0).bg(t.fg(0.16))
+    u.el(gx.hflex().relative().mt(4.0).mb(1.0).h(24.0).text_size(12.0).text_color(soft))
+    if following && unread > 0 {
+        u.el(gx.div().absolute().left(-24.0).top(0.0).size(24.0).flex().items_center().justify_center())
+        u.set_id(gx.id("ft-unread-${p.id}"))
+        u.tip(a.fmt("{newReplies, plural, =0 {No unread messages} =1 {One unread message} other {# unread messages}}", [("newReplies", "$unread")]))
+        u.leaf_el(gx.div().size(8.0).rounded_full().bg(t.sidebar_active_border))
+        u.end()
+    }
+    u.el(gx.div().mr(2.0))
+    a.avatar_stack(mut u, "ft-${p.id}", people, 24.0, 5.0, soft)
+    u.end()
+    u.el(gx.hflex().h(24.0).gap(4.0).pl(8.0).pr(10.0).rounded(4.0).pointer().semibold().hover_bg(t.fg(0.08)))
+    u.stop_press()
+    u.on_click(.PostView(.Thread(p.id.clone())))
+    u.icon("reply", 14.0)
+    u.text(a.fmt("{totalReplies, plural, =0 {Reply} =1 {# reply} other {# replies}}", [("totalReplies", "${p.reply_count}")]))
+    u.end()
+    u.leaf_el(sep)
+    let s = gx.div().h(24.0).flex().items_center().ml(4.0).px(10.0).rounded(4.0).pointer().semibold()
+    u.el(if following { s.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)).hover_bg(t.button_bg.alpha(0.16)) } else { s.text_color(soft).hover_bg(t.fg(0.08)) })
+    u.stop_press()
+    u.on_click(.Threads(.Follow(p.id.clone())))
+    u.text(a.tr(if following { "Following" } else { "Follow" }))
+    u.end()
+    if p.last_reply_at > 0 {
+        u.leaf_el(sep.invisible().by_group(POST).hover_show())
+        u.label(gx.div().ml(4.0).pl(10.0).truncate().invisible().by_group(POST).hover_show(), a.fmt("Last reply {formatted}", [("formatted", eb.lower(a.relative_time(p.last_reply_at)))]))
+    }
+    u.end()
+}
+
+/// The buttons over a message's corner.
+priv fn eb.App.post_tools(a: eb.App, mut u: gx.Ui, p: eb.Post, pane: eb.Pane, menu_open: bool) needs { eb.Io } {
+    let t = a.t
+    let results = pane == .Rhs && a.rhs is .Results { .. }
+    if a.prefs.quick_reactions() {
+        for e in a.one_click_emojis(if pane == .Center || a.rhs_pane_w() > 640.0 { 3 } else { 1 }) {
+            let title = e.replace("_", " ")
+            if !title.is_empty() && title.byte(0) < 128 { title = "${eb.upper(title[0..1].clone())}${title[1..title.len()]}" }
+            tool(mut u, t, eb.widgets.emoji_tip(e, title, ""))
+            u.on_click(.PostView(.React(p.id.clone(), e.clone())))
+            a.emoji_el(mut u, e, 16.0)
+            u.end()
+        }
+    }
+    tool(mut u, t, a.tr("Add Reaction"))
+    u.on_click(.PostView(.AddReaction(p.id.clone())))
+    u.icon("face-slightly-smiling-plus", 18.0)
+    u.end()
+    tool(mut u, t, a.tr("Reply with quote"))
+    u.on_click(.PostView(.Quote(p.id.clone(), pane)))
+    u.icon("message-square-quote", 18.0)
+    u.end()
+    let saved = a.prefs.saved(p.id)
+    tool(mut u, t, a.tr(if saved { "Remove from Saved" } else { "Save Message" }))
+    u.on_click(.PostView(.Save(p.id.clone())))
+    if saved { u.icon_in(gx.div().text_color(t.link), "bookmark-minus", 18.0) } else { u.icon("bookmark", 18.0) }
+    u.end()
+    if pane == .Center || results {
+        tool(mut u, t, a.tr("Reply"))
+        u.on_click(.PostView(.Thread(if p.root_id.is_empty() { p.id.clone() } else { p.root_id.clone() })))
+        u.icon("reply", 18.0)
+        u.end()
+    }
+    if results {
+        // As wide as its word: the original's 28 px square lets it run over the buttons beside it.
+        u.el(tool_box(t))
+        u.on_click(.PostView(.Permalink(p.id.clone())))
+        u.label(gx.div().text_size(12.0).semibold().text_color(t.link).px(4.0), a.tr("Jump"))
+        u.end()
+    }
+    tool(mut u, t, if menu_open { "" } else { a.tr("Message actions").to_owned() })
+    u.on_click(.PostView(.Menu(p.id.clone(), pane)))
+    if menu_open { u.icon_in(gx.div().text_color(t.button_bg), "ellipsis", 18.0) } else { u.icon("ellipsis", 18.0) }
+    u.end()
+}
+
+// ---- Other people's messages in a card ------------------------------------------------------------
+
+/// Markdown kept under a key: a version in a history, the card of a bot.
+pub fn eb.App.cached_md(a: eb.App, mut u: gx.Ui, key_: str, message: str) needs { eb.Io } { a.md(mut u, key_, message, eb.markup.Look {}) }
+
+/// A post in a box of its own, as "Forward message" shows it.
+pub fn eb.App.post_card(a: eb.App, mut u: gx.Ui, p: eb.Post, footer: str, fold_key: str) needs { eb.Io } { a.card_in(mut u, p, footer, fold_key, 0, 1) }
+
+/// `group`: the row it stands in, whose hover it takes on; 0 for none. `sel`: the texts its text is selected with.
+priv fn eb.App.card_in(a: eb.App, mut u: gx.Ui, p: eb.Post, footer: str, fold_key: str, group: u8, sel: u64) needs { eb.Io } {
+    let t = a.t
+    let muted = t.fg(0.64)
+    let over = t.center_bg.blend(t.fg(0.04))
+    let unfolded = a.unfolded.contains(fold_key)
+    let tid = gx.id("cardfold-$fold_key")
+    a.need_user(mut u, p.user_id)
+    let outer = gx.div().w_full().max_w(860.0).rounded(4.0)
+    // Its shadow is its own hover's, its colour the row's: two elements.
+    u.el(if group == 0 { outer } else { outer.hover_shadow(3) })
+    let s = gx.vflex().w_full().px(20.0).py(16.0).gap(8.0).rounded(4.0).border_1().border_color(t.fg(0.16))
+    u.el(if group == 0 { s } else { s.bg(t.center_bg).by_group(group).hover_bg(over) })
+    u.el(gx.hflex().gap(8.0))
+    a.avatar(mut u, p.user_id, 24.0, gx.UNSET)
+    u.label(gx.div().text_size(14.0).semibold(), a.display_name(p))
+    u.label(gx.div().text_size(12.0).text_color(muted), a.relative_time(p.create_at))
+    u.end()
+    let box = gx.div().relative().w_full().text_size(14.0).text_color(t.center_text)
+    u.el(if unfolded { box } else { box.max_h(CARD_FOLD).overflow_hidden() })
+    u.el(gx.div().w_full().shrink0())
+    u.set_id(tid)
+    a.md(mut u, "card:$fold_key", p.message, eb.markup.Look { live: false, group: sel })
+    u.end()
+    if !unfolded {
+        fold_over(mut u, t.center_bg, over, 58.0, 24.0, group)
+        a.card_toggle(mut u, fold_key, false)
+        u.end()
+        u.end()
+    }
+    u.end()
+    if unfolded {
+        let tall = if u.rect_of(tid) is .Some(q) { q.3 > CARD_FOLD } else { true }
+        if tall { a.card_toggle(mut u, fold_key, true) }
+    }
+    if !footer.is_empty() { u.label(gx.div().text_size(12.0).text_color(muted), footer) }
+    u.end()
+    u.end()
+}
+priv fn eb.App.card_toggle(a: eb.App, mut u: gx.Ui, k: str, open: bool) needs { eb.Io } {
+    u.el(gx.div().text_size(12.0).text_color(a.t.link).pointer().hover_underline())
+    u.stop_press()
+    u.on_click(.PostView(.Fold(k.clone())))
+    u.text(a.tr(if open { "Show less" } else { "Show more" }))
+    u.end()
+}
+
+/// The message a link points to, under the message with the link.
+pub fn eb.App.render_permalink(a: eb.App, mut u: gx.Ui, e: str, sel: u64) needs { eb.Io } {
+    let d = eb.js.doc(std.bytes.of_str(e))
+    let .Some(n) = eb.js.root(d) else { return }
+    let .Some(x) = eb.js.get(n, "data") else { return }
+    let .Some(q) = eb.js.get(x, "post") else { return }
+    if !q.is_object() { return }
+    let p = eb.Post.read(q)
+    let kind = eb.js.s(x, "channel_type")
+    let footer = a.fmt(if kind == "P" || kind == "D" || kind == "G" { "Only visible to users in ~{channel}" } else { "Originally posted in ~{channel}" }, [("channel", eb.js.s(x, "channel_display_name"))])
+    u.el(gx.div().mt(6.0).pointer())
+    u.stop_press()
+    u.on_click(.PostView(.Permalink(p.id.clone())))
+    let place = u.cur_id()
+    a.card_in(mut u, p, footer, "pl:$place:${p.id}", POST, sel)
+    u.end()
+}
+
+pub fn eb.App.webhook_avatar(a: eb.App, mut u: gx.Ui, p: eb.Post, size: f32) needs { eb.Io } {
+    let r = eb.widgets.avatar_radius(size)
+    let url = p.prop("override_icon_url")
+    u.el(gx.div().size(size).shrink0().rounded(r).overflow_hidden().bg(a.t.fg(0.16)).flex().items_center().justify_center().text_color(a.t.fg(0.64)))
+    if url.is_empty() || !u.pic(gx.div().size_full().rounded(r), "w:$url", 1) { u.icon("bot", (size * 0.56 + 0.5).to_i64().to_f32()) }
+    u.end()
+}
+
+// ---- Files and pictures ---------------------------------------------------------------------------
+
+/// The round button that folds a picture away, in its corner.
+priv fn eb.App.hide_button(a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.div().absolute().top(-6.0).left(-2.0).size(24.0).rounded_full().border_1().border_color(t.fg(0.16)).bg(t.center_bg).shadow_sm().flex().items_center().justify_center().pointer().invisible().by_group(FILE).hover_show())
+    u.stop_press()
+    u.on_click(.MediaGallery(.Toggle(post.clone())))
+    u.caret(true, t.fg(0.75), 18.0)
+    u.end()
+}
+
+/// A picture linked in a message, under it.
+priv fn eb.App.image_embed(a: eb.App, mut u: gx.Ui, url: str, p: eb.Post) needs { eb.Io } {
+    if !url.starts_with("https://") && !url.starts_with("http://") { return }
+    if a.prefs.collapse_previews() != a.toggled_previews.contains(p.id) {
+        u.el(gx.div().mt(4.0).w(18.0).pointer())
+        u.stop_press()
+        u.on_click(.MediaGallery(.Toggle(p.id.clone())))
+        u.caret(false, a.t.fg(0.75), 18.0)
+        u.end()
+        return
+    }
+    let k = "m:$url"
+    let w: f32 = 0.0
+    let h: f32 = 0.0
+    for z in p.images { if z.url == url && z.width > 0 && z.height > 0 { w = z.width.to_f32(); h = z.height.to_f32() } }
+    let id = u.pic_id(k)
+    if w == 0.0 {
+        // Its size is not known until it has come.
+        if id == 0 { return }
+        let z = u.pic_size(k) ?? (0.0, 0.0)
+        w = z.0
+        h = z.1
+        if w <= 0.0 { return }
+    }
+    let f = if h > 350.0 { 350.0 / h } else { 1.0 }
+    u.el(gx.div().relative().mt(4.0).max_w_full().min_w0().group(FILE))
+    u.el(gx.div().max_w_full().rounded(4.0).overflow_hidden().pointer())
+    u.stop_press()
+    u.on_click(.Links(.Open("mm:image/$url")))
+    u.on_right(.Links(.Open("mm:imagemenu/$url")))
+    u.el(gx.div().w(w * f).max_w_full())
+    u.el(gx.div().w_full().aspect(w / h))
+    let _ = u.pic(gx.div().size_full(), k, 1)
+    u.end()
+    u.end()
+    u.end()
+    a.hide_button(mut u, p.id)
+    u.end()
+}
+
+/// A file of a message: a picture, or a card. `single`: the only one, a picture folds away.
+pub fn eb.App.render_file(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, post: str, single: bool) needs { eb.Io } {
+    let t = a.t
+    let muted = t.fg(0.75)
+    if f.has_preview_image && f.width > 0 && f.height > 0 && f.mime_type.starts_with("image/") {
+        if single && a.prefs.collapse_previews() != a.toggled_previews.contains(post) {
+            u.el(gx.hflex().text_size(12.0).text_color(muted))
+            u.stop_press()
+            u.el(gx.div().pointer())
+            u.on_click(.MediaGallery(.Toggle(post.clone())))
+            u.caret(false, muted, 18.0)
+            u.end()
+            u.el(gx.div().min_w0().truncate().pointer())
+            u.on_click(.MediaGallery(.Open(post.clone(), f.id.clone())))
+            u.text(f.name)
+            u.end()
+            u.end()
+            return
+        }
+        let w = f.width.to_f32()
+        let h = f.height.to_f32()
+        let k = std.num.min(std.num.min(480.0 / w, 350.0 / h), 1.0)
+        let small = w * k < 100.0
+        let tools_w = 10.0 + (if a.config_is("EnablePublicLink") { 56.0 } else { 28.0 })
+        let s = gx.div().relative().max_w_full().group(FILE)
+        u.el(if small { s.min_w(24.0 + tools_w).min_h(48.0) } else { s.min_w0() })
+        u.el(gx.div().w(w * k).max_w_full().min_w0().rounded(4.0).overflow_hidden().border_1().border_color(t.fg(0.12)).bg(t.fg(0.04)).pointer().hover_shadow(3))
+        u.stop_press()
+        u.on_click(.MediaGallery(.Open(post.clone(), f.id.clone())))
+        u.on_right(.MediaGallery(.Menu(f.id.clone(), f.name.clone())))
+        u.el(gx.div().w_full().aspect(w / h))
+        let _ = u.pic(gx.div().size_full().rounded(4.0), "f:${f.id}", 1)
+        u.end()
+        u.end()
+        if single { a.hide_button(mut u, post) }
+        let spot = gx.div().absolute()
+        u.el(if small { spot.top(-8.0).left(24.0) } else { spot.top(8.0).right(8.0) })
+        a.image_tools(mut u, f, FILE)
+        u.end()
+        u.end()
+        return
+    }
+    let ext = eb.lower(f.extension)
+    u.el(gx.hflex().w(400.0).min_w0().gap(12.0).px(16.0).py(12.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).pointer().hover_shadow(2).group(FILE))
+    u.stop_press()
+    u.on_click(.MediaGallery(.Open(post.clone(), f.id.clone())))
+    u.icon_in(gx.div().text_color(t.link), file_glyph(ext), 32.0)
+    u.el(gx.vflex().flex_1().min_w0())
+    u.label(gx.div().truncate().text_size(14.0).semibold().text_color(t.center_text), f.name)
+    u.label(gx.div().text_size(12.0).text_color(t.fg(0.64)), "${eb.upper(ext)} ${eb.human_size(f.size)}")
+    u.end()
+    if a.config_is("EnablePublicLink") {
+        let open = a.menu_is(.File(f.id.clone()))
+        let s = gx.div().shrink0()
+        u.el(if open { s } else { s.invisible().by_group(FILE).hover_show() })
+        u.el(gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().text_color(t.fg(0.64)).hover_bg(t.fg(0.08)))
+        u.stop_press()
+        u.tip(a.tr("More Actions"))
+        u.on_click(.PostView(.FileMenu(f.id.clone())))
+        u.icon("ellipsis-vertical", 18.0)
+        u.end()
+        u.end()
+    }
+    u.el(gx.div().text_color(t.fg(0.64)).hover_text(t.center_text))
+    u.tip(a.tr("Download"))
+    u.on_click(.MediaGallery(.DownloadAll([f.clone()])))
+    u.icon("download", 18.0)
+    u.end()
+    u.end()
+}
+
+/// Buttons over a picture, shown while `group` is under the pointer: copy a public link, download.
+pub fn eb.App.image_tools(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, group: u8) needs { eb.Io } {
+    let t = a.t
+    let s = gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer()
+    u.el(gx.Style { shadow: gx.LIFT + 1, ..gx.hflex().p(4.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).invisible().by_group(group).hover_show() })
+    u.stop_press()
+    if a.config_is("EnablePublicLink") {
+        let copied = a.link_copied == f.id
+        u.el(if copied { s.text_color(t.online).bg(t.online.alpha(0.16)) } else { s.text_color(t.fg(0.75)).hover_bg(t.fg(0.08)) })
+        u.tip(a.tr(if copied { "Copied" } else { "Copy link" }))
+        u.on_click(.PostView(.CopyLink(f.id.clone())))
+        u.icon(if copied { "check" } else { "link" }, 20.0)
+        u.end()
+    }
+    u.el(s.text_color(t.fg(0.75)).hover_bg(t.fg(0.08)))
+    u.tip(a.tr("Download"))
+    u.on_click(.MediaGallery(.DownloadAll([f.clone()])))
+    u.icon("download", 20.0)
+    u.end()
+    u.end()
+}
+
+/// The icon of a file by its extension.
+pub fn file_glyph(ext: str) -> str {
+    match eb.lower(ext) {
+        "html" | "htm" | "js" | "ts" | "rs" | "py" | "go" | "json" | "xml" | "css" | "sql" | "sh" => "file-code"
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" => "file-image"
+        "mp4" | "mov" | "webm" | "avi" | "mkv" => "file-video-camera"
+        "mp3" | "wav" | "ogg" | "m4a" => "file-music"
+        "zip" | "rar" | "7z" | "gz" | "tar" => "file-archive"
+        "xls" | "xlsx" | "csv" => "file-spreadsheet"
+        _ => "file-text"
+    }
+}
+/// The address of a link preview's picture.
+pub fn og_image_src(embed: str) -> Option<str> {
+    let d = eb.js.doc(std.bytes.of_str(embed))
+    let .Some(n) = eb.js.root(d) else { return .None }
+    let .Some(x) = eb.js.get(n, "data") else { return .None }
+    let .Some(list) = eb.js.get(x, "images") else { return .None }
+    if !list.is_array() { return .None }
+    let it = list.elems()
+    let .Some(i) = it.next(list) else { return .None }
+    let s = eb.js.s(i, "secure_url")
+    if s.is_empty() { s = eb.js.s(i, "url") }
+    if s.is_empty() { .None } else { .Some(s) }
+}
+
+test "sizes of linked pictures and the edited mark" {
+    let im = [eb.ImageSize { url: "https://a/b.png", width: 640, height: 480 }]
+    assert with_image_sizes("see ![x](https://a/b.png) now", im) == "see   \n![x](https://a/b.png \"640x480\")  \n now"
+    assert with_image_sizes("[![x](https://a/b.png)](https://c)", im) == "[![x](https://a/b.png \"640x480\")](https://c)"
+    assert with_edited_mark("hi ", "p", 5, true) == "hi [Edited](mm:edited/p/5/1)"
+    assert with_edited_mark("```\nx\n```", "p", 5, false) == "```\nx\n```\n\n[Edited](mm:edited/p/5/0)"
+}

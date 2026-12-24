@@ -1,0 +1,643 @@
+/// Settings' account access behind server settings, as Mattermost's: Security's OAuth 2.0 Applications and
+/// Personal Access Tokens, Advanced's Deactivate Account, and the automatic reply's message.
+/// The sections themselves are in `settings.blood`. Ported from `src/chat/account_access.rs`.
+namespace eb.account_access
+
+/// A new token's expiry and a regenerated one's (`a.pending` keys), and the boxes of their custom dates
+/// (the description is box 0).
+const EXPIRY: str = "expiry"
+const REGEN_EXPIRY: str = "regen_expiry"
+const CUSTOM_BOX: u64 = 1
+const REGEN_BOX: u64 = 2
+const DAY_MS: i64 = 86400000
+const REPLY: str = "auto-reply-message"
+/// Mattermost's automatic reply when none is written, and the longest one, in characters.
+const DEFAULT_REPLY: str = "Hello, I am out of office and unable to respond to messages."
+const REPLY_MAX: u64 = 200
+
+struct OAuthApp { id: str = "", name: str = "", description: str = "", homepage: str = "" }
+/// `secret` comes only in the answer that made the token; `expires_at` 0: never.
+struct Token { id: str = "", description: str = "", active: bool = false, expires_at: i64 = 0, secret: str = "" }
+
+/// Mattermost's confirmations over Settings.
+@derive(Eq)
+pub enum Question { None, Deactivate, CreateAdmin, Delete(str), Regenerate(str) }
+
+/// What Security's lists hold while Settings is open.
+pub struct State {
+    /// None while they load.
+    apps: Option<Vec<OAuthApp>> = .None
+    tokens: Option<Vec<Token>> = .None
+    /// "Create New Token" is open.
+    creating: bool = false
+    /// The token just made or regenerated: its secret shows this once.
+    created: Option<Token> = .None
+    question: Question = .None
+    form_error: str = ""
+    /// The server's refusal, under the section.
+    error: str = ""
+    busy: bool = false
+}
+
+pub enum Msg {
+    Apps
+    Homepage(str)
+    Deauthorize(str)
+    Deauthorized(str)
+    Tokens
+    Create
+    CancelForm
+    Save
+    Created
+    /// "disable", "enable" or "revoke" for a token.
+    Do(str, str)
+    Done
+    Ask(Question)
+    Answer
+    Regenerated
+    Deactivated
+    SignedOut
+    Copy(str)
+    Copied
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Apps => {
+            let out: Vec<OAuthApp> = []
+            if r.root() is .Some(n) { if n.is_array() {
+                let it = n.elems()
+                while it.next(n) is .Some(x) { out.push(OAuthApp { id: eb.js.s(x, "id"), name: eb.js.s(x, "name"), description: eb.js.s(x, "description"), homepage: eb.js.s(x, "homepage") }) }
+            } }
+            a.s.account_access.apps = .Some(move out)
+            if !r.ok { a.s.account_access.error = r.reason() }
+        }
+        // Whoever registered the app wrote it: a web address only.
+        .Homepage(url) => if url.starts_with("https://") || url.starts_with("http://") { let _ = eb.native.Sys.open(url, 0) }
+        .Deauthorize(id) => {
+            let w = eb.js.obj()
+            w.str("client_id", id)
+            // The server's own route, outside its API.
+            a.post_or("${a.net.base}/oauth/deauthorize", w.done(), .AccountAccess(.Deauthorized(id)))
+        }
+        .Deauthorized(id) => {
+            a.s.account_access.error = if r.ok { "" } else { r.reason() }
+            if r.ok { if a.s.account_access.apps is .Some(l) { let left = l.clone(); left.retain { x => x.id != id }; a.s.account_access.apps = .Some(move left) } }
+        }
+        .Tokens => {
+            let out: Vec<Token> = []
+            if r.root() is .Some(n) { if n.is_array() {
+                let it = n.elems()
+                while it.next(n) is .Some(x) { out.push(read_token(x)) }
+            } }
+            a.s.account_access.tokens = .Some(move out)
+            if !r.ok { a.s.account_access.error = r.reason() }
+        }
+        .Create => {
+            let max = a.token_lifetime()
+            a.s.account_access.creating = true
+            a.s.account_access.form_error = ""
+            a.set_pending(EXPIRY, default_preset(max))
+            u.field_set(eb.settings.box(0), "")
+            u.field_set(eb.settings.box(CUSTOM_BOX), default_date(max, a.this_day()))
+            u.focus_on(eb.settings.box(0))
+        }
+        .CancelForm => { a.s.account_access.creating = false; a.s.account_access.form_error = "" }
+        .Save => a.token_save(mut u)
+        .Created => if r.ok { a.token_made(r) } else {
+            a.s.account_access.busy = false
+            let words = match r.id {
+                "app.user_access_token.expires_at_required.app_error" => a.tr("An expiry date is required.").to_owned()
+                "app.user_access_token.expires_at_in_past.app_error" => a.tr("Expiry must be in the future.").to_owned()
+                "app.user_access_token.expires_at_too_far.app_error" => a.too_far()
+                _ => { a.s.account_access.error = r.reason(); return }
+            }
+            a.s.account_access.form_error = words
+        }
+        .Do(verb, id) => a.token_action(verb, id)
+        .Done => {
+            a.s.account_access.question = .None
+            a.s.account_access.error = if r.ok { "" } else { r.reason() }
+            if r.ok { a.load_tokens() }
+        }
+        .Ask(q) => {
+            if q is .Regenerate(_) {
+                let max = a.token_lifetime()
+                a.set_pending(REGEN_EXPIRY, default_preset(max))
+                u.field_set(eb.settings.box(REGEN_BOX), default_date(max, a.this_day()))
+            }
+            a.s.account_access.question = move q
+        }
+        .Answer => a.answer_question(mut u)
+        .Regenerated => if r.ok { a.token_made(r) } else {
+            a.s.account_access.busy = false
+            a.s.account_access.question = .None
+            a.s.account_access.error = r.reason()
+        }
+        .Deactivated => {
+            if !r.ok {
+                a.s.account_access.busy = false
+                a.s.account_access.question = .None
+                a.set_pending(eb.settings.ERROR, r.reason())
+                return
+            }
+            // Switching the account off ended this session already: this one's failure counts for nothing.
+            a.post_or("/users/${a.me.id}/sessions/revoke/all", "{}", .AccountAccess(.SignedOut))
+        }
+        .SignedOut => { a.s.account_access = State {}; a.logout(mut u) }
+        .Copy(s) => u.put_clip(s)
+        .Copied => { a.s.account_access.created = .None; a.discard_confirmed(mut u) }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(REPLY) { return false }
+    if what == gx.F_ENTER { u.field_newline(k) }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- When a token ends --------------------------------------------------------------------------
+// In whole days since 1970 on this computer's clock; 0: never.
+
+fn preset_days(preset: str) -> i64 { match preset { "7d" => 7, "30d" => 30, "90d" => 90, "1y" => 365, _ => 0 } }
+fn preset_name(preset: str) -> str { match preset { "none" => "No expiry", "7d" => "7 days", "30d" => "30 days", "90d" => "90 days", "1y" => "1 year", _ => "Custom date\u{2026}" } }
+/// The choices Mattermost offers: "No expiry" only when the server sets no maximum lifetime, the
+/// presets within it, then a date.
+fn presets(max: i64) -> Vec<str> {
+    let out: Vec<str> = []
+    if max <= 0 { out.push("none") }
+    for p in ["7d", "30d", "90d", "1y"] { if max <= 0 || preset_days(p) <= max { out.push(p.clone()) } }
+    out.push("custom")
+    out
+}
+/// None without a maximum lifetime, else the longest of 30 and 7 days it allows, else a date.
+fn default_preset(max: i64) -> str { if max <= 0 { "none" } else if max >= 30 { "30d" } else if max >= 7 { "7d" } else { "custom" } }
+/// The date the custom box starts with: in 30 days, or the maximum lifetime when shorter.
+fn default_date(max: i64, today: i64) -> str {
+    let t = eb.Time.of_day(today + (if max > 0 && max < 30 { max } else { 30 }))
+    "${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)}"
+}
+/// `YYYY-MM-DD` as a day; 0 when it isn't one.
+fn read_date(s: str) -> i64 {
+    let n: Vec<i64> = []
+    for p in s.trim().split("-") {
+        if p.is_empty() || p.len() > 4 { return 0 }
+        let v: i64 = 0
+        for i in 0..p.len() {
+            let c = p.byte(i)
+            if c < '0' || c > '9' { return 0 }
+            v = v * 10 + (c - '0').to_i64()
+        }
+        n.push(v)
+    }
+    if n.len() != 3 || n[1] < 1 || n[1] > 12 || n[2] < 1 || n[2] > 31 { return 0 }
+    let day = eb.day_of(n[0], n[1].to_u32(), n[2].to_u32())
+    // The 31st of a shorter month falls into the next one.
+    if eb.Time.of_day(day).mday.to_i64() == n[2] { day } else { 0 }
+}
+fn end_day(preset: str, date: str, today: i64) -> i64 {
+    if preset == "custom" { return read_date(date) }
+    let n = preset_days(preset)
+    if n == 0 { 0 } else { today + n }
+}
+/// What is wrong with a choice: 1 a date is needed, 2 it is over, 3 it is too far.
+fn problem(preset: str, date: str, max: i64, today: i64) -> u8 {
+    let day = end_day(preset, date, today)
+    if day == 0 { return if preset == "custom" || max > 0 { 1 } else { 0 } }
+    if day < today { 2 } else if max > 0 && day > today + max { 3 } else { 0 }
+}
+/// The end of the day sits up to a day past the server's limit, which counts from now: kept within it.
+fn clamp_expiry(at: i64, max: i64, now: i64) -> i64 { if at > 0 && max > 0 { std.num.min(at, now + max * DAY_MS) } else { at } }
+
+/// The last millisecond of a day of this computer's.
+fn end_of_day(day: i64) -> i64 needs { eb.Io } {
+    let wall = (day + 1) * DAY_MS - 1
+    let near = wall - eb.native.Sys.utc_offset(wall).to_i64() * 1000
+    wall - eb.native.Sys.utc_offset(near).to_i64() * 1000
+}
+priv fn eb.App.this_day(a: eb.App) -> i64 needs { eb.Io } { eb.Time.at(a.now_ms, eb.native.Sys.utc_offset(a.now_ms).to_i64()).day }
+/// The longest a token may live, days; 0: no limit.
+priv fn eb.App.token_lifetime(a: eb.App) -> i64 {
+    let n = std.num.parse_i64(a.prefs.cfg("MaximumPersonalAccessTokenLifetimeDays")) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
+    if n < 0 { 0 } else { std.num.min(n, 1000000) }
+}
+priv fn eb.App.too_far(a: eb.App) -> str { a.fmt("Expiry can be at most {days, number} {days, plural, one {day} other {days}} from now.", [("days", "${a.token_lifetime()}")]) }
+/// The error of the choice under `key_`, "" for none.
+priv fn eb.App.expiry_error(a: eb.App, u: gx.Ui, key_: str, date_box: u64) -> str needs { eb.Io } {
+    match problem(a.pending(key_), u.field_text(eb.settings.box(date_box)), a.token_lifetime(), a.this_day()) {
+        0 => ""
+        1 => a.tr("An expiry date is required.").to_owned()
+        2 => a.tr("Expiry must be in the future.").to_owned()
+        _ => a.too_far()
+    }
+}
+/// The moment to send, 0 for none.
+priv fn eb.App.expiry_at(a: eb.App, u: gx.Ui, key_: str, date_box: u64) -> i64 needs { eb.Io } {
+    let day = end_day(a.pending(key_), u.field_text(eb.settings.box(date_box)), a.this_day())
+    if day == 0 { 0 } else { clamp_expiry(end_of_day(day), a.token_lifetime(), a.now_ms) }
+}
+
+// ---- Requests -----------------------------------------------------------------------------------
+
+priv fn read_token(x: std.json.DocNode) -> Token {
+    Token { id: eb.js.s(x, "id"), description: eb.js.s(x, "description"), active: eb.js.b(x, "is_active"), expires_at: eb.js.i(x, "expires_at"), secret: eb.js.s(x, "token") }
+}
+/// The server allows personal access tokens and our roles let us make them.
+pub fn eb.App.may_use_access_tokens(a: eb.App) -> bool {
+    if !a.config_is("EnableUserAccessTokens") { return false }
+    for x in a.me.roles.split(" ") { if x == "system_user_access_token" || x == "system_admin" { return true } }
+    false
+}
+/// A section opened: its list loads, a token form left open before goes.
+pub fn eb.App.section_opened(mut a: eb.App, mut u: gx.Ui, key_: str) needs { eb.Io } {
+    match key_ {
+        "theme" => a.s.custom_theme = eb.custom_theme.State {}
+        "auto_reply" => {
+            let saved = a.me.np("auto_responder_message")
+            u.field_set(gx.id(REPLY), if saved.is_empty() { a.tr(DEFAULT_REPLY).to_owned() } else { saved })
+        }
+        "oauth_apps" => {
+            a.s.account_access.apps = .None
+            a.s.account_access.error = ""
+            a.get_or("/users/${a.me.id}/oauth/apps/authorized", .AccountAccess(.Apps))
+        }
+        "tokens" => {
+            a.s.account_access = State {}
+            a.set_pending(EXPIRY, default_preset(a.token_lifetime()))
+            a.load_tokens()
+        }
+        _ => {}
+    }
+}
+priv fn eb.App.load_tokens(mut a: eb.App) needs { eb.Io } { a.get_or("/users/${a.me.id}/tokens?page=0&per_page=200", .AccountAccess(.Tokens)) }
+/// The token form's Save (and Enter in its description): a system admin is asked first.
+pub fn eb.App.token_save(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.s.account_access.creating || a.s.account_access.busy { return }
+    u.dirty = true
+    if a.is_admin() { a.s.account_access.question = .CreateAdmin } else { a.create_token(mut u) }
+}
+priv fn eb.App.create_token(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.account_access.question = .None
+    let description = u.field_text(eb.settings.box(0)).trim()
+    let wrong = if description.is_empty() { a.tr("Please enter a description.").to_owned() } else { a.expiry_error(u, EXPIRY, CUSTOM_BOX) }
+    a.s.account_access.form_error = wrong.clone()
+    if !wrong.is_empty() { return }
+    a.s.account_access.busy = true
+    let w = eb.js.obj()
+    w.str("description", description)
+    let at = a.expiry_at(u, EXPIRY, CUSTOM_BOX)
+    if at > 0 { w.int("expires_at", at) }
+    a.post_or("/users/${a.me.id}/tokens", w.done(), .AccountAccess(.Created))
+}
+/// A token made or regenerated: its secret shows, and leaving the section asks "Copied Your Token?" first.
+priv fn eb.App.token_made(mut a: eb.App, r: eb.Reply) needs { eb.Io } {
+    let made = if r.root() is .Some(n) { read_token(n) } else { Token {} }
+    let tokens = a.s.account_access.tokens.clone()
+    a.s.account_access = State { tokens: move tokens, created: .Some(move made) }
+    a.set_pending(eb.settings.UNSAVED, "true")
+    a.load_tokens()
+}
+priv fn eb.App.token_action(mut a: eb.App, verb: str, id: str) needs { eb.Io } {
+    let w = eb.js.obj()
+    w.str("token_id", id)
+    a.post_or("/users/tokens/$verb", w.done(), .AccountAccess(.Done))
+}
+/// Deactivate Account's red Deactivate: "Confirm Deactivation" first.
+pub fn eb.App.ask_deactivate(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.account_access.question = .Deactivate
+    a.s.account_access.busy = false
+    u.dirty = true
+}
+priv fn eb.App.answer_question(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.account_access.busy { return }
+    match a.s.account_access.question.clone() {
+        .None => {}
+        .Deactivate => { a.s.account_access.busy = true; a.put_or("/users/${a.me.id}/active", "{\"active\":false}", .AccountAccess(.Deactivated)) }
+        .CreateAdmin => a.create_token(mut u)
+        .Delete(id) => a.token_action("revoke", id)
+        .Regenerate(id) => {
+            if !a.expiry_error(u, REGEN_EXPIRY, REGEN_BOX).is_empty() { return }
+            a.s.account_access.busy = true
+            let w = eb.js.obj()
+            w.str("token_id", id)
+            let at = a.expiry_at(u, REGEN_EXPIRY, REGEN_BOX)
+            if at > 0 { w.int("expires_at", at) }
+            a.post_or("/users/tokens/rotate", w.done(), .AccountAccess(.Regenerated))
+        }
+    }
+}
+/// Shuts the question over Settings; false: there was none.
+pub fn eb.App.close_account_question(mut a: eb.App, mut u: gx.Ui) -> bool {
+    if a.s.account_access.question == .None { return false }
+    a.s.account_access.question = .None
+    u.dirty = true
+    true
+}
+/// The account menu's "Out of office": back Online, asked first unless the preference says not to.
+pub fn eb.App.leave_out_of_office(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.menu = .None
+    if (a.prefs.get("auto_reset_manual_status", a.me.id) ?? "").is_empty() { a.open_status_reset(mut u, "ooo") } else { a.set_status(mut u, "online") }
+}
+/// The automatic reply to save: 200 characters of the box, the default message for an empty one.
+pub fn eb.App.auto_reply_message(mut a: eb.App, mut u: gx.Ui) -> str needs { eb.Io } {
+    let out: Vec<u8> = []
+    let n: u64 = 0
+    for c in u.field_text(gx.id(REPLY)).chars() { if n < REPLY_MAX { let _ = out.push_scalar(c); n += 1 } }
+    let s = std.text.from_utf8_lossy(out)
+    if s.trim().is_empty() { a.tr(DEFAULT_REPLY).to_owned() } else { s }
+}
+
+// ---- Views --------------------------------------------------------------------------------------
+
+/// A Mattermost link inside a section ("Deauthorize", "Disable", "Delete").
+priv fn eb.App.act_link(a: eb.App, mut u: gx.Ui, size: f32, label: str, move m: Msg) needs { eb.Io } {
+    u.el(gx.div().text_size(size).text_color(a.t.link).pointer().hover_underline())
+    u.on_click(.AccountAccess(move m))
+    u.text(a.tr(label))
+    u.end()
+}
+
+/// "auto_reply", "oauth_apps" or "tokens"; its choices are `a.pending(k)`, its inputs `eb.settings.box(i)`.
+pub fn eb.App.render_account_field(a: eb.App, mut u: gx.Ui, name: str) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex().gap(12.0))
+    match name {
+        "auto_reply" => {
+            u.el(gx.div().mt(8.0).px(12.0).py(6.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).cursor_text())
+            u.el(gx.div().px(9.6).py(6.4))
+            a.area(mut u, gx.div().w_full().h(103.2), gx.id(REPLY), a.tr("Message").to_owned(), gx.FieldOpts { hint: t.fg(0.64) }, [])
+            u.end()
+            u.end()
+        }
+        "oauth_apps" => a.render_apps(mut u)
+        _ => a.render_tokens(mut u)
+    }
+    if !a.s.account_access.error.is_empty() && name != "auto_reply" {
+        u.el(gx.hflex().gap(4.0).text_color(t.error))
+        u.icon_in(gx.div().shrink0(), "circle-alert", 18.0)
+        u.label(gx.div().flex_1().min_w0(), a.s.account_access.error)
+        u.end()
+    }
+    u.end()
+}
+/// OAuth 2.0 Applications: each with its homepage, description and Deauthorize.
+priv fn eb.App.render_apps(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let .Some(apps) = a.s.account_access.apps else { a.loading_indicator(mut u); return }
+    if apps.is_empty() { u.label(gx.div().text_color(t.fg(0.64)), a.tr("No OAuth 2.0 Applications are authorized.")); return }
+    u.el(gx.vflex())
+    u.label(gx.div().text_size(13.0), a.tr("Applications act on your behalf to access your data based on the permissions you grant them."))
+    u.el(gx.vflex().py(10.0))
+    let first = true
+    for x in apps {
+        let s = gx.vflex().items_start().pl(15.0).py(10.0)
+        u.el(if first { s } else { s.border_t(1.0).border_color(t.fg(0.16)) })
+        first = false
+        u.el(gx.hflex().gap(4.0))
+        u.label(gx.div().semibold(), x.name)
+        u.label(gx.div().text_size(13.0), "-")
+        u.el(gx.div().text_size(13.0).text_color(t.link).pointer())
+        u.on_click(.AccountAccess(.Homepage(x.homepage.clone())))
+        u.text(x.homepage)
+        u.end()
+        u.end()
+        u.label(gx.div().my(5.0).text_size(13.0), x.description)
+        a.act_link(mut u, 13.0, "Deauthorize", .Deauthorize(x.id.clone()))
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+/// The expiry dropdown, its date box for "Custom date…" and the server's limits under it.
+priv fn eb.App.expiry_picker(a: eb.App, mut u: gx.Ui, key_: str, date_box: u64) needs { eb.Io } {
+    let t = a.t
+    let max = a.token_lifetime()
+    let options: Vec<(str, str)> = []
+    for p in presets(max) { options.push((p.clone(), a.tr(preset_name(p)).to_owned())) }
+    u.el(gx.hflex().items_start().gap(12.0))
+    u.el(gx.hflex().h(34.0).bold())
+    u.text(a.tr("Expires: "))
+    u.end()
+    u.el(gx.vflex())
+    a.settings_select(mut u, key_, options, 140.0, false)
+    if a.pending_is(key_, "custom") {
+        u.el(gx.hflex().mt(8.0).w(200.0).h(34.0).px(17.6).rounded(4.0).border_1().border_color(t.fg(0.16)).line_height(20.0).cursor_text())
+        u.field(gx.div().flex_1().min_w0(), eb.settings.box(date_box), "", gx.FieldOpts {}, [])
+        u.end()
+    }
+    if max > 0 {
+        let hint = gx.div().pt(8.0).text_color(t.fg(0.64))
+        u.label(hint, a.fmt("Tokens can be valid for up to {days, number} {days, plural, one {day} other {days}}.", [("days", "$max")]))
+        u.label(hint, a.tr("Your administrator requires all personal access tokens to have an expiry date."))
+    }
+    u.end()
+    u.end()
+}
+/// Personal Access Tokens: Mattermost's words, the tokens, then Create Token, its form or the new
+/// token's secret.
+priv fn eb.App.render_tokens(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let s = a.s.account_access
+    let intro = eb.untag(a.tr("<linkTokens>Personal access tokens</linkTokens> function similarly to session tokens and can be used by integrations to <linkAPI>authenticate against the REST API</linkAPI>."))
+    let .Some(tokens) = s.tokens else {
+        u.text(intro)
+        a.loading_indicator(mut u)
+        return
+    }
+    let new = if s.created is .Some(c) { c.id.clone() } else { "" }
+    u.el(gx.vflex())
+    u.text(intro)
+    // Mattermost's `alert-transparent`: no border or fill here, 8 by 12 px around.
+    u.el(gx.vflex().mt(20.0).px(12.0).py(8.0))
+    let first = true
+    for x in tokens {
+        if x.id == new { continue }
+        if !first { u.leaf_el(gx.div().my(16.0).h(1.0).bg(t.fg(0.16))) }
+        a.token_row(mut u, x, first)
+        first = false
+    }
+    if first { u.text(a.tr("No personal access tokens.")) }
+    u.end()
+    if s.created is .Some(c) { a.new_secret(mut u, c) } else if s.creating { a.token_form(mut u) } else {
+        u.el(gx.hflex().mt(20.0))
+        a.mm_button(mut u, .Primary, "Create Token", .AccountAccess(.Create))
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.token_row(a: eb.App, mut u: gx.Ui, x: Token, first: bool) needs { eb.Io } {
+    let t = a.t
+    let over = x.expires_at > 0 && x.expires_at < a.now_ms
+    let color = if x.active && !over { t.online } else { t.error }
+    u.el(gx.vflex().pt(if first { 3.0 } else { 0.0 }))
+    u.el(gx.hflex().gap(4.0))
+    u.label(gx.div().truncate(), "${a.tr("Token Description: ")}${x.description}")
+    u.label(gx.div().shrink0().px(6.0).py(1.0).rounded(4.0).bg(color.alpha(0.16)).text_color(color).text_size(11.0).line_height(16.0).semibold(), eb.upper(a.tr(if !x.active { "Disabled" } else if over { "Expired" } else { "Active" })))
+    u.end()
+    u.label(gx.div().my(4.0).truncate(), "${a.tr("Token ID: ")}${x.id}")
+    u.el(gx.hflex().mb(4.0).gap(4.0))
+    if x.expires_at > 0 {
+        let (date, time) = a.lang.short_date_time(a.local(x.expires_at), a.prefs.military())
+        u.text("${a.tr("Expires: ")}$date $time")
+        // Mattermost warns of a token expiring within a week.
+        if x.active && !over && x.expires_at - a.now_ms < 7 * DAY_MS {
+            let left = eb.Time.at(x.expires_at, eb.native.Sys.utc_offset(x.expires_at).to_i64()).day - a.this_day()
+            u.el(gx.hflex().gap(4.0).text_color(t.away))
+            u.icon("triangle-alert", 12.0)
+            u.text(a.fmt("Expires in {days, number} {days, plural, one {day} other {days}}", [("days", "$left")]))
+            u.end()
+        }
+    } else { u.text("${a.tr("Expires: ")}${a.tr("Never")}") }
+    u.end()
+    u.el(gx.hflex())
+    a.act_link(mut u, 14.0, if x.active { "Disable" } else { "Enable" }, .Do(if x.active { "disable" } else { "enable" }, x.id.clone()))
+    u.text("\u{a0}-\u{a0}")
+    if x.active {
+        a.act_link(mut u, 14.0, "Regenerate", .Ask(.Regenerate(x.id.clone())))
+        u.text("\u{a0}-\u{a0}")
+    }
+    a.act_link(mut u, 14.0, "Delete", .Ask(.Delete(x.id.clone())))
+    u.end()
+    u.end()
+}
+/// "Access Token: …" with its copy button.
+priv fn eb.App.secret_line(a: eb.App, mut u: gx.Ui, secret: str) needs { eb.Io } {
+    u.el(gx.hflex().gap(6.0))
+    u.label(gx.div().bold(), "${a.tr("Access Token: ")}$secret")
+    u.el(gx.div().text_color(a.t.link).pointer())
+    u.on_click(.AccountAccess(.Copy(secret.clone())))
+    u.tip("Copy Token")
+    u.icon("copy", 14.0)
+    u.end()
+    u.end()
+}
+priv fn eb.App.new_secret(a: eb.App, mut u: gx.Ui, x: Token) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex().mt(20.0).p(15.0).gap(2.0).rounded(4.0).border_1().border_color(t.away.alpha(0.32)).bg(t.away.alpha(0.12)))
+    u.el(gx.hflex().items_start().gap(8.0))
+    u.el(gx.hflex().h(20.0).text_color(t.away))
+    u.icon("triangle-alert", 14.0)
+    u.end()
+    u.label(gx.div().flex_1().min_w0(), a.tr("Please copy the access token below. You won't be able to see it again!"))
+    u.end()
+    u.leaf_el(gx.div().h(20.0))
+    u.label(gx.div().truncate(), "${a.tr("Token Description: ")}${x.description}")
+    u.label(gx.div().truncate(), "${a.tr("Token ID: ")}${x.id}")
+    a.secret_line(mut u, x.secret)
+    u.end()
+}
+priv fn eb.App.token_form(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let wrong = a.expiry_error(u, EXPIRY, CUSTOM_BOX)
+    let shown = if a.s.account_access.form_error.is_empty() { wrong.clone() } else { a.s.account_access.form_error.clone() }
+    let dead = a.s.account_access.busy || !wrong.is_empty() || u.field_text(eb.settings.box(0)).trim().is_empty()
+    u.el(gx.vflex().mt(20.0).p(20.0).gap(12.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.fg(0.04)))
+    u.label(gx.div().semibold(), a.tr("Create New Token"))
+    u.el(gx.hflex().gap(12.0))
+    u.label(gx.div().bold(), a.tr("Token Description: "))
+    u.el(gx.hflex().w(161.0).h(40.0).px(21.6).rounded(4.0).border_1().border_color(t.fg(0.12)).bg(t.center_bg).line_height(20.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), eb.settings.box(0), "", gx.FieldOpts {}, [])
+    u.end()
+    u.end()
+    a.expiry_picker(mut u, EXPIRY, CUSTOM_BOX)
+    u.text(a.tr("Enter a description for your token to remember what it does."))
+    if !shown.is_empty() { u.label(gx.div().text_color(t.error), shown) }
+    u.el(gx.hflex().gap(8.0))
+    a.mm_button(mut u, .Primary, "Save", if dead { .None } else { .AccountAccess(.Save) })
+    a.mm_button(mut u, .Tertiary, "Cancel", .AccountAccess(.CancelForm))
+    u.end()
+    u.end()
+}
+/// The question over Settings: Deactivate's, or one about a token.
+pub fn eb.App.render_account_question(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let q = a.s.account_access.question.clone()
+    let danger = gx.vflex().p(15.0).rounded(4.0).border_1().border_color(t.error.alpha(0.24)).bg(t.error.alpha(0.12))
+    let (title, button) = match q {
+        .None => return
+        .Deactivate => ("Confirm Deactivation", "Yes, deactivate my account")
+        .CreateAdmin => ("Create System Admin Personal Access Token", "Yes, Create")
+        .Delete(_) => ("Delete Token?", "Yes, Delete")
+        .Regenerate(_) => ("Regenerate Token?", "Yes, Regenerate")
+    }
+    let blocked = a.s.account_access.busy
+    a.second_begin(mut u, a.tr(title), false, .AccountAccess(.Ask(.None)))
+    u.el(gx.vflex().px(32.0).pt(8.0).text_size(14.0).line_height(20.0))
+    match q {
+        .None => {}
+        .Deactivate => u.text(a.tr("Are you sure you want to deactivate your account? This can only be reversed by your System Administrator."))
+        .CreateAdmin => {
+            u.el(danger)
+            u.text(a.tr("You are generating a personal access token with System Admin permissions. Are you sure want to create this token?"))
+            u.end()
+        }
+        .Delete(id) => {
+            u.el(danger)
+            // Mattermost's first sentence names Mattermost: left out, as its other mentions in the interface.
+            u.bold_runs(a.fmt("Are you sure you want to delete the <b>{description}</b> token?", [("description", a.token_name(id))]), 700)
+            u.end()
+        }
+        .Regenerate(id) => {
+            let wrong = a.expiry_error(u, REGEN_EXPIRY, REGEN_BOX)
+            blocked = blocked || !wrong.is_empty()
+            u.el(gx.vflex().gap(12.0))
+            u.el(danger)
+            u.text(a.tr("The current secret for this token will stop working immediately. Any integrations using it will need to be updated with the new secret. You cannot undo this action."))
+            u.end()
+            a.expiry_picker(mut u, REGEN_EXPIRY, REGEN_BOX)
+            if !wrong.is_empty() { u.label(gx.div().text_color(t.error), wrong) }
+            u.bold_runs(a.fmt("Are you sure you want to regenerate the <b>{description}</b> token?", [("description", a.token_name(id))]), 700)
+            u.end()
+        }
+    }
+    u.end()
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .AccountAccess(.Ask(.None)))
+    a.mm_button(mut u, if q == .Deactivate { .Danger } else { .Primary }, button, if blocked { .None } else { .AccountAccess(.Answer) })
+    u.end()
+    a.second_end(mut u)
+}
+priv fn eb.App.token_name(a: eb.App, id: str) -> str {
+    if a.s.account_access.tokens is .Some(l) { for x in l { if x.id == id { return x.description.clone() } } }
+    ""
+}
+/// "Copied Your Token?" in place of "Discard Changes?" while a new token's secret shows; false: there is none.
+pub fn eb.App.render_copied_question(a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    let .Some(x) = a.s.account_access.created else { return false }
+    // Mattermost's has no Cancel: × keeps the secret showing.
+    a.second_begin(mut u, a.tr("Copied Your Token?"), false, .Settings(.Keep))
+    u.el(gx.vflex().px(32.0).pt(8.0).gap(20.0).text_size(14.0).line_height(20.0))
+    u.text(a.tr("Make sure you have copied and saved the access token below. You won't be able to see it again!"))
+    a.secret_line(mut u, x.secret)
+    u.end()
+    u.el(gx.hflex().px(32.0).py(24.0).justify_end())
+    a.mm_button(mut u, .Primary, "Yes, I have copied the token", .AccountAccess(.Copied))
+    u.end()
+    a.second_end(mut u)
+    true
+}
+
+test "a token's expiry as Mattermost offers and checks it" {
+    // No maximum: "No expiry" first and by default; a 10-day maximum: 7 days and a date.
+    assert presets(0)[0] == "none"
+    assert presets(10) == ["7d", "custom"]
+    assert default_preset(0) == "none" && default_preset(90) == "30d" && default_preset(10) == "7d" && default_preset(3) == "custom"
+    let today = read_date("2026-11-26")
+    assert default_date(0, today) == "2026-12-26"
+    assert default_date(5, today) == "2026-12-01"
+    assert end_day("none", "", today) == 0
+    assert end_day("7d", "", today) == read_date("2026-12-03")
+    assert end_day("custom", "2027-01-05", today) == today + 40
+    // Dates that aren't one.
+    for x in ["05.01.2027", "", "2027-02-30", "2027-13-01", "--", "2027-1", "20270-01-01", "+027-01-01"] { assert read_date(x) == 0 }
+    assert problem("custom", "", 0, today) == 1
+    assert problem("custom", "2026-11-20", 0, today) == 2
+    assert problem("custom", "2027-11-20", 30, today) == 3
+    assert problem("none", "", 0, today) == 0
+    assert problem("none", "", 30, today) == 1
+    // The end of the day kept within the server's limit, counted from now.
+    assert clamp_expiry(1000 + 40 * DAY_MS, 30, 1000) == 1000 + 30 * DAY_MS
+    assert clamp_expiry(1000 + 40 * DAY_MS, 0, 1000) == 1000 + 40 * DAY_MS
+}

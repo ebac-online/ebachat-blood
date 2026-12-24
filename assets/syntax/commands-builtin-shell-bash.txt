@@ -1,0 +1,785 @@
+s	commands.builtin.shell.bash
+s	meta.function-call.shell
+s	support.function.set.shell
+s	support.function.help.shell
+s	support.function.mapfile.shell
+s	support.function.getopts.shell
+s	support.function.cd.shell
+s	support.function.suspend.shell
+s	support.function.colon.shell
+s	support.function.printf.shell
+s	support.function.hash.shell
+s	support.function.ulimit.shell
+s	support.function.umask.shell
+s	support.function.source.shell
+s	support.function.builtin.shell
+s	support.function.exit.shell
+s	support.function.type.shell
+s	support.function.bg.shell
+s	keyword.control.flow.return.shell
+s	support.function.exec.shell
+s	support.function.read.shell
+s	support.function.enable.shell
+s	support.function.pwd.shell
+s	support.function.logout.shell
+s	support.function.eval.shell
+s	support.function.fg.shell
+s	support.function.disown.shell
+s	support.function.echo.shell
+s	support.function.dot.shell
+s	support.function.wait.shell
+s	support.function.jobs.shell
+s	support.function.bind.shell
+s	support.function.caller.shell
+s	support.function.times.shell
+s	support.function.unalias.shell
+s	support.function.command.shell
+s	support.function.trap.shell
+s	support.function.shift.shell
+s	support.function.kill.shell
+s	support.function.readarray.shell
+s	support.function.shopt.shell
+s	support.function.unset.shell
+s	meta.function-call.arguments.shell
+s	keyword.operator.end-of-options.shell
+s	variable.parameter.option.shell
+s	punctuation.definition.parameter.shell
+r	
+r	set(?=\s|;|(?m:$)|>|<|\|)
+r	help(?=\s|;|(?m:$)|>|<|\|)
+r	mapfile(?=\s|;|(?m:$)|>|<|\|)
+r	getopts(?=\s|;|(?m:$)|>|<|\|)
+r	cd(?=\s|;|(?m:$)|>|<|\|)
+r	suspend(?=\s|;|(?m:$)|>|<|\|)
+r	:(?=\s|;|(?m:$)|>|<|\|)
+r	printf(?=\s|;|(?m:$)|>|<|\|)
+r	hash(?=\s|;|(?m:$)|>|<|\|)
+r	ulimit(?=\s|;|(?m:$)|>|<|\|)
+r	umask(?=\s|;|(?m:$)|>|<|\|)
+r	source(?=\s|;|(?m:$)|>|<|\|)
+r	builtin(?=\s|;|(?m:$)|>|<|\|)
+r	exit(?=\s|;|(?m:$)|>|<|\|)
+r	type(?=\s|;|(?m:$)|>|<|\|)
+r	bg(?=\s|;|(?m:$)|>|<|\|)
+r	return(?=\s|;|(?m:$)|>|<|\|)
+r	exec(?=\s|;|(?m:$)|>|<|\|)
+r	read(?=\s|;|(?m:$)|>|<|\|)
+r	enable(?=\s|;|(?m:$)|>|<|\|)
+r	pwd(?=\s|;|(?m:$)|>|<|\|)
+r	logout(?=\s|;|(?m:$)|>|<|\|)
+r	eval(?=\s|;|(?m:$)|>|<|\|)
+r	fg(?=\s|;|(?m:$)|>|<|\|)
+r	disown(?=\s|;|(?m:$)|>|<|\|)
+r	echo(?=\s|;|(?m:$)|>|<|\|)
+r	\.(?=\s|;|(?m:$)|>|<|\|)
+r	wait(?=\s|;|(?m:$)|>|<|\|)
+r	jobs(?=\s|;|(?m:$)|>|<|\|)
+r	bind(?=\s|;|(?m:$)|>|<|\|)
+r	caller(?=\s|;|(?m:$)|>|<|\|)
+r	times(?=\s|;|(?m:$)|>|<|\|)
+r	unalias(?=\s|;|(?m:$)|>|<|\|)
+r	command(?=\s|;|(?m:$)|>|<|\|)
+r	trap(?=\s|;|(?m:$)|>|<|\|)
+r	shift(?=\s|;|(?m:$)|>|<|\|)
+r	kill(?=\s|;|(?m:$)|>|<|\|)
+r	readarray(?=\s|;|(?m:$)|>|<|\|)
+r	shopt(?=\s|;|(?m:$)|>|<|\|)
+r	unset(?=\s|;|(?m:$)|>|<|\|)
+r	(?:\s+|^)--(?=\s|(?m:$))
+r	(?:\s+|^)((\-|\+)(?:[o]|[abefhkmnptuvxBCEHPT]+))(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[dms]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[dnOstuCc])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[LPe@])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[f])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[v])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[rpl]|[dt]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[HSabcdefiklmnpqrstuvxPT]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[pS])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[afptP]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[a]|[cl]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[adeinNprstu]|[ers]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[af]|[dnps]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[LP]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[h]|[ar]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[neE]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[n])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[x]|[lnprs]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[mqurfx]|[lpsvPSVX]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[a])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[pVv]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[lp]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[snlL])(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[o]|[pqsu]+)(?=\s|;|(?m:$)|`|\))
+r	(?:\s+|^)((-)[fnv]+)(?=\s|;|(?m:$)|`|\))
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1	1,2		=78:12,4		
+m	2	1,3		=78:12,5		
+m	3	1,4		=78:12,6		
+m	4	1,5		=78:12,7		
+m	5	1,6		=78:12,8		
+m	6	1,7		=78:12,9		
+m	7	1,8		=78:12,10		
+m	8	1,9		=78:12,11		
+m	9	1,10		=78:12,12		
+m	10	1,11		=78:12,13		
+m	11	1,12		=78:12,14		
+m	12	1,13		=78:12,15		
+m	13	1,14		=78:12,16		
+m	14	1,15		=78:12,17		
+m	15	1,16		=78:12,18		
+m	16	1,17		=78:12,19		
+m	17	1,18		=78:12,20		
+m	18	1,19		=78:12,21		
+m	19	1,20		=78:12,22		
+m	20	1,21		=78:12,23		
+m	21	1,22		=78:12,24		
+m	22	1,23		=78:12,25		
+m	23	1,24		=78:12,26		
+m	24	1,25		=78:12,27		
+m	25	1,26		=78:12,28		
+m	26	1,27		=78:12,29		
+m	27	1,28		=78:12,30		
+m	28	1,29		=78:12,31		
+m	29	1,30		=78:12,32		
+m	30	1,31		=78:12,33		
+m	31	1,32		=78:12,34		
+m	32	1,33		=78:12,35		
+m	33	1,34		=78:12,36		
+m	34	1,35		=78:12,37		
+m	35	1,36		=78:12,38		
+m	36	1,37		=78:12,39		
+m	37	1,38		=78:12,40		
+m	38	1,39		=78:12,41		
+m	39	1,40		=78:12,42		
+m	40	1,41		=78:12,43		
+c						prototype
+i	78:3
+c				3		cmd-args-set
+m	0			=44		
+c				3		cmd-args-help
+m	0			=45		
+c				3		cmd-args-mapfile
+m	0			=46		
+c				3		cmd-args-getopts
+m	0			=47		
+c				3		cmd-args-cd
+m	0			=48		
+c				3		cmd-args-suspend
+m	0			=49		
+c				3		cmd-args-colon
+m	0			=50		
+c				3		cmd-args-printf
+m	0			=51		
+c				3		cmd-args-hash
+m	0			=52		
+c				3		cmd-args-ulimit
+m	0			=53		
+c				3		cmd-args-umask
+m	0			=54		
+c				3		cmd-args-source
+m	0			=55		
+c				3		cmd-args-builtin
+m	0			=56		
+c				3		cmd-args-exit
+m	0			=57		
+c				3		cmd-args-type
+m	0			=58		
+c				3		cmd-args-bg
+m	0			=59		
+c				3		cmd-args-return
+m	0			=60		
+c				3		cmd-args-exec
+m	0			=61		
+c				3		cmd-args-read
+m	0			=62		
+c				3		cmd-args-enable
+m	0			=63		
+c				3		cmd-args-pwd
+m	0			=64		
+c				3		cmd-args-logout
+m	0			=65		
+c				3		cmd-args-eval
+m	0			=66		
+c				3		cmd-args-fg
+m	0			=67		
+c				3		cmd-args-disown
+m	0			=68		
+c				3		cmd-args-echo
+m	0			=69		
+c				3		cmd-args-dot
+m	0			=70		
+c				3		cmd-args-wait
+m	0			=71		
+c				3		cmd-args-jobs
+m	0			=72		
+c				3		cmd-args-bind
+m	0			=73		
+c				3		cmd-args-caller
+m	0			=74		
+c				3		cmd-args-times
+m	0			=75		
+c				3		cmd-args-unalias
+m	0			=76		
+c				3		cmd-args-command
+m	0			=77		
+c				3		cmd-args-trap
+m	0			=78		
+c				3		cmd-args-shift
+m	0			=79		
+c				3		cmd-args-kill
+m	0			=80		
+c				3		cmd-args-readarray
+m	0			=81		
+c				3		cmd-args-shopt
+m	0			=82		
+c				3		cmd-args-unset
+m	0			=83		
+c	42			3		
+i	78:47
+i	84
+c	42			3		
+i	78:47
+i	85
+c	42			3		
+i	78:47
+i	86
+c	42			3		
+i	78:47
+i	87
+c	42			3		
+i	78:47
+i	88
+c	42			3		
+i	78:47
+i	89
+c	42			3		
+i	78:47
+c	42			3		
+i	78:47
+i	90
+c	42			3		
+i	78:47
+i	91
+c	42			3		
+i	78:47
+i	92
+c	42			3		
+i	78:47
+i	93
+c	42			3		
+i	78:47
+i	94
+c	42			3		
+i	78:47
+i	95
+c	42			3		
+i	78:47
+c	42			3		
+i	78:47
+i	96
+c	42			3		
+i	78:47
+i	97
+c	42			3		
+i	78:47
+c	42			3		
+i	78:47
+i	98
+c	42			3		
+i	78:47
+i	99
+c	42			3		
+i	78:47
+i	100
+c	42			3		
+i	78:47
+i	101
+c	42			3		
+i	78:47
+i	102
+c	42			3		
+i	78:47
+c	42			3		
+i	78:47
+i	103
+c	42			3		
+i	78:47
+i	104
+c	42			3		
+i	78:47
+i	105
+c	42			3		
+i	78:47
+c	42			3		
+i	78:47
+i	106
+c	42			3		
+i	78:47
+i	107
+c	42			3		
+i	78:47
+i	108
+c	42			3		
+i	78:47
+i	109
+c	42			3		
+i	78:47
+i	110
+c	42			3		
+i	78:47
+i	111
+c	42			3		
+i	78:47
+i	112
+c	42			3		
+i	78:47
+i	113
+c	42			3		
+i	78:47
+c	42			3		
+i	78:47
+i	114
+c	42			3		
+i	78:47
+i	115
+c	42			3		
+i	78:47
+i	116
+c	42			3		
+i	78:47
+i	117
+c				3		cmd-args-set-base
+m	41	43		=118		
+m	42		1=44;2=45			
+c				3		cmd-args-help-base
+m	41	43		=119		
+m	43		1=44;2=45			
+c				3		cmd-args-mapfile-base
+m	41	43		=120		
+m	44		1=44;2=45			
+c				3		cmd-args-getopts-base
+m	41	43		=121		
+c				3		cmd-args-cd-base
+m	41	43		=122		
+m	45		1=44;2=45			
+c				3		cmd-args-suspend-base
+m	41	43		=123		
+m	46		1=44;2=45			
+c				3		cmd-args-printf-base
+m	41	43		=124		
+m	47		1=44;2=45			
+c				3		cmd-args-hash-base
+m	41	43		=125		
+m	48		1=44;2=45			
+c				3		cmd-args-ulimit-base
+m	41	43		=126		
+m	49		1=44;2=45			
+c				3		cmd-args-umask-base
+m	41	43		=127		
+m	50		1=44;2=45			
+c				3		cmd-args-source-base
+m	41	43		=128		
+c				3		cmd-args-builtin-base
+m	41	43		=129		
+c				3		cmd-args-type-base
+m	41	43		=130		
+m	51		1=44;2=45			
+c				3		cmd-args-bg-base
+m	41	43		=131		
+c				3		cmd-args-exec-base
+m	41	43		=132		
+m	52		1=44;2=45			
+c				3		cmd-args-read-base
+m	41	43		=133		
+m	53		1=44;2=45			
+c				3		cmd-args-enable-base
+m	41	43		=134		
+m	54		1=44;2=45			
+c				3		cmd-args-pwd-base
+m	41	43		=135		
+m	55		1=44;2=45			
+c				3		cmd-args-logout-base
+m	41	43		=136		
+c				3		cmd-args-fg-base
+m	41	43		=137		
+c				3		cmd-args-disown-base
+m	41	43		=138		
+m	56		1=44;2=45			
+c				3		cmd-args-echo-base
+m	41	43		=139		
+m	57		1=44;2=45			
+c				3		cmd-args-wait-base
+m	41	43		=140		
+m	58		1=44;2=45			
+c				3		cmd-args-jobs-base
+m	41	43		=141		
+m	59		1=44;2=45			
+c				3		cmd-args-bind-base
+m	41	43		=142		
+m	60		1=44;2=45			
+c				3		cmd-args-caller-base
+m	41	43		=143		
+c				3		cmd-args-times-base
+m	41	43		=144		
+c				3		cmd-args-unalias-base
+m	41	43		=145		
+m	61		1=44;2=45			
+c				3		cmd-args-command-base
+m	41	43		=146		
+m	62		1=44;2=45			
+c				3		cmd-args-trap-base
+m	41	43		=147		
+m	63		1=44;2=45			
+c				3		cmd-args-kill-base
+m	41	43		=148		
+m	64		1=44;2=45			
+c				3		cmd-args-readarray-base
+m	41	43		=149		
+m	53		1=44;2=45			
+c				3		cmd-args-shopt-base
+m	41	43		=150		
+m	65		1=44;2=45			
+c				3		cmd-args-unset-base
+m	41	43		=151		
+m	66		1=44;2=45			
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c		42		3		
+i	78:71
+i	78:50
+c				3		main-bt
+m	1	1,2		=78:12,153		
+m	2	1,3		=78:12,154		
+m	3	1,4		=78:12,155		
+m	4	1,5		=78:12,156		
+m	5	1,6		=78:12,157		
+m	6	1,7		=78:12,158		
+m	7	1,8		=78:12,159		
+m	8	1,9		=78:12,160		
+m	9	1,10		=78:12,161		
+m	10	1,11		=78:12,162		
+m	11	1,12		=78:12,163		
+m	12	1,13		=78:12,164		
+m	13	1,14		=78:12,165		
+m	14	1,15		=78:12,166		
+m	15	1,16		=78:12,167		
+m	16	1,17		=78:12,168		
+m	17	1,18		=78:12,169		
+m	18	1,19		=78:12,170		
+m	19	1,20		=78:12,171		
+m	20	1,21		=78:12,172		
+m	21	1,22		=78:12,173		
+m	22	1,23		=78:12,174		
+m	23	1,24		=78:12,175		
+m	24	1,25		=78:12,176		
+m	25	1,26		=78:12,177		
+m	26	1,27		=78:12,178		
+m	27	1,28		=78:12,179		
+m	28	1,29		=78:12,180		
+m	29	1,30		=78:12,181		
+m	30	1,31		=78:12,182		
+m	31	1,32		=78:12,183		
+m	32	1,33		=78:12,184		
+m	33	1,34		=78:12,185		
+m	34	1,35		=78:12,186		
+m	35	1,36		=78:12,187		
+m	36	1,37		=78:12,188		
+m	37	1,38		=78:12,189		
+m	38	1,39		=78:12,190		
+m	39	1,40		=78:12,191		
+m	40	1,41		=78:12,192		
+c				3		cmd-args-set-bt
+m	0			=193		
+c				3		cmd-args-help-bt
+m	0			=194		
+c				3		cmd-args-mapfile-bt
+m	0			=195		
+c				3		cmd-args-getopts-bt
+m	0			=196		
+c				3		cmd-args-cd-bt
+m	0			=197		
+c				3		cmd-args-suspend-bt
+m	0			=198		
+c				3		cmd-args-colon-bt
+m	0			=199		
+c				3		cmd-args-printf-bt
+m	0			=200		
+c				3		cmd-args-hash-bt
+m	0			=201		
+c				3		cmd-args-ulimit-bt
+m	0			=202		
+c				3		cmd-args-umask-bt
+m	0			=203		
+c				3		cmd-args-source-bt
+m	0			=204		
+c				3		cmd-args-builtin-bt
+m	0			=205		
+c				3		cmd-args-exit-bt
+m	0			=206		
+c				3		cmd-args-type-bt
+m	0			=207		
+c				3		cmd-args-bg-bt
+m	0			=208		
+c				3		cmd-args-return-bt
+m	0			=209		
+c				3		cmd-args-exec-bt
+m	0			=210		
+c				3		cmd-args-read-bt
+m	0			=211		
+c				3		cmd-args-enable-bt
+m	0			=212		
+c				3		cmd-args-pwd-bt
+m	0			=213		
+c				3		cmd-args-logout-bt
+m	0			=214		
+c				3		cmd-args-eval-bt
+m	0			=215		
+c				3		cmd-args-fg-bt
+m	0			=216		
+c				3		cmd-args-disown-bt
+m	0			=217		
+c				3		cmd-args-echo-bt
+m	0			=218		
+c				3		cmd-args-dot-bt
+m	0			=219		
+c				3		cmd-args-wait-bt
+m	0			=220		
+c				3		cmd-args-jobs-bt
+m	0			=221		
+c				3		cmd-args-bind-bt
+m	0			=222		
+c				3		cmd-args-caller-bt
+m	0			=223		
+c				3		cmd-args-times-bt
+m	0			=224		
+c				3		cmd-args-unalias-bt
+m	0			=225		
+c				3		cmd-args-command-bt
+m	0			=226		
+c				3		cmd-args-trap-bt
+m	0			=227		
+c				3		cmd-args-shift-bt
+m	0			=228		
+c				3		cmd-args-kill-bt
+m	0			=229		
+c				3		cmd-args-readarray-bt
+m	0			=230		
+c				3		cmd-args-shopt-bt
+m	0			=231		
+c				3		cmd-args-unset-bt
+m	0			=232		
+c	42			3		
+i	78:151
+i	84
+c	42			3		
+i	78:151
+i	85
+c	42			3		
+i	78:151
+i	86
+c	42			3		
+i	78:151
+i	87
+c	42			3		
+i	78:151
+i	88
+c	42			3		
+i	78:151
+i	89
+c	42			3		
+i	78:151
+c	42			3		
+i	78:151
+i	90
+c	42			3		
+i	78:151
+i	91
+c	42			3		
+i	78:151
+i	92
+c	42			3		
+i	78:151
+i	93
+c	42			3		
+i	78:151
+i	94
+c	42			3		
+i	78:151
+i	95
+c	42			3		
+i	78:151
+c	42			3		
+i	78:151
+i	96
+c	42			3		
+i	78:151
+i	97
+c	42			3		
+i	78:151
+c	42			3		
+i	78:151
+i	98
+c	42			3		
+i	78:151
+i	99
+c	42			3		
+i	78:151
+i	100
+c	42			3		
+i	78:151
+i	101
+c	42			3		
+i	78:151
+i	102
+c	42			3		
+i	78:151
+c	42			3		
+i	78:151
+i	103
+c	42			3		
+i	78:151
+i	104
+c	42			3		
+i	78:151
+i	105
+c	42			3		
+i	78:151
+c	42			3		
+i	78:151
+i	106
+c	42			3		
+i	78:151
+i	107
+c	42			3		
+i	78:151
+i	108
+c	42			3		
+i	78:151
+i	109
+c	42			3		
+i	78:151
+i	110
+c	42			3		
+i	78:151
+i	111
+c	42			3		
+i	78:151
+i	112
+c	42			3		
+i	78:151
+i	113
+c	42			3		
+i	78:151
+c	42			3		
+i	78:151
+i	114
+c	42			3		
+i	78:151
+i	115
+c	42			3		
+i	78:151
+i	116
+c	42			3		
+i	78:151
+i	117

@@ -1,0 +1,755 @@
+s	source.rust
+s	variable.other.rust
+s	entity.name.label.rust
+s	punctuation.separator.rust
+s	storage.modifier.lifetime.rust
+s	storage.modifier.rust
+s	storage.type.module.rust
+s	entity.name.module.rust
+s	entity.name.function.rust
+s	keyword.operator.rust
+s	storage.type.function.rust
+s	meta.function.rust
+s	storage.type.struct.rust
+s	meta.struct.rust
+s	storage.type.type.rust
+s	entity.name.type.rust
+s	storage.type.trait.rust
+s	entity.name.trait.rust
+s	storage.type.impl.rust
+s	storage.type.enum.rust
+s	entity.name.enum.rust
+s	storage.type.rust
+s	keyword.other.rust
+s	keyword.control.rust
+s	invalid.illegal.rust
+s	constant.language.rust
+s	support.function.rust
+s	entity.name.macro.rust
+s	support.macro.rust
+s	meta.group.rust
+s	punctuation.section.group.begin.rust
+s	support.type.rust
+s	punctuation.terminator.rust
+s	punctuation.accessor.dot.rust
+s	meta.module.rust
+s	meta.function.closure.rust
+s	punctuation.section.parameters.begin.rust
+s	entity.name.struct.rust
+s	meta.trait.rust
+s	meta.impl.rust
+s	meta.enum.rust
+s	meta.macro.rust
+s	meta.block.rust
+s	punctuation.section.block.begin.rust
+s	punctuation.definition.comment.rust
+s	constant.other.rust
+s	punctuation.accessor.rust
+s	meta.path.rust
+s	punctuation.definition.annotation.rust
+s	punctuation.section.block.end.rust
+s	punctuation.section.group.end.rust
+s	keyword.operator.range.rust
+s	keyword.operator.assignment.rust
+s	keyword.operator.comparison.rust
+s	keyword.operator.logical.rust
+s	keyword.operator.arithmetic.rust
+s	keyword.operator.bitwise.rust
+s	meta.function.parameters.rust
+s	punctuation.section.parameters.end.rust
+s	variable.parameter.rust
+s	meta.generic.rust
+s	punctuation.separator.generic.rust
+s	punctuation.definition.generic.end.rust
+s	punctuation.definition.generic.begin.rust
+s	comment.line.documentation.rust
+s	comment.line.double-slash.rust
+s	storage.type.string.rust
+s	punctuation.definition.string.begin.rust
+s	variable.language.rust
+s	meta.annotation.rust
+s	variable.annotation.rust
+s	meta.annotation.parameters.rust
+s	constant.numeric.float.rust
+s	storage.type.numeric.rust
+s	constant.numeric.integer.decimal.rust
+s	constant.numeric.integer.hexadecimal.rust
+s	constant.numeric.integer.octal.rust
+s	constant.numeric.integer.binary.rust
+s	meta.function.return-type.rust
+s	entity.name.impl.rust
+s	comment.block.documentation.rust
+s	comment.block.rust
+s	string.quoted.double.rust
+s	punctuation.definition.string.end.rust
+s	string.quoted.double.raw.rust
+s	punctuation.separator.continuation.line.rust
+s	string.quoted.single.rust
+s	punctuation.definition.modifier-scope.begin.rust
+s	punctuation.definition.modifier-scope.end.rust
+s	variable.other.member.rust
+s	punctuation.terminator.macro-matcher.rust
+s	constant.character.escape.rust
+s	constant.other.placeholder.rust
+s	meta.function-call.rust
+s	variable.function.rust
+s	punctuation.separator.type.rust
+s	meta.block.macro-body.rust
+s	meta.group.macro-body.rust
+s	meta.group.macro-matcher.rust
+s	variable.other.constant.rust
+s	punctuation.accessor.double-colon.rust
+s	variable.parameter.macro.rust
+r	
+r	\$(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)
+r	('(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\s*(:)
+r	'(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)(?!\')\b
+r	\b(?:(pub)\s+)?\b(mod)\s+((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\b
+r	\b((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\s*(=)\s*(?=\|)
+r	\b(?:(pub)\s+)?\b(fn)\s+(?=(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))
+r	\b(?:(pub)\s+)?(struct)\s+
+r	\b(?:(pub)\s+)?(type)\s+((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\b
+r	\b(?:(pub)\s+)?(trait)\s+((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\b
+r	\bimpl\b
+r	\b(?:(pub)\s+)?(enum)\s+((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\b
+r	\b(let|const|static)\b
+r	\*const\b
+r	\bfn\b
+r	\bmod\b
+r	\bstruct\b
+r	\benum\b
+r	\btype\b
+r	\btrait\b
+r	\b(mut|pub|unsafe|move|ref)\b
+r	\*mut\b
+r	\b(crate|extern|use|where)\b
+r	\b(break|else|for|if|loop|match|while|continue)\b
+r	\breturn\b
+r	\b(as|in|box)\b
+r	\b(virtual|proc|alignof|become|offsetof|priv|pure|sizeof|typeof|unsized|yield|do|abstract|final|override|macro)\b
+r	\b(true|false)\b
+r	\b(macro_rules!)\s+([\p{L}_][\p{L}\p{N}_]*)\b
+r	\b[\p{Ll}_][\p{Ll}\p{Nd}_]*(?=\()
+r	\b((?:format|print|println|eprint|eprintln)!)\s*(\()
+r	\b((?:write|writeln)!)\s*(\()
+r	\b[\p{Ll}_][\p{Ll}\p{Nd}_]*!(?=\s*(\(|\{|\[))
+r	\b(Copy|Send|Sized|Sync|Drop|Fn|FnMut|FnOnce|Box|ToOwned|Clone|PartialEq|PartialOrd|Eq|Ord|AsRef|AsMut|Into|From|Default|Iterator|Extend|IntoIterator|DoubleEndedIterator|ExactSizeIterator|Option|Some|None|Result|Ok|Err|SliceConcatExt|String|ToString|Vec)\b
+r	(?=\{)
+r	(?=\()
+r	\[
+r	=>
+r	;
+r	[:,]
+r	\.
+r	\|
+r	(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)
+r	(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)(?=<)
+r	(?=<)
+r	(?=\S)
+r	(?:\b(Copy|Send|Sized|Sync|Drop|Fn|FnMut|FnOnce|Box|ToOwned|Clone|PartialEq|PartialOrd|Eq|Ord|AsRef|AsMut|Into|From|Default|Iterator|Extend|IntoIterator|DoubleEndedIterator|ExactSizeIterator|Option|Some|None|Result|Ok|Err|SliceConcatExt|String|ToString|Vec)\b|(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))(?=<)
+r	\b(Self|i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|f32|f64|bool|char|str)\b
+r	\{
+r	\(
+r	//[!/]
+r	//
+r	,
+r	\b([\p{Lu}_][\p{Lu}\p{Nd}_]+)\b
+r	\b(c_[\p{Ll}\p{Nd}_]+|[\p{Ll}_][\p{Ll}\p{Nd}_]*_t)\b
+r	(?=(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)::)
+r	(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)(::)
+r	(::)(?=(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))
+r	(#!?)(\[)
+r	\}
+r	\)
+r	\]
+r	->
+r	\.{2,3}
+r	(?:[-+%/*^&|]|<<|>>)=
+r	[!<>=]=|[<>]
+r	=
+r	&&|\|\||!
+r	[-+%/*]
+r	[&|^]|<<|>>
+r	[@~?$#']
+r	\b_\b
+r	(?=[};)\]\n])
+r	(:)\s*(\()
+r	\bself\b
+r	((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\s*(?:(:(?!:))|(?=\||,))
+r	&
+r	\b(mut|ref)\b
+r	(?=;)
+r	(?=\s*(?:::|(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)|\$|<)+(<.*?>)?\s+for\s+)
+r	>
+r	<
+r	\S
+r	\s*(?=\|)
+r	/\*[!\*][^\*/]
+r	/\*
+r	(?m:$)\n?
+r	(b)(")
+r	(br)(#*)"
+r	"
+r	(r)((#*)")
+r	'(?=([^'\\]|\\(x\h{2}|n|r|t|0|"|'|\\|u\{\h{1,6}\}))')
+r	(b)(')(?=([^'\\]|\\(x\h{2}|n|r|t|0|"|'|\\))')
+r	(r)(#*)"
+r	::
+r	\b(self)\b
+r	\b(super)\b
+r	((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))(\()
+r	((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))
+r	[ \t]+
+r	\b((?:\d[\d_]*)?\d\.)(\d[\d_]*(?:[eE][+-]?[\d_]*\d[\d_]*)?)(f32|f64)?
+r	\b((?:\d[\d_]*)?\d\.)(?!\.)
+r	\b(\d[\d_]*)(f32|f64)\b
+r	\b(\d[\d_]*)(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize)?\b
+r	\b(0x[\h_]*\h[\h_]*)(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize)?\b
+r	\b(0o[0-7_]*[0-7][0-7_]*)(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize)?\b
+r	\b(0b[0-1_]*[0-1][0-1_]*)(i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize)?\b
+r	(?=\})
+r	(?=\))
+r	(?=\s*\{|\bwhere\b)
+r	(?=,|\|)
+r	\bfor\b
+r	(?=\bwhere\b)
+r	\bextern\b
+r	(?=>|[^ \t\n\$=<_+'(),&:\[\]*\p{L}\p{N}])
+r	:
+r	\+
+r	\bas\b
+r	\*/
+r	^\s*(\*)(?!/)
+r	"\2
+r	(\\)(?m:$)
+r	"\3
+r	\'
+r	\bref\b
+r	(?:\b|\*)(?:mut|const)\b
+r	\b(fn)\b(\()
+r	\b([\p{Lu}]|_*[\p{Lu}][\p{L}\p{N}_]*[\p{Ll}][\p{L}\p{N}_]*)\b(::)
+r	((?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))\s*(:(?!:))
+r	\b(pub)\b(?:(\()(crate)(\)))?
+r	(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b)(?=\s*:)
+r	\bwhere\b
+r	;|,
+r	\\(x\h{2}|n|r|t|0|"|'|\\)
+r	\\(x\h{2}|n|r|t|0|"|'|\\|u\{\h{1,6}\})
+r	\{\{|\}\}
+r	(?x)                      # Spec from http://doc.rust-lang.org/std/fmt/⏎\{⏎  (\d+|(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))?⏎  (⏎    :                     # format_spec delimiter⏎    (.?[<>^])?            # [[fill]align]⏎    [+-]?                 # [sign]⏎    \#?                   # ['#']⏎    0?                    # [0]⏎    (\d\$?)?              # [width]⏎    (\.(\d\$?|\*)?)?      # ['.' precision]⏎    (\?|(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))?  # [type]⏎  )?⏎\}
+r	,|(?=\})
+r	((\$)\()
+r	(\))(?:\s*[^*+]?\s*([*+]))?
+r	(\$(?:(?:[\p{L}][_\p{L}\p{N}]*|_[_\p{L}\p{N}]+)\b))(:)(ident|path|expr|ty|pat|stmt|block|item|meta|tt)
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+c						prototype
+m	1	1				
+c				3		statements
+m	2		1=2;2=3			
+m	3	4				
+m	4		1=5;2=6;3=7	+5		
+m	5		1=8;2=9	+6		
+m	6	11	1=5;2=10	+7		
+m	7	13	1=5;2=12	+8		
+m	8		1=5;2=14;3=15			
+m	9		1=5;2=16;3=17	+9		
+m	10	18		+10		
+m	11		1=5;2=19;3=20	+11		
+m	12	21				
+m	13	21				
+m	14	10				
+m	15	6				
+m	16	12				
+m	10	18				
+m	17	19				
+m	18	14				
+m	19	16				
+m	20	5				
+m	21	5				
+m	22	22				
+m	23	23				
+m	24	23		+12		
+m	25	9				
+m	26	24				
+m	27	25				
+i	13
+m	28		1=26;2=27	+14		
+i	15
+i	16
+i	17
+m	29	26				
+m	30		1=28;2=29,30	+18		
+m	31		1=28;2=29,30	+19		
+m	32	28				
+m	33	31				
+i	20
+i	21
+i	22
+m	34			+23		
+m	35			+24		
+m	36	30		+25		
+i	26
+m	37	9		+12		
+i	27
+m	38	32		+12		
+m	39	3		+12		
+m	40	33				
+c	34			3		
+m	38	32		=12		
+i	28
+c		35		3		closure
+m	41	36		=29,30		
+c	11			3		fn-definition
+i	15
+m	42	8		=31		
+c				3		struct-identifier
+m	43	37		=32		
+m	42	37		=33		
+c	38			3		
+i	28
+c	39			3		impl-definition
+i	15
+m	44			=34,35		
+m	45			=34		
+c	40			3		
+i	28
+c				3		after-operator
+m	44			=36		
+i	37
+c				3		type
+m	46		1=31	+36		
+m	47	21				
+c	41			3		macro-block
+m	48	42,43		=38		
+m	36	29,30		=39		
+m	49	29,30		=40		
+i	41
+c				3		comments
+i	42
+m	50	44		+43		
+m	51	44		+44		
+c				3		strings
+i	45
+i	46
+i	47
+i	48
+c				3		chars
+i	49
+i	50
+c		29		3		
+i	15
+i	51
+i	52
+m	45			=53		
+c		29		3		
+i	15
+m	52			=54		
+c				3		basic-identifiers
+m	53	45				
+m	54	21				
+m	55			+55		
+m	56	47	1=46	+56		
+m	57	47,46		+56		
+i	57
+c				3		attributes
+m	58		1=48;2=30	+58		
+c				3		numbers
+i	59
+i	60
+c				3		block
+m	59	42,49		<		
+m	48	43		+61,37		
+c				3		group
+m	60	29,50		<		
+m	49	30		+62,37		
+c	29			3		
+m	61	50		<		
+m	38	3				
+i	4
+c				3		return-type
+m	62	3		+63		
+c				3		operators
+m	63	51				
+m	64	52				
+m	65	53				
+m	66	52		+12		
+m	67	54				
+m	68	55				
+m	69	56				
+m	70	9				
+m	71	9				
+c				3		statements-block
+i	15
+m	59	42,49		<		
+m	48	43		+61,37		
+c		35		3		closure-return
+i	26
+m	45			=64		
+c	57			3		closure-parameters
+m	72			<		
+m	52	3				
+m	49	29,30		+65		
+m	73		1=3;2=29,30	+66		
+m	41	58		<		
+m	74	59				
+m	75		1=59;2=3	+67		
+m	76	9				
+m	77	5				
+m	3	4				
+c				3		fn-generic
+i	15
+m	44			+36		
+m	35			=68		
+m	45			<		
+c	13,60			3		
+m	44			+36		
+m	0			=33		
+c	13			3		struct-body
+i	15
+m	35			=69		
+m	34			=70		
+m	78			<		
+c				3		impl-for
+m	79			=71		
+m	0			=72		
+c	39			3		impl-generic
+m	44			+36		
+m	0			<		
+c	60			3		generic-angles
+i	15
+m	62	61		+73		
+m	80	62		<		
+m	81	63		+73		
+m	82	24		<		
+c				3		try-closure
+m	83			=6		
+m	45			<		
+c		41,42		3		
+m	59	41,42,49		<		
+i	74
+c		41,29		3		
+m	61	41,29,50		<		
+i	74
+c		41,29		3		
+m	60	41,29,50		<		
+i	74
+c				3		else-pop
+m	45			<		
+c				3		block-comments
+m	84	44		+75		
+m	85	44		+76		
+c	64			3		
+m	86			<		
+c	65			3		
+m	86			<		
+c				3		byte-string
+m	87		1=66;2=67	+77		
+c				3		raw-byte-string
+m	88		1=66;2=67	+78		
+c				3		string
+m	89	67		+79		
+c				3		raw-string
+m	90		1=66;2=67	+80		
+c				3		char
+m	91	67		+81		
+c				3		byte
+m	92		1=66;2=67	+82		
+c				3		format-string
+m	89	67		+83		
+c				3		format-raw-string
+m	93		1=66;2=67	+84		
+c	29			3		group-tail
+m	60	50		<		
+i	4
+c		29		3		
+i	51
+i	52
+m	45			=53		
+c	47			3		
+i	57
+m	94	46		=56		
+c				3		no-type-names
+i	15
+i	20
+m	42					
+m	44			+36		
+m	0			<		
+c				3		no-path-identifiers
+m	95	68				
+m	96	22				
+c	69			3		
+m	97		1=70;2=71,29,30	+85		
+m	98	70				
+m	66	9				
+m	61	50		<		
+m	99					
+i	16
+c				3		floats
+m	100		1=72;2=72;3=73			
+m	101	72				
+m	102		1=72;2=73			
+c				3		integers
+m	103		1=74;2=73			
+m	104		1=75;2=73			
+m	105		1=76;2=73			
+m	106		1=77;2=73			
+c	42			3		block-body
+m	107			<		
+i	4
+c	29			3		group-body
+m	108			<		
+i	4
+c	78			3		
+m	109			<		
+m	44			+36		
+i	86
+m	42					
+m	45			<		
+c				3		closure-body
+m	34			=87		
+m	45			=88		
+c		29		3		
+m	60	29,50		<		
+m	52	3				
+m	98	59				
+c		29		3		
+m	60	29,50		<		
+m	52	3				
+i	86
+c				3		
+m	110			<		
+i	86
+c	11			3		fn-parameters
+i	15
+m	60	57,58		=89		
+m	49	36		+90		
+c	13			3		struct-tuple
+m	60	50		<		
+m	49	30		+91	92	
+c	13			3		struct-classic
+m	59	42,49		<		
+m	48	43		+93		
+c	39			3		
+i	15
+m	111	22		=72		
+i	86
+c		39		3		impl-identifier
+i	15
+m	34			=94		
+m	112			=95		
+m	42	79				
+m	44			+36		
+m	76	9				
+m	77	5				
+m	3	4				
+c				3		generic-angles-contents
+i	15
+m	113	22		+96		
+m	114			<		
+m	81	63		+97		
+m	36	30		+98		
+i	86
+m	33	31				
+m	115	3				
+m	116	9				
+m	117	9				
+c				3		macro-block-contents
+i	15
+m	35			+99,100,101,102		
+c	80			3		
+m	118	44		<		
+m	119		1=44			
+i	42
+c	81			3		
+m	118	44		<		
+i	42
+c	82					
+m	89	83		<		
+i	103
+c	84				b	
+m	120	83		<		b
+c	82					
+m	89	83		<		
+i	104
+m	121	85				
+c	84				b	
+m	122	83		<		b
+c	86			3		
+m	123	83		<		
+i	104
+c	86					
+m	123	83		<		
+i	103
+c	82					
+m	89	83		<		
+i	104
+i	105
+m	121	85				
+c	84				b	
+m	120	83		<		b
+i	105
+c		71,29		3		
+m	60	71,29,50		<		
+i	106
+c				3		type-any-identifier
+m	76	9				
+m	124	5				
+m	125	5				
+m	126		1=10;2=29,30	+107		
+m	3	4				
+m	127	47,21	1=21;2=46			
+m	56	47	1=46			
+m	57	47,46				
+m	44			+36		
+m	49	30		+108		
+i	13
+m	71	9				
+c	35			3		closure-explicit-body
+i	23
+c	35			3		
+m	72			<		
+i	4
+c	11			3		fn-return
+i	15
+m	34			=109		
+m	112			=110		
+i	26
+m	45			<		
+c	57			3		
+i	15
+m	108			<		
+m	49	29,30		+111		
+m	73		1=3;2=29,30	+112		
+m	74	59				
+m	128		1=59;2=3			
+i	86
+c	29			3		
+i	15
+i	86
+c						
+m	108			<		
+c	42			3		
+m	107			<		
+i	15
+i	21
+m	129		1=5;2=87;3=5;4=88			
+m	130	89		+113		
+c	39			3		impl-body
+i	28
+c	39			3		impl-where
+i	15
+m	34			=94		
+m	111	22				
+m	131	22				
+i	86
+m	115	3				
+c				3		
+i	16
+m	45			<		
+c				3		
+m	80	63		<		
+i	73
+c	29			3		
+m	61	50		<		
+m	38	3		=114		
+i	73
+c				3		macro-terminator
+m	132	90				
+i	41
+c				3		macro-body
+m	48	43		=115		
+m	49	30		=116		
+m	36	30		=117		
+i	41
+c				3		macro-match-operator
+m	37	9		<		
+i	41
+c				3		macro-matcher
+m	49	30		=118		
+c				3		escaped-byte
+m	133	91				
+c				3		escaped-char
+m	134	91				
+c				3		format-escapes
+m	135	91				
+m	136	92				
+c				3		attribute-call
+m	60	93,29,50		<		
+m	97	93	1=94;2=29,30	+119		
+m	52	3				
+m	66	9				
+i	16
+c		29		3		
+m	60	29,50		=120		
+i	86
+c				3		
+m	60	50		<		
+i	86
+c	11			3		fn-body
+m	59	42,49		<		
+m	48	43		+121		
+c	11			3		fn-where
+i	15
+m	34			=109		
+m	111	22				
+m	131	22				
+i	86
+m	115	3				
+m	78			<		
+c		29		3		
+m	60	29,50		<		
+m	52	3				
+m	42	59				
+c		29		3		
+m	60	29,50		<		
+m	52	3				
+i	86
+c				3		
+m	137			<		
+i	15
+m	115	95				
+i	86
+c				3		
+m	61	50		<		
+i	122
+m	45			<		
+c	96			3		
+m	59	49		<		
+i	4
+c	97			3		
+m	60	50		<		
+i	4
+c	97			3		
+m	61	50		<		
+i	4
+c	98					
+m	60	50		<		
+m	138		1=30;2=9	+123		
+i	124
+c		93		3		
+i	106
+c				3		
+i	26
+m	45			<		
+c	42			3		
+m	107			<		
+i	4
+c				3		constant-integer-expression
+i	60
+m	49	30		+125		
+m	42	99				
+m	94	100				
+m	68	55				
+c	29					
+m	139		1=50;2=9	<		
+i	124
+c				3		macro-metavariable
+m	140		1=101;2=3;3=21			
+c	29			3		
+m	60	50		<		
+i	122

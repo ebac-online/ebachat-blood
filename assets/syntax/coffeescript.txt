@@ -1,0 +1,206 @@
+s	source.coffee
+s	variable.parameter.function.coffee
+s	storage.type.function.coffee
+s	meta.inline.function.coffee
+s	keyword.operator.new.coffee
+s	support.class.coffee
+s	meta.class.instance.constructor
+s	punctuation.definition.string.begin.coffee
+s	punctuation.definition.comment.coffee
+s	comment.line.number-sign.coffee
+s	string.regexp.coffee
+s	keyword.control.coffee
+s	keyword.operator.coffee
+s	variable.assignment.coffee
+s	punctuation.separator.key-value
+s	entity.name.function.coffee
+s	meta.function.coffee
+s	constant.language.boolean.true.coffee
+s	constant.language.boolean.false.coffee
+s	constant.language.null.coffee
+s	variable.language.coffee
+s	storage.type.class.coffee
+s	entity.name.type.class.coffee
+s	keyword.control.inheritance.coffee
+s	entity.other.inherited-class.coffee
+s	meta.class.coffee
+s	keyword.other.coffee
+s	support.function.console.coffee
+s	support.function.coffee
+s	support.function.method.array.coffee
+s	support.function.static.array.coffee
+s	support.function.static.object.coffee
+s	support.function.static.math.coffee
+s	support.function.static.number.coffee
+s	constant.language.coffee
+s	punctuation.terminator.statement.coffee
+s	meta.delimiter.object.comma.coffee
+s	meta.delimiter.method.period.coffee
+s	meta.brace.curly.coffee
+s	meta.brace.round.coffee
+s	meta.brace.square.coffee
+s	string.quoted.heredoc.coffee
+s	punctuation.definition.string.end.coffee
+s	string.quoted.double.heredoc.coffee
+s	constant.character.escape.coffee
+s	string.quoted.script.coffee
+s	comment.block.coffee
+s	storage.type.annotation.coffeescript
+s	meta.variable.assignment.destructured.coffee
+s	meta.function.symbols.coffee
+s	variable.other.readwrite.instance.coffee
+s	constant.numeric.coffee
+s	punctuation.section.embedded.coffee
+s	string.quoted.single.coffee
+s	string.quoted.double.coffee
+s	source.coffee.embedded.source
+r	
+r	(\([^()]*?\))\s*([=-]>)
+r	(new)\s+(\w+(?:\.\w*)*)
+r	'''
+r	"""
+r	`
+r	(?<!#)###(?!#)
+r	(#)(?!\{).*(?m:$)\n?
+r	/{3}
+r	/(?![\s=/*+{}?]).*?[^\\]/[igmy]{0,4}(?![a-zA-Z0-9])
+r	(?x)⏎  \b(?<![\.\$])(⏎    break|by|catch|continue|else|finally|for|in|of|if|return|switch|⏎    then|throw|try|unless|when|while|until|loop|do|(?<=for)\s+own⏎  )(?!\s*:)\b
+r	(?x)⏎  and=|or=|!|%|&|\^|\*|\/|(\-)?\-(?!>)|\+\+|\+|~|==|=(?!>)|!=|<=|>=|<<=|>>=|⏎  >>>=|<>|<|>|!|&&|\.\.(\.)?|\?|\||\|\||\:|\*=|(?<!\()/=|%=|\+=|\-=|&=|⏎  \^=|\b(?<![\.\$])(instanceof|new|delete|typeof|and|or|is|isnt|not|super)\b
+r	([a-zA-Z\$_](\w|\$|\.)*\s*(?!\::)((:)|(=[^=]))(?!(\s*\(.*\))?\s*((=|-)>)))
+r	(?<=\s|^)([\[\{])(?=.*?[\]\}]\s+[:=])
+r	(?x)⏎  (\s*)⏎  (?=[a-zA-Z\$_])⏎  (⏎    [a-zA-Z\$_](\w|\$|:|\.)*\s*⏎    (?=[:=](\s*\(.*\))?\s*([=-]>))⏎  )
+r	^\s*(describe|it|app\.(get|post|put|all|del|delete))
+r	[=-]>
+r	\b(?<!\.)(true|on|yes)(?!\s*[:=])\b
+r	\b(?<!\.)(false|off|no)(?!\s*[:=])\b
+r	\b(?<!\.)null(?!\s*[:=])\b
+r	\b(?<!\.)(this|extends)(?!\s*[:=])\b
+r	(class\b)\s+(@?[a-zA-Z\$_][\w\.]*)?(?:\s+(extends)\s+(@?[a-zA-Z\$\._][\w\.]*))?
+r	\b(debugger|\\)\b
+r	(?x)\b(⏎  Array|ArrayBuffer|Blob|Boolean|Date|document|event|Function|⏎  Int(8|16|32|64)Array|Math|Map|Number|⏎  Object|Proxy|RegExp|Set|String|WeakMap|⏎  window|Uint(8|16|32|64)Array|XMLHttpRequest⏎)\b
+r	((?<=console\.)(debug|warn|info|log|error|time|timeEnd|assert))\b
+r	(?x)\b(⏎  decodeURI(Component)?|encodeURI(Component)?|eval|parse(Float|Int)|require⏎)\b
+r	(?x)((?<=\.)(⏎  apply|call|concat|every|filter|forEach|from|hasOwnProperty|indexOf|⏎  isPrototypeOf|join|lastIndexOf|map|of|pop|propertyIsEnumerable|push|⏎  reduce(Right)?|reverse|shift|slice|some|sort|splice|to(Locale)?String|⏎  unshift|valueOf⏎))\b
+r	(?x)((?<=Array\.)(⏎  isArray⏎))\b
+r	(?x)((?<=Object\.)(⏎  create|definePropert(ies|y)|freeze|getOwnProperty(Descriptors?|Names)|⏎  getProperty(Descriptor|Names)|getPrototypeOf|is(Extensible|Frozen|Sealed)?|⏎  isnt|keys|preventExtensions|seal⏎))\b
+r	(?x)((?<=Math\.)(⏎  abs|acos|acosh|asin|asinh|atan|atan2|atanh|ceil|cos|cosh|exp|expm1|floor|⏎  hypot|log|log10|log1p|log2|max|min|pow|random|round|sign|sin|sinh|sqrt|⏎  tan|tanh|trunc⏎))\b
+r	(?x)((?<=Number\.)(⏎  is(Finite|Integer|NaN)|toInteger⏎))\b
+r	\b(Infinity|NaN|undefined)\b
+r	\;
+r	,[ |\t]*
+r	\.
+r	\{|\}
+r	\(|\)
+r	\[|\]\s*
+r	\\.
+r	\\(x\h{2}|[0-2][0-7]{,2}|3[0-6][0-7]|37[0-7]?|[4-7][0-7]?|.)
+r	###(?:[ \t]*\n)
+r	@\w*
+r	/{3}[imgy]{0,4}
+r	([\]\}]\s*[:=])
+r	(?m:$)
+r	(@)([a-zA-Z_\$]\w*)?
+r	'
+r	"
+r	(?<!\$)\b((0([box])[0-9a-fA-F]+)|([0-9]+(\.[0-9]+)?(e[+\-]?[0-9]+)?))\b
+r	\#\{
+r	(?<!\\)(#).*(?m:$)\n?
+r	([a-zA-Z\$_]\w*(\.\w+)*)
+r	\\(x\h{2}|[0-2][0-7]{,2}|3[0-6][0-7]?|37[0-7]?|[4-7][0-7]?|.)
+r	\}
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	3	1=1;2=2			
+m	2	6	1=4;2=5			
+m	3		0=7	+3		
+m	4		0=7	+4		
+m	5		0=7	+5		
+m	6		0=8	+6		
+m	7	9	1=8			
+m	8			+7		
+m	9	10				
+m	10	11				
+m	11	12				
+m	12	13	1=13;4=14;5=12			
+m	13		0=12	+8		
+m	14	16	2=15;3=15			
+m	15			+9		
+m	16	2				
+m	17	17				
+m	18	18				
+m	19	19				
+m	20	20				
+m	21	25	1=21;2=22;3=23;4=24			
+m	22	26				
+m	23	5				
+m	24	27				
+m	25	28				
+m	26	29				
+m	27	30				
+m	28	31				
+m	29	32				
+m	30	33				
+m	31	34				
+m	32	35				
+m	33	36				
+m	34	37				
+m	35	38				
+m	36	39				
+m	37	40				
+i	10
+i	11
+i	12
+i	13
+c	41					
+m	3		0=42	<		
+c	43					
+m	4		0=42	<		
+m	38	44				
+i	14
+c	45					
+m	5		0=42	<		
+m	39	44				
+c	46					
+m	40		0=8	<		
+m	41	47				
+c	10					
+m	42			<		
+i	14
+i	15
+c	48					
+m	43		0=12	<		
+i	16
+i	10
+i	11
+i	12
+i	13
+c	49					
+m	44			<		
+i	2
+c						instance_variable
+m	45	50				
+c						single_quoted_string
+m	46		0=7	+17		
+c						double_quoted_string
+m	47		0=7	+18		
+c						numeric
+m	48	51				
+c						interpolated_coffee
+m	49		0=52	+19		
+c						embedded_comment
+m	50	9	1=8			
+c						variable_name
+m	51	13	1=13			
+c	53					
+m	46		0=42	<		
+m	52	44				
+c	54					
+m	47		0=42	<		
+m	39	44				
+i	14
+c	55					
+m	53		0=52	<		
+i	2

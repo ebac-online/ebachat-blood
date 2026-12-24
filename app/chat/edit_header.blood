@@ -1,0 +1,138 @@
+/// "Edit Header": the text next to the channel's name. Ported from `src/chat/edit_header.rs`.
+namespace eb.edit_header
+
+/// Mattermost's limit, in UTF-16 units.
+const HEADER_MAX: u64 = 1024
+const BOX: str = "edit-header"
+const FRAME: str = "edit-header-box"
+
+/// What only this module keeps.
+pub struct State {
+    channel: str = ""
+    preview: bool = false
+    /// The box's height when the preview took its place: it is no lower.
+    text_h: f32 = 0.0
+    /// The server's words.
+    error: str = ""
+}
+
+pub enum Msg {
+    None
+    Preview
+    Save
+    Saved(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Preview => {
+            if !a.s.edit_header.preview { a.s.edit_header.text_h = if u.rect_of(gx.id(FRAME)) is .Some(b) { b.3 } else { 0.0 } }
+            a.s.edit_header.preview = !a.s.edit_header.preview
+        }
+        .Save => a.save_header(mut u)
+        .Saved(ch) => {
+            if r.status == 401 { a.fail(mut u, r); return }
+            let here = a.modal == .EditHeader && a.s.edit_header.channel == ch
+            if !r.ok {
+                if here { a.s.edit_header.error = r.words() }
+                return
+            }
+            if r.root() is .Some(n) { if a.channels.find(ch) is .Some(i) { a.channels.list[i].header = eb.js.s(n, "header") } }
+            if here { a.close_modal(mut u) }
+        }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(BOX) { return false }
+    match what {
+        // Only Ctrl+Enter saves when messages are sent so.
+        gx.F_ENTER => if u.mods.cmd || a.prefs.ctrl_enter_mode() != "all" { a.save_header(mut u) } else { u.field_newline(k) }
+        gx.F_CHANGE => a.s.edit_header.error = ""
+        _ => {}
+    }
+    u.dirty = true
+    true
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+fn too_long(text: str) -> bool { eb.channel_settings.js_len(text) > HEADER_MAX }
+
+pub fn eb.App.open_edit_header(mut a: eb.App, mut u: gx.Ui, channel: str) needs { eb.Io } {
+    let .Some(i) = a.channels.find(channel) else { return }
+    u.field_set(gx.id(BOX), a.channels.list[i].header)
+    u.focus_on(gx.id(BOX))
+    a.s.edit_header = State { channel: channel.clone() }
+    a.menu = .None
+    a.modal = .EditHeader
+    u.dirty = true
+}
+priv fn eb.App.save_header(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .EditHeader { return }
+    let id = a.s.edit_header.channel.clone()
+    let text = u.field_text(gx.id(BOX))
+    if too_long(text) { return }
+    let same = if a.channels.get(id) is .Some(c) { c.header == text } else { false }
+    if same { a.close_modal(mut u); return }
+    let w = eb.js.obj()
+    w.str("header", text)
+    a.put_or("/channels/$id/patch", w.done(), .EditHeader(.Saved(id.clone())))
+}
+
+pub fn eb.App.render_edit_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.edit_header
+    let .Some(c) = a.channels.get(d.channel) else { return }
+    let text = u.field_text(gx.id(BOX))
+    a.modal_head(mut u, 600.0)
+    u.text(if c.kind == "D" { a.tr("Edit Header").to_owned() } else { a.fmt("Edit Header for {channel}", [("channel", a.chan_name(c))]) })
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().pt(4.0).text_size(14.0))
+    u.label(gx.div().mb(10.0).line_height(20.0), a.tr("Edit the text appearing next to the channel name in the header."))
+    u.el(gx.div().relative().rounded(4.0).border_1().border_color(t.fg(0.24)).line_height(20.0))
+    if d.preview {
+        u.el(gx.div().min_h(d.text_h).pl(25.0).pr(50.0).py(20.0))
+        a.md(mut u, "edit-header-preview", text, eb.markup.Look {})
+    } else {
+        u.el(gx.div().pl(15.0).pr(40.0).py(12.0))
+        u.set_id(gx.id(FRAME))
+        a.area(mut u, gx.div().w_full().px(10.0).py(8.0).min_h(96.0).max_h(456.0), gx.id(BOX), a.tr("Enter the Channel Header"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    }
+    u.end()
+    let eye = gx.div().rounded(4.0).absolute().top(7.0).right(7.0)
+    if d.preview { u.icon_btn_in(eye.bg(t.button_bg.alpha(0.08)), "eye", 32.0, t.button_bg, t.fg(0.08)) } else { u.icon_btn_in(eye, "eye", 32.0, t.fg(0.64), t.fg(0.08)) }
+    // Mattermost's words for its list of shortcuts: "name:\tkeys".
+    let words = a.tr("Show/Hide Preview:\tCtrl|Alt|P").to_owned()
+    u.tip(words[0..words.find(":") ?? words.find("\t") ?? words.len()].trim().clone())
+    u.on_click(.EditHeader(.Preview))
+    u.end()
+    u.end()
+    u.el(gx.hflex().pt(6.0).justify_end().text_size(13.0))
+    let hints = gx.hflex().text_size(11.0).text_color(t.fg(0.45))
+    u.el(if text.is_empty() { hints.invisible() } else { hints })
+    let h = gx.div().mx(2.0)
+    u.label(h.bold(), a.tr("**bold**"))
+    u.label(h.italic(), a.tr("*italic*"))
+    u.el(gx.hflex().mx(2.0))
+    u.label(gx.div(), "~~")
+    u.label(gx.div().line_through(), a.tr("strike"))
+    u.label(gx.div(), "~~")
+    u.end()
+    u.label(h, a.tr("`inline code`"))
+    u.label(h, a.tr("```preformatted```"))
+    u.label(h, a.tr(">quote"))
+    u.end()
+    u.end()
+    let wrong = if too_long(text) { a.fmt("The text entered exceeds the character limit. The channel header is limited to {maxLength} characters.", [("maxLength", "$HEADER_MAX")]) } else { d.error.clone() }
+    if !wrong.is_empty() { u.label(gx.div().mt(20.0).bold().text_color(t.error).line_height(20.0), wrong) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).justify_end().gap(8.0))
+    a.button(mut u, .Plain, a.tr("Cancel"), .Modals(.Close))
+    a.button(mut u, .Primary, a.tr("Save"), .EditHeader(.Save))
+    u.end()
+    a.modal_end(mut u)
+}

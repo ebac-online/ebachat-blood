@@ -1,0 +1,138 @@
+{
+"@ago": {
+"day": {
+"=1": "yesterday",
+"one": "{0} day ago",
+"other": "{0} days ago"
+},
+"hour": {
+"=1": "1 hour ago",
+"one": "{0} hour ago",
+"other": "{0} hours ago"
+},
+"minute": {
+"=1": "1 minute ago",
+"one": "{0} minute ago",
+"other": "{0} minutes ago"
+}
+},
+"@agoShort": {
+"day": {
+"=1": "yesterday",
+"one": "{0} day ago",
+"other": "{0} days ago"
+},
+"hour": {
+"=1": "1 hr. ago",
+"one": "{0} hr. ago",
+"other": "{0} hr. ago"
+},
+"minute": {
+"=1": "1 min. ago",
+"one": "{0} min. ago",
+"other": "{0} min. ago"
+}
+},
+"@ampm": [
+"AM",
+"PM"
+],
+"@hhm12": "{hh}:{m} {a}",
+"@hhm24": "{hh}:{m}",
+"@hm12": "{h}:{m} {a}",
+"@hm24": "{hh}:{m}",
+"@md": "{M} {d}",
+"@mdy": "{M} {d}, {y}",
+"@months": [
+"January",
+"February",
+"March",
+"April",
+"May",
+"June",
+"July",
+"August",
+"September",
+"October",
+"November",
+"December"
+],
+"@my": "{M} {y}",
+"@ndmy": "{M}/{d}/{y}",
+"@now": "now",
+"@sdays": [
+"Sun",
+"Mon",
+"Tue",
+"Wed",
+"Thu",
+"Fri",
+"Sat"
+],
+"@sdmy": "{M} {dd}, {y}",
+"@smd": "{M} {d}",
+"@smdy": "{M} {d}, {y}",
+"@smonths": [
+"Jan",
+"Feb",
+"Mar",
+"Apr",
+"May",
+"Jun",
+"Jul",
+"Aug",
+"Sep",
+"Oct",
+"Nov",
+"Dec"
+],
+"@t12": "{h}:{m}:{s} {a}",
+"@t24": "{hh}:{m}:{s}",
+"@wdays": [
+"Sunday",
+"Monday",
+"Tuesday",
+"Wednesday",
+"Thursday",
+"Friday",
+"Saturday"
+],
+"@wdmy": "{w}, {M} {d}, {y}",
+"@weekdays": [
+"Sunday",
+"Monday",
+"Tuesday",
+"Wednesday",
+"Thursday",
+"Friday",
+"Saturday"
+],
+"@wmonths": [
+"January",
+"February",
+"March",
+"April",
+"May",
+"June",
+"July",
+"August",
+"September",
+"October",
+"November",
+"December"
+],
+"@ymonths": [
+"January",
+"February",
+"March",
+"April",
+"May",
+"June",
+"July",
+"August",
+"September",
+"October",
+"November",
+"December"
+]
+}

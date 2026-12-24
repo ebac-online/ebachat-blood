@@ -1,0 +1,97 @@
+s	source.viml
+s	comment.line.quotes.viml
+s	string.quoted.double.viml
+s	string.quoted.single.viml
+s	string.regexp.viml
+s	punctuation.definition.comment.vim
+s	constant.numeric.integer
+s	constant.numeric.hex
+s	keyword.control.viml
+s	support.function.viml
+s	support.variable.viml
+s	support.type.viml
+s	storage.function.viml
+s	support.function.any-method
+s	variable.other.viml
+s	meta.function.viml
+s	punctuation.definition.parameters.begin.viml
+s	entity.name.function.viml
+r	
+r	^\s*".*(?m:$)
+r	"(\\\\|\\"|\n[^\S\n]*\\|[^\n"])*"
+r	'(''|\n[^\S\n]*\\|[^\n'])*'
+r	[gvs]{1}/(\\\\|\\/|\n[^\S\n]*\\|[^\n/])*/
+r	(?!\$)(")(?!\{).*(?m:$)\n?
+r	-?\d+
+r	0x[0-9a-f]+
+r	\b(if|while|for|try|return|throw|end(if|for|while|try)?|au(g|group)|else(if|)?|do|in|catch|finally|:)\b
+r	\b(set(local|global)?|let|command|filetype|syntax|colorscheme|\w*map|\w*a(b|brev)?|syn|exe(c|cute)?|ec(ho|)?|au(tocmd|)?)\b
+r	\b(am(enu|)?|(hl|inc)?search|[Bb]uf([Nn]ew[Ff]ile|[Rr]ead)?|[Ff]ile[Tt]ype)\b
+r	<.*?>
+r	-\w+=
+r	^\s*(function)\s*!?\s+(?=(s:)?[0-9a-zA-Z_#]+\s*\()
+r	(([sgbwtl]|)?:?[0-9a-zA-Z_#]+)(?=\()
+r	\b(fu(n|nction)?|end(f|fu|fun|function)?)\b
+r	([sSgGbBwWlLaAvV]:|@|(?m:$)|&(?!&))\w*
+r	(\|\||&&|==(\?|#)?|(!|>|<)=(#|\?)?|(=|!)~(#|\?)?|(>|<)(#|\?)is|isnot|\.|\*|\\|%)
+r	(\()
+r	(s:)?[0-9a-zA-Z_#]+
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+c						comment
+m	1	1				
+c						string_quoted_double
+m	2	2				
+c						string_quoted_single
+m	3	3				
+c						string_regex
+m	4	4				
+c						inline_comment
+m	5	1	1=5			
+c						number_int
+m	6	6				
+c						number_hex
+m	7	7				
+c						keyword
+m	8	8				
+c						support_function
+m	9	9				
+c						support_variable
+m	10	10				
+c						support_type
+m	11	11				
+c						function_params
+m	12	11				
+c						function_definition
+m	13		1=12	+20		
+c						function_call
+m	14	13				
+c						function
+m	15	12				
+c						variable
+m	16	14				
+c						expr
+m	17	12				
+c	15					
+m	18		1=16	<		
+m	19	17				

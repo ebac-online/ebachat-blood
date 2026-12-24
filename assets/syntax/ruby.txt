@@ -1,0 +1,1097 @@
+s	source.ruby
+s	meta.constant.ruby
+s	entity.name.constant.ruby
+s	punctuation.definition.constant.ruby
+s	constant.other.symbol.ruby
+s	constant.language.ruby
+s	variable.language.ruby
+s	punctuation.definition.numeric.base.ruby
+s	storage.type.numeric.ruby
+s	invalid.illegal.numeric.ruby
+s	constant.numeric.imaginary.hexadecimal.ruby
+s	constant.numeric.imaginary.octal.ruby
+s	constant.numeric.imaginary.binary.ruby
+s	punctuation.separator.decimal.ruby
+s	constant.numeric.imaginary.decimal.ruby
+s	constant.numeric.rational.hexadecimal.ruby
+s	constant.numeric.rational.octal.ruby
+s	constant.numeric.rational.binary.ruby
+s	constant.numeric.rational.decimal.ruby
+s	invalid.illegal.numeric.rational.ruby
+s	constant.numeric.float.decimal.ruby
+s	constant.numeric.integer.hexadecimal.ruby
+s	constant.numeric.integer.octal.ruby
+s	constant.numeric.integer.binary.ruby
+s	constant.numeric.integer.decimal.ruby
+s	constant.character.ruby
+s	meta.braces.ruby
+s	punctuation.section.braces.begin.ruby
+s	invalid.illegal.character.ruby
+s	storage.type.class.ruby
+s	keyword.declaration.class.ruby
+s	storage.type.namespace.ruby
+s	keyword.declaration.namespace.ruby
+s	invalid.deprecated.ruby
+s	keyword.control.block.do.ruby
+s	punctuation.section.scope.ruby
+s	keyword.control.block.begin.ruby
+s	keyword.control.block.end.ruby
+s	keyword.control.conditional.case.ruby
+s	keyword.control.conditional.if.ruby
+s	keyword.control.conditional.elseif.ruby
+s	keyword.control.conditional.then.ruby
+s	keyword.control.conditional.unless.ruby
+s	keyword.control.conditional.when.ruby
+s	keyword.control.exception.ensure.ruby
+s	keyword.control.exception.rescue.ruby
+s	keyword.control.loop.for.ruby
+s	keyword.control.loop.until.ruby
+s	keyword.control.loop.while.ruby
+s	keyword.control.flow.break.ruby
+s	keyword.control.flow.next.ruby
+s	keyword.control.flow.redo.ruby
+s	keyword.control.flow.retry.ruby
+s	keyword.control.flow.return.ruby
+s	keyword.control.flow.yield.ruby
+s	keyword.declaration.alias.ruby
+s	keyword.declaration.undef.ruby
+s	keyword.operator.logical.ruby
+s	entity.name.function.prepocessor.ruby
+s	support.function.builtin.ruby
+s	keyword.control.exception.catch.ruby
+s	keyword.control.flow.throw.ruby
+s	keyword.control.loop.loop.ruby
+s	keyword.other.special-method.ruby
+s	keyword.control.import.ruby
+s	punctuation.definition.variable.ruby
+s	variable.other.readwrite.instance.ruby
+s	variable.other.readwrite.class.ruby
+s	variable.other.readwrite.global.ruby
+s	variable.other.readwrite.global.pre-defined.ruby
+s	variable.other.constant.ruby
+s	punctuation.accessor.double-colon.ruby
+s	support.class.ruby
+s	meta.function.ruby
+s	storage.type.function.ruby
+s	keyword.declaration.function.ruby
+s	punctuation.definition.comment.begin.ruby
+s	punctuation.definition.comment.ruby
+s	meta.string.ruby
+s	string.unquoted.program-block.ruby
+s	punctuation.separator.key-value.ruby
+s	punctuation.separator.sequence.ruby
+s	punctuation.terminator.statement.ruby
+s	punctuation.section.array.ruby
+s	punctuation.definition.group.begin.ruby
+s	punctuation.definition.group.end.ruby
+s	keyword.operator.other.ruby
+s	keyword.operator.assignment.augmented.ruby
+s	keyword.operator.comparison.ruby
+s	keyword.operator.arithmetic.ruby
+s	keyword.operator.assignment.ruby
+s	keyword.operator.bitwise.ruby
+s	keyword.operator.conditional.ruby
+s	keyword.operator.range.ruby
+s	punctuation.accessor.dot.ruby
+s	punctuation.definition.string.begin.ruby
+s	constant.other.symbol.single-quoted.ruby
+s	constant.character.escape.ruby
+s	constant.other.symbol.double-quoted.ruby
+s	punctuation.section.braces.end.ruby
+s	invalid.illegal.escape.ruby
+s	meta.class.ruby
+s	meta.namespace.ruby
+s	meta.block.parameters.ruby
+s	punctuation.definition.parameters.begin.ruby
+s	meta.require.ruby
+s	meta.environment-variable.ruby
+s	entity.name.function.ruby
+s	support.other.namespace.ruby
+s	comment.block.documentation.ruby
+s	punctuation.definition.comment.end.ruby
+s	comment.line.number-sign.ruby
+s	text.plain
+s	string.unquoted.heredoc.ruby
+s	meta.string.regexp.ruby
+s	string.regexp.classic.ruby
+s	punctuation.definition.string.end.ruby
+s	keyword.other.ruby
+s	punctuation.section.interpolation.begin.ruby
+s	entity.name.class.ruby
+s	entity.name.namespace.ruby
+s	punctuation.definition.parameters.end.ruby
+s	variable.parameter.ruby
+s	punctuation.separator.ruby
+s	keyword.operator.splat.ruby
+s	keyword.operator.ruby
+s	string.quoted.single.ruby
+s	string.quoted.double.ruby
+s	string.interpolated.ruby
+s	string.regexp.mod-r.ruby
+s	string.quoted.other.literal.upper.ruby
+s	string.quoted.double.ruby.mod
+s	string.quoted.other.literal.other.ruby
+s	string.quoted.other.literal.lower.ruby
+s	text.html.embedded.ruby
+s	meta.string.heredoc.ruby
+s	source.css.embedded.ruby
+s	source.js.embedded.ruby
+s	source.ruby.embedded.ruby
+s	source.shell.embedded.ruby
+s	source.sql.embedded.ruby
+s	punctuation.definition.arbitrary-repetition.ruby
+s	string.regexp.arbitrary-repetition.ruby
+s	punctuation.definition.character-class.ruby
+s	punctuation.definition.group.ruby
+s	meta.interpolation.ruby
+s	punctuation.separator.inheritance.ruby
+s	meta.block.parameters.default-value.ruby
+s	meta.function.parameters.ruby
+s	constant.other.placeholder.ruby
+s	string.regexp.character-class.ruby
+s	string.regexp.group.ruby
+s	punctuation.section.interpolation.end.ruby
+s	meta.function.parameters.default-value.ruby
+s	punctuation.operator.assignment.ruby
+s	entity.other.inherited-class.ruby
+r	
+r	\b([\p{Lu}]\w*)(?=(\s*,\s*[\p{Lu}]\w*)*\s*=(?![=\>]))
+r	\b[\p{L}_][\p{L}\p{N}_]*\b[?!]?(:)(?!:)
+r	\b(nil|true|false)\b(?![?!])
+r	\b(__(FILE|LINE|ENCODING)__|self)\b(?![?!])
+r	\b(0[xX])(?:\h+(?:_\h+)*)(r?i)(r)?\b
+r	\b(0[oO]?)(?:[0-7]+(?:_[0-7]+)*)(r?i)(r)?\b
+r	\b(0[bB])(?:[01]+(?:_[01]+)*)(r?i)(r)?\b
+r	\b(?x:⏎  (?:⏎    # 0d1i, 0d1ri, 1i, 1ri | 1.1i, 1.1ri⏎    (?: (0[dD])? (?:\d+(?:_\d+)*) | (?:\d+(?:_\d+)*) (\.) (?:\d+(?:_\d+)*) ) (r?i)⏎    # 1e1i, 1.1e1i⏎    | (?:\d+(?:_\d+)*) (?: (\.) (?:\d+(?:_\d+)*) )? (?:[Ee][-+]?(?:\d+(?:_\d+)*)) (r)? (i)⏎  ) (r)?⏎)\b
+r	\b(0[xX])(?:\h+(?:_\h+)*)(r)\b
+r	\b(0[oO]?)(?:[0-7]+(?:_[0-7]+)*)(r)\b
+r	\b(0[bB])(?:[01]+(?:_[01]+)*)(r)\b
+r	\b(?:(0[dD])?(?:\d+(?:_\d+)*)|(?:\d+(?:_\d+)*)(\.)(?:\d+(?:_\d+)*))(r)\b
+r	\b(?:\d+(?:_\d+)*)(?:(\.)(?:\d+(?:_\d+)*)|(?:(\.)(?:\d+(?:_\d+)*))?(?:[Ee][-+]?(?:\d+(?:_\d+)*))(r)?)\b
+r	\b(0[xX])(?:\h+(?:_\h+)*)\b
+r	\b(0[oO]?)(?:[0-7]+(?:_[0-7]+)*)\b
+r	\b(0[bB])(?:[01]+(?:_[01]+)*)\b
+r	\b(0[dD])?(?:\d+(?:_\d+)*)\b
+r	:'
+r	:"
+r	(?x:⏎  (:)⏎  (⏎    \b[\p{L}_][\p{L}\p{N}_]*\b(?:[?!]|=(?![>=]))?|⏎    ===?|⏎    >[>=]?|⏎    <[<=]?|⏎    <=>|⏎    [%&`/\|]|⏎    \*\*?|⏎    =?~|⏎    [-+]@?|⏎    \[\]=?|⏎    @@?\b[\p{L}_][\p{L}\p{N}_]*\b⏎  )⏎)
+r	((\?)\\u)(\{)
+r	(?x: (\?)(?:⏎  # examples (meta control sequences):⏎  # ?\C-a    ?\M-a    ?\M-\C-a    ?\ca    ?\M-ca⏎  (?:\\(?:[MC]-|c)){1,2}[[:ascii:]] |⏎  \\(?:⏎    # examples (hex):⏎    # ?\x1     ?\x61⏎    x\h{1,2}\b |⏎    # examples (octal):⏎    # ?\0      ?\07     ?\017⏎    0[0-7]{0,2}\b |⏎    # examples (escaped):⏎    # ?\n      ?\b      ?\\⏎    .(?!\w)⏎  ) |⏎  # examples (illegal):⏎  # ?abc     ?\xAG    ?\\n⏎  # ?_a0⏎  ([\p{L}_\\]\S+)\b(?!\s*:) |⏎  # examples (normal):⏎  # ?a       ?A       ?0⏎  # ?*       ?"       ?(⏎  # ?.       ?#       ?\⏎  [\p{L}\p{N}_]\b(?!\s*:) | [^\p{L}\p{N}_\s]⏎) )
+r	\bclass\b(?=\s*<)
+r	\bclass\b
+r	\bmodule\b
+r	\belse\s+if\b
+r	\bdo\b
+r	\{
+r	\bbegin\b(?![?!])
+r	\bend\b(?![?!])
+r	\bcase\b(?![?!])
+r	\belse\b(?![?!])
+r	\belsif\b(?![?!])
+r	\bif\b(?![?!])
+r	\bthen\b(?![?!])
+r	\bunless\b(?![?!])
+r	\bwhen\b(?![?!])
+r	\bensure\b(?![?!])
+r	\brescue\b(?![?!])
+r	\bfor\b(?![?!])
+r	\buntil\b(?![?!])
+r	\bwhile\b(?![?!])
+r	\bbreak\b(?![?!])
+r	\bnext\b(?![?!])
+r	\bredo\b(?![?!])
+r	\bretry\b(?![?!])
+r	\breturn\b(?![?!])
+r	\byield\b(?![?!])
+r	\b(?:alias|alias_method)\b(?![?!])
+r	\bundef\b(?![?!])
+r	\b(?:and|not|or)\b
+r	\bin\b(?![?!])
+r	\b(?:BEGIN|END)\b(?![?!])
+r	\b(?:defined|block_given)\?
+r	\bsuper\b(?![?!])
+r	\bcatch\b(?![?!])
+r	\b(?:fail|raise|throw)\b(?![?!])
+r	\bloop\b(?![?!])
+r	\b(initialize|new|include|extend|prepend|attr_reader|attr_writer|attr_accessor|attr|module_function|public|protected|private)\b(?![?!])
+r	\b(require|require_relative|gem)\b
+r	(?x:⏎  \b(⏎    to_ary|⏎    to_a|⏎    to_c|⏎    to_enum|⏎    to_f|⏎    to_hash|⏎    to_h|⏎    to_int|⏎    to_io|⏎    to_i|⏎    to_proc|⏎    to_r|⏎    to_str|⏎    to_sym|⏎    to_s⏎  )\b⏎  (?![!?=])⏎)
+r	(?x:⏎  \b(⏎    gsub|⏎    sub⏎  )(!|\b)⏎  |⏎  \b(⏎    match⏎  )(\?|\b)⏎  |⏎  \b(⏎    assert_match|⏎    assert_no_match|⏎    index|⏎    rindex|⏎    scan⏎  )\b(?![!?=])⏎)
+r	(?x:⏎  \b(⏎    eql\?|⏎    instance_of\?|⏎    instance_variable_defined\?|⏎    is_a\?|⏎    kind_of\?|⏎    nil\?|⏎    respond_to\?|⏎    respond_to_missing\?|⏎    tainted\?|⏎    untrusted\?⏎  )⏎)
+r	(?x:⏎  \b(⏎    class|⏎    clone|⏎    define_singleton_method|⏎    display|⏎    dup|⏎    enum_for|⏎    extend|⏎    freeze|⏎    frozen?|⏎    hash|⏎    inspect|⏎    instance_variable_get|⏎    instance_variable_set|⏎    instance_variables|⏎    itself|⏎    method|⏎    methods|⏎    object_id|⏎    private_methods|⏎    protected_methods|⏎    public_method|⏎    public_methods|⏎    public_send|⏎    remove_instance_variable|⏎    send|⏎    singleton_class|⏎    singleton_method|⏎    singleton_methods|⏎    taint|⏎    tap|⏎    trust|⏎    untaint|⏎    untrust⏎  )\b⏎  (?![!?=])⏎)
+r	(?x:⏎  \b(⏎    autoload\?|⏎    iterator\?|⏎    exit!⏎  )⏎)
+r	(?x:⏎  \b(⏎    Array|⏎    Complex|⏎    Float|⏎    Hash|⏎    Integer|⏎    Rational|⏎    String|⏎    __callee__|⏎    __dir__|⏎    __method__|⏎    abort|⏎    at_exit|⏎    autoload|⏎    binding|⏎    callcc|⏎    caller|⏎    caller_locations|⏎    chomp|⏎    chop|⏎    eval|⏎    exec|⏎    exit|⏎    fork|⏎    format|⏎    gets|⏎    global_variables|⏎    gsub|⏎    lambda|⏎    load|⏎    local_variables|⏎    open|⏎    p|⏎    print|⏎    printf|⏎    proc|⏎    putc|⏎    puts|⏎    rand|⏎    readline|⏎    readlines|⏎    require|⏎    require_relative|⏎    select|⏎    set_trace_func|⏎    sleep|⏎    spawn|⏎    sprintf|⏎    srand|⏎    sub|⏎    syscall|⏎    system|⏎    test|⏎    trace_var|⏎    trap|⏎    untrace_var|⏎    warn⏎  )\b⏎  (?![!?=])⏎)
+r	(?x:⏎  \b(⏎    class_variable_defined\?|⏎    const_defined\?|⏎    include\?|⏎    instance_methods\?|⏎    method_defined\?|⏎    private_method_defined\?|⏎    protected_method_defined\?|⏎    public_method_defined\?|⏎    singleton_class\?⏎  )⏎)
+r	(?x:⏎  \b(⏎    ancestors|⏎    append_features|⏎    class_eval|⏎    class_exec|⏎    class_variable_get|⏎    class_variable_set|⏎    class_variables|⏎    const_get|⏎    const_missing|⏎    const_set|⏎    constants|⏎    define_method|⏎    extend_object|⏎    extended|⏎    freeze|⏎    included|⏎    included_modules|⏎    inspect|⏎    method_added|⏎    method_removed|⏎    method_undefined|⏎    module_eval|⏎    module_exec|⏎    name|⏎    prepend_features|⏎    prepended|⏎    private_class_method|⏎    private_constant|⏎    private_instance_methods|⏎    protected_instance_methods|⏎    public_class_method|⏎    public_constant|⏎    public_instance_method|⏎    public_instance_methods|⏎    refine|⏎    remove_class_variable|⏎    remove_const|⏎    remove_method|⏎    undef_method|⏎    using⏎  )\b⏎  (?![!?=])⏎)
+r	(@)[a-zA-Z_]\w*
+r	(@@)[a-zA-Z_]\w*
+r	(\$)[a-zA-Z_]\w*
+r	(\$)(!|@|&|`|'|\+|\d+|~|=|/|\\|,|;|\.|<|>|_|\*|\$|\?|:|"|-[0adFiIlpv])
+r	\b(ENV)\[
+r	(::)?(\b[\p{Lu}]\w*)(?=((\.|::)[\p{L}_]|\[))
+r	\b[\p{Lu}]\w*\b
+r	\bdef\b
+r	^=begin
+r	\#+
+r	^__END__\n
+r	=>
+r	,
+r	;
+r	\[
+r	\(
+r	\}
+r	\]
+r	\)
+r	>>
+r	<<=|&&=|\|\|=|\*\*=|[-+*&|^]=|<<
+r	<=>|===|<=|>=|==|=~|!=|!~|<|>
+r	\*\*|[-+*/%]
+r	=
+r	!+|&&|\|\|
+r	[~&|^]
+r	\?
+r	:(?!:)
+r	\.\.\.?
+r	::(?=\b[\p{L}_][\p{L}\p{N}_]*\b(?:[?!]|=(?![>=]))?)
+r	\.(?=\b[\p{L}_][\p{L}\p{N}_]*\b(?:[?!]|=(?![>=]))?)
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?:[?!]|=(?![>=]))?
+r	\.
+r	::
+r	\s*(/)(?=(?!=).*/)
+r	'
+r	\\['\\]
+r	"
+r	\h{0,6}
+r	\S
+r	(?=(::)?(\b[\p{L}_][\p{L}\p{N}_]*\b(\.|::))*\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	(?=\S)
+r	(?=(::)?(\b[\p{L}_][\p{L}\p{N}_]*\b::)*\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	\|
+r	(?=\s*[^\s\|])
+r	(?m:$)|(?=[#}])
+r	(self)(\.)(\b[\p{L}_][\p{L}\p{N}_]*\b(?:[?!]|=(?![>=]))?|===?|>[>=]?|<=>|<[<=]?|[%&`/\|]|\*\*?|=?~|[-+]@?|\[\]=?)
+r	===?|>[>=]?|<=>|<[<=]?|[%&`/\|]|\*\*?|=?~|[-+]@?|\[\]=?
+r	(?:(\b[\p{L}_][\p{L}\p{N}_]*\b)(?:(::)|(\.)))?\b[\p{L}_][\p{L}\p{N}_]*\b(?:[?!]|=(?![>=]))?
+r	(?m:$)
+r	`
+r	%x\{
+r	%x\[
+r	%x\<
+r	%x\(
+r	%x([^\w])
+r	/=
+r	(?=^\s*/)
+r	(?=/\s*[^\w\(\s@"'])
+r	%r\{
+r	%r\[
+r	%r\(
+r	%r\<
+r	%r([^\w])
+r	%[QWI]?\(
+r	%[QWI]?\[
+r	%[QWI]?\<
+r	%[QWI]?\{
+r	%[QWI]([^\w])
+r	%([^\w\s=])
+r	%[qwsi]\(
+r	%[qwsi]\<
+r	%[qwsi]\[
+r	%[qwsi]\{
+r	%[qwsi]([^\w])
+r	^=end
+r	\n
+r	(?=<?xml|<(?i:html\b)|!DOCTYPE (?i:html\b))
+r	<<[-~]["`]?((?:[\p{Lu}_]_)?CSS)["`]?
+r	<<[-~]'((?:[\p{Lu}_]_)?CSS)'
+r	<<["`]?((?:[\p{Lu}_]_)?CSS)["`]?
+r	<<'((?:[\p{Lu}_]_)?CSS)'
+r	<<[-~]["`]?((?:[\p{Lu}_]_)?(?:JS|JAVASCRIPT))["`]?
+r	<<[-~]'((?:[\p{Lu}_]_)?(?:JS|JAVASCRIPT))'
+r	<<["`]?((?:[\p{Lu}_]_)?(?:JS|JAVASCRIPT))["`]?
+r	<<'((?:[\p{Lu}_]_)?(?:JS|JAVASCRIPT))'
+r	<<[-~]["`]?((?:[\p{Lu}_]_)?HTML)["`]?
+r	<<[-~]'((?:[\p{Lu}_]_)?HTML)'
+r	<<["`]?((?:[\p{Lu}_]_)?HTML)["`]?
+r	<<'((?:[\p{Lu}_]_)?HTML)'
+r	<<[-~]["`]?((?:[\p{Lu}_]_)?RUBY)["`]?
+r	<<[-~]'((?:[\p{Lu}_]_)?RUBY)'
+r	<<["`]?((?:[\p{Lu}_]_)?RUBY)["`]?
+r	<<'((?:[\p{Lu}_]_)?RUBY)'
+r	<<[-~]["`]?((?:[\p{Lu}_]_)?(?:SH|SHELL))["`]?
+r	<<[-~]'((?:[\p{Lu}_]_)?(?:SH|SHELL))'
+r	<<["`]?((?:[\p{Lu}_]_)?(?:SH|SHELL))["`]?
+r	<<'((?:[\p{Lu}_]_)?(?:SH|SHELL))'
+r	<<[-~]["`]?((?:[\p{Lu}_]_)?SQL)["`]?
+r	<<[-~]'((?:[\p{Lu}_]_)?SQL)'
+r	<<["`]?((?:[\p{Lu}_]_)?SQL)["`]?
+r	<<'((?:[\p{Lu}_]_)?SQL)'
+r	<<[-~]["`]?(\w+)["`]?
+r	<<[-~]'(\w+)'
+r	<<["`]?(\w+)["`]?
+r	<<'(\w+)'
+r	\s*\b[\p{L}_][\p{L}\p{N}_]*\b(:)(?!:)
+r	(/)([eimnosux]*)
+r	#\{
+r	(?=#[@$])
+r	(?:\\(?:[MC]-|c)){1,2}[[:ascii:]]
+r	\\u\{
+r	\\(?:[0-7]{1,3}|x\h{1,2}|u\h{4}|.)
+r	\b[\p{L}_][\p{L}\p{N}_]*\b
+r	\*
+r	&
+r	(?==)
+r	(?=\()
+r	(?=(?m:$)|;|#)
+r	(?=[\p{L}_*])
+r	\\'|\\\\
+r	\>
+r	\1
+r	\}[eimnosux]*
+r	\][eimnosux]*
+r	\)[eimnosux]*
+r	\>[eimnosux]*
+r	\1[eimnosux]*
+r	\\\)|\\\\
+r	\\\>|\\\\
+r	\\\]|\\\\
+r	\\\}|\\\\
+r	\\.
+r	(\{)\d+(,\d+)?(\})
+r	\[(?:\^?\])?
+r	(?:^|\s)(#)\s[[a-zA-Z0-9,. \t?!-][^\x{00}-\x{7F}]]*(?m:$)
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)?(?:(::)|(\.))
+r	<
+r	(?=:)
+r	(?x)%⏎([#0\- +\*]|(\d+\$))*                       # flags⏎(-?\d+)?                                    # minimum field width⏎(\.(\d+)?)?                                 # precision⏎[diouxXDOUeEfFgGaAcCsSpnvtTbByYhHmMzZ%]     # conversion type
+r	\<
+r	^\s*(\1)(?m:$)
+r	^
+r	^\1(?m:$)
+r	(#@)[\p{L}_]\w*
+r	(#@@)[\p{L}_]\w*
+r	(#\$)[\p{L}_]\w*
+r	(?=[,\|])
+r	:
+r	(?=(?m:$)|[,;])
+r	(?=[,\)])
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						expressions
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+c						constants
+m	1	1,2				
+m	2	4	1=3	+20		
+m	3	5				
+m	4	6				
+m	5	10	1=7;2=8;3=9			
+m	6	11	1=7;2=8;3=9			
+m	7	12	1=7;2=8;3=9			
+m	8	14	1=7;2=13;3=8;4=13;5=9;6=8;7=9			
+m	9	15	1=7;2=8			
+m	10	16	1=7;2=8			
+m	11	17	1=7;2=8			
+m	12	18	1=7;2=13;3=8			
+m	13	20	1=13;2=13;3=19			
+m	14	21	1=7			
+m	15	22	1=7			
+m	16	23	1=7			
+m	17	24	1=7			
+m	18	3		+21		
+m	19	3		+22		
+m	20	4	1=3			
+m	21		1=25;2=3;3=26,27	+23		
+m	22	25	1=3;2=28			
+c						class
+m	23	29,30				
+m	24	29,30		+24		
+c						module
+m	25	31,32		+25		
+c						invalid
+m	26	33				
+c						blocks
+m	27	34		+26		
+m	28	35		+26		
+c						keywords
+m	29	36		+27		
+m	30	37				
+m	31	38		+27		
+m	32	39		+27		
+m	33	40		+27		
+m	34	39		+27		
+m	35	41				
+m	36	42		+27		
+m	37	43		+27		
+m	38	44		+27		
+m	39	45		+27		
+m	40	46		+27		
+m	41	47		+27		
+m	42	48		+27		
+m	43	49				
+m	44	50				
+m	45	51				
+m	46	52				
+m	47	53				
+m	48	54				
+m	49	55		+27		
+m	50	56		+27		
+m	51	57		+27		
+m	52	57		+27		
+m	53	58				
+m	54	59		+27		
+m	55	59		+27		
+c						well-known-methods
+m	56	60		+28		
+m	57	61		+28		
+m	58	62		+28		
+m	59	63		+28		
+m	60	64		+29		
+m	61	59		+28		
+m	62	59		+28		
+m	63	59		+28		
+m	64	59		+28		
+m	65	59		+28		
+m	66	59		+28		
+m	67	59		+28		
+m	68	59		+28		
+c						variables
+m	69	66	1=65			
+m	70	67	1=65			
+m	71	68	1=65			
+m	72	69	1=65			
+m	73		1=70	+30		
+m	74		1=71;2=72			
+m	75	70				
+c						method
+m	76	73,74,75		+31		
+c						strings
+i	32
+i	33
+i	34
+c						comments
+m	77	76		+35		
+m	78	77		+36		
+c						data-section
+m	79	78,79		+37		
+c						heredocs
+i	38
+i	39
+i	40
+i	41
+i	42
+i	43
+i	44
+c						punctuation
+m	80	80		+45		
+m	81	81		+45		
+m	82	82		+45		
+m	83	83		+45		
+m	84	84		+45		
+m	85	35				
+m	86	83				
+m	87	85				
+c						operators
+m	88	86		+45		
+m	89	87		+45		
+m	90	88		+45		
+m	91	89		+45		
+m	92	90		+45		
+m	93	57		+45		
+m	94	91		+45		
+m	95	92		+46		
+m	96	92		+45		
+m	97	93		+45		
+c						identifiers-accessors
+m	98	71		+47		
+m	99	94		+48		
+m	100			+49		
+m	101	94				
+m	102	71				
+c						try-regex
+m	103		1=95	+50		
+m	0			<		
+c	1,96					
+m	104	3		<		
+m	105	97				
+c	1,98					
+m	106	3		<		
+i	51
+i	52
+c	1	26				
+m	85	26,99		<		
+m	107	21				
+m	108	100				
+c	101					class-declaration
+m	109			=53		
+m	110			<		
+c	102					module-declaration
+m	111			=54		
+m	110			<		
+c						maybe-block-parameters
+m	112	103,104		=55		
+m	113			<		
+c						after-keyword
+i	20
+c						function-call-arguments
+i	20
+c	105					
+m	114			<		
+i	3
+c	106					
+m	86			<		
+i	3
+c		73				
+m	115		1=6;2=94;3=107	=56		
+m	116	107		=56		
+m	117	107	1=108;2=71;3=94	=56		
+m	118			<		
+m	110			<		
+c						early-strings
+m	104	95		+57		
+m	106	95		+58		
+m	119	95		+59		
+m	120	95		+60		
+m	121	95		+61		
+m	122	95		+62		
+m	123	95		+63		
+m	124	95		+64		
+c						regexes
+m	125	87				
+m	126			+20		
+m	127			+20		
+m	128	95		+65		
+m	129	95		+66		
+m	130	95		+67		
+m	131	95		+68		
+m	132	95		+69		
+c						late-strings
+m	133	95		+70		
+m	134	95		+71		
+m	135	95		+72		
+m	136	95		+73		
+m	137	95		+74		
+m	138	95		+75		
+m	139	95		+76		
+m	140	95		+77		
+m	141	95		+78		
+m	142	95		+79		
+m	143	95		+80		
+c	109					
+m	144	110		<		
+c	111					
+m	145			<		
+c		112				
+m	146			+81		
+c						heredoc-css
+m	147	113,95		+82,83		
+m	148	113,95		+84,83		
+m	149	113,95		+85,83		
+m	150	113,95		+86,83		
+c						heredoc-js
+m	151	113,95		+87,83		
+m	152	113,95		+88,83		
+m	153	113,95		+89,83		
+m	154	113,95		+90,83		
+c						heredoc-html
+m	155	113,95		+91,83		
+m	156	113,95		+92,83		
+m	157	113,95		+93,83		
+m	158	113,95		+94,83		
+c						heredoc-ruby
+m	159	113,95		+95,83		
+m	160	113,95		+96,83		
+m	161	113,95		+97,83		
+m	162	113,95		+98,83		
+c						heredoc-shell
+m	163	113,95		+99,83		
+m	164	113,95		+100,83		
+m	165	113,95		+101,83		
+m	166	113,95		+102,83		
+c						heredoc-sql
+m	167	113,95		+103,83		
+m	168	113,95		+104,83		
+m	169	113,95		+105,83		
+m	170	113,95		+106,83		
+c						heredoc-plain
+m	171	113,95		+107,83		
+m	172	113,95		+108,83		
+m	173	113,95		+109,83		
+m	174	113,95		+110,83		
+c						after-operator
+i	20
+c						
+m	175		1=92	=45		
+i	45
+c						
+i	10
+m	100					
+m	0			=49		
+c						
+i	10
+m	100					
+m	0			=49		
+c						after-identifier
+m	96	92		<		
+m	0			<		
+c	114,115					
+m	176		1=116;2=117	<		
+i	111
+c						interpolated-ruby
+m	177	118		+112		
+m	178			+113		
+c						escaped-char
+m	179	97				
+m	180			+114		
+m	181	97				
+c		101,119				class-name
+i	115
+m	0			=116		
+c		102,120				
+i	115
+m	0			<		
+c		103				block-parameters
+m	112	103,121		=20		
+m	182	122				
+m	81	123				
+m	183	124				
+m	184	125				
+m	185			=117		
+c		73				method-parameters-start
+m	186			=118		
+m	187			<		
+m	188			=119		
+c	78,126					
+m	104	116		<		
+m	189	97				
+i	120
+c	78,127					
+m	106	116		<		
+i	51
+i	52
+i	120
+c	78,128					
+m	119	116		<		
+i	51
+i	52
+c	78,128					
+m	85	116		<		
+i	51
+i	52
+i	121
+c	78,128					
+m	86	116		<		
+i	51
+i	52
+i	122
+c	78,128					
+m	190	116		<		
+i	51
+i	52
+i	123
+c	78,128					
+m	87	116		<		
+i	51
+i	52
+i	124
+c	78,128				b	
+m	191	116		<		b
+i	51
+i	52
+c	78,129					
+m	192	116		<		
+i	111
+i	125
+c	78,129					
+m	193	116		<		
+i	111
+i	126
+c	78,129					
+m	194	116		<		
+i	111
+i	127
+c	78,129					
+m	195	116		<		
+i	111
+i	128
+c	78,129				b	
+m	196	116		<		b
+i	111
+c	78,130					
+m	87	116		<		
+i	51
+i	52
+i	124
+c	78,130					
+m	86	116		<		
+i	51
+i	52
+i	122
+c	78,130					
+m	190	116		<		
+i	51
+i	52
+i	123
+c	78,131					
+m	85	116		<		
+i	51
+i	52
+i	121
+c	78,130				b	
+m	191	116		<		b
+i	51
+i	52
+c	78,132				b	
+m	191	116		<		b
+i	51
+i	52
+c	78,133					
+m	87	116		<		
+m	197	97				
+i	129
+c	78,133					
+m	190	116		<		
+m	198	97				
+i	130
+c	78,133					
+m	86	116		<		
+m	199	97				
+i	131
+c	78,133					
+m	85	116		<		
+m	200	97				
+i	132
+c	78,133				b	
+m	191	116		<		b
+m	201					
+c	134					
+i	29:2
+c	135	136			b	heredoc-css-indented-interpolated
+i	133
+i	134
+i	10:2
+i	52
+c						trailing-heredoc-start
+m	0			=135		
+c	135	136			b	heredoc-css-indented-literal
+i	133
+i	10:2
+c	135	136			b	heredoc-css-unindented-interpolated
+i	136
+i	10:2
+i	52
+c	135	136			b	heredoc-css-unindented-literal
+i	136
+i	10:2
+c	135	137			b	heredoc-js-indented-interpolated
+i	133
+i	134
+i	133:2
+i	52
+c	135	137			b	heredoc-js-indented-literal
+i	133
+i	133:2
+c	135	137			b	heredoc-js-unindented-interpolated
+i	136
+i	133:2
+i	52
+c	135	137			b	heredoc-js-unindented-literal
+i	136
+i	133:2
+c	135	134			b	heredoc-html-indented-interpolated
+i	133
+i	134
+i	29:2
+i	52
+c	135	134			b	heredoc-html-indented-literal
+i	133
+i	29:2
+c	135	134			b	heredoc-html-unindented-interpolated
+i	136
+i	29:2
+i	52
+c	135	134			b	heredoc-html-unindented-literal
+i	136
+i	29:2
+c	135	138			b	heredoc-ruby-indented-interpolated
+i	133
+i	134
+i	52
+i	3
+c	135	138			b	heredoc-ruby-indented-literal
+i	133
+i	3
+c	135	138			b	heredoc-ruby-unindented-interpolated
+i	136
+i	134
+i	52
+i	3
+c	135	138			b	heredoc-ruby-unindented-literal
+i	136
+i	3
+c	135	139			b	heredoc-shell-indented-interpolated
+i	133
+i	134
+i	79:2
+i	52
+c	135	139			b	heredoc-shell-indented-literal
+i	133
+i	79:2
+c	135	139			b	heredoc-shell-unindented-interpolated
+i	136
+i	79:2
+i	52
+c	135	139			b	heredoc-shell-unindented-literal
+i	136
+i	79:2
+c	135	140			b	heredoc-sql-indented-interpolated
+i	133
+i	134
+i	76:2
+i	52
+c	135	140			b	heredoc-sql-indented-literal
+i	133
+i	76:2
+c	135	140			b	heredoc-sql-unindented-interpolated
+i	136
+i	76:2
+i	52
+c	135	140			b	heredoc-sql-unindented-literal
+i	136
+i	76:2
+c	135	113			b	heredoc-plain-indented-interpolated
+i	133
+i	51
+i	52
+c	135	113			b	heredoc-plain-indented-literal
+i	133
+c	135	113			b	heredoc-plain-unindented-interpolated
+i	136
+i	51
+i	52
+c	135	113			b	heredoc-plain-unindented-literal
+i	136
+c						regex-sub
+i	51
+i	52
+m	202	78,142	1=141;3=141			
+m	203	143		+137		
+m	84	144		+138		
+m	204	111	1=77			
+c	145	138	1			
+i	139
+c	145		1			
+i	140
+c	97					
+m	85			<		
+m	107					
+m	108	100				
+c						name-parts
+m	205		1=108;2=71;3=94			
+m	182					
+c		101				class-inheritance
+m	206	146		=141		
+m	110			<		
+c		147				
+m	92	90		=142		
+c		148				
+m	84	84		=143		
+c		148				method-bare-parameters
+m	187			<		
+m	182	122				
+m	81	123				
+m	183	124				
+m	184	125				
+m	185			=144		
+m	207			=145		
+c						string-placeholder
+m	208	149				
+c						nest-curly-i
+m	28	35		+146,26		
+c						nest-brackets-i
+m	83	35		+147		
+c						nest-ltgt-i
+m	209	35		+148		
+c						nest-parens-i
+m	84	35		+149		
+c						nest-curly-r
+m	28	35		+150		
+c						nest-brackets-r
+m	83	35		+151		
+c						nest-parens-r
+m	84	35		+152		
+c						nest-ltgt-r
+m	209	35		+153		
+c						nest-parens
+m	84	35		+154		
+c						nest-ltgt
+m	209	35		+155		
+c						nest-brackets
+m	83	35		+156		
+c						nest-curly
+m	28	35		+157,26		
+c					b	indented-heredoc-end
+m	210	113	1=116	<		b
+c						interpolated-heredoc-ruby
+m	177	118		+158		
+m	178			+159		
+c			2			trailing-heredoc
+m	211			<		
+i	3
+c					b	unindented-heredoc-end
+m	212	113,116		<		b
+c	78,150					
+m	86	143		<		
+i	52
+c	78,151					
+m	87	144		<		
+i	111
+c						interpolated-ruby-expressions
+m	85	152		<		
+i	160
+i	3
+c						interpolated-ruby-variables
+m	213	66	1=65	<		
+m	214	67	1=65	<		
+m	215	68	1=65	<		
+m	0			<		
+c		101				
+m	109			=161		
+m	110			<		
+c		147				
+m	216			=55		
+i	162
+i	3
+c		148				method-parameters
+m	87	148,85		<		
+m	182	122				
+i	14
+m	81	123				
+m	183	124				
+m	184	125				
+m	84	84		+163		
+m	185			=164		
+m	207			=165		
+c		153				
+m	92	154		=166		
+c		153				
+m	217	123		=167		
+c						nest-curly-i-inner
+m	85	35		<		
+i	51
+i	52
+i	121
+c						
+m	86	35		<		
+i	51
+i	52
+i	122
+c						
+m	190	35		<		
+i	51
+i	52
+i	123
+c						
+m	87	35		<		
+i	51
+i	52
+i	124
+c						
+m	85	35		<		
+i	111
+i	125
+c						
+m	86	35		<		
+i	111
+i	126
+c						
+m	87	35		<		
+i	111
+i	127
+c						
+m	190	35		<		
+i	111
+i	128
+c						
+m	87	35		<		
+i	129
+c						
+m	190	35		<		
+i	130
+c						
+m	86	35		<		
+i	131
+c						nest-curly-inner
+m	85	35		<		
+i	132
+c	145	138				
+i	139
+c	145					
+i	140
+c						nest-curly-expressions
+m	28	35		+168,26		
+c		101,155				
+i	115
+m	0			<		
+c						nest-all
+m	84	84		+169		
+m	28	35		+170,26		
+m	83	83		+171		
+c						
+m	87	85		<		
+m	182	122				
+m	81	123				
+m	183	124				
+c		153				
+m	92	90		=172		
+c		153				
+m	217	123		=173		
+c		153				
+m	218			=119		
+i	162
+i	3
+c		153				
+m	218			=119		
+i	162
+i	3
+c						nest-curly-expressions-inner
+m	85	35		<		
+i	160
+i	3
+c						
+m	87	85		<		
+i	162
+i	3
+c						nest-all-inner
+m	85	35		<		
+i	162
+i	3
+c						
+m	86	83		<		
+i	162
+i	3
+c		153				
+m	219			=143		
+i	162
+i	3
+c		153				
+m	219			=143		
+i	162
+i	3

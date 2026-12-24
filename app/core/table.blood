@@ -1,0 +1,53 @@
+/// Values by string key that can be changed in place: `t.find(k)` answers the place in `t.list`.
+/// Blood's `Map` hands out views only, and a closure over it would borrow the whole app.
+namespace eb
+
+pub struct Table<T> {
+    ix: Map<str, u64> = Map.new<str, u64>()
+    keys: Vec<str> = Vec.new<str>()
+    list: Vec<T> = Vec.new<T>()
+}
+
+/// The place of `k` in `list`; good until the next `drop`.
+pub fn Table.find<T>(t: Table<T>, k: str) -> Option<u64> { t.ix.lookup(k) }
+pub fn Table.has<T>(t: Table<T>, k: str) -> bool { t.ix.contains(k) }
+pub fn Table.len<T>(t: Table<T>) -> u64 { t.list.len() }
+pub fn Table.get<T>(t: Table<T>, k: str) -> Option<view T> from { t } {
+    if t.ix.lookup(k) is .Some(i) { t.list.get_view(i) } else { .None }
+}
+pub fn Table.put<T>(mut t: Table<T>, k: str, move v: T) {
+    if t.ix.lookup(k) is .Some(i) { t.list[i] = v; return }
+    t.ix.insert(k.clone(), t.list.len())
+    t.keys.push(k.clone())
+    t.list.push(v)
+}
+/// Takes an entry out; the last one moves into its place.
+pub fn Table.drop<T>(mut t: Table<T>, k: str) -> bool {
+    let .Some(i) = t.ix.remove(k) else { return false }
+    let last = t.list.len() - 1
+    let v = t.list.pop() catch { std.NotFound { .. } => return false }
+    let key = t.keys.pop() catch { std.NotFound { .. } => "" }
+    if i != last {
+        t.ix.insert(key.clone(), i)
+        t.keys[i] = key
+        t.list[i] = v
+    }
+    true
+}
+pub fn Table.clear<T>(mut t: Table<T>) {
+    t.ix = Map.new<str, u64>()
+    t.keys.clear()
+    t.list.clear()
+}
+
+test "a table keeps its places after a drop" {
+    let t = Table<u64> {}
+    t.put("a", 1)
+    t.put("b", 2)
+    t.put("c", 3)
+    assert t.drop("a") && !t.drop("a")
+    assert t.len() == 2 && t.find("a").is_none()
+    if t.get("c") is .Some(x) { assert x.to_owned() == 3 } else { assert false }
+    if t.get("b") is .Some(x) { assert x.to_owned() == 2 } else { assert false }
+    for i in 0..t.len() { assert t.ix.lookup(t.keys[i]) is .Some(k) && k == i }
+}

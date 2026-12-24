@@ -1,0 +1,71 @@
+/// Inputs and other controls dialogs are made of.
+namespace eb.forms
+
+pub struct State {}
+pub enum Msg { None }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// How gpui-component draws an `Input`: 32 px high, a border that takes the button's colour in focus.
+pub fn eb.App.input_style(a: eb.App, u: gx.Ui, k: u64) -> gx.Style {
+    let s = gx.hflex().h(32.0).px(10.0).rounded(6.0).border_1().bg(a.t.input_bg()).text_size(14.0).line_height(20.0).cursor_text().w_full()
+    if u.focus == k { s.border_color(a.t.button_bg) } else { s.border_color(a.t.border()) }
+}
+/// A one-line input. Its text is `u.field_text(k)`; what happens to it comes to the module's `field`.
+pub fn eb.App.input_box(a: eb.App, mut u: gx.Ui, k: u64, hint: str) needs { eb.Io } { a.input_opts(mut u, k, hint, gx.FieldOpts {}) }
+pub fn eb.App.input_opts(a: eb.App, mut u: gx.Ui, k: u64, hint: str, o: gx.FieldOpts) needs { eb.Io } {
+    u.el(a.input_style(u, k))
+    u.field(gx.div().flex_1().min_w0(), k, hint, gx.FieldOpts { hint: a.t.fg(0.64), ..o }, [])
+    a.focus_ring(mut u, k)
+    u.end()
+}
+/// A many-line input, `rows` high at first and growing to `max`.
+pub fn eb.App.text_box(a: eb.App, mut u: gx.Ui, k: u64, hint: str, rows: f32, max: f32) needs { eb.Io } {
+    u.el(gx.div().relative().w_full().px(10.0).py(8.0).rounded(6.0).border_1().bg(a.t.input_bg()).text_size(14.0).line_height(20.0).cursor_text().border_color(if u.focus == k { a.t.button_bg } else { a.t.border() }))
+    u.field(gx.div().w_full().min_h(rows * 20.0).max_h(max * 20.0), k, hint, gx.FieldOpts { multi: true, hint: a.t.fg(0.64) }, [])
+    a.scroll_bar(mut u, k, false)
+    a.focus_ring(mut u, k)
+    u.end()
+}
+/// A new line at the caret: for boxes whose Enter does not send.
+pub fn gx.Ui.field_newline(mut u: gx.Ui, k: u64) {
+    let (x, y) = u.field_caret(k)
+    u.field_replace(k, std.num.min(x, y), std.num.max(x, y), "\n")
+}
+
+const FIELD_GROUP: u8 = 41
+/// Mattermost's `Input`: a frame whose `label` sits on its border once the input is focused or filled.
+/// The caller draws the input inside, then calls `mm_field_end` with the same values. `error` "" means none.
+pub fn eb.App.mm_field_begin(a: eb.App, mut u: gx.Ui) {
+    u.el(gx.vflex())
+    u.el(gx.div().relative().group(FIELD_GROUP).p(1.0))
+}
+pub fn eb.App.mm_field_end(a: eb.App, mut u: gx.Ui, label: str, focused: bool, filled: bool, error: str) needs { eb.Io } {
+    let t = a.t
+    let bad = !error.is_empty()
+    let edge = if bad { t.error } else if focused { t.button_bg } else { t.fg(0.16) }
+    // Its own layer over the input and under the label, which hides it.
+    let s = gx.div().absolute().inset0().rounded(4.0).border_1().border_color(edge)
+    u.leaf_el(if focused || bad { s } else { s.hover_border(t.fg(0.48)).by_group(FIELD_GROUP) })
+    if (focused || filled) && !label.is_empty() {
+        u.label(gx.div().absolute().top(-8.0).left(12.0).px(4.0).bg(t.center_bg).text_size(10.0).line_height(14.0).text_color(if bad || focused { edge } else { t.fg(0.75) }), a.tr(label))
+    }
+    u.end()
+    if bad { a.field_error(mut u, error, true) }
+    u.end()
+}
+/// The same with a one-line input `h` high in it, its words 19 px in from the frame; without focus the label is its placeholder.
+pub fn eb.App.mm_input(a: eb.App, mut u: gx.Ui, k: u64, label: str, h: f32, error: str, o: gx.FieldOpts) needs { eb.Io } {
+    let focused = u.focus == k
+    a.mm_field_begin(mut u)
+    u.el(gx.hflex().h(h).px(18.0).text_size(14.0).line_height(20.0).cursor_text())
+    let hint = if focused || label.is_empty() { "" } else { a.tr(label).to_owned() }
+    u.field(gx.div().flex_1().min_w0(), k, hint, gx.FieldOpts { hint: a.t.fg(0.64), ..o }, [])
+    u.end()
+    a.mm_field_end(mut u, label, focused, !u.field_empty(k), error)
+}
+/// The pale band around the input that has the keyboard; declared inside its box, before `u.end()`.
+pub fn eb.App.focus_ring(a: eb.App, mut u: gx.Ui, k: u64) {
+    if u.focus == k { u.leaf_el(gx.div().absolute().top(-4.0).left(-4.0).right(-4.0).bottom(-4.0).rounded(9.0).border(3.0).border_color(a.t.button_bg.alpha(0.5))) }
+}

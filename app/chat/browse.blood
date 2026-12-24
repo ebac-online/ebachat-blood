@@ -1,0 +1,428 @@
+/// "Browse Channels".
+/// Ported from `src/chat/browse.rs`.
+namespace eb.browse
+
+const INPUT: str = "browse-input"
+const LIST: str = "browse-list"
+const PAGE: u64 = 50
+/// The most a page of the server's list has, and how many of them are asked for.
+const CHUNK: u64 = 200
+const CHUNKS: u64 = 10
+const ROW: u8 = 45
+
+/// What only this module keeps.
+pub struct State {
+    /// Whose lists these are; they stay for the next opening while fresh ones load.
+    team: str = ""
+    public: Vec<eb.Channel> = []
+    archived: Vec<eb.Channel> = []
+    /// Archived channels we are in.
+    mine: Set<str> = Set.new<str>()
+    counts: Map<str, i64> = Map.new<str, i64>()
+    /// The lists that are on their way, number `load`.
+    coming: Vec<eb.Channel> = []
+    load: u64 = 0
+    asked: str = ""
+    /// Private channels one may ask to join.
+    discoverable: Vec<eb.Channel> = []
+    /// What is searched for, trimmed, and what was found, `.None` while it is asked.
+    term: str = ""
+    found: Option<Vec<eb.Channel>> = .None
+    filter: Filter = .All
+    page: u64 = 0
+    joining: str = ""
+    error: str = ""
+}
+
+@derive(Copy, Eq)
+pub enum Filter { All, Public, Private, Archived, Discoverable, Pending }
+
+pub enum Msg {
+    Close
+    Public(u64, u64), Archived(u64, u64), Mine(u64), Discoverable(u64), Counts(str)
+    Ask(str), Found(str)
+    Go(str, bool), Joined(str)
+    HideArchived, HideJoined, Page(bool), Filter, Create
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Close => a.close_modal(mut u)
+        .Public(load, page) => {
+            if a.browse_stale(load) { return }
+            if a.browse_part(r, page) { a.browse_public(load, page + 1); return }
+            a.s.browse.public = a.s.browse.coming.clone()
+            a.s.browse.coming = []
+            a.browse_archived(load, 0)
+        }
+        .Archived(load, page) => {
+            if a.browse_stale(load) { return }
+            // The other lists are of use without this one.
+            if !r.ok { a.s.browse.coming = [] } else if a.browse_part(r, page) { a.browse_archived(load, page + 1); return }
+            a.s.browse.archived = a.s.browse.coming.clone()
+            a.s.browse.coming = []
+            a.get_or("/users/me/teams/${a.team_id}/channels?include_deleted=true", .Browse(.Mine(load)))
+        }
+        .Mine(load) => {
+            if a.browse_stale(load) { return }
+            let mine = Set.new<str>()
+            for c in eb.sidebar.read_channels(r) { if c.delete_at != 0 { let _ = mine.insert(c.id.clone()) } }
+            a.s.browse.mine = mine
+            a.s.browse.team = a.team_id.clone()
+            let ids: Vec<str> = []
+            for c in a.s.browse.public { ids.push(c.id.clone()) }
+            for c in a.s.browse.archived { ids.push(c.id.clone()) }
+            for c in a.channels.list { if c.kind == "P" && c.team_id == a.team_id { ids.push(c.id.clone()) } }
+            a.browse_counts(ids)
+        }
+        .Discoverable(load) => {
+            if a.browse_stale(load) || !r.ok { return }
+            a.s.browse.discoverable = []
+            for c in eb.sidebar.read_channels(r) {
+                if c.team_id != a.team_id || c.kind != "P" || !c.discoverable || c.delete_at != 0 || a.channels.has(c.id) { continue }
+                a.s.browse.discoverable.push(c.clone())
+            }
+        }
+        .Counts(team) => if team == a.team_id && r.ok {
+            if r.root() is .Some(n) { if n.is_object() {
+                let it = n.fields()
+                while it.next(n) is .Some(e) { let k = e.key_str(); let v = eb.js.i(n, k); a.s.browse.counts.insert(k, v) }
+            } }
+        }
+        .Ask(term) => if a.modal == .Browse && a.s.browse.term == term && !term.is_empty() { a.browse_find(term, false, .Browse(.Found(term.clone()))) }
+        .Found(term) => {
+            if a.s.browse.term != term { return }
+            let found: Vec<eb.Channel> = []
+            let ids: Vec<str> = []
+            for c in eb.sidebar.read_channels(r) {
+                if c.team_id != a.team_id { continue }
+                // One private channel we are not in, and the server refuses the counts of all.
+                if c.kind != "P" || a.browse_member(c.id) { ids.push(c.id.clone()) }
+                found.push(c.clone())
+            }
+            a.s.browse.found = .Some(found)
+            a.browse_counts(ids)
+        }
+        .Go(id, button) => {
+            let .Some(c) = a.browsed(id) else { return }
+            if a.browse_pending(c) { if button { a.withdraw_join_request(mut u, id) } } else if a.browse_discoverable(c) { a.open_request_join(mut u, c) } else { a.browse_enter(mut u, c) }
+        }
+        .Joined(id) => {
+            a.s.browse.joining = ""
+            if !r.ok { a.s.browse.error = r.reason(); return }
+            let .Some(c) = a.browsed(id) else { return }
+            if c.delete_at != 0 { let _ = a.s.browse.mine.insert(id.clone()) }
+            a.browse_counts([id])
+            // The dialog stays open over the channel.
+            let open = a.modal
+            a.show_channel(mut u, c)
+            a.modal = open
+            a.load_sidebar(mut u, false)
+        }
+        .HideArchived => { a.session.browse_show_archived = !a.session.browse_show_archived; a.save_session(); a.s.browse.page = 0 }
+        .HideJoined => { a.session.browse_hide_joined = !a.session.browse_hide_joined; a.save_session(); a.s.browse.page = 0 }
+        .Page(on) => if on { a.s.browse.page += 1 } else if a.s.browse.page > 0 { a.s.browse.page -= 1 }
+        .Filter => a.menu_here(mut u, .BrowseFilter)
+        .Create => a.open_new_channel(mut u)
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(INPUT) { return false }
+    u.dirty = true
+    if a.modal != .Browse || what != gx.F_CHANGE { return true }
+    let term = u.field_text(k).trim()
+    a.s.browse.page = 0
+    a.s.browse.error = ""
+    a.s.browse.found = .None
+    a.s.browse.term = term.clone()
+    if !term.is_empty() { a.later(100, .Browse(.Ask(term))) }
+    true
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Loading ------------------------------------------------------------------------------------
+
+/// An answer of an earlier opening, or of a team that was left meanwhile.
+priv fn eb.App.browse_stale(a: eb.App, load: u64) -> bool { load != a.s.browse.load || a.s.browse.asked != a.team_id }
+/// Adds a page of a list; true when another one follows.
+priv fn eb.App.browse_part(mut a: eb.App, r: eb.Reply, page: u64) -> bool {
+    let got = eb.sidebar.read_channels(r)
+    for c in got { a.s.browse.coming.push(c.clone()) }
+    got.len() >= CHUNK && page + 1 < CHUNKS
+}
+priv fn eb.App.browse_public(mut a: eb.App, load: u64, page: u64) needs { eb.Io } { a.get("/teams/${a.team_id}/channels?page=$page&per_page=$CHUNK", .Browse(.Public(load, page))) }
+priv fn eb.App.browse_archived(mut a: eb.App, load: u64, page: u64) needs { eb.Io } { a.get_or("/teams/${a.team_id}/channels/deleted?page=$page&per_page=$CHUNK", .Browse(.Archived(load, page))) }
+priv fn eb.App.browse_counts(mut a: eb.App, ids: [str]) needs { eb.Io } {
+    let i: u64 = 0
+    while i < ids.len() {
+        let to = std.num.min(i + CHUNK, ids.len())
+        a.post_again_or("/channels/stats/member_count", eb.js.of_strs(ids[i..to]), .Browse(.Counts(a.team_id.clone())))
+        i = to
+    }
+}
+/// The server answers with 50 channels at most, whatever page is asked: `private` leaves the public ones out,
+/// or the ones to ask to join are lost among them (they are in the original).
+/// ponytail: more than 50 private channels in sight are cut, paging when the server learns it.
+priv fn eb.App.browse_find(mut a: eb.App, term: str, private: bool, move m: eb.Msg) needs { eb.Io } {
+    let w = eb.js.obj()
+    w.str("term", term)
+    w.strs("team_ids", [a.team_id.clone()])
+    w.bool("include_deleted", !private)
+    if private { w.bool("private", true) }
+    a.post_again_or("/channels/search?system_console=false", w.done(), move m)
+}
+
+pub fn eb.App.open_browse(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let old = a.s.browse
+    let load = old.load + 1
+    a.s.browse = if old.team == a.team_id {
+        State { load, asked: a.team_id.clone(), team: old.team.clone(), public: old.public.clone(), archived: old.archived.clone(), mine: old.mine.clone(), counts: old.counts.clone() }
+    } else { State { load, asked: a.team_id.clone() } }
+    a.menu = .None
+    a.modal = .Browse
+    u.field_set(gx.id(INPUT), "")
+    u.focus_on(gx.id(INPUT))
+    u.scroll_to(gx.id(LIST), 0.0)
+    u.dirty = true
+    a.browse_public(load, 0)
+    if a.discoverable_enabled() {
+        a.load_my_join_requests(mut u)
+        a.browse_find("", true, .Browse(.Discoverable(load)))
+    }
+}
+/// Opens a channel, joining it first when we are not in it.
+priv fn eb.App.browse_enter(mut a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    if !a.s.browse.joining.is_empty() { return }
+    if a.browse_member(c.id) { a.close_modal(mut u); a.show_channel(mut u, c); return }
+    a.s.browse.joining = c.id.clone()
+    a.s.browse.error = ""
+    let w = eb.js.obj()
+    w.str("user_id", a.me.id)
+    a.post_or("/channels/${c.id}/members", w.done(), .Browse(.Joined(c.id.clone())))
+}
+
+// ---- The list -----------------------------------------------------------------------------------
+
+pub fn eb.App.browse_set_filter(mut a: eb.App, mut u: gx.Ui, filter: eb.browse.Filter) needs { eb.Io } {
+    if a.s.browse.filter != filter { a.s.browse.page = 0 }
+    a.s.browse.filter = filter
+    u.dirty = true
+}
+pub fn eb.App.browse_filter(a: eb.App) -> eb.browse.Filter { a.s.browse.filter }
+
+priv fn eb.App.browse_member(a: eb.App, id: str) -> bool {
+    if a.channels.get(id) is .Some(c) { if c.delete_at == 0 { return true } }
+    a.s.browse.mine.contains(id)
+}
+priv fn eb.App.browse_discoverable(a: eb.App, c: eb.Channel) -> bool { c.kind == "P" && c.discoverable && c.delete_at == 0 && a.discoverable_enabled() && !a.browse_member(c.id) }
+priv fn eb.App.browse_pending(a: eb.App, c: eb.Channel) -> bool { a.join_requested(c.id) && !a.browse_member(c.id) }
+/// A channel of any of the lists.
+priv fn eb.App.browsed(a: eb.App, id: str) -> Option<eb.Channel> {
+    if a.s.browse.found is .Some(v) { for c in v { if c.id == id { return .Some(c.clone()) } } }
+    for c in a.s.browse.public { if c.id == id { return .Some(c.clone()) } }
+    for c in a.s.browse.archived { if c.id == id { return .Some(c.clone()) } }
+    for c in a.s.browse.discoverable { if c.id == id { return .Some(c.clone()) } }
+    if a.channels.get(id) is .Some(c) { return .Some(c.to_owned()) }
+    .None
+}
+/// Does a channel stand in a list of this kind? What was found is asked for everything, the lists by name
+/// hold only what belongs there already.
+pub fn wanted(f: Filter, kind: str, archived: bool, member: bool, discoverable: bool, pending: bool) -> bool {
+    match f {
+        .All => kind != "P" || member || discoverable
+        .Public => kind == "O"
+        .Private => kind == "P" && member
+        .Archived => archived
+        .Discoverable => discoverable
+        .Pending => pending
+    }
+}
+/// The rows of all pages, by name; those of a search in the server's order.
+priv fn eb.App.browse_rows(a: eb.App) -> Vec<eb.Channel> {
+    let b = a.s.browse
+    let archived = a.session.browse_show_archived || b.filter == .Archived
+    let out: Vec<eb.Channel> = []
+    if !b.term.is_empty() {
+        if b.found is .Some(v) { for c in v {
+            if c.delete_at != 0 && !archived { continue }
+            if wanted(b.filter, c.kind, c.delete_at != 0, a.browse_member(c.id), a.browse_discoverable(c), a.browse_pending(c)) { out.push(c.clone()) }
+        } }
+    } else {
+        let f = b.filter
+        if f == .All || f == .Public { for c in b.public { out.push(c.clone()) } }
+        if f == .All || f == .Private { for c in a.channels.list { if c.kind == "P" && c.delete_at == 0 && c.team_id == a.team_id { out.push(c.clone()) } } }
+        if f == .All || f == .Discoverable { for c in b.discoverable { if a.browse_discoverable(c) { out.push(c.clone()) } } }
+        if f == .Pending { for c in b.discoverable { if a.browse_pending(c) { out.push(c.clone()) } } }
+        if archived { for c in b.archived {
+            if f == .All || f == .Archived || (f == .Public && c.kind == "O") || (f == .Private && c.kind == "P") { out.push(c.clone()) }
+        } }
+    }
+    if a.session.browse_hide_joined { out.retain { c => !a.browse_member(c.id) } }
+    if b.term.is_empty() { by_name(mut out) }
+    out
+}
+priv fn by_name(mut list: Vec<eb.Channel>) {
+    let keys: Vec<(str, u64)> = []
+    for i in 0..list.len() { keys.push((eb.lower(list[i].display_name), i)) }
+    keys.sort_by { x, y => if x.0 == y.0 { x.1.cmp(y.1) } else { x.0.cmp(y.0) } }
+    let out: Vec<eb.Channel> = []
+    for (_, i) in keys { out.push(list[i].clone()) }
+    list = out
+}
+
+// ---- The dialog ---------------------------------------------------------------------------------
+
+pub fn eb.App.render_browse(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let b = a.s.browse
+    let rows = a.browse_rows()
+    let total = rows.len()
+    let pages = std.num.max((total + PAGE - 1) / PAGE, 1)
+    let page = std.num.min(b.page, pages - 1)
+    a.modal_head(mut u, 600.0)
+    u.el(gx.hflex().w_full().pr(4.0).justify_between())
+    u.text(a.tr("Browse Channels"))
+    a.mm_button_as(mut u, .Secondary, gx.div().h(40.0).px(20.0).text_size(14.0).font(gx.SANS), .Browse(.Create))
+    u.text(a.tr("Create New Channel"))
+    u.end()
+    u.end()
+    a.modal_body(mut u, .Browse(.Close))
+    u.el(gx.vflex().mx(-32.0).mb(-28.0).h(500.0))
+
+    u.el(gx.div().px(32.0))
+    u.el(gx.hflex().h(48.0).px(16.0).gap(8.0).rounded(4.0).border_1().border_color(t.fg(0.16)))
+    u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), "magnify", 18.0)
+    u.el(gx.hflex().flex_1().min_w0().h(32.0).px(10.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0().text_size(14.0).line_height(20.0), gx.id(INPUT), a.tr("Search channels"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    a.clear_button(mut u, gx.id(INPUT))
+    u.end()
+    u.end()
+    u.end()
+
+    u.el(gx.hflex().px(32.0).py(8.0).justify_between().border_b(1.0).border_color(t.fg(0.16)))
+    let count: str = if total == 0 { a.tr("0 Results").to_owned() } else if total == 1 { a.tr("1 Result").to_owned() } else { a.fmt("{count} Results", [("count", "$total")]) }
+    u.label(gx.div().text_size(12.0).line_height(16.0).text_color(t.center_text), count)
+    u.el(gx.hflex())
+    let open = if a.menu is .Some(m) { m.menu is .BrowseFilter } else { false }
+    let s = gx.hflex().mr(10.0).pl(8.0).pr(6.0).py(4.0).rounded(4.0).pointer()
+    u.el(if open { s.bg(t.button_bg.alpha(0.12)) } else { s.hover_bg(t.fg(0.08)) })
+    u.on_click(.Browse(.Filter))
+    u.label(gx.div().text_size(12.0).line_height(16.0).semibold().text_color(t.fg(0.75)), a.tr(match b.filter {
+        .All => "Channel Type: All"
+        .Public => "Channel Type: Public"
+        .Private => "Channel Type: Private"
+        .Archived => "Channel Type: Archived"
+        .Discoverable => "Discoverable private channels"
+        .Pending => "My pending requests"
+    }))
+    u.icon_in(gx.div().text_color(t.fg(0.64)), "chevron-down", 16.0)
+    u.end()
+    if b.filter != .Archived { a.browse_check(mut u, 16.0, "Hide Archived", !a.session.browse_show_archived, .Browse(.HideArchived)) }
+    a.browse_check(mut u, 0.0, "Hide Joined", a.session.browse_hide_joined, .Browse(.HideJoined))
+    u.end()
+    u.end()
+
+    u.el(gx.div().flex_1().min_h0().scroll_y())
+    u.scrolls(gx.id(LIST))
+    if total > 0 {
+        for i in page * PAGE..std.num.min((page + 1) * PAGE, total) { a.browse_row(mut u, rows[i]) }
+    } else if b.team != a.team_id || (!b.term.is_empty() && b.found is .None) {
+        u.el(gx.div().py(48.0))
+        a.loading_indicator(mut u)
+        u.end()
+    } else { a.browse_empty(mut u) }
+    u.end()
+    if !b.error.is_empty() { u.label(gx.div().px(32.0).pt(8.0).text_color(t.error), b.error) }
+    u.el(gx.hflex().px(32.0).py(24.0).border_t(1.0).border_color(t.fg(0.12)))
+    if page > 0 { a.mm_small(mut u, .Tertiary, "Previous", .Browse(.Page(false))) }
+    u.leaf_el(gx.div().flex_1())
+    if page + 1 < pages { a.mm_small(mut u, .Tertiary, "Next", .Browse(.Page(true))) }
+    u.end()
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.browse_check(a: eb.App, mut u: gx.Ui, right: f32, label: str, on: bool, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.hflex().gap(6.0).mr(right).pointer())
+    u.on_click(move m)
+    u.control(false, on)
+    u.label(gx.div().text_size(12.0).line_height(16.0).semibold().text_color(a.t.fg(0.75)), a.tr(label))
+    u.end()
+}
+priv fn eb.App.browse_row(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let t = a.t
+    let b = a.s.browse
+    let member = a.browse_member(c.id)
+    let disc = a.browse_discoverable(c)
+    let pending = a.browse_pending(c)
+    let joining = b.joining == c.id
+    let pale = t.fg(0.75)
+    u.el(gx.hflex().group(ROW).px(32.0).py(13.0).border_t(1.0).border_color(t.fg(0.1)).pointer().hover_bg(t.fg(0.08)))
+    u.on_click(.Browse(.Go(c.id.clone(), false)))
+    u.el(gx.vflex().flex_1().min_w0().text_color(pale))
+    u.el(gx.hflex().h(20.0).mb(5.0).gap(4.0).line_height(20.0))
+    u.icon_in(gx.div().mr(6.0).flex_none(), if c.delete_at != 0 { "archive-outline" } else if c.kind == "P" { "lock" } else { "globe" }, 18.0)
+    u.label(gx.div().min_w0().truncate().font_weight(500).text_color(t.center_text), c.display_name)
+    u.end()
+    u.el(gx.hflex().h(14.0).min_w0())
+    let count = b.counts.lookup(c.id)
+    if disc { small(mut u, a.tr("Discoverable"), pale) }
+    if member {
+        u.icon_in(gx.div().flex_none().text_color(t.online), "check", 14.0)
+        small(mut u, a.tr("Joined"), t.online)
+    }
+    if count is .Some(n) {
+        if disc || member { dot(mut u, pale) }
+        u.icon_in(gx.div().flex_none(), "account-outline", 14.0)
+        small(mut u, "$n", pale)
+    }
+    if !c.purpose.is_empty() {
+        if disc || member || count is .Some(_) { dot(mut u, pale) }
+        u.label(gx.div().ml(4.0).min_w0().truncate().text_size(12.0), c.purpose.replace("\n", " "))
+    }
+    u.end()
+    u.end()
+    let s = gx.div().flex_none().pl(8.0)
+    u.el(if joining { s } else { s.invisible().by_group(ROW).hover_show() })
+    let kind: eb.widgets.Mm = if member { .Secondary } else if pending { .Tertiary } else { .Primary }
+    a.mm_button_as(mut u, kind, gx.div().h(32.0).px(16.0).text_size(12.0).min_w(54.0), if b.joining.is_empty() { .Browse(.Go(c.id.clone(), true)) } else { .None })
+    u.text(a.tr(if joining { "Joining..." } else if member { "View" } else if pending { "Withdraw" } else if disc { "Request to join" } else { "Join" }))
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn small(mut u: gx.Ui, s: str, color: gx.Color) needs { eb.Io } { u.label(gx.div().flex_none().mx(4.0).text_size(12.0).line_height(12.0).semibold().text_color(color), s) }
+priv fn dot(mut u: gx.Ui, color: gx.Color) { u.leaf_el(gx.div().mx(4.0).size(3.0).flex_none().rounded_full().bg(color)) }
+priv fn eb.App.browse_empty(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let b = a.s.browse
+    let none = match b.filter {
+        .All => "No channels"
+        .Public => "No public channels"
+        .Private => "No private channels"
+        .Archived => "No archived channels"
+        .Discoverable => "No discoverable private channels"
+        .Pending => "You have no pending join requests"
+    }
+    let text = if b.term.is_empty() { a.tr(none).to_owned() } else { a.fmt("No results for \"{text}\"", [("text", b.term.clone())]) }
+    u.el(gx.vflex().items_center().px(32.0).pt(48.0))
+    u.icon_in(gx.div().flex_none().text_color(t.fg(0.32)), "search", 48.0)
+    u.label(gx.div().mt(8.0).text_size(20.0).line_height(28.0).bold().text_color(t.center_text).text_center(), text)
+    u.label(gx.div().mb(30.0).text_center().text_color(t.fg(0.75)), a.tr("Try searching different keywords, checking for typos or adjusting the filters."))
+    a.mm_button_open(mut u, .Primary, .Browse(.Create))
+    u.icon("plus", 16.0)
+    u.text(a.tr("Create New Channel"))
+    u.end()
+    u.end()
+}
+
+test "which channels a filter keeps, and their order" {
+    assert wanted(.All, "O", false, false, false, false) && !wanted(.All, "P", false, false, false, false) && wanted(.All, "P", false, true, false, false)
+    assert wanted(.Private, "P", false, true, false, false) && !wanted(.Private, "P", false, false, true, false)
+    assert wanted(.Archived, "O", true, false, false, false) && !wanted(.Public, "P", false, true, false, false)
+    let list: Vec<eb.Channel> = [eb.Channel { id: "1", display_name: "beta" }, eb.Channel { id: "2", display_name: "Alpha" }, eb.Channel { id: "3", display_name: "alpha" }]
+    by_name(mut list)
+    assert list[0].id == "2" && list[1].id == "3" && list[2].id == "1"
+}

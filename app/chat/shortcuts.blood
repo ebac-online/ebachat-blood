@@ -1,0 +1,155 @@
+/// The keyboard shortcuts' dialog, and what opens and closes the right side.
+/// Ported from `src/chat/shortcuts.rs`.
+namespace eb.shortcuts
+
+pub struct State {}
+pub enum Msg { None }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// "label\tkeys": a line without a tab is a heading.
+priv const NAVIGATION: [str; 16] = [
+    "Previous channel:\tAlt|Up",
+    "Next channel:\tAlt|Down",
+    "Previous unread channel:\tAlt|Shift|Up",
+    "Next unread channel:\tAlt|Shift|Down",
+    "Previous team:\tCtrl|Alt|Up",
+    "Next team:\tCtrl|Alt|Down",
+    "Navigate to a specific team:\tCtrl|Alt|[1-9]",
+    "Quick channel navigation:\tCtrl|K",
+    "Direct messages menu:\tCtrl|Shift|K",
+    "Settings:\tCtrl|Shift|A",
+    "Recent mentions:\tCtrl|Shift|M",
+    "Set focus to input field:\tCtrl|Shift|L",
+    "Open or close the right sidebar:\tCtrl|.",
+    "Expand the right sidebar:\tCtrl|Shift|.",
+    "View channel info:\tCtrl|Alt|I",
+    "Toggle unread/all channels:\tCtrl|Shift|U"
+]
+priv const MESSAGES: [str; 18] = [
+    "Works inside an empty input field",
+    "Edit last message in channel:\tUp",
+    "Reply to last message in channel:\tShift|Up",
+    "React to last message:\tCtrl|Shift|⧵",
+    "Reprint previous message:\tCtrl|Up",
+    "Reprint next message:\tCtrl|Down",
+    "Autocomplete",
+    "Username:\t@|[a-z]|Tab",
+    "Channel:\t~|[a-z]|Tab",
+    "Emoji:\t:|[a-z]|Tab",
+    "Formatting",
+    "Bold:\tCtrl|B",
+    "Italic:\tCtrl|I",
+    "Link:\tCtrl|Alt|K",
+    "Searching",
+    "In channel:\tCtrl|F",
+    "Files",
+    "Upload files:\tCtrl|U"
+]
+priv const BROWSER: [str; 8] = [
+    "Back in history:\tAlt|Left",
+    "Forward in history:\tAlt|Right",
+    "Zoom in:\tCtrl|+",
+    "Zoom out:\tCtrl|-",
+    "Works inside an input field",
+    "Highlight text to the previous line:\tShift|Up",
+    "Highlight text to the next line:\tShift|Down",
+    "Create a new line:\tShift|Enter"
+]
+
+pub fn eb.App.open_shortcuts(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.menu = .None
+    a.modal = .Shortcuts
+    u.dirty = true
+}
+/// Keys on small chips: "Ctrl|Shift|K".
+pub fn eb.App.key_chips(a: eb.App, mut u: gx.Ui, keys: str, gap: f32) needs { eb.Io } {
+    u.el(gx.hflex().shrink0().gap(gap))
+    for k in keys.split("|") {
+        u.label(gx.div().px(5.0).py(2.0).rounded(4.0).bg(a.t.fg(0.08)).text_size(12.0).line_height(16.0).semibold().text_color(a.t.fg(0.75)), k.trim())
+    }
+    u.end()
+}
+priv fn eb.App.shortcut_section(a: eb.App, mut u: gx.Ui, title: str, lines: [str], first: str) needs { eb.Io } {
+    u.el(gx.vflex().flex_1().min_w0())
+    u.label(gx.div().mb(12.0).heading().text_size(18.0).line_height(19.8).semibold(), a.tr(title))
+    if !first.is_empty() { a.shortcut_line(mut u, first) }
+    let sub = false
+    for l in lines {
+        if l.contains("\t") { a.shortcut_line(mut u, l); continue }
+        if sub { u.end() }
+        sub = true
+        u.el(gx.vflex().mt(12.0))
+        u.label(gx.div().mt(10.0).pt(8.0).mb(10.0).semibold(), a.tr(l))
+    }
+    if sub { u.end() }
+    u.end()
+}
+priv fn eb.App.shortcut_line(a: eb.App, mut u: gx.Ui, line: str) needs { eb.Io } {
+    let p = a.tr(line).to_owned().split("\t")
+    u.el(gx.hflex().items_start().py(10.0).gap(4.0).border_b(1.0).border_color(a.t.fg(0.08)))
+    u.label(gx.div().flex_1().min_w0().mr(5.0), p[0].trim())
+    u.el(gx.hflex().shrink0().gap(12.0))
+    for i in 1u64..p.len() { a.key_chips(mut u, p[i], 6.0) }
+    u.end()
+    u.end()
+}
+pub fn eb.App.render_shortcuts(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let p = a.tr("Keyboard shortcuts\tCtrl|/").to_owned().split("\t")
+    a.modal_head(mut u, 1100.0)
+    u.el(gx.hflex().gap(12.0))
+    u.text(p[0].trim())
+    if p.len() > 1 { a.key_chips(mut u, p[1], 2.0) }
+    u.end()
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().mx(-32.0).px(48.0).pt(32.0).pb(4.0).border_t(1.0).border_color(a.t.fg(0.08)).text_size(14.0))
+    u.el(gx.hflex().items_start().gap(40.0))
+    a.shortcut_section(mut u, "Navigation", NAVIGATION, "")
+    a.shortcut_section(mut u, "Messages", MESSAGES, if a.mark_all_read_enabled() { "Mark all messages as read:\tShift|Esc" } else { "" })
+    a.shortcut_section(mut u, "Built-in Browser Commands", BROWSER, "")
+    u.end()
+    u.label(gx.div().mt(48.0).mb(16.0).text_center().text_size(12.6).line_height(18.0).semibold().text_color(a.t.fg(0.75)), a.tr("Begin a message with / for a list of all the available slash commands."))
+    u.end()
+    a.modal_end(mut u)
+}
+
+// ---- The right side -----------------------------------------------------------------------------
+
+pub fn eb.App.close_rhs(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !(a.rhs is .None) { a.rhs_prev = .Some(a.rhs.clone()) }
+    a.rhs = .None
+    a.rhs_expanded = false
+    a.keep_focus(mut u)
+    u.dirty = true
+}
+priv fn eb.App.open_rhs_again(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let old = a.rhs_prev.clone()
+    a.rhs_prev = .None
+    if old is .Some(r) {
+        if r is .Members { a.open_members(mut u, false); return }
+        if r is .Thread(root) { if a.posts.has(root) { a.open_thread(mut u, root); return } } else if !(r is .None) {
+            a.rhs = r.clone()
+            u.dirty = true
+            return
+        }
+    }
+    a.open_search_panel(mut u)
+}
+pub fn eb.App.toggle_rhs(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { if a.rhs is .None { a.open_rhs_again(mut u) } else { a.close_rhs(mut u) } }
+pub fn eb.App.expand_rhs(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.rhs is .None { a.open_rhs_again(mut u); return }
+    a.rhs_expanded = !a.rhs_expanded
+    a.keep_focus(mut u)
+    u.dirty = true
+}
+priv fn eb.App.keep_focus(a: eb.App, mut u: gx.Ui) {
+    u.focus_on(if a.rhs_expanded { if a.rhs is .Thread(_) { eb.Pane.Rhs.box() } else { 0 } } else { eb.Pane.Center.box() })
+}
+pub fn eb.App.toggle_channel_info(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.rhs is .Info { a.close_rhs(mut u); return }
+    if !a.channel_id.is_empty() { a.rhs = .Info; u.dirty = true }
+}
+pub fn eb.App.focus_message_box(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.focus_on(if a.rhs_expanded && a.rhs is .Thread(_) { eb.Pane.Rhs.box() } else { eb.Pane.Center.box() })
+}

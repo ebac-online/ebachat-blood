@@ -1,0 +1,880 @@
+/// The search field of the title bar and the panel it opens: places to go, filters being typed, and the
+/// search itself. Ported from `src/chat/search_bar.rs`.
+namespace eb.search_bar
+
+const UNREADS_SHOWN: u64 = 10
+const RECENT_PLACES: u64 = 8
+const MATCHES: u64 = 20
+const RECENT_SEARCHES: u64 = 10
+const PANEL_MAX_H: f32 = 640.0
+const ROWS: u64 = 0x5ea4c4b1
+
+@derive(Copy, Eq)
+pub enum Place { Threads, Drafts, Mentions, Saved }
+priv fn Place.label(p: Place) -> str { match p { .Threads => "Threads", .Drafts => "Drafts", .Mentions => "Recent mentions", .Saved => "Saved messages" } }
+priv fn Place.icon(p: Place) -> str { match p { .Threads => "message-square-text", .Drafts => "send", .Mentions => "at-sign", .Saved => "bookmark" } }
+
+/// What a line of the panel opens. `Fill…`: completes the filter being typed.
+pub enum Pick {
+    Chan(str)
+    User(str)
+    Place(Place)
+    /// Search for what is typed.
+    Query
+    Recent(str)
+    FillUser(str)
+    FillChan(str)
+    Hint(u64)
+    /// Its name and the date.
+    FillDate(str, str)
+    /// Its kind and the extension.
+    FillExt(str, str)
+}
+/// `bold`: the part of the name that was typed, empty for none.
+pub enum Line { Head(str), Item(u64, u64, u64), More(u64), Divider, Empty(str) }
+
+pub struct State {
+    sel: Option<u64> = .None
+    hover: Option<u64> = .None
+    /// Of the selected line: 0 opens it, 1 searches in it, 2 opens a window.
+    action: u64 = 0
+    filters_open: bool = false
+    in_channel: str = ""
+    from_me: bool = false
+    includes_me: bool = false
+    recent: bool = false
+    more_unreads: bool = false
+    /// Who the server found, and for what; answers to older questions are dropped by `seq`.
+    people: Set<str> = Set.new<str>()
+    people_for: str = ""
+    seq: u64 = 0
+    picks: Vec<Pick> = []
+    lines: Vec<Line> = []
+}
+
+pub enum Msg {
+    None
+    Close
+    Clear
+    Filters
+    Recent
+    More
+    ChipIn
+    ChipFrom
+    ChipMe
+    Hover(u64)
+    Open(u64, u64)
+    Find(u64, str)
+    Found(u64, str)
+    Direct
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Close => a.search_on = false
+        .Clear => { u.field_set(BOX, ""); u.focus_on(BOX); a.search_lines(u) }
+        .Filters => a.s.search_bar.filters_open = !a.s.search_bar.filters_open
+        .Recent => {
+            a.s.search_bar.recent = !a.s.search_bar.recent
+            a.s.search_bar.sel = .None
+            a.s.search_bar.hover = .None
+            a.search_lines(u)
+        }
+        .More => { a.s.search_bar.more_unreads = true; a.search_lines(u) }
+        .ChipIn => a.s.search_bar.in_channel = if !a.s.search_bar.in_channel.is_empty() || a.view != .Channel { "" } else { a.channel_id.clone() }
+        .ChipFrom => a.s.search_bar.from_me = !a.s.search_bar.from_me
+        .ChipMe => a.s.search_bar.includes_me = !a.s.search_bar.includes_me
+        .Hover(i) => a.s.search_bar.hover = .Some(i)
+        .Open(i, action) => a.open_pick(mut u, i, action)
+        .Find(seq, q) => if a.search_on && seq == a.s.search_bar.seq {
+            let w = eb.js.obj()
+            w.str("term", q)
+            w.str("team_id", a.team_id)
+            w.bool("allow_inactive", false)
+            w.int("limit", 20)
+            a.post_again_or("/users/search", w.done(), .SearchBar(.Found(seq, q)))
+        }
+        .Found(seq, q) => if r.ok {
+            let found = eb.users.read_users(r)
+            for x in found { a.put_user(mut u, x) }
+            if !a.search_on || seq != a.s.search_bar.seq { return }
+            a.s.search_bar.people = Set.new<str>()
+            for x in found { let _ = a.s.search_bar.people.insert(x.id.clone()) }
+            a.s.search_bar.people_for = q
+            a.search_lines(u)
+        }
+        .Direct => if r.root() is .Some(n) {
+            let c = eb.Channel.read(n)
+            let other = a.dm_user(c) ?? ""
+            a.set_pref(mut u, "direct_channel_show", other, "true")
+            a.session.channel_id = c.id.clone()
+            a.load_sidebar(mut u, true)
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != BOX { return false }
+    if !a.search_on { return true }
+    if what == gx.F_CHANGE {
+        a.s.search_bar.sel = .None
+        a.s.search_bar.action = 0
+        a.s.search_bar.recent = false
+        u.scroll_to(ROWS, 0.0)
+        a.search_lines(u)
+        a.find_people(u)
+    } else if what == gx.F_ENTER {
+        let action = if a.s.search_bar.sel.is_some() { a.s.search_bar.action } else { 0 }
+        if a.search_default(u) is .Some(i) { a.open_pick(mut u, i, action) }
+        else if !a.s.search_bar.in_channel.is_empty() || a.s.search_bar.from_me || a.s.search_bar.includes_me { a.run_search(mut u) }
+    }
+    u.dirty = true
+    true
+}
+/// Up and down go through the lines, Tab through what the selected one offers.
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if !a.search_on || m.cmd || m.opt { return false }
+    let n = a.s.search_bar.picks.len()
+    if code == gx.KEY_DOWN && n > 0 {
+        a.s.search_bar.sel = .Some(if a.s.search_bar.sel is .Some(i) { std.num.min(i + 1, n - 1) } else { 0 })
+        a.s.search_bar.action = 0
+    } else if code == gx.KEY_UP {
+        a.s.search_bar.sel = if a.s.search_bar.sel is .Some(i) { if i > 0 { .Some(i - 1) } else { .None } } else { .None }
+        a.s.search_bar.action = 0
+    } else if code == gx.KEY_TAB {
+        let acts = if a.s.search_bar.sel is .Some(i) { a.pick_actions(i) } else { 0 }
+        if acts > 0 { a.s.search_bar.action = (a.s.search_bar.action + (if m.shift { acts } else { 1 })) % (acts + 1) }
+    } else { return false }
+    if a.s.search_bar.sel is .Some(i) { u.reveal(ROWS, gx.id2("search-pick", i)) }
+    u.dirty = true
+    true
+}
+
+/// The input of the panel.
+pub const BOX: u64 = 0x5ea4c4b0
+/// The three history buttons with their gaps, the least of the team's name, what stands at the right.
+const NAV_W: f32 = 104.0
+const TEAM_MIN: f32 = 100.0
+/// Four buttons, the avatar and the window's own three.
+const RIGHT_NEED: f32 = 319.0
+
+/// Where the search field sits in the title bar: x and width.
+pub fn eb.App.search_field(a: eb.App, u: gx.Ui) -> (f32, f32) {
+    if a.mobile() { return (44.0, std.num.max(a.vw - 44.0 - 8.0 - 28.0 - 4.0 - 32.0 - 8.0, 0.0)) }
+    let bar = a.teambar_w()
+    field_geometry(a.vw, 8.0 + bar + a.lhs_w() + NAV_W, 8.0 + bar + TEAM_MIN + NAV_W, RIGHT_NEED + (if a.custom_status(a.me.id) is .Some((e, _w)) && !e.is_empty() { 32.0 } else { 0.0 }))
+}
+/// In the middle of the window, as wide as what stands at its sides allows; `left_min` when they are tight.
+pub fn field_geometry(vw: f32, left_full: f32, left_min: f32, right: f32) -> (f32, f32) {
+    let want = eb.between(vw * 0.42, 240.0, 720.0)
+    let mid = vw / 2.0
+    let half = std.num.min(mid - left_full, mid - right)
+    if half * 2.0 < 240.0 { half = std.num.min(mid - left_min, mid - right) }
+    let w = std.num.min(half * 2.0, want)
+    if w >= 160.0 { return ((vw - w) / 2.0, w) }
+    w = std.num.min(eb.between(vw - left_min - right, 160.0, want), std.num.max(vw - 16.0, 0.0))
+    (std.num.min(left_min, std.num.max(vw - w - 8.0, 8.0)), w)
+}
+test "the field stays in the middle of the window" {
+    let (l, w) = field_geometry(1600.0, 384.0, 220.0, 230.0)
+    assert w == 672.0 && l + w / 2.0 == 800.0
+    // Narrower: it shrinks, still in the middle, and clears both sides.
+    let (l1, w1) = field_geometry(1100.0, 384.0, 220.0, 230.0)
+    assert l1 + w1 / 2.0 == 550.0 && l1 >= 220.0 && l1 + w1 <= 870.0
+    // The name gives way before the field leaves the middle.
+    let (l2, w2) = field_geometry(900.0, 384.0, 220.0, 230.0)
+    assert l2 + w2 / 2.0 == 450.0 && w2 >= 240.0 && l2 >= 220.0
+    let (l3, w3) = field_geometry(500.0, 384.0, 220.0, 230.0)
+    assert w3 >= 0.0 && l3 >= 0.0 && l3 + w3 <= 500.0
+}
+
+// ---- The words of a search ----------------------------------------------------------------------------------
+
+/// Kinds of files: their name, icon, colour (0 for none) and extensions, as Mattermost groups them.
+struct Kind { id: str, name: str, icon: str, tint: u32, exts: str }
+const CODE: str = "applescript as atom bas bash boot c c++ cake cc cjsx cl2 clj cljc cljs cljs.hl cljscm cljx _coffee coffee cpp cs csharp cson css d dart delphi dfm di diff django docker dockerfile dpr erl ex exs f90 f95 freepascal fs fsharp gcode gemspec go groovy gyp h h++ handlebars hbs hic hpp hs html html.handlebars html.hbs hx iced irb java jinja jl js json jsp jsx kt ktm kts lazarus less lfm lisp log lpr lua m mak matlab md mk mkd mkdown ml mm nc obj-c objc osascript pas pascal perl php php3 php4 php5 php6 pl plist podspec pp ps ps1 py r rb rs rss ruby scala scm scpt scss sh sld sql st styl swift tex thor v vb vbnet vbs veo xhtml xml xsl yaml zsh"
+fn kinds() -> [Kind; 11] {
+    [
+        Kind { id: "text", name: "Text file", icon: "file-text", tint: 0, exts: "txt rtf vtt" }
+        Kind { id: "image", name: "Image", icon: "file-image", tint: 0x5d89ea, exts: "jpg gif bmp png jpeg tiff tif webp" }
+        Kind { id: "audio", name: "Audio", icon: "file-music", tint: 0x5d89ea, exts: "mp3 wav wma m4a flac aac ogg m4r" }
+        Kind { id: "video", name: "Video", icon: "file-video-camera", tint: 0x5d89ea, exts: "mp4 avi webm mkv wmv mpg mov flv" }
+        Kind { id: "presentation", name: "Powerpoint Presentation", icon: "presentation", tint: 0xe07315, exts: "ppt pptx" }
+        Kind { id: "spreadsheet", name: "Excel spreadsheet", icon: "file-spreadsheet", tint: 0x339970, exts: "xlsx csv" }
+        Kind { id: "word", name: "Word Document", icon: "file-text", tint: 0x5d89ea, exts: "doc docx" }
+        Kind { id: "code", name: "Code file", icon: "file-code", tint: 0, exts: CODE }
+        Kind { id: "pdf", name: "Acrobat", icon: "file-text", tint: 0xc43133, exts: "pdf" }
+        Kind { id: "patch", name: "Patch file", icon: "file-diff", tint: 0, exts: "patch" }
+        Kind { id: "svg", name: "Vector graphics", icon: "file-image", tint: 0, exts: "svg" }
+    ]
+}
+fn kind_of(id: str) -> Kind {
+    for k in kinds() { if k.id == id { return Kind { id: k.id.clone(), name: k.name.clone(), icon: k.icon.clone(), tint: k.tint, exts: "" } } }
+    Kind { id: "", name: "", icon: "file", tint: 0, exts: "" }
+}
+/// (kind, extension) for what is typed after "ext:": the common nine, or those that start so.
+pub fn ext_suggestions(part: str) -> Vec<(str, str)> {
+    let v: Vec<(str, str)> = []
+    if part.is_empty() {
+        for x in ["text txt", "word docx", "spreadsheet xlsx", "presentation pptx", "pdf pdf", "image png", "image jpg", "audio mp3", "video mp4"] {
+            let p = x.split(" ")
+            v.push((p[0].clone(), p[1].clone()))
+        }
+        return v
+    }
+    let low = eb.lower(part)
+    for k in kinds() { for e in k.exts.split(" ") { if e.starts_with(low) { v.push((k.id.clone(), e.clone())) } } }
+    v.sort_by { x, y => x.1.cmp(y.1) }
+    v.truncate(10)
+    v
+}
+
+fn hints() -> [(str, str); 7] {
+    [("from:", "Messages from a user"), ("in:", "Messages in a channel"), ("on:", "Messages on a date"), ("before:", "Messages before a date"),
+        ("after:", "Messages after a date"), ("-", "Exclude search terms"), ("\"\"", "Messages with phrases")]
+}
+
+/// The filter being typed at the end of a query.
+pub struct Token {
+    /// "from", "in", "on", "before", "after" or "ext"; "" for none.
+    name: str = ""
+    part: str = ""
+    /// Where its word starts.
+    at: u64 = 0
+}
+pub fn filter_token(q: str) -> Token {
+    let start: u64 = 0
+    let at: u64 = 0
+    for c in q.chars() { at += eb.search_terms.width(c); if eb.is_space(c) { start = at } }
+    if start == q.len() { return Token {} }
+    let word = q[start..q.len()]
+    let bare = if word.starts_with("-") { word[1..word.len()].clone() } else { word.clone() }
+    for f in ["from", "in", "channel", "ext", "on", "before", "after"] {
+        let n = f.len() + 1
+        // ASCII letters only, so the lower case has the same bytes.
+        if bare.len() < n || !std.text.is_char_boundary(bare, n) { continue }
+        if eb.lower(bare[0..n].clone()) == "$f:" { return Token { name: if f == "channel" { "in" } else { f.clone() }, part: bare[n..bare.len()].clone(), at: start } }
+    }
+    Token {}
+}
+/// The query with the word at `start` made into a whole filter; a "-" in front stays.
+pub fn complete_filter(q: str, start: u64, filter: str, value: str) -> str {
+    if start > q.len() || !std.text.is_char_boundary(q, start) { return q.clone() }
+    let minus = if q[start..q.len()].starts_with("-") { "-" } else { "" }
+    "${q[0..start]}$minus$filter:$value "
+}
+/// Where `q` stands in `name`, ignoring case: how well (0 at its start, 1 at a word's, 2 inside) and its bytes.
+pub fn match_at(name: str, q: str) -> Option<(u8, u64, u64)> {
+    let need: Vec<u32> = []
+    for c in q.chars() { need.push(eb.low(c)) }
+    if need.is_empty() { return .None }
+    let cs: Vec<u32> = []
+    let at: Vec<u64> = [0]
+    for c in name.chars() {
+        // Names from the server can be of any length.
+        if cs.len() >= 256 { break }
+        cs.push(eb.low(c))
+        at.push(at[at.len() - 1] + eb.search_terms.width(c))
+    }
+    let best: Option<(u8, u64, u64)> = .None
+    let i: u64 = 0
+    while i + need.len() <= cs.len() {
+        let rank: u8 = if i == 0 { 0 } else if !eb.alnum(cs[i - 1]) { 1 } else { 2 }
+        let better = if best is .Some(b) { rank < b.0 } else { true }
+        if better {
+            let k: u64 = 0
+            while k < need.len() && cs[i + k] == need[k] { k += 1 }
+            if k == need.len() { best = .Some((rank, at[i], at[i + k])) }
+            if k == need.len() && rank == 0 { return best }
+        }
+        i += 1
+    }
+    best
+}
+/// What is typed with the chosen filters.
+pub fn search_terms(q: str, in_channel: str, me: str, includes_me: str) -> str {
+    let v: Vec<str> = []
+    if !q.trim().is_empty() { v.push(q.trim()) }
+    if !in_channel.is_empty() { v.push("in:$in_channel") }
+    if !me.is_empty() { v.push("from:$me") }
+    if !includes_me.is_empty() { v.push("@$includes_me") }
+    std.text.join(v, " ")
+}
+/// `list` with `q` first, each search once, at most `max` of them.
+pub fn remember(list: [str], q: str, max: u64) -> Vec<str> {
+    let v: Vec<str> = []
+    if !q.trim().is_empty() { v.push(q.trim()) }
+    for x in list { if x != q.trim() && v.len() < max { v.push(x.clone()) } }
+    v
+}
+
+test "matches rank the start, a word, inside" {
+    assert match_at("Denis Korovkin", "d") == .Some((0, 0, 1)) && match_at("Andrey Danilov", "d") == .Some((1, 7, 8))
+    assert match_at("Andrey", "dr") == .Some((2, 2, 4)) && match_at("dev-lms-team", "lms") == .Some((1, 4, 7))
+    assert match_at("abc", "x") == .None && match_at("abc", "") == .None && match_at("ab", "abc") == .None
+    assert match_at("Иван Кузнецов", "КУЗ") == .Some((1, 9, 15)) && match_at("🎉 party", "party") == .Some((1, 5, 10))
+    assert match_at("${"a".repeat(10000)}z", "z") == .None
+}
+test "the filter being typed is found and completed" {
+    for x in [("deploy from:al", "from", "al", 7u64), ("in:", "in", "", 0u64), ("x -channel:to", "in", "to", 2u64), ("привет in:ка", "in", "ка", 13u64), ("x before:2026-1", "before", "2026-1", 2u64), ("ON:", "on", "", 0u64), ("report ext:do", "ext", "do", 7u64)] {
+        let t = filter_token(x.0)
+        assert t.name == x.1 && t.part == x.2 && t.at == x.3
+    }
+    assert filter_token("from:alice ").name.is_empty() && filter_token("hello").name.is_empty() && filter_token("").name.is_empty()
+    assert complete_filter("deploy from:al", 7, "from", "alice") == "deploy from:alice " && complete_filter("x -in:to", 2, "in", "town-square") == "x -in:town-square "
+}
+test "extensions, terms, recent searches" {
+    assert ext_suggestions("").len() == 9 && ext_suggestions("p").len() == 10 && ext_suggestions("zzz").is_empty()
+    let v = ext_suggestions("DO")
+    assert v.len() == 4 && v[0].1 == "doc" && v[1].1 == "docker" && v[2].1 == "dockerfile" && v[3].0 == "word"
+    assert search_terms(" hello ", "", "", "") == "hello" && search_terms("", "town-square", "bob", "") == "in:town-square from:bob" && search_terms("x", "", "", "bob") == "x @bob"
+    let l: Vec<str> = []
+    for q in ["a", "b", "a", " ", "c"] { l = remember(l, q, 2) }
+    assert std.text.join(l, " ") == "c a"
+}
+
+// ---- The panel's state --------------------------------------------------------------------------------------
+
+pub fn eb.App.search_query(mut a: eb.App, mut u: gx.Ui) -> str needs { eb.Io } { u.field_text(BOX) }
+pub fn eb.App.open_search_panel(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.search_on = true
+    a.s.search_bar = State { seq: a.s.search_bar.seq }
+    a.search_lines(u)
+    u.scroll_to(ROWS, 0.0)
+    u.focus_on(BOX)
+    u.field_select(BOX, 0, u.field_text(BOX).len())
+    a.find_people(u)
+    u.dirty = true
+}
+/// Ctrl+F: the panel with the open channel as its filter.
+pub fn eb.App.search_this_channel(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.open_search_panel(mut u)
+    if a.view == .Channel {
+        a.s.search_bar.in_channel = a.channel_id.clone()
+        a.s.search_bar.filters_open = true
+    }
+}
+/// Asks the server for people a moment after the typing stops.
+priv fn eb.App.find_people(mut a: eb.App, u: gx.Ui) needs { eb.Io } {
+    let q = u.field_text(BOX).trim()
+    while q.starts_with("@") { q = q[1..q.len()].clone() }
+    a.s.search_bar.seq += 1
+    if q.is_empty() || a.s.search_bar.people_for == q { return }
+    a.later(200, .SearchBar(.Find(a.s.search_bar.seq, q)))
+}
+
+/// One place found: how well it matches, when it was last written in, what it opens, its bold bytes.
+struct Hit { rank: u8, last: i64, pick: Pick, a: u64, b: u64 }
+fn best_first(mut v: Vec<Hit>) { v.sort_by { x, y => if x.rank != y.rank { x.rank.cmp(y.rank) } else { y.last.cmp(x.last) } } }
+
+priv fn add(mut s: State, move p: Pick, from: u64, to: u64) { s.lines.push(.Item(s.picks.len(), from, to)); s.picks.push(p) }
+
+/// Makes the lines of the panel again.
+priv fn eb.App.search_lines(mut a: eb.App, u: gx.Ui) needs { eb.Io } {
+    let raw = u.field_text(BOX)
+    let q = raw.trim()
+    let s = State {}
+    let token = filter_token(raw)
+    if !token.name.is_empty() { a.filter_lines(mut s, token) }
+    else if a.s.search_bar.recent {
+        s.lines.push(.Head("Recent searches"))
+        if a.session.recent_searches.is_empty() { s.lines.push(.Empty("No recent searches")) }
+        for x in a.session.recent_searches { add(mut s, .Recent(x.clone()), 0, 0) }
+    } else if q.is_empty() { a.start_lines(mut s) } else { a.found_lines(mut s, q) }
+    let n = s.picks.len()
+    a.s.search_bar.lines = s.lines
+    a.s.search_bar.picks = s.picks
+    if a.s.search_bar.sel is .Some(i) { if i >= n { a.s.search_bar.sel = .None } }
+    if a.s.search_bar.hover is .Some(i) { if i >= n { a.s.search_bar.hover = .None } }
+}
+/// What fits the filter being typed.
+priv fn eb.App.filter_lines(a: eb.App, mut s: State, t: Token) needs { eb.Io } {
+    if t.name == "from" {
+        let v: Vec<(u8, str, str)> = []
+        for x in a.users.list {
+            if x.delete_at != 0 || x.username.is_empty() { continue }
+            if t.part.is_empty() { v.push((2, x.username.clone(), x.id.clone())); continue }
+            for n in [x.username.clone(), a.user_name(x), "${x.first_name} ${x.last_name}"] {
+                if match_at(n, t.part) is .Some(h) { v.push((h.0, x.username.clone(), x.id.clone())); break }
+            }
+        }
+        v.sort_by { x, y => if x.0 != y.0 { x.0.cmp(y.0) } else { x.1.cmp(y.1) } }
+        v.truncate(MATCHES)
+        if !v.is_empty() { s.lines.push(.Head("Users")) }
+        for x in v { add(mut s, .FillUser(x.2.clone()), 0, 0) }
+    } else if t.name == "in" {
+        let part = t.part.clone()
+        while part.starts_with("@") { part = part[1..part.len()].clone() }
+        for g in [("Public Channels", "O"), ("Private Channels", "P"), ("Direct Messages", "D")] {
+            let v: Vec<(u8, str, str)> = []
+            for c in a.channels.list {
+                if c.delete_at != 0 || c.kind != g.1 { continue }
+                let shown = a.chan_name(c)
+                if part.is_empty() { v.push((2, shown, c.id.clone())); continue }
+                let hit = match_at(shown, part)
+                if hit.is_none() { hit = match_at(c.name, part) }
+                if hit is .Some(h) { v.push((h.0, shown, c.id.clone())) }
+            }
+            v.sort_by { x, y => if x.0 != y.0 { x.0.cmp(y.0) } else { x.1.cmp(y.1) } }
+            v.truncate(MATCHES)
+            if !v.is_empty() { s.lines.push(.Head(g.0.clone())) }
+            for x in v { add(mut s, .FillChan(x.2.clone()), 0, 0) }
+        }
+    } else if t.name == "ext" {
+        let v = ext_suggestions(t.part)
+        if !v.is_empty() { s.lines.push(.Head("File types")) }
+        for x in v { add(mut s, .FillExt(x.0.clone(), x.1.clone()), 0, 0) }
+    } else {
+        for x in [("Today", 0i64), ("Yesterday", 1i64), ("A week ago", 7i64), ("A month ago", 30i64)] {
+            let d = eb.Time.of_day(a.today().day - x.1)
+            let date = "${d.year}-${eb.pad2(d.month)}-${eb.pad2(d.mday)}"
+            if !date.starts_with(t.part) { continue }
+            if s.picks.is_empty() { s.lines.push(.Head("Date")) }
+            add(mut s, .FillDate(x.0.clone(), date), 0, 0)
+        }
+    }
+}
+/// Nothing typed: what is unread, where we were, what a search can hold.
+priv fn eb.App.start_lines(a: eb.App, mut s: State) needs { eb.Io } {
+    let unread: Vec<(i64, str)> = []
+    let rest: Vec<(i64, str)> = []
+    for c in a.channels.list {
+        if c.delete_at != 0 { continue }
+        let (on, n) = a.unread(c)
+        if on || n > 0 || a.drafts.has(eb.draft_key(c.id, "")) { unread.push((c.last_post_at, c.id.clone())) } else { rest.push((c.last_post_at, c.id.clone())) }
+    }
+    unread.sort_by { x, y => y.0.cmp(x.0) }
+    rest.sort_by { x, y => y.0.cmp(x.0) }
+    let seen = Set.new<str>()
+    for x in unread { let _ = seen.insert(x.1.clone()) }
+    if !unread.is_empty() {
+        s.lines.push(.Head("Unreads & drafts"))
+        let n = if a.s.search_bar.more_unreads { unread.len() } else { std.num.min(unread.len(), UNREADS_SHOWN) }
+        for i in 0..n { add(mut s, .Chan(unread[i].1.clone()), 0, 0) }
+        if unread.len() > n { s.lines.push(.More(unread.len() - n)) }
+    }
+    let places: Vec<str> = []
+    let past = a.history.clone()
+    past.reverse()
+    past.push(a.channel_id.clone())
+    for x in rest { past.push(x.1.clone()) }
+    for id in past { if places.len() < RECENT_PLACES && a.channels.has(id) && seen.insert(id.clone()) { places.push(id.clone()) } }
+    if !places.is_empty() {
+        if !unread.is_empty() { s.lines.push(.Divider) }
+        s.lines.push(.Head("Recent places"))
+        for id in places { add(mut s, .Chan(id.clone()), 0, 0) }
+    }
+    s.lines.push(.Divider)
+    s.lines.push(.Head("Search options"))
+    for i in 0..7u64 { add(mut s, .Hint(i), 0, 0) }
+}
+/// Channels, people and places with the typed name. A good match stands before the search itself.
+priv fn eb.App.found_lines(a: eb.App, mut s: State, q: str) needs { eb.Io } {
+    let at = q.clone()
+    while at.starts_with("@") { at = at[1..at.len()].clone() }
+    let v: Vec<Hit> = []
+    let dm = Map.new<str, i64>()
+    for c in a.channels.list {
+        if c.delete_at != 0 { continue }
+        if a.dm_user(c) is .Some(other) { dm.insert(other, c.last_post_at); continue }
+        if match_at(a.chan_name(c), q) is .Some(h) { v.push(Hit { rank: h.0, last: c.last_post_at, pick: .Chan(c.id.clone()), a: h.1, b: h.2 }) }
+        else if match_at(c.name, q) is .Some(h) { v.push(Hit { rank: std.num.max(h.0, 1), last: c.last_post_at, pick: .Chan(c.id.clone()), a: 0, b: 0 }) }
+    }
+    for x in a.users.list {
+        if x.delete_at != 0 { continue }
+        let last = dm.lookup(x.id) ?? 0
+        if match_at(a.user_name(x), at) is .Some(h) { v.push(Hit { rank: h.0, last, pick: .User(x.id.clone()), a: h.1, b: h.2 }); continue }
+        let rank: u8 = if a.s.search_bar.people.contains(x.id) { 2 } else { 3 }
+        for n in [x.username.clone(), "${x.first_name} ${x.last_name}", x.nickname.clone()] { if match_at(n, at) is .Some(h) { rank = h.0; break } }
+        if rank < 3 { v.push(Hit { rank, last, pick: .User(x.id.clone()), a: 0, b: 0 }) }
+    }
+    let spots: [Place; 4] = [.Threads, .Drafts, .Mentions, .Saved]
+    for p in spots { if match_at(a.tr(p.label()), q) is .Some(h) { v.push(Hit { rank: h.0, last: 0, pick: .Place(p), a: h.1, b: h.2 }) } }
+    best_first(mut v)
+    v.truncate(MATCHES)
+    let first = if v.is_empty() { false } else { v[0].rank <= 1 }
+    if !first { add(mut s, .Query, 0, 0) }
+    for i in 0..v.len() {
+        add(mut s, v[i].pick.clone(), v[i].a, v[i].b)
+        if i == 0 && first { add(mut s, .Query, 0, 0) }
+    }
+}
+
+priv fn eb.App.dm_of(a: eb.App, uid: str) -> str {
+    for c in a.channels.list { if a.dm_user(c) is .Some(x) { if x == uid { return c.id.clone() } } }
+    ""
+}
+/// The channel a line stands for, "" when it is none.
+priv fn eb.App.pick_channel(a: eb.App, i: u64) -> str {
+    if i >= a.s.search_bar.picks.len() { return "" }
+    match a.s.search_bar.picks[i] {
+        .Chan(id) => id.clone()
+        .User(uid) => a.dm_of(uid)
+        _ => ""
+    }
+}
+/// How many buttons a selected line has: search in it, open its window.
+priv fn eb.App.pick_actions(a: eb.App, i: u64) -> u64 { if a.pick_channel(i).is_empty() { 0 } else if a.prefs.new_windows() { 2 } else { 1 } }
+/// The line Enter opens.
+priv fn eb.App.search_default(a: eb.App, u: gx.Ui) -> Option<u64> {
+    if a.s.search_bar.sel is .Some(i) { return .Some(i) }
+    if a.s.search_bar.hover is .Some(i) { return .Some(i) }
+    if !u.field_text(BOX).trim().is_empty() && !a.s.search_bar.picks.is_empty() { .Some(0) } else { .None }
+}
+/// The channel as the "in:" filter names it.
+priv fn eb.App.in_name(a: eb.App, id: str) -> str {
+    let .Some(c) = a.channels.get(id) else { return "" }
+    if a.dm_user(c) is .Some(other) { return if a.users.get(other) is .Some(x) { "@${x.username}" } else { "@$other" } }
+    c.name.clone()
+}
+priv fn eb.App.run_search(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let q = u.field_text(BOX).trim()
+    let me = a.me.username.clone()
+    let terms = search_terms(q, a.in_name(a.s.search_bar.in_channel), if a.s.search_bar.from_me { me.clone() } else { "" }, if a.s.search_bar.includes_me { me.clone() } else { "" })
+    if terms.is_empty() { return }
+    if !q.is_empty() { a.session.recent_searches = remember(a.session.recent_searches, q, RECENT_SEARCHES); a.save_session() }
+    a.search_on = false
+    let title = a.results_title(terms)
+    a.search(mut u, title, terms)
+}
+priv fn eb.App.typed(mut a: eb.App, mut u: gx.Ui, text: str) needs { eb.Io } {
+    u.field_set(BOX, text)
+    u.focus_on(BOX)
+    a.s.search_bar.sel = .None
+    a.search_lines(u)
+}
+priv fn eb.App.open_pick(mut a: eb.App, mut u: gx.Ui, i: u64, action: u64) needs { eb.Io } {
+    if i >= a.s.search_bar.picks.len() { return }
+    let pick = a.s.search_bar.picks[i].clone()
+    let ch = a.pick_channel(i)
+    if action == 1 && !ch.is_empty() {
+        a.s.search_bar.in_channel = ch
+        a.s.search_bar.filters_open = true
+        a.s.search_bar.action = 0
+        a.typed(mut u, "")
+        return
+    }
+    if action == 2 && !ch.is_empty() { a.search_on = false; a.open_popout(mut u, ch); return }
+    let q = u.field_text(BOX)
+    let t = filter_token(q)
+    match pick {
+        .Hint(n) => {
+            let h = hints()[n].0.clone()
+            let done = "$q${if q.is_empty() || q.ends_with(" ") { "" } else { " " }}$h"
+            a.typed(mut u, done)
+            // Between the quotes.
+            if n == 6 { u.field_select(BOX, done.len() - 1, done.len() - 1) }
+            return
+        }
+        .FillDate(_, date) => { if !t.name.is_empty() { a.typed(mut u, complete_filter(q, t.at, t.name, date)) }; return }
+        .FillExt(_, ext) => { a.typed(mut u, complete_filter(q, t.at, "ext", ext)); return }
+        .FillUser(uid) => { let name = if a.users.get(uid) is .Some(x) { x.username.clone() } else { "" }; a.typed(mut u, complete_filter(q, t.at, "from", name)); return }
+        .FillChan(id) => { let name = a.in_name(id); a.typed(mut u, complete_filter(q, t.at, "in", name)); return }
+        .Query => { a.run_search(mut u); return }
+        .Recent(x) => { u.field_set(BOX, x); a.run_search(mut u); return }
+        _ => {}
+    }
+    a.search_on = false
+    u.field_set(BOX, "")
+    match pick {
+        .Chan(id) => a.open_channel(mut u, id)
+        .User(uid) => if !ch.is_empty() { a.open_channel(mut u, ch) } else if eb.is_id(uid) { a.post("/channels/direct", eb.js.of_strs([a.me.id.clone(), uid]), .SearchBar(.Direct)) }
+        .Place(p) => match p {
+            .Threads => { a.set_view(mut u, .Threads); a.drawer = false; a.load_threads(mut u) }
+            .Drafts => { a.set_view(mut u, .Drafts); a.drawer = false }
+            .Mentions => { let title = a.tr("Recent Mentions").to_owned(); a.search(mut u, title, eb.rhs.MENTIONS) }
+            .Saved => { let title = a.tr("Saved messages").to_owned(); a.search(mut u, title, "\u{0}saved") }
+        }
+        _ => {}
+    }
+    u.focus_on(eb.Pane.Center.box())
+}
+
+// ---- The panel ----------------------------------------------------------------------------------------------
+
+pub fn eb.App.render_search(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.search_on { return }
+    let (left, w) = a.search_field(u)
+    let x: f32 = 8.0
+    let pw = std.num.max(a.vw - 16.0, 0.0)
+    if !a.mobile() {
+        pw = std.num.min(std.num.max(w + 100.0, 560.0), a.vw - 16.0)
+        x = eb.between(left + w / 2.0 - pw / 2.0, 8.0, std.num.max(a.vw - pw - 8.0, 8.0))
+    }
+    u.el(gx.div().absolute().inset0())
+    u.set_id(gx.id("search-backdrop"))
+    u.occlude()
+    u.on_down(.SearchBar(.Close))
+    u.on_right(.SearchBar(.Close))
+    u.end()
+    u.el(gx.div().absolute().top(4.0).left(x).w(pw).h(eb.between(u.height - 8.0, 0.0, PANEL_MAX_H)))
+    a.render_search_panel(mut u)
+    u.end()
+}
+priv fn eb.App.panel_toggle(a: eb.App, mut u: gx.Ui, glyph: str, on: bool, tip: str, move m: Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.div().size(30.0).shrink0().rounded(6.0).flex().items_center().justify_center().pointer()
+    u.el(if on { s.bg(t.button_bg).text_color(t.button_text) } else { s.text_color(t.fg(0.64)).hover_bg(t.fg(0.08)) })
+    u.on_click(.SearchBar(m))
+    u.tip(tip)
+    u.icon(glyph, 18.0)
+    u.end()
+}
+priv fn eb.App.search_chip(a: eb.App, mut u: gx.Ui, glyph: str, text: str, on: bool, move m: Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().h(30.0).px(10.0).gap(6.0).rounded(6.0).border_1().pointer().text_size(14.0).semibold()
+    u.el(if on { s.border_color(t.button_bg).bg(t.button_bg.alpha(0.12)).text_color(t.button_bg) } else { s.border_color(t.fg(0.16)).text_color(t.center_text).hover_bg(t.fg(0.06)) })
+    u.on_click(.SearchBar(m))
+    u.icon(glyph, 14.0)
+    u.label(gx.div().max_w(220.0).truncate(), text)
+    u.end()
+}
+priv fn eb.App.search_chips(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.search_bar
+    let ch = s.in_channel
+    u.el(gx.hflex().flex_wrap().shrink0().gap(8.0).px(16.0).py(10.0).border_b(1.0).border_color(a.t.fg(0.12)))
+    if a.view == .Channel || !ch.is_empty() {
+        let label = if ch.is_empty() || ch == a.channel_id { a.tr("In this channel").to_owned() } else { a.fmt("In {channel}", [("channel", a.chan_name_of(ch))]) }
+        a.search_chip(mut u, "hash", label, !ch.is_empty(), .ChipIn)
+    }
+    a.search_chip(mut u, "user", a.tr("From me"), s.from_me, .ChipFrom)
+    a.search_chip(mut u, "at-sign", a.tr("Includes me"), s.includes_me, .ChipMe)
+    u.end()
+}
+priv fn eb.App.pick_name(a: eb.App, p: Pick) -> str {
+    match p {
+        .Chan(id) | .FillChan(id) => if a.channels.get(id) is .Some(c) { a.chan_name(c) } else { "" }
+        .User(uid) | .FillUser(uid) => if a.users.get(uid) is .Some(x) { a.user_name(x) } else { "" }
+        .Place(x) => a.tr(x.label()).to_owned()
+        .Recent(s) => s.clone()
+        .Query => ""
+        .Hint(i) => hints()[i].0.clone()
+        .FillDate(name, _) => a.tr(name).to_owned()
+        .FillExt(kind, _) => a.tr(kind_of(kind).name).to_owned()
+    }
+}
+priv fn eb.App.pick_glyph(a: eb.App, p: Pick) -> str {
+    match p {
+        .Chan(id) | .FillChan(id) => match if a.channels.get(id) is .Some(c) { c.kind.clone() } else { "" } { "P" => "lock", "G" => "users", "D" => "user", _ => "hash" }
+        .User(_) | .FillUser(_) => "user"
+        .Place(x) => x.icon()
+        .Query => "search"
+        .Recent(_) => "clock"
+        .Hint(_) => "list-filter"
+        .FillDate(_, _) => "calendar"
+        .FillExt(kind, _) => kind_of(kind).icon
+    }
+}
+priv fn eb.App.key_cap(a: eb.App, mut u: gx.Ui, text: str, glyph: str) needs { eb.Io } {
+    u.el(gx.hflex().h(22.0).min_w(22.0).px(6.0).justify_center().rounded(4.0).border_1().border_color(a.t.fg(0.16)).bg(a.t.fg(0.06)).text_size(12.0).text_color(a.t.center_text))
+    if glyph.is_empty() { u.text(text) } else { u.icon(glyph, 12.0) }
+    u.end()
+}
+pub fn eb.App.render_search_panel(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let s = a.s.search_bar
+    let muted = t.fg(0.64)
+    let line = t.fg(0.12)
+    let q = u.field_text(BOX).trim()
+    let on = a.search_default(u)
+    // The selected line shows its name in the input's place.
+    let ghost = ""
+    let verb = "Open"
+    let prefix = "search"
+    if s.sel is .Some(i) {
+        if i < s.picks.len() {
+            ghost = a.pick_name(s.picks[i])
+            if s.picks[i] is .Recent(_) { verb = "Search" }
+            if s.picks[i] is .Chan(_) | .User(_) | .Place(_) { prefix = a.pick_glyph(s.picks[i]) }
+        }
+    }
+    u.el(gx.vflex().w_full().max_h_full().rounded(8.0).overflow_hidden().bg(t.center_bg).border_1().border_color(t.fg(0.16)).shadow_lg().text_color(t.center_text))
+    u.set_id(gx.id("search-panel"))
+    u.occlude()
+    u.el(gx.hflex().h(52.0).shrink0().px(16.0).gap(12.0).border_b(1.0).border_color(line))
+    u.icon_in(gx.div().shrink0().text_color(muted), prefix, 20.0)
+    u.el(gx.div().relative().flex_1().min_w0().text_size(16.0))
+    u.el(gx.div().opacity(if ghost.is_empty() { 1.0 } else { 0.0 }))
+    u.field(gx.div().w_full().h(32.0).px(10.0).flex().items_center().text_size(14.0).line_height(20.0), BOX, a.tr("Search for people, channels and messages"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    u.end()
+    if !ghost.is_empty() {
+        u.el(gx.hflex().absolute().inset0().gap(6.0).min_w0())
+        u.label(gx.div().truncate().text_color(t.center_text), ghost)
+        u.label(gx.div().shrink0().text_color(muted), "— ${a.tr(verb)}")
+        u.end()
+    }
+    u.end()
+    if !q.is_empty() {
+        u.el(gx.div().px(6.0).py(2.0).rounded(4.0).pointer().text_size(14.0).text_color(muted).hover_text(t.center_text))
+        u.on_click(.SearchBar(.Clear))
+        u.text(a.tr("Clear"))
+        u.end()
+        u.leaf_el(gx.div().w(1.0).h(20.0).bg(line))
+    }
+    a.panel_toggle(mut u, "list-filter", s.filters_open, if s.filters_open { "Hide filters" } else { "Show filters" }, .Filters)
+    a.panel_toggle(mut u, "clock", s.recent, "Recent searches", .Recent)
+    u.end()
+    if s.filters_open { a.search_chips(mut u) }
+    u.el(gx.vflex().min_h0().py(4.0).scroll_y())
+    u.scrolls(ROWS)
+    for l in s.lines {
+        match l {
+            .Head(text) => u.label(gx.div().shrink0().h(32.0).px(24.0).pt(10.0).text_size(14.0).text_color(muted), a.tr(text))
+            .Empty(text) => u.label(gx.div().shrink0().px(24.0).py(8.0).text_size(14.0).text_color(muted), a.tr(text))
+            .Divider => u.leaf_el(gx.div().shrink0().h(1.0).mx(24.0).my(8.0).bg(line))
+            .More(n) => {
+                u.el(gx.div().shrink0().h(32.0).px(24.0).flex().items_center().text_size(14.0).text_color(t.link).pointer().hover_underline())
+                u.on_click(.SearchBar(.More))
+                u.text(a.fmt("Show {count} more", [("count", "$n")]))
+                u.end()
+            }
+            .Item(i, from, to) => if i < s.picks.len() { a.render_pick(mut u, i, s.picks[i], from, to, s.sel == .Some(i), s.sel is .None && on == .Some(i), q) }
+        }
+    }
+    u.end()
+    a.search_footer(mut u, on)
+    u.end()
+}
+priv fn eb.App.search_footer(a: eb.App, mut u: gx.Ui, on: Option<u64>) needs { eb.Io } {
+    let s = a.s.search_bar
+    let label = gx.div().text_size(14.0).text_color(a.t.fg(0.64))
+    u.el(gx.hflex().h(44.0).shrink0().px(24.0).gap(8.0).border_t(1.0).border_color(a.t.fg(0.12)))
+    if s.sel is .Some(i) {
+        a.key_cap(mut u, "Enter", "")
+        u.label(label, a.tr("Open"))
+        if a.pick_actions(i) > 0 {
+            u.leaf_el(gx.div().w(8.0))
+            a.key_cap(mut u, "Tab", "")
+            u.label(label, a.tr("Actions"))
+        }
+    } else {
+        a.key_cap(mut u, "", "arrow-up")
+        a.key_cap(mut u, "", "arrow-down")
+        u.label(label, a.tr("Select"))
+    }
+    let hint = ""
+    if on is .Some(i) {
+        if i < s.picks.len() {
+            hint = match s.picks[i] {
+                .Query => "Press Enter to search"
+                .Chan(_) | .User(_) | .Place(_) | .Recent(_) => ""
+                _ => "Press Enter to select"
+            }
+        }
+    }
+    if !hint.is_empty() {
+        u.el(gx.div().flex_1().flex().justify_end())
+        u.label(label, a.tr(hint))
+        u.end()
+    }
+    u.end()
+}
+/// `sel`: chosen with the arrows; `first`: what Enter opens otherwise.
+priv fn eb.App.render_pick(a: eb.App, mut u: gx.Ui, i: u64, p: Pick, from: u64, to: u64, sel: bool, first: bool, q: str) needs { eb.Io } {
+    let t = a.t
+    let fg = if sel { t.button_text } else { t.center_text }
+    let muted = if sel { t.button_text.alpha(0.8) } else { t.fg(0.64) }
+    let s = gx.hflex().shrink0().h(40.0).px(24.0).gap(12.0).pointer().text_size(15.0)
+    u.el(if sel { s.bg(t.button_bg) } else if first { s.bg(t.fg(0.08)) } else { s.hover_bg(t.fg(0.08)) })
+    u.set_id(gx.id2("search-pick", i))
+    u.on_click(.SearchBar(.Open(i, 0)))
+    if a.s.search_bar.hover != .Some(i) { u.on_move(.SearchBar(.Hover(i))) }
+    // The picture or the icon in front.
+    let ring = if sel { t.button_bg } else { t.center_bg }
+    let face = match p {
+        .User(x) | .FillUser(x) => x.clone()
+        .Chan(x) | .FillChan(x) => if a.channels.get(x) is .Some(c) { a.dm_user(c) ?? "" } else { "" }
+        _ => ""
+    }
+    let boxed = match p { .Chan(_) | .FillChan(_) | .Place(_) => true, _ => false }
+    if !face.is_empty() { a.avatar(mut u, face, 24.0, ring) } else if boxed {
+        u.el(gx.div().size(24.0).shrink0().rounded(5.0).flex().items_center().justify_center().border_1().text_color(muted).bg(if sel { t.button_text.alpha(0.16) } else { t.fg(0.06) }).border_color(if sel { t.button_text.alpha(0.2) } else { t.fg(0.12) }))
+        u.icon(a.pick_glyph(p), 14.0)
+        u.end()
+    } else {
+        let tint = muted
+        if p is .FillExt(kind, _) { let c = kind_of(kind).tint; if c != 0 && !sel { tint = gx.rgb(c) } }
+        u.icon_in(gx.div().shrink0().text_color(tint), a.pick_glyph(p), 18.0)
+    }
+    u.el(gx.hflex().flex_1().min_w0())
+    a.pick_words(mut u, p, from, to, fg, muted, q)
+    let kind = ""
+    let draft = false
+    let mentions: i64 = 0
+    let id = match p { .Chan(x) | .FillChan(x) => x.clone(), _ => "" }
+    if !id.is_empty() {
+        if a.channels.get(id) is .Some(c) { mentions = a.unread(c).1; kind = match c.kind { "P" => "Private channel", "G" => "Group message", "D" => "Direct message", _ => "Channel" } }
+        draft = a.drafts.has(eb.draft_key(id, ""))
+    }
+    if sel && !kind.is_empty() { u.label(gx.div().shrink0().pl(6.0).text_size(13.0).text_color(muted), "· ${a.tr(kind)}") }
+    u.end()
+    if draft && !sel { u.icon_in(gx.div().shrink0().text_color(muted), "pencil", 14.0) }
+    if mentions > 0 { u.label(gx.div().shrink0().px(7.0).h(20.0).flex().items_center().rounded(10.0).bg(t.mention_bg).text_color(t.mention_text).text_size(12.0).bold(), "$mentions") }
+    if first { u.label(gx.div().shrink0().text_size(13.0).text_color(t.fg(0.8)), "Enter") }
+    if sel {
+        let n = a.pick_actions(i)
+        if n > 0 { a.pick_button(mut u, i, 1, "text-search", "Search in channel") }
+        if n > 1 { a.pick_button(mut u, i, 2, "square-arrow-out-up-right", "Open in new window") }
+    }
+    u.end()
+}
+priv fn eb.App.pick_button(a: eb.App, mut u: gx.Ui, i: u64, n: u64, glyph: str, tip: str) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.div().size(28.0).shrink0().rounded(6.0).flex().items_center().justify_center().pointer().text_color(t.button_text).bg(t.button_text.alpha(if a.s.search_bar.action == n { 0.24 } else { 0.08 })).hover_bg(gx.WHITE.alpha(0.2)))
+    u.on_click(.SearchBar(.Open(i, n)))
+    u.tip(tip)
+    u.icon(glyph, 16.0)
+    u.end()
+}
+priv fn eb.App.pick_words(a: eb.App, mut u: gx.Ui, p: Pick, from: u64, to: u64, fg: gx.Color, muted: gx.Color, q: str) needs { eb.Io } {
+    let one = gx.div().shrink0().text_color(fg)
+    let rest = gx.div().min_w0().truncate()
+    match p {
+        .Chan(_) | .FillChan(_) | .User(_) | .FillUser(_) | .Place(_) => {
+            let name = a.pick_name(p)
+            u.el(gx.hflex().min_w0())
+            u.el(rest.text_color(fg))
+            u.rich_begin()
+            if from < to && to <= name.len() && std.text.is_char_boundary(name, from) && std.text.is_char_boundary(name, to) {
+                u.ink(name[0..from], gx.Ink {})
+                u.ink(name[from..to], gx.Ink { weight: 700 })
+                u.ink(name[to..name.len()], gx.Ink {})
+            } else { u.ink(name, gx.Ink {}) }
+            u.rich_end()
+            u.end()
+            let uid = match p { .User(x) | .FillUser(x) => x.clone(), _ => "" }
+            if !uid.is_empty() {
+                if uid == a.me.id { u.label(one.pl(4.0), a.tr("(you)")) }
+                if a.users.get(uid) is .Some(x) { if x.username != name { u.label(rest.text_color(muted), " · @${x.username}") } }
+            }
+            u.end()
+        }
+        .Recent(s) => u.label(rest.text_color(fg), s)
+        .Query => {
+            u.el(gx.hflex().min_w0().gap(4.0))
+            u.label(one, a.tr("Show results for:"))
+            u.label(rest.bold().text_color(fg), q)
+            u.end()
+        }
+        .FillDate(name, date) => {
+            u.el(gx.hflex().min_w0().gap(8.0))
+            u.label(one, a.tr(name))
+            u.label(rest.text_color(muted), date)
+            u.end()
+        }
+        .FillExt(kind, ext) => {
+            u.el(gx.hflex().min_w0().gap(4.0))
+            u.label(one, a.tr(kind_of(kind).name))
+            u.label(rest.text_color(fg), "(.$ext)")
+            u.end()
+        }
+        .Hint(i) => {
+            let h = hints()
+            u.el(gx.hflex().min_w0().gap(8.0))
+            u.label(one.bold(), h[i].0)
+            u.label(rest.text_color(muted), a.tr(h[i].1))
+            u.end()
+        }
+    }
+}

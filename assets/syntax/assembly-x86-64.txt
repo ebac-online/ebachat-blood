@@ -1,0 +1,1294 @@
+s	source.asm.x86_64
+s	punctuation.definition.comment.asm.x86_64
+s	comment.line.asm.x86_64
+s	storage.modifier.asm.x86_64
+s	storage.modifier.prefix.asm.x86_64
+s	storage.modifier.prefix.vex.asm.x86_64
+s	storage.modifier.opmask.asm.x86_64
+s	storage.modifier.precision.asm.x86_64
+s	storage.modifier.rounding.asm.x86_64
+s	storage.type.asm.x86_64
+s	support.function.asm.x86_64
+s	constant.language.register.general-purpose.asm.x86_64
+s	constant.language.register.segment.asm.x86_64
+s	constant.language.register.flags.asm.x86_64
+s	constant.language.register.instruction-pointer.asm.x86_64
+s	constant.language.register.control.asm.x86_64
+s	constant.language.register.mmx.asm.x86_64
+s	constant.language.register.sse_avx.asm.x86_64
+s	constant.language.register.avx512.asm.x86_64
+s	constant.language.register.memory-protection.asm.x86_64
+s	constant.language.register.system-table-pointer.asm.x86_64
+s	constant.language.register.debug.asm.x86_64
+s	constant.language.register.amd.asm.x86_64
+s	invalid.deprecated.constant.language.register.asm.x86_64
+s	punctuation.definition.string.begin.asm.x86_64
+s	keyword.operator.arithmetic.asm.x86_64
+s	keyword.operator.bitwise.asm.x86_64
+s	keyword.operator.word.asm.x86_64
+s	operator.separator.asm.x86_64
+s	support.constant.asm.x86_64
+s	invalid.deprecated.support.constant.altreg.asm.x86_64
+s	support.function.smartalign.asm.x86_64
+s	support.constant.smartalign.asm.x86_64
+s	support.constant.fp.asm.x86_64
+s	support.function.fp.asm.x86_64
+s	support.function.ifunc.asm.x86_64
+s	invalid.deprecated.tasm.asm.x86_64
+s	support.function.directive.asm.x86_64
+s	support.constant.directive.asm.x86_64
+s	support.function.directive.macho.asm.x86_64
+s	variable.language.sseh.asm.x86_64
+s	punctuation.definition.variable.asm.x86_64
+s	variable.other.asm.x86_64
+s	invalid.illegal.variable.language.asm.x86_64
+s	variable.language.asm.x86_64
+s	meta.struct.asm.x86_64
+s	invalid.illegal.support.function.asm.x86_64
+s	punctuation.separator.asm.x86_64
+s	entity.name.constant.special.asm.x86_64
+s	entity.name.constant.asm.x86_64
+s	invalid.illegal.entity.name.constant.asm.x86_64
+s	invalid.illegal.meta.preprocessor.asm.x86_64
+s	punctuation.definition.variable.preprocessor.asm.x86_64
+s	keyword.control.preprocessor.asm.x86_64
+s	variable.other.preprocessor.asm.x86_64
+s	punctuation.definition.keyword.preprocessor.asm.x86_64
+s	comment.block.asm.x86_64
+s	keyword.operator.word.mnemonic.general-purpose.data-transfer.mov
+s	keyword.operator.word.mnemonic.general-purpose.data-transfer.xchg
+s	keyword.operator.word.mnemonic.general-purpose.data-transfer.other
+s	keyword.operator.word.mnemonic.general-purpose.binary-arithmetic
+s	keyword.operator.word.mnemonic.general-purpose.decimal-arithmetic
+s	keyword.operator.word.mnemonic.general-purpose.logical
+s	keyword.operator.word.mnemonic.general-purpose.rotate
+s	keyword.operator.word.mnemonic.general-purpose.bit-and-byte.set
+s	keyword.operator.word.mnemonic.general-purpose.bit-and-byte.other
+s	keyword.operator.word.mnemonic.general-purpose.control-transfer.jmp
+s	keyword.operator.word.mnemonic.general-purpose.control-transfer.other
+s	keyword.operator.word.mnemonic.general-purpose.strings
+s	keyword.operator.word.mnemonic.general-purpose.io
+s	keyword.operator.word.mnemonic.general-purpose.flag-control
+s	keyword.operator.word.mnemonic.general-purpose.segment-registers
+s	keyword.operator.word.mnemonic.general-purpose.misc
+s	keyword.operator.word.mnemonic.general-purpose.rng
+s	keyword.operator.word.mnemonic.general-purpose.bmi
+s	keyword.operator.word.mnemonic.fpu.data-transfer.mov
+s	keyword.operator.word.mnemonic.fpu.data-transfer.other
+s	keyword.operator.word.mnemonic.fpu.basic-arithmetic.basic
+s	keyword.operator.word.mnemonic.fpu.basic-arithmetic.other
+s	keyword.operator.word.mnemonic.fpu.comparison
+s	keyword.operator.word.mnemonic.fpu.transcendental
+s	keyword.operator.word.mnemonic.fpu.load-constants
+s	keyword.operator.word.mnemonic.fpu.control-management
+s	keyword.operator.word.mnemonic.fpu.state-management
+s	keyword.operator.word.mnemonic.mmx.data-transfer
+s	keyword.operator.word.mnemonic.mmx.conversion
+s	keyword.operator.word.mnemonic.mmx.packed-arithmetic
+s	keyword.operator.word.mnemonic.mmx.comparison
+s	keyword.operator.word.mnemonic.mmx.logical
+s	keyword.operator.word.mnemonic.mmx.shift-and-rotate
+s	keyword.operator.word.mnemonic.mmx.state-management
+s	keyword.operator.word.mnemonic.sse.data-transfer
+s	keyword.operator.word.mnemonic.sse.packed-arithmetic
+s	keyword.operator.word.mnemonic.sse.comparison
+s	keyword.operator.word.mnemonic.sse.logical
+s	keyword.operator.word.mnemonic.sse.shuffle-and-unpack
+s	keyword.operator.word.mnemonic.sse.conversion
+s	keyword.operator.word.mnemonic.sse.state-management
+s	keyword.operator.word.mnemonic.sse.simd-integer
+s	keyword.operator.word.mnemonic.sse.cacheability-control
+s	keyword.operator.word.mnemonic.sse.prefetch
+s	keyword.operator.word.mnemonic.sse2.data-transfer
+s	keyword.operator.word.mnemonic.sse2.packed-arithmetic
+s	keyword.operator.word.mnemonic.sse2.logical
+s	keyword.operator.word.mnemonic.sse2.compare
+s	keyword.operator.word.mnemonic.sse2.shuffle-and-unpack
+s	keyword.operator.word.mnemonic.sse2.conversion
+s	keyword.operator.word.mnemonic.sse2.packed-floating-point
+s	keyword.operator.word.mnemonic.sse2.simd-integer.mov
+s	keyword.operator.word.mnemonic.sse2.simd-integer.other
+s	keyword.operator.word.mnemonic.sse2.cacheability-control
+s	keyword.operator.word.mnemonic.sse3
+s	keyword.operator.word.mnemonic.sse3.supplimental.horizontal-packed-arithmetic
+s	keyword.operator.word.mnemonic.sse3.supplimental.other
+s	keyword.operator.word.mnemonic.sse4.1.arithmetic
+s	keyword.operator.word.mnemonic.sse4.1.load-hint
+s	keyword.operator.word.mnemonic.sse4.1.packed-blending
+s	keyword.operator.word.mnemonic.sse4.1.packed-integer
+s	keyword.operator.word.mnemonic.sse4.1.packed-floating-point
+s	keyword.operator.word.mnemonic.sse4.1.insertion-and-extraction
+s	keyword.operator.word.mnemonic.sse4.1.conversion
+s	keyword.operator.word.mnemonic.sse4.1.other
+s	keyword.operator.word.mnemonic.sse4.2
+s	keyword.operator.word.mnemonic.aesni
+s	keyword.operator.word.mnemonic.avx
+s	keyword.operator.word.mnemonic.avx.promoted.aes
+s	keyword.operator.word.mnemonic.avx.promoted.comparison
+s	keyword.operator.word.mnemonic.avx.promoted.conversion
+s	keyword.operator.word.mnemonic.avx.promoted.horizontal-packed-arithmetic
+s	keyword.operator.word.mnemonic.avx.promoted.logical
+s	keyword.operator.word.mnemonic.avx.promoted.mov
+s	keyword.operator.word.mnemonic.avx.promoted.packed-arithmetic
+s	keyword.operator.word.mnemonic.avx.promoted.packed-conversion
+s	keyword.operator.word.mnemonic.avx.promoted.packed-shuffle
+s	keyword.operator.word.mnemonic.avx.promoted.supplemental.arithmetic
+s	keyword.operator.word.mnemonic.avx.promoted.supplemental.logical
+s	keyword.operator.word.mnemonic.avx.promoted.supplemental.blending
+s	keyword.operator.word.mnemonic.avx.promoted.supplemental.mov
+s	keyword.operator.word.mnemonic.avx.promoted.simd-integer
+s	keyword.operator.word.mnemonic.avx.promoted.shift-and-rotate
+s	keyword.operator.word.mnemonic.avx.promoted.packed-blending
+s	keyword.operator.word.mnemonic.avx.promoted.packed-other
+s	keyword.operator.word.mnemonic.avx.promoted.simd-integer.mov
+s	keyword.operator.word.mnemonic.avx.promoted.other
+s	keyword.operator.word.mnemonic.avx.promoted.cacheability-control
+s	keyword.operator.word.mnemonic.16-bit-floating-point-conversion
+s	keyword.operator.word.mnemonic.fma
+s	keyword.operator.word.mnemonic.avx2.promoted.simd
+s	keyword.operator.word.mnemonic.avx2.promoted.packed
+s	keyword.operator.word.mnemonic.avx2.blend
+s	keyword.operator.word.mnemonic.avx2.gather
+s	keyword.operator.word.mnemonic.tsx
+s	keyword.operator.word.mnemonic.system
+s	keyword.operator.word.mnemonic.64-bit-mode
+s	keyword.operator.word.mnemonic.vmx
+s	keyword.operator.word.mnemonic.smx.getsec
+s	support.constant
+s	keyword.operator.word.mnemonic.sgx1.supervisor
+s	keyword.operator.word.mnemonic.sgx1.user
+s	keyword.operator.word.mnemonic.sgx2.supervisor
+s	keyword.operator.word.mnemonic.sgx2.user
+s	keyword.operator.word.mnemonic.mpx
+s	keyword.operator.word.mnemonic.sha
+s	keyword.operator.word.mnemonic.supplemental.amd.general-purpose
+s	keyword.operator.word.mnemonic.supplemental.amd.system
+s	keyword.operator.word.mnemonic.supplemental.amd.profiling
+s	keyword.operator.word.mnemonic.supplemental.amd.memory-management
+s	keyword.operator.word.mnemonic.supplemental.amd.cache-management
+s	keyword.operator.word.mnemonic.supplemental.amd.sse4.a
+s	keyword.operator.word.mnemonic.supplemental.amd.fma4
+s	keyword.operator.word.mnemonic.supplemental.amd.xop.simd
+s	keyword.operator.word.mnemonic.supplemental.amd.xop.simd-horizontal
+s	keyword.operator.word.mnemonic.supplemental.amd.xop.other
+s	keyword.operator.word.mnemonic.supplemental.amd.3dnow
+s	keyword.operator.word.mnemonic.supplemental.amd.3dnow.simd
+s	keyword.operator.word.mnemonic.supplemental.amd.3dnow.comparison
+s	keyword.operator.word.mnemonic.supplemental.cyrix
+s	keyword.operator.word.mnemonic.supplemental.via
+s	keyword.operator.word.mnemonic.supplemental.via.padlock
+s	keyword.operator.word.mnemonic.undocumented
+s	keyword.pseudo-mnemonic.sse2.compare
+s	keyword.pseudo-mnemonic.avx.promoted.aes
+s	keyword.pseudo-mnemonic.avx.promoted.comparison
+s	keyword.pseudo-mnemonic.supplemental.amd.xop.simd
+s	string.quoted.other.asm.x86_64
+s	punctuation.definition.string.end
+s	string.quoted.single.asm.x86_64
+s	string.quoted.double.asm.x86_64
+s	constant.numeric.binary.floating-point.asm.x86_64
+s	constant.numeric.octal.floating-point.asm.x86_64
+s	constant.numeric.decimal.floating-point.asm.x86_64
+s	constant.numeric.decimal.packed-bcd.asm.x86_64
+s	constant.numeric.hex.floating-point.asm.x86_64
+s	constant.numeric.binary.asm.x86_64
+s	constant.numeric.octal.asm.x86_64
+s	constant.numeric.decimal.asm.x86_64
+s	constant.numeric.hex.asm.x86_64
+s	invalid.illegal.constant.smartalign.asm.x86_64
+s	keyword.operator.assignment.asm.x86_64
+s	variable.parameter.directive.asm.x86_64
+s	storage.modifier.directive.asm.x86_64
+s	variable.parameter.directive.macho.asm.x86_64
+s	variable.parameter.directive.elf.asm.x86_64
+s	entity.name.section.asm.x86_64
+s	string.unquoted.asm.x86_64
+s	support.constant.section.asm.x86_64
+s	support.constant.section.macho.asm.x86_64
+s	support.constant.section.elf.asm.x86_64
+s	entity.name.function.asm.x86_64
+s	storage.type.directive.asm.x86_64
+s	meta.path.asm.x86_64
+s	entity.name.namespace.asm.x86_64
+s	keyword.control.warning.asm.x86_64
+s	support.constant.directive.warning.asm.x86_64
+s	support.constant.directive.map.asm.x86_64
+s	meta.struct.asm.x86_64.1
+s	entity.name.struct.asm.x86_64
+s	invalid.illegal.entity.name.struct.asm.x86_64
+s	invalid.illegal.variable.struct.asm.x86_64
+s	meta.preprocessor.macro.asm.x86_64
+s	keyword.control.import.define.asm.x86_64
+s	keyword.control.import.asm.x86_64
+s	keyword.control.import.preprocessor.asm.x86_64
+s	meta.preprocessor.asm.x86_64
+s	keyword.control.import.preprocessor.assign.asm.x86_64
+s	entity.name.constant.preprocessor.asm.x86_64
+s	keyword.control.preprocessor.assign.asm.x86_64
+s	meta.brackets.asm.x86_64
+s	punctuation.section.brackets.begin.asm.x86_64
+s	keyword.operator.preprocessor.asm.x86_64
+s	variable.language.preprocessor.asm.x86_64
+s	keyword.operator.word.mnemonic.avx512.blend
+s	keyword.operator.word.mnemonic.avx512.bits-mov
+s	keyword.operator.word.mnemonic.avx512.compress
+s	keyword.operator.word.mnemonic.avx512.conversion
+s	keyword.operator.word.mnemonic.avx512.math
+s	keyword.operator.word.mnemonic.avx512.simd-integer
+s	keyword.operator.word.mnemonic.avx512.logical
+s	keyword.operator.word.mnemonic.avx512.packed-comparison
+s	keyword.operator.word.mnemonic.avx512.packed-math
+s	keyword.operator.word.mnemonic.avx512.packed-mov
+s	keyword.operator.word.mnemonic.avx512.packed-shift
+s	keyword.operator.word.mnemonic.avx512.packed-test
+s	keyword.operator.word.mnemonic.avx512.permutations
+s	keyword.operator.word.mnemonic.avx512.other
+s	keyword.operator.word.mnemonic.opmask
+s	keyword.operator.word.mnemonic.cet
+s	keyword.operator.word.mnemonic.other
+s	constant.character.escape.asm.x86_64
+s	invalid.illegal.constant.character.escape.asm.x86_64
+s	punctuation.separator.continuation.asm.x86_64
+s	invalid.illegal.space-after-continuation.asm.x86_64
+s	entity.name.class.asm.x86_64
+s	variable.function.asm.x86_64
+s	invalid.illegal.support.constant.directive.warning.asm.x86_64
+s	entity.name.function.preprocessor.asm.x86_64
+s	variable.parameter.preprocessor.asm.x86_64
+s	keyword.operator.preprocessor.range.asm.x86_64
+s	storage.modifier.preprocessor.greedy.asm.x86_64
+s	storage.modifier.preprocessor.listing.asm.x86_64
+s	variable.parameter.macro.asm.x86_64
+s	invalid.illegal.storage.type.asm.x86_64
+s	support.constant.macro.asm.x86_64
+s	punctuation.section.brackets.end.asm.x86_64
+s	variable.parameter.preprocessor.environment.asm.x86_64
+s	variable.parameter.preprocessor.environment.unquoted.asm.x86_64
+s	meta.block.preprocessor.asm.x86_64
+s	invalid.illegal.asm.x86_64
+s	punctuation.section.group.begin.asm.x86_64
+s	variable.parameter.preprocessor.environment.quoted.asm.x86_64
+s	meta.braces.asm.x86_64
+s	punctuation.section.braces.begin.asm.x86_64
+s	meta.preprocessor.macro.parameters.asm.x86_64
+s	meta.group.asm.x86_64
+s	variable.parameter.asm.x86_64
+s	punctuation.section.group.end.asm.x86_64
+s	keyword.operator.variadic.asm.x86_64
+s	invalid.illegal.unexpected-end-of-line.asm.x86_64
+s	punctuation.section.braces.end.asm.x86_64
+s	invalid.illegal.unexpected-character.asm.x86_64
+r	
+r	(?:(;)|(?:^|\s)(#)\s).*(?m:$)
+r	/\*
+r	(?i)\b(?:strict|nosplit|near|far|abs|rel)\b
+r	(?i)\b(?:[ao](?:16|32|64))\b
+r	(?i)\b(?:rep(?:n?[ez])?|lock|xacquire|xrelease|(?:no)?bnd)\b
+r	{(vex[23]|evex)}
+r	{(k[1-7])}
+r	{(1to(?:8|16))}
+r	{(z|(?:r[nudz]-)?sae)}
+r	(?i)\b(?:s?byte|(?:[doqtyz]|dq|s[dq]?)?word|(?:d|res)[bdoqtwyz]|ddq)\b
+r	(?i)\b(?:incbin|equ|times)\b
+r	(?i)\b(?:[abcd][hl]|[er]?[abcd]x|[er]?(?:di|si|bp|sp)|dil|sil|bpl|spl|r(?:8|9|1[0-5])[bdlw]?)\b
+r	(?i)\b(?:[cdefgs]s)\b
+r	(?i)\b(?:[er]?flags)\b
+r	(?i)\b(?:[er]?ip)\b
+r	(?i)\b(?:cr[02-4])\b
+r	(?i)\b(?:(?:mm|st|fpr)[0-7])\b
+r	(?i)\b(?:[xy]mm(?:[0-9]|1[0-5])|mxcsr)\b
+r	(?i)\b(?:zmm(?:[12]?[0-9]|30|31))\b
+r	(?i)\b(?:bnd(?:[0-3]|cfg[su]|status))\b
+r	(?i)\b(?:(?:[gil]dt)r?|tr)\b
+r	(?i)\b(?:dr[0-367])\b
+r	(?i)\b(?:cr8|dr(?:[89]|1[0-5])|efer|tpr|syscfg)\b
+r	(?i)\b(?:db[0-367]|t[67]|tr[3-7]|st)\b
+r	(?i)\b[xy]mm(?:1[6-9]|2[0-9]|3[01])\b
+r	`
+r	'
+r	"
+r	[+\-*/]
+r	(%%|%)[[:space:]]
+r	[|&^~!]|<<|>>
+r	(?i)\b(seg|wrt)\b
+r	,
+r	\.\.(?:start|imagebase|tlvp|got(?:pc(?:rel)?|(?:tp)?off)?|plt|sym|tlsie)\b
+r	\b__(?:utf(?:(?:16|32)(?:[lb]e)?)|float(?:8|16|32|64|80[me]|128[lh])|Infinity|[QS]?NaN)__\b
+r	\b__NASM_(?:MAJOR|(?:SUB)?MINOR|SNAPSHOT|VER(?:SION_ID)?)__\b
+r	\b___NASM_PATCHLEVEL__\b
+r	\b__(?:FILE|LINE|BITS|OUTPUT_FORMAT)__\b
+r	\b__(?:(?:UTC_)?(?:DATE|TIME)(?:_NUM)?|POSIX_TIME)__\b
+r	\b__USE_(?:ALTREG|SMARTALIGN|FP|IFUNC)__\b
+r	\b__PASS__\b
+r	(?i)\balignmode\b
+r	\b__ALIGNMODE__\b
+r	\b(?:Inf|[QS]?NaN)\b
+r	\b(?:float(?:8|16|32|64|80[me]|128[lh]))\b
+r	(?i)\bilog2(?:[ewfc]|[fc]w)?\b
+r	(?i)\b(?:ideal|jumps|p[345]86|end)\b
+r	(?i)\b(?:bits|use(?:16|32|64)|org|uppercase|safeseh|osabi)\b
+r	(?i)\b(default)(?:\s+(rel|abs|(?:no)?bnd))?\b
+r	(?i)\b(?:section|segment)\b
+r	(?i)\bgroup\b
+r	\b(?:__SECT__|__NASMDEFSEG|_?_GLOBAL_OFFSET_TABLE_)\b
+r	(?i)\b(?:absolute|common)\b
+r	(?i)\b(?:subsections_via_symbols|no_dead_strip)\b
+r	(?i)import\b
+r	(?i)export\b
+r	(?i)global\b
+r	(?i)extern\b
+r	(?i)library\b
+r	(?i)module\b
+r	(?i)\bcpu\b
+r	(?i)\bfloat\b
+r	(?i)(\[)\s*(warning)\b
+r	(?i)(\[)\s*(map)\b
+r	\$@feat\.00\b
+r	(\$)(?:\w+)\b
+r	\${3,}
+r	\$
+r	(?i)\bstruc\b
+r	(?i)\bendstruc\b
+r	(?i)\bistruc\b
+r	(?i)\biend\b
+r	(?i)\balignb?\b
+r	(?i)\b(sectalign)\s+(on|off)?
+r	(\.\.@)((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))(?:(\:)?|\b)
+r	(?:(\.)?|\b)((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))(?:(\:)?|\b)
+r	(\.)([0-9]+(?:[\p{L}\p{N}_$#@~.?]*))(?:(\:)?|\b)
+r	(?:(\.)?|\b)([0-9$@~](?:[\p{L}\p{N}_$#@~.?]*))(?:(\:)?|\b)
+r	((%)(\d+))
+r	((%%)((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))(?:(\:)?|\b))
+r	\*/
+r	(?i)\b(?:mov(?:[sz]x)?|cmov(?:n?[abceglopsz]|n?[abgl]e|p[eo]))\b
+r	(?i)\b(xchg|bswap|xadd|cmpxchg(8b)?)\b
+r	(?i)\b((push|pop)(ad?)?|cwde?|cdq|cbw)\b
+r	(?i)\b(adcx?|adox|add|sub|sbb|i?mul|i?div|inc|dec|neg|cmp)\b
+r	(?i)\b(daa|das|aaa|aas|aam|aad)\b
+r	(?i)\b(and|x?or|not)\b
+r	(?i)\b(s[ah][rl]|sh[rl]d|r[co][rl])\b
+r	(?i)\b(set(n?[abceglopsz]|n?[abgl]e|p[eo]))\b
+r	(?i)\b(bt[crs]?|bs[fr]|test|crc32|popcnt)\b
+r	(?i)\b(jmp|jn?[abceglopsz]|jn?[abgl]e|jp[eo]|j[er]?cxz)\b
+r	(?i)\b(loop(n?[ez])?|call|ret|iret[dq]?|into?|bound|enter|leave)\b
+r	(?i)\b((mov|cmp|sca|lod|sto)(s[bdw]?)|rep(n?[ez])?)\b
+r	(?i)\b((in|out)(s[bdw]?)?)\b
+r	(?i)\b((st|cl)[cdi]|cmc|[ls]ahf|(push|pop)f[dq]?)\b
+r	(?i)\b(l[defgs]s)\b
+r	(?i)\b(lea|nop|ud2|xlatb?|cpuid|movbe)\b
+r	(?i)\b(rdrand|rdseed)\b
+r	(?i)\b(andn|bextr|bls(i|r|msk)|bzhi|pdep|pext|[lt]zcnt|(mul|ror|sar|shl|shr)x)\b
+r	(?i)\b(fcmov(n?([beu]|be)))\b
+r	(?i)\b(f(i?(ld|stp?)|b(ld|stp)|xch))\b
+r	(?i)\b(f((add|div|mul|sub)p?|i(add|div|mul|sub)|(div|sub)rp?|i(div|sub)r))\b
+r	(?i)\b(f(prem1?|abs|chs|rndint|scale|sqrt|xtract))\b
+r	(?i)\b(f(u?com[ip]?p?|icomp?|tst|xam))\b
+r	(?i)\b(f(sin|cos|sincos|pa?tan|2xm1|yl2x(p1)?))\b
+r	(?i)\b(fld(1|z|pi|l2[et]|l[ng]2))\b
+r	(?i)\b(f((inc|dec)stp|free|n?(init|clex|st[cs]w|stenv|save)|ld(cw|env)|rstor|nop)|f?wait)\b
+r	(?i)\b(fx(save|rstor)(64)?)\b
+r	(?i)\b(mov[dq])\b
+r	(?i)\b(pack(ssdw|[su]swb)|punpck[hl](bw|dq|wd))\b
+r	(?i)\b(p(((add|sub)(d|(u?s)?[bw]))|maddwd|mul[lh]w))\b
+r	(?i)\b(pcmp((eq|gt)[bdw]))\b
+r	(?i)\b(pandn?|px?or)\b
+r	(?i)\b(ps([rl]l[dwq]|raw|rad))\b
+r	(?i)\b(emms)\b
+r	(?i)\b(mov(([ahlu]|hl|lh|msk)ps|ss))\b
+r	(?i)\b((add|div|max|min|mul|rcp|r?sqrt|sub)[ps]s)\b
+r	(?i)\b(cmp[ps]s|u?comiss)\b
+r	(?i)\b((andn?|x?or)ps)\b
+r	(?i)\b((shuf|unpck[hl])ps)\b
+r	(?i)\b(cvt(pi2ps|si2ss|ps2pi|tps2pi|ss2si|tss2si))\b
+r	(?i)\b((ld|st)mxcsr)\b
+r	(?i)\b(p(avg[bw]|extrw|insrw|(max|min)(sw|ub)|sadbw|shufw|mulhuw|movmskb))\b
+r	(?i)\b(maskmovq|movntps|sfence)\b
+r	(?i)\b(prefetch(nta|t[0-2]|w(t1)?))\b
+r	(?i)\b(mov([auhl]|msk)pd)\b
+r	(?i)\b((add|div|max|min|mul|sub|sqrt)[ps]d)\b
+r	(?i)\b((andn?|x?or)pd)\b
+r	(?i)\b((cmpp|u?comis)d)\b
+r	(?i)\b((shuf|unpck[hl])pd)\b
+r	(?i)\b(cvt(dq2pd|pi2pd|ps2pd|pd2ps|si2sd|sd2ss|ss2sd|t?(pd2dq|pd2pi|sd2si)))\b
+r	(?i)\b(cvt(dq2ps|ps2dq|tps2dq))\b
+r	(?i)\b(mov(dq[au]|q2dq|dq2q))\b
+r	(?i)\b(p((add|sub|(s[lr]l|mulu|unpck[hl]q)d)q|shuf(d|[hl]w)))\b
+r	(?i)\b(clflush|[lm]fence|pause|maskmovdqu|movnt(dq|i|pd))\b
+r	(?i)\b(fisttp|lddqu|(addsub|h(add|sub))p[sd]|mov(sh|sl|d)dup|monitor|mwait)\b
+r	(?i)\b(ph(add|sub)(s?w|d))\b
+r	(?i)\b(p((abs|sign)[bdw]|maddubsw|mulhrsw|shufb|alignr))\b
+r	(?i)\b(pmul(ld|dq)|dpp[ds])\b
+r	(?i)\b(movntdqa)\b
+r	(?i)\b(blendv?p[ds]|pblend(vb|w))\b
+r	(?i)\b(p(min|max)(u[dw]|s[bd]))\b
+r	(?i)\b(round[ps][sd])\b
+r	(?i)\b((extract|insert)ps|p((ins|ext)(r[bdq])))\b
+r	(?i)\b(pmov([sz]x(b[dqw]|dq|wd|wq)))\b
+r	(?i)\b(mpsadbw|phminposuw|ptest|pcmpeqq|packusdw)\b
+r	(?i)\b(pcmp([ei]str[im]|gtq))\b
+r	(?i)\b(aes((dec|enc)(last)?|imc|keygenassist)|pclmulqdq)\b
+r	(?i)\b(v((test|permil|maskmov)p[ds]|zero(all|upper)|(perm2|insert|extract|broadcast)f128|broadcasts[ds]))\b
+r	(?i)\b(vaes((dec|enc)(last)?|imc|keygenassist)|vpclmulqdq)\b
+r	(?i)\b(v((cmp[ps]|u?comis)[ds]|pcmp([ei]str[im]|(eq|gt)[bdqw])))\b
+r	(?i)\b(v(cvt(dq2pd|dq2ps|pd2ps|ps2pd|sd2ss|si2sd|si2ss|ss2sd|t?(pd2dq|ps2dq|sd2si|ss2si))))\b
+r	(?i)\b(vh((add|sub)p[ds])|vph((add|sub)([dw]|sw)|minposuw))\b
+r	(?i)\b(v((andn?|x?or)p[ds]))\b
+r	(?i)\b(v(mov(([ahl]|msk|nt|u)p[ds]|(hl|lh)ps|s([ds]|[hl]dup)|q)))\b
+r	(?i)\b(v((add|div|mul|sub|max|min|round|sqrt)[ps][ds]|(addsub|dp)p[ds]|(rcp|rsqrt)[ps]s))\b
+r	(?i)\b(v(pack[su]s(dw|wb)|punpck[hl](bw|dq|wd|qdq)|unpck[hl]p[ds]))\b
+r	(?i)\b(vp(shuf([bd]|[hl]w))|vshufp[ds])\b
+r	(?i)\b(vp((abs|sign|(max|min)[su])[bdw]|(add|sub)([bdqw]|u?s[bw])|avg[bw]|extr[bdqw]|madd(wd|ubsw)|mul(hu?w|hrsw|l[dw]|u?dq)|sadbw))\b
+r	(?i)\b(vp(andn?|x?or))\b
+r	(?i)\b(vpblend(vb|w))\b
+r	(?i)\b(vpmov(mskb|[sz]x(b[dqw]|w[dq]|dq)))\b
+r	(?i)\b(vp(insr[bdqw]|sll(dq|[dqw])|srl(dq)))\b
+r	(?i)\b(vp(sra[dwq]|srl[dqw]))\b
+r	(?i)\b(vblendv?p[ds])\b
+r	(?i)\b(vp(test|alignr))\b
+r	(?i)\b(vmov(d(dup|qa|qu)?))\b
+r	(?i)\b(v((extract|insert)ps|lddqu|(ld|st)mxcsr|mpsadbw))\b
+r	(?i)\b(v(maskmovdqu|movntdqa?))\b
+r	(?i)\b(vcvt(ph2ps|ps2ph))\b
+r	(?i)\b(vfn?m((add|sub)(132|213|231)[ps][ds])|vfm((addsub|subadd)(132|213|231)p[ds]))\b
+r	(?i)\b(v((broadcast|extract|insert|perm2)i128|pmaskmov[dq]|perm([dsq]|p[sd])))\b
+r	(?i)\b(vpbroadcast[bdqw])\b
+r	(?i)\b(vp(blendd|s[lr]lv[dq]|sravd))\b
+r	(?i)\b(vp?gather[dq][dq]|vgather([dq]|dq)p[ds])\b
+r	(?i)\b(x(abort|acquire|release|begin|end|test))\b
+r	(?i)\b((cl|st)ac|[ls]([gli]dt|tr|msw)|clts|arpl|lar|lsl|ver[rw]|inv(d|lpg|pcid)|wbinvd)\b
+r	(?i)\b(lock|hlt|rsm|(rd|wr)(msr|pkru|[fg]sbase)|rd(pmc|tscp?)|sys(enter|exit))\b
+r	(?i)\b(x((save(c|opt|s)?|rstors?)(64)?|[gs]etbv))\b
+r	(?i)\b(cdqe|cqo|(cmp|lod|mov|sto)sq|cmpxchg16b|mov(ntq|sxd)|scasq|swapgs|sys(call|ret))\b
+r	(?i)\b(vm(ptr(ld|st)|clear|read|write|launch|resume|xo(ff|n)|call|func)|inv(ept|vpid))\b
+r	(?i)\b(getsec)\b
+r	(?i)\b(capabilities|enteraccs|exitac|senter|sexit|parameters|smctrl|wakeup)\b
+r	(?i)\be(add|block|create|dbg(rd|wr)|extend|init|ld[bu]|pa|remove|track|wb)\b
+r	(?i)\be(enter|exit|getkey|report|resume)\b
+r	(?i)\be(aug|mod(pr|t))\b
+r	(?i)\be(accept(copy)?|modpe)\b
+r	(?i)\b(bnd(mk|c[lnu]|mov|ldx|stx))\b
+r	(?i)\b(sha(1rnds4|256rnds2|1nexte|(1|256)msg[12]))\b
+r	(?i)\b(bl([cs](fill|ic?|msk)|cs)|t1mskc|tzmsk)\b
+r	(?i)\b(clgi|int3|invlpga|iretw|skinit|stgi|vm(load|mcall|run|save)|monitorx|mwaitx)\b
+r	(?i)\b([ls]lwpcb|lwp(ins|val))\b
+r	(?i)\b(movnts[ds])\b
+r	(?i)\b(prefetch|clzero)\b
+r	(?i)\b((extr|insert)q)\b
+r	(?i)\b(vfn?m((add|sub)[ps][ds])|vfm((addsub|subadd)p[ds]))\b
+r	(?i)\b(vp(cmov|(comu?|rot|sh[al])[bdqw]|mac(s?s(d(d|q[hl])|w[dw]))|madcss?wd|perm))\b
+r	(?i)\b(vph(addu?(b[dqw]|w[dq]|dq)|sub(bw|dq|wd)))\b
+r	(?i)\b(vfrcz[ps][ds]|vpermil2p[ds])\b
+r	(?i)\b(femms)\b
+r	(?i)\b(p(avgusb|(f2i|i2f)[dw]|mulhrw|swapd)|pf((p?n)?acc|add|max|min|mul|rcp(it[12])?|rsqit1|rsqrt|subr?))\b
+r	(?i)\b(pfcmp(eq|ge|gt))\b
+r	(?i)\b((sv|rs)dc|(wr|rd)shr|paddsiw)\b
+r	(?i)\b(montmul)\b
+r	(?i)\b(x(store(rng)?|crypt(ecb|cbc|ctr|cfb|ofb)|sha(1|256)))\b
+r	(?i)\b(ret[nf]|icebp|int1|int03|smi|ud1)\b
+r	(?i)\b(cmp(n?(eq|lt|le)|(un)?ord)[ps][ds])\b
+r	(?i)\b(v?pclmul([hl]q[hl]q|[hl]qh)dq)\b
+r	(?i)\b(vcmp(eq(_(os|uq|us))?|neq(_(oq|os|us))?|[gl][et](_oq)?|n[gl][et](_uq)?|(un)?ord(_s)?|false(_os)?|true(_us)?)[ps][ds])\b
+r	(?i)\b(vpcom(n?eq|[gl][et]|false|true)(b|uw))\b
+r	(?i)\b0[by](?:[01][01_]*)\.(?:(?:[01][01_]*)?(?:p[+-]?(?:[0-9][0-9_]*))?\b)?
+r	(?i)\b0[by](?:[01][01_]*)(?:p[+-]?(?:[0-9][0-9_]*))\b
+r	(?i)\b0[oq](?:[0-7][0-7_]*)\.(?:(?:[0-7][0-7_]*)?(?:p[+-]?(?:[0-9][0-9_]*))?\b)?
+r	(?i)\b0[oq](?:[0-7][0-7_]*)(?:p[+-]?(?:[0-9][0-9_]*))\b
+r	(?i)\b(?:0[dt])?(?:[0-9][0-9_]*)\.(?:(?:[0-9][0-9_]*)?(?:e[+-]?(?:[0-9][0-9_]*))?\b)?
+r	(?i)\b(?:[0-9][0-9_]*)(?:e[+-]?(?:[0-9][0-9_]*))\b
+r	(?i)\b(?:[0-9][0-9_]*)p(?:[0-9][0-9_]*)?\b
+r	(?i)\b0[xh](?:[[:xdigit:]][[:xdigit:]_]*)\.(?:(?:[[:xdigit:]][[:xdigit:]_]*)?(?:p[+-]?(?:[0-9][0-9_]*))?\b)?
+r	(?i)\b0[xh](?:[[:xdigit:]][[:xdigit:]_]*)(?:p[+-]?(?:[0-9][0-9_]*))\b
+r	(?i)\$[0-9]\_?(?:[[:xdigit:]][[:xdigit:]_]*)?\.(?:(?:[[:xdigit:]][[:xdigit:]_]*)?(?:p[+-]?(?:[0-9][0-9_]*))?\b)?
+r	(?i)\$[0-9]\_?(?:[[:xdigit:]][[:xdigit:]_]*)(?:p[+-]?(?:[0-9][0-9_]*))\b
+r	(?i)\b(?:(?:0[by](?:[01][01_]*))|(?:(?:[01][01_]*)[by]))\b
+r	(?i)\b(?:(?:0[oq](?:[0-7][0-7_]*))|(?:(?:[0-7][0-7_]*)[oq]))\b
+r	(?i)\b(?:(?:0[dt](?:[0-9][0-9_]*))|(?:(?:[0-9][0-9_]*)[dt]?))\b
+r	(?i)(?:\$[0-9]\_?(?:[[:xdigit:]][[:xdigit:]_]*)?)\b
+r	(?i)\b(?:(?:0[xh](?:[[:xdigit:]][[:xdigit:]_]*))|(?:(?:[[:xdigit:]][[:xdigit:]_]*)[hxHX]))\b
+r	\b(?:generic|nop|k7|k8|p6)\b
+r	\w+
+r	=
+r	(?i)\b(?:(?:v)?start|align|absolute)\b
+r	(?i)\b(?:(?:prog|no)bits|private|public|common|stack|code|text|data|bss|rdata|info)\b
+r	(?i)\b(?:mixed|zerofill|no_dead_strip|live_support|strip_static_syms)\b
+r	(?i)\b(?:(?:no)?(?:alloc|exec|write)|tls)\b
+r	(?i)\b(?:(?:v)?follows)\b
+r	(?i)\b(?:class|overlay)\b
+r	(?:\.|\b)(?:text|bss|(?:[rpx]|ro)?data|code)\b
+r	\b__(?:text|const|data|bss|TEXT|CONST|DATA|BSS)\b
+r	(?:\.)(?:[lt](?:data|bss)|lrodata|comment)\b
+r	(?:\.|\b)(?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*))\b
+r	(?=`|'|")
+r	(?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*))
+r	(?<=\:)(?:function|data|export)\b
+r	\b(?:default|internal|hidden|protected|proc|data)\b
+r	(?<=\:)(?:import)\b
+r	\b(?:proc|data)\b
+r	\$?(?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*))
+r	(?i)\b(?:(?:80|[1-6])86|pentium|ppro|p[234]|katmai|willamette|prescott|(?:x|ia)64)\b
+r	(?i)\b(?:(?:no)?daz|near|up|down|zero|default)\b
+r	(?i)([+\-*])|(error)\s*(=)\s*
+r	(?i)\b(?:all|error)\b
+r	]
+r	(?i)\b(?:all|brief|sections|segments|symbols)\b
+r	(?i)\b(?:std(?:out|err))\b
+r	\w
+r	^\s*((%)i?macro)\b
+r	^\s*((%)endmacro)\b
+r	^\s*((%)x?i?define)\b
+r	^\s*((%)(?:include|depend))\b
+r	^\s*((%)use)\b
+r	^\s*((%)(?:assign|i?deftok|strcat|strlen|substr|pathsearch|push|pop|repl|line|clear))\b
+r	^\s*((%)(?:arg|local))\b
+r	^\s*((%)stacksize)\b
+r	^\s*((%)i?defstr)\s+(?:((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))|(%%)((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*))))\b
+r	^\s*((%)(?:warning|error|fatal|pragma))(?=\s|(?m:$))
+r	((%)(\[))
+r	((%)\+)\s+
+r	((%)(\?\??))
+r	((%\$+)((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))(?:(\:)?|\b))
+r	((%)(\!))
+r	^\s*((%)ifn?(?:idni?|id|num|str|token|empty|env)?)\b
+r	^\s*((%)ifn?(?:def|ctx))\b
+r	^\s*((%)rep)\b
+r	^\s*((%)ifn?macro)\b
+r	^\s*((%)undef)\b
+r	^\s*((%)unmacro)\b
+r	(?i)\b(vblendm(pd|ps)|vpblendm[bdqw])\b
+r	(?i)\b(vbroadcast[fi](32x[248]|64x[24])|v(extract|insert)[fi](32x[48]|64x[24])|vshuf[fi](32x4|64x2)|vpbroadcastm(b2q|w2d))\b
+r	(?i)\b(v(compress|expand)p[ds]|vp(compress|expand|conflict)[dq])\b
+r	(?i)\b(vcvt(t?p[sd]2(udq|u?qq)|(udq|u?qq)2p[ds]|t?s[ds]2usi|usi2s[ds]))\b
+r	(?i)\b(v(fixupimm|fpclass|get(exp|mant)|range|(rcp|rsqrt)(14|28)|reduce|rndscale|scalef)([ps][ds]))\b
+r	(?i)\b(v(exp2p[ds]|(scatter|(gather|scatter)pf[01])[dq]p[ds]))\b
+r	(?i)\b(vmovdq(a(32|64)|u(8|16|32|64)))\b
+r	(?i)\b(vp(andn?|x?or)[dq])\b
+r	(?i)\b(vpcmpu?[dqw])\b
+r	(?i)\b(vp(absq|(lzcnt|ternlog)[dq]|madd52[lh]uq|(max|min)[su]q|mullq))\b
+r	(?i)\b(vpmov(m2[bdqw]|[bdqw]2m|(u?s)?([qd][bw]|qd|wb)))\b
+r	(?i)\b(vp(ro[rl]v?[dq]|scatter[dq][dq]))\b
+r	(?i)\b(vptestn?m[bdqw])\b
+r	(?i)\b(vperm([bdw]|[it]2([bdwq]|p[ds])))\b
+r	(?i)\b(valign[dq]|vdbpsadbw|vpmultishiftqb|vpsrav[dqw])\b
+r	(?i)\b(k(add|andn?|(xn?)?or|mov|not|(or)?test|shift[lr])[bdqw]|kunpck(bw|wd|dq))\b
+r	(?i)\b((inc|save|rstor)ssp|wru?ss|(set|clr)ssbsy|endbranch|endbr(32|64))\b
+r	(?i)\b(clflushopt|clwb|pcommit)\b
+r	\\u[[:xdigit:]]{4}
+r	\\U[[:xdigit:]]{8}
+r	\\x[[:xdigit:]]{1,2}
+r	\\[0-7]{1,3}
+r	\\['"`\\?abtnvfre]
+r	\\.
+r	(\\)(?m:$)\n
+r	\\(\s+?)(?m:$)
+r	(?m:$)\n
+r	(?=\S)
+r	((%)(\-?\d+))
+r	(?i)\b(other|macro-(?:params|selfref|defaults)|orphan-labels|number-overflow|gnu-elf-extensions|float-(?:overflow|denorm|underflow|toolong)|user|lock|hle|bnd|zext-reloc|ptr|(?:bad|unknown|not-my)-pragma|unknown-warning|all)(?=\]|\s)
+r	\S+(?=\])
+r	\S+
+r	(?i)\bat\b
+r	(?:(?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))(?=\()
+r	((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))(?:\s+(?:(\d+(?:(-)(?:\d+|\*))?)(\+)?(\.nolist\b)?))
+r	((?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*)))(\:)(?=\w+)
+r	\,
+r	\w+\b
+r	\b(flat(?:64)?|large|small)\b
+r	\]
+r	(?:[\p{L}_?](?:[\p{L}\p{N}_$#@~.?]*))\b
+r	^\s*((%)(?:elifn?(?:macro|def|ctx|idni?|id|num|str|token|empty|env)?|else|(?:end(?:if|rep))|exitrep))\b
+r	(?=.|(?m:$))
+r	(?i)\b(?:resident|nodata)\b
+r	(?i)\b(?:parm)\b
+r	\(
+r	^\s*((%)(?:elifn?(?:idni?|id|num|str|token|empty|env)?|else|exitrep))\b
+r	^\s*((%)(?:elifn?(?:def|ctx)))\b
+r	^\s*((%)elifn?macro)\b
+r	^\s*((%)(?:end(?:if|rep)))\b
+r	((%)({))
+r	^\s*((%)(?:rotate))\b
+r	^\s*((%)(?:pathsearch))\b
+r	\)
+r	\.\.\.
+r	(/\*).*(\*/)
+r	:
+r	}
+r	(?=\))
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+c						prototype
+i	4
+c						comments
+m	1	2	1=1;2=1			
+m	2	1		+18		
+c				3		prefixes
+m	3	3				
+m	4	4				
+m	5	4				
+m	6		1=5			
+m	7		1=6			
+m	8		1=7			
+m	9		1=8			
+c				3		data-types
+m	10	9				
+m	11	10				
+c				3		registers
+m	12	11				
+m	13	12				
+m	14	13				
+m	15	14				
+m	16	15				
+m	17	16				
+m	18	17				
+m	19	18				
+m	20	19				
+m	21	20				
+m	22	21				
+m	23	22				
+m	24	23				
+m	25	23				
+c				3		mnemonics
+i	19
+i	20
+i	21
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+i	35
+i	36
+i	37
+i	38
+i	39
+i	40
+i	41
+i	42
+c				3		strings
+m	26	24		+43		
+m	27	24		+44		
+m	28	24		+45		
+c				3		numbers
+i	46
+i	47
+c				3		operators
+m	29	25				
+m	30		1=25			
+m	31	26				
+m	32	27				
+m	33	28				
+c				3		support
+m	34	29				
+m	35	10				
+m	36	10				
+m	37	10				
+m	38	10				
+m	39	10				
+m	40	10				
+m	41	30				
+m	42	31		+48		
+m	43	32				
+m	44	33				
+m	45	34				
+m	46	35				
+c				3		directives
+m	47	36				
+m	48	37				
+m	49		1=37;2=38			
+m	50	37		+49,50		
+m	51	37		+50		
+m	52	38				
+m	53	37				
+m	54	39				
+m	55	37		+51		
+m	56	37		+52		
+m	57	37		+53		
+m	58	37		+54		
+m	59	37		+55		
+m	60	37		+56		
+m	61	37		+57		
+m	62	37		+58		
+m	63		2=37	+59		
+m	64		2=37	+60		
+c				3		entities
+m	65	40				
+m	66	42	1=41			
+m	67	43				
+m	68	44				
+c				3		structs
+m	69	10,45		+61		
+m	70	46,45				
+m	71	10,45		+62		
+m	72	46,45				
+m	73	10				
+m	74		1=10;2=29			
+c				3		preprocessor
+i	63
+i	64
+i	65
+i	66
+i	67
+c				3		labels
+m	75		1=47,3;2=48;3=47			
+m	76		1=47,3;2=49;3=47			
+m	77		1=47,3;2=49;3=47			
+m	78		1=47,3;2=50;3=47			
+m	79		1=51;2=52,53;3=54			
+m	80		1=51;2=55,53;3=48;4=47			
+c	56					
+m	81	1		<		
+c				3		mnemonics-general-purpose
+m	82	57				
+m	83	58				
+m	84	59				
+m	85	60				
+m	86	61				
+m	87	62				
+m	88	63				
+m	89	64				
+m	90	65				
+m	91	66				
+m	92	67				
+m	93	68				
+m	94	69				
+m	95	70				
+m	96	71				
+m	97	72				
+m	98	73				
+m	99	74				
+c				3		mnemonics-fpu
+m	100	75				
+m	101	76				
+m	102	77				
+m	103	78				
+m	104	79				
+m	105	80				
+m	106	81				
+m	107	82				
+m	108	83				
+c				3		mnemonics-mmx
+m	109	84				
+m	110	85				
+m	111	86				
+m	112	87				
+m	113	88				
+m	114	89				
+m	115	90				
+c				3		mnemonics-sse
+m	116	91				
+m	117	92				
+m	118	93				
+m	119	94				
+m	120	95				
+m	121	96				
+m	122	97				
+m	123	98				
+m	124	99				
+m	125	100				
+c				3		mnemonics-sse2
+m	126	101				
+m	127	102				
+m	128	103				
+m	129	104				
+m	130	105				
+m	131	106				
+m	132	107				
+m	133	108				
+m	134	109				
+m	135	110				
+c				3		mnemonics-sse3
+m	136	111				
+m	137	112				
+m	138	113				
+c				3		mnemonics-sse4
+m	139	114				
+m	140	115				
+m	141	116				
+m	142	117				
+m	143	118				
+m	144	119				
+m	145	120				
+m	146	121				
+m	147	122				
+c				3		mnemonics-aesni
+m	148	123				
+c				3		mnemonics-avx
+m	149	124				
+m	150	125				
+m	151	126				
+m	152	127				
+m	153	128				
+m	154	129				
+m	155	130				
+m	156	131				
+m	157	132				
+m	158	133				
+m	159	134				
+m	160	135				
+m	161	136				
+m	162	137				
+m	163	138				
+m	164	139				
+m	165	140				
+m	166	141				
+m	167	142				
+m	168	143				
+m	169	144				
+m	170	145				
+m	171	146				
+c				3		mnemonics-avx2
+m	172	147				
+m	173	148				
+m	174	149				
+m	175	150				
+c				3		mnemonics-tsx
+m	176	151				
+c				3		mnemonics-system
+m	177	152				
+m	178	152				
+m	179	152				
+c				3		mnemonics-64bit
+m	180	153				
+c				3		mnemonics-vmx
+m	181	154				
+c				3		mnemonics-smx
+m	182	155				
+m	183	156				
+c				3		mnemonics-intel-isa-sgx
+m	184	157				
+m	185	158				
+m	186	159				
+m	187	160				
+c				3		mnemonics-intel-isa-mpx
+m	188	161				
+c				3		mnemonics-intel-isa-sha
+m	189	162				
+c				3		mnemonics-supplemental-amd
+m	190	163				
+m	191	164				
+m	192	165				
+m	193	166				
+m	194	167				
+m	195	168				
+m	196	169				
+m	197	170				
+m	198	171				
+m	199	172				
+m	200	173				
+m	201	174				
+m	202	175				
+c				3		mnemonics-supplemental-cyrix
+m	203	176				
+c				3		mnemonics-supplemental-via
+m	204	177				
+m	205	178				
+c				3		mnemonics-undocumented
+m	206	179				
+c				3		mnemonics-future-intel
+i	68
+i	69
+i	70
+i	71
+c				3		mnemonics-pseudo-ops
+m	207	180				
+m	208	181				
+m	209	182				
+m	210	183				
+c	184					string-backquote
+i	72
+m	26	185		<		
+c	186					string-single
+m	27	185		<		
+c	187					string-double
+m	28	185		<		
+c				3		floating-point
+m	211	188				
+m	212	188				
+m	213	189				
+m	214	189				
+m	215	190				
+m	216	190				
+m	217	191				
+m	218	192				
+m	219	192				
+m	220	192				
+m	221	192				
+c				3		integers
+m	222	193				
+m	223	194				
+m	224	195				
+m	225	196				
+m	226	196				
+c				3		
+i	73
+i	74
+m	227	32		<		
+m	228	197		<		
+c				3		section-parameters
+m	229	198				
+m	230	199				
+m	231	200,199				
+m	232	200,201				
+m	233	200,202				
+m	234	199		+75		
+m	235	199		+76		
+i	73
+i	74
+i	2
+c				3		section-name
+m	236	203,204,205		<		
+m	237	203,204,206		<		
+m	238	203,204,207		<		
+m	239	203,204		<		
+m	240			=77		
+i	73
+i	78
+i	74
+c				3		
+m	241	208		=79		
+i	73
+i	78
+i	74
+c				3		
+m	241	49		=80		
+i	73
+i	78
+i	74
+c				3		
+m	242	209				
+m	243	200,199				
+i	73
+i	74
+i	81
+i	2
+c				3		
+m	244	209				
+m	245	200,199				
+i	73
+i	74
+i	81
+i	2
+c				3		
+m	241	210,204		<		
+i	73
+i	74
+i	78
+c				3		
+m	246	211		<		
+i	73
+i	74
+i	78
+c				3		
+m	247	38		<		
+i	73
+i	78
+i	74
+i	2
+c				3		
+m	248	38		<		
+i	73
+i	78
+i	74
+i	2
+c				3		
+m	249		1=212;2=213;3=198	+82		
+m	250	213				
+m	251			<		
+i	73
+i	74
+c				3		
+m	252	214				
+m	253	210,214				
+m	241	210,204				
+m	251			<		
+i	73
+i	74
+c		215		3		
+m	241	216		=83		
+m	254	217				
+c		215		3		
+m	241	42		=84		
+m	254	218				
+c				3		preprocessor-macro-multiline
+m	255		1=219,220;2=55	+85		
+m	256		1=51,221;2=55			
+c				3		preprocessor-macro-define
+m	257		1=219,222;2=55	+86		
+m	258		1=223,222;2=55	+87		
+m	259		1=223,222;2=55	+88		
+m	260		1=223,53;2=55	+89		
+m	261		1=223,53;2=55	+90		
+m	262		1=223,53;2=55	+91		
+m	263		1=219,224;2=55;3=225;4=55,53;5=48	+92		
+m	264		1=219,226;2=55	+93		
+c				3		preprocessor-macro-indirection
+m	265		1=219,53;2=55;3=227,228	+94		
+m	266		1=223,229;2=55			
+m	267		1=223,229;2=55;3=230			
+m	268		1=223;2=55,53;3=48;4=47			
+m	269		1=223,229;2=55;3=41	+95		
+c				3		preprocessor-conditions
+m	270		1=223,53;2=55	+96		
+m	271		1=223,53;2=55	+96,97		
+m	272		1=223,53;2=55	+96		
+m	273		1=223,53;2=55	+96,98		
+i	99
+c				3		preprocessor-other
+i	65
+m	274		1=223,53;2=55	+100		
+m	275		1=223,221;2=55	+98		
+c				3		mnemonics-future-intel-avx512
+m	276	231				
+m	277	232				
+m	278	233				
+m	279	234				
+m	280	235				
+m	281	235				
+m	282	236				
+m	283	237				
+m	284	238				
+m	285	239				
+m	286	240				
+m	287	241				
+m	288	242				
+m	289	243				
+m	290	244				
+c				3		mnemonics-future-intel-opmask
+m	291	245				
+c				3		mnemonics-future-intel-cet
+m	292	246				
+c				3		mnemonics-future-intel-other
+m	293	247				
+c				3		string-content
+m	294	248				
+m	295	248				
+m	296	248				
+m	297	248				
+m	298	248				
+m	299	249				
+c				3		line-continuation
+m	300		1=250			
+m	301		1=251			
+c				3		line-ending
+m	302			<		
+c				3		
+m	229	198		=101,50		
+i	73
+i	74
+c				3		
+m	229	198				
+m	241	252,204		<		
+i	73
+i	74
+c	203			3		
+i	9
+i	101
+c				3		pop-if-not-whitespace
+m	303			=101		
+c				3		
+m	241	210,204		=102		
+i	73
+i	78
+i	74
+c				3		
+m	241	253		=103		
+i	73
+i	78
+i	74
+c				3		preprocessor-macro-parameter
+m	304		1=223;2=52,53;3=54			
+c				3		
+m	305	213		<		
+m	306	254		<		
+m	307	254		<		
+c	45			3		
+m	70	10,45		<		
+i	2
+c	45			3		
+m	308	10,45				
+m	72	10,45		<		
+i	2
+c		219		3		
+m	309	225		=104		
+m	310		1=255;2=256;3=257;4=258;5=259	=105		
+c		219		3		
+m	309	255		=106		
+m	241	225		=87		
+i	73
+i	78
+i	74
+c		219		3		preprocessor-macro-definition
+i	73
+i	74
+i	2
+c		219,204		3		
+i	9
+i	74
+i	65
+c		219		3		
+i	65
+i	97
+c		219		3		
+m	311		1=223,260;2=47			
+m	312	47				
+i	6
+m	313	261				
+i	73
+i	74
+c		219		3		
+m	314	262				
+m	313	261				
+i	73
+i	74
+c		219,204		3		
+i	65
+i	74
+c		219,204		3		
+i	9
+i	65
+i	74
+c	227,219			3		
+i	73
+i	74
+i	2
+m	315	263,53		<		
+c		223,229,264		3		
+m	241	265		<		
+m	240			=107		
+i	101
+c		266		3		preprocessor-conditions-content-block
+i	108
+i	2
+c		223		3		preprocessor-conditions-constant
+m	309	225		=109		
+m	316	223,225		<		
+i	73
+i	78
+i	74
+i	2
+c	223			3		preprocessor-macro-arguments-signature
+m	310		1=255;2=256;3=257;4=258;5=259	<		
+i	73
+i	78
+i	74
+c				3		preprocessor-conditions-parity
+m	317		1=51,53;2=55			
+c	223			3		
+i	73
+i	74
+m	241	225		<		
+c				3		pop
+m	318			<		
+c				3		
+m	241	253		=110		
+i	73
+i	78
+i	74
+c				3		export-parameters
+m	229	198				
+m	319	200,199				
+m	320	199				
+i	73
+i	74
+i	2
+c		267		3		
+m	321	268		=111		
+c		219		3		preprocessor-macro-definition-multiline-with-parameters
+i	81
+i	65
+i	112
+i	113
+c				3		
+m	321	268		=114		
+c	269			3		
+i	9
+i	101
+c				3		preprocessor-conditions-content-block-common
+m	322		1=223,53;2=55			
+m	323		1=223,53;2=55	+97		
+m	324		1=223,53;2=55	+98		
+m	325		1=223,53;2=55	<		
+c				3		
+m	321	268		=111		
+c				3		
+i	4
+m	241	267				
+i	73
+i	78
+i	74
+c	267			3		preprocessor-macro-params-illegal
+i	114
+c				3		preprocessor-macro-conditions-multiline
+m	270		1=223,53;2=55	+115		
+m	271		1=223,53;2=55	+115,97		
+m	272		1=223,53;2=55	+115		
+m	273		1=223,53;2=55	+98,115		
+i	99
+c		219		3		preprocessor-macro-definition-multiline
+m	256		1=223,221;2=55	<		
+m	80		1=223;2=55,53;3=48;4=47			
+m	326		1=219,53;2=55;3=270,271	+116		
+m	327		1=223,27;2=55			
+m	258		1=223,222;2=55	=105		
+m	328		1=223,53;2=55	=105,97		
+m	257		1=219,222;2=55	+117		
+i	65
+i	66
+i	2
+c	272,273			3		preprocessor-macro-params
+m	241	274				
+m	329	275		=87		
+m	33	47		+118		
+i	73
+m	330	276				
+m	331	56	1=1;2=1			
+m	302	277				
+c		266		3		preprocessor-conditions-content-block-multiline
+i	108
+i	105
+c	270,219			3		
+i	65
+m	332	47				
+m	333	278,53		<		
+c		219		3		
+m	309	255		=119		
+m	241	225		=120		
+i	73
+i	78
+i	74
+c				3		
+m	241	274		<		
+i	73
+m	330	276				
+m	334			<		
+m	331	56	1=1;2=1			
+m	307	279				
+c				3		
+m	321	268		=114		
+c		219		3		preprocessor-macro-definition-inside-multiline
+i	81
+i	87

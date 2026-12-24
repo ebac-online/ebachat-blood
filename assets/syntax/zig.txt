@@ -1,0 +1,288 @@
+s	source.zig
+s	keyword.control.zig
+s	entity.name.label.zig
+s	storage.type.function.zig
+s	punctuation.section.parens.begin.zig
+s	punctuation.separator.zig
+s	punctuation.terminator.zig
+s	punctuation.section.parens.end.zig
+s	storage.modifier.zig
+s	entity.name.union.zig
+s	entity.name.struct.zig
+s	entity.name.enum.zig
+s	entity.name.error.zig
+s	storage.type.error.zig
+s	punctuation.accessor.zig
+s	constant.language.zig
+s	constant.numeric.integer.zig
+s	constant.numeric.integer.hexadecimal.zig
+s	constant.numeric.integer.octal.zig
+s	constant.numeric.integer.binary.zig
+s	constant.numeric.float.zig
+s	constant.numeric.float.hexadecimal.zig
+s	storage.type.zig
+s	keyword.operator.zig
+s	storage.type.test.zig
+s	storage.type.struct.zig
+s	storage.type.enum.zig
+s	storage.type.union.zig
+s	keyword.control.async.zig
+s	keyword.control.conditional.zig
+s	keyword.control.import.zig
+s	keyword.other.usingnamespace.zig
+s	keyword.operator.logical.zig
+s	keyword.operator.word.zig
+s	keyword.operator.assignment.zig
+s	keyword.operator.arithmetic.zig
+s	keyword.operator.bitwise.zig
+s	keyword.operator.other.zig
+s	support.function.zig
+s	variable.other.member.zig
+s	punctuation.section.braces.begin.zig
+s	entity.name.function
+s	variable.function.zig
+s	constant.language.enum
+s	variable.constant.zig
+s	entity.name.type.zig
+s	variable.zig
+s	meta.function.parameters.zig
+s	comment.line.documentation.zig
+s	comment.line.todo.zig
+s	comment.line.zig
+s	string.quoted.single.zig
+s	invalid.illegal.character.zig
+s	string.quoted.double.zig
+s	string.quoted.other.zig
+s	punctuation.section.braces.end.zig
+s	variable.parameter.zig
+s	constant.character.escape.newline.zig
+s	constant.character.escape.carrigereturn.zig
+s	constant.character.escape.tabulator.zig
+s	constant.character.escape.backslash.zig
+s	constant.character.escape.single-quote.zig
+s	constant.character.escape.double-quote.zig
+s	constant.character.escape.hexidecimal.zig
+r	
+r	\b(break|continue)\s*:\s*([a-zA-Z_]\w*|@\".+\")\b|\b(?!\d)([a-zA-Z_]\w*|@\".+\")\b(?=\s*:\s*(?:\{|while\b))
+r	\b(fn)\s*(\()
+r	,
+r	;
+r	(\()
+r	(\))
+r	\b(const|var|extern|packed|export|pub|noalias|inline|noinline|comptime|volatile|align|linksection|threadlocal|allowzero)\b
+r	\b(?!\d)([a-zA-Z_]\w*|@\".+\")?(?=\s*=\s*(?:extern|packed)?\b\s*(?:union)\s*[(\{])
+r	\b(?!\d)([a-zA-Z_]\w*|@\".+\")?(?=\s*=\s*(?:extern|packed)?\b\s*(?:struct)\s*[(\{])
+r	\b(?!\d)([a-zA-Z_]\w*|@\".+\")?(?=\s*=\s*(?:extern|packed)?\b\s*(?:enum)\s*[(\{])
+r	\b(?!\d)([a-zA-Z_]\w*|@\".+\")?(?=\s*=\s*(?:error)\s*[(\{])
+r	\b(error)(\.)([a-zA-Z_]\w*|@\".+\")
+r	\b(null|undefined|true|false)\b
+r	\b(-?[\d_]+)(?!\.)\b
+r	\b(0x[a-fA-F\d_]+)(?!\.)\b
+r	\b(0o[0-7_]+)(?!\.)\b
+r	\b(0b[01_]+)(?!\.)\b
+r	(-?\b[\d_]+(?:\.[\d_]+)?(?:[eE][+-]?[\d_]+)?)(?!\.)\b
+r	(-?\b0x[a-fA-F\d_]+(?:\.[a-fA-F\d_]+)?[pP]?(?:[+-]?[\d_]+)?)(?!\.)\b
+r	///
+r	//[^/]\s*TODO
+r	//[^/]*
+r	\'
+r	c?\"
+r	c?\\\\
+r	\b(anyframe)\b\s*(->)?\s*(?:([a-zA-Z_][\w.]*|@\".+\")\b(?!\s*\())?
+r	\btest\b
+r	\bstruct\b
+r	\benum\b
+r	\bunion\b
+r	\berror\b
+r	\b(while|for|break|return|continue|asm|defer|errdefer|unreachable)\b
+r	\b(async|await|suspend|nosuspend|resume)\b
+r	\b(if|else|switch|try|catch|orelse)\b
+r	(@import|@cImport|@cInclude)\b
+r	\b(usingnamespace)\b
+r	\b!\b
+r	(==|(?:!|>|<)=?)
+r	\b(and|or)\b
+r	((?:(?:\+|-|\*)\%?|/|%|<<|>>|&|\|(?=[^\|])|\^)?=)
+r	((?:\+|-|\*)\%?|/(?!/)|%)
+r	(<<|>>|&(?=[a-zA-Z_]|@\")|\|(?=[^\|])|\^|~)
+r	(\+\+|\*\*|->|\.\?|\.\*|&(?=[a-zA-Z_]|@\")|\?|\|\||\.{2,3})
+r	@[^\"\d][a-zA-Z_]\w*\b
+r	([a-zA-Z_]\w*|@\".+\")\s*(:)\s*
+r	([a-zA-Z_][\w.]*|@\".+\")?\s*(\{)
+r	\b(fn)\s+([a-zA-Z_]\w*|@\".+\")(\()
+r	\b([a-zA-Z_]\w*|@\".+\")(?=\s*\()
+r	(^|\s+)(\.(?:[a-zA-Z_]\w*\b|@\"[^\"]*\"))(?!\(|\s*=[^=>])
+r	\b[_A-Z][_A-Z0-9]+\b
+r	\b[_a-zA-Z][_a-zA-Z0-9]*_t\b
+r	\b[A-Z][a-zA-Z0-9]*\b
+r	\b[_a-zA-Z][_a-zA-Z0-9]*\b
+r	([a-zA-Z_][\w.]*|@\".+\")
+r	\)
+r	(?m:$)\n?
+r	\\[^\'][^\']*?
+r	\"
+r	([a-zA-Z_][\w.]*|@\".+\")?\s*(?:(,)|(=)|(?m:$))
+r	(\})
+r	\s*([a-zA-Z_][\w.]*|@\".+\")?\s*(!)?\s*([a-zA-Z_][\w.]*|@\".+\")
+r	(?=.)
+r	\\n
+r	\\r
+r	\\t
+r	\\\\
+r	\\'
+r	\\\"
+r	\\x[a-fA-F\d]{2}
+r	\\u\{[a-fA-F\d]{1,6}\}
+r	\s*([a-zA-Z_][\w.]*|@\".+\")?(!)?\s*(?:([a-zA-Z_][\w.]*|@\".+\")\b(?!\s*\())?
+r	([a-zA-Z_][\w.]*|@\".+\")?\s*(,|(?=\)))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						dummy_main
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+i	21
+c						label
+m	1		1=1;2=2;3=2			
+c						function_type
+m	2		1=3;2=4	+22		
+c						punctuation
+m	3	5				
+m	4	6				
+m	5	4				
+m	6	7				
+c						storage_modifier
+m	7	8				
+c						container_decl
+m	8	9				
+m	9	10				
+m	10	11				
+m	11	12				
+m	12		1=13;2=14;3=12			
+c						constants
+m	13	15				
+m	14	16				
+m	15	17				
+m	16	18				
+m	17	19				
+m	18	20				
+m	19	21				
+c						comments
+m	20			+23		
+m	21			+24		
+m	22			+25		
+c						strings
+m	23			+26		
+m	24			+27		
+m	25			+28		
+c						storage
+m	26		1=22;2=23;3=22			
+m	27	24				
+m	28	25				
+m	29	26				
+m	30	27				
+m	31	13				
+c						keywords
+m	32	1				
+m	33	28				
+m	34	29				
+m	35	30				
+m	36	31				
+c						operators
+m	37	23				
+m	38	32				
+m	39	33				
+m	40	34				
+m	41	35				
+m	42	36				
+m	43	37				
+c						support
+m	44	38				
+c						field_decl
+m	45		1=39;2=5	+29		
+c						block
+m	46		1=22;2=40	+30		
+c						function_def
+m	47		1=3;2=41;3=4	+31		
+c						function_call
+m	48	42				
+c						enum_literal
+m	49	43				
+c						variables
+m	50	44				
+m	51	45				
+m	52	45				
+m	53	46				
+c		47				
+i	4
+i	32
+m	54	22				
+m	55	7		=33		
+i	3
+c	48					
+m	56			<		
+c	49					
+m	56			<		
+c	50					
+m	56			<		
+c	51					
+m	23			<		
+i	34
+m	57	52				
+c	53					
+m	58			<		
+i	34
+m	57	52				
+c	54					
+m	56			<		
+c						
+m	59		1=22;2=5;3=34	<		
+i	3
+c						
+m	60		1=55	<		
+i	3
+c						
+i	4
+i	32
+m	54	22				
+m	55	7		=35		
+i	3
+c						param_list
+m	45		1=56;2=5	+36		
+c						function_type_after_params
+m	61		1=22;2=23;3=22	<		
+m	62			<		
+c						character_escapes
+m	63	57				
+m	64	58				
+m	65	59				
+m	66	60				
+m	67	61				
+m	68	62				
+m	69	63				
+m	70	63				
+c						function_def_after_params
+m	71		1=22;2=23;3=22	<		
+m	62			<		
+c						
+m	72		1=22;2=5	<		
+i	3
+m	54	22				

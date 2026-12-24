@@ -1,0 +1,84 @@
+s	text.haml
+s	punctuation.definition.prolog.haml
+s	meta.prolog.haml
+s	punctuation.section.comment.haml
+s	comment.line.slash.haml
+s	meta.tag.haml
+s	punctuation.definition.tag.haml
+s	entity.name.tag.haml
+s	meta.escape.haml
+s	comment.block.haml
+s	entity.name.tag.class.haml
+s	entity.name.tag.id.haml
+s	punctuation.terminator.tag.haml
+s	meta.section.attributes.haml
+s	meta.section.object.haml
+s	punctuation.separator.continuation.haml
+s	meta.line.ruby.haml
+s	source.ruby.embedded.haml
+s	source.ruby.embedded.html
+s	keyword.control.start-block.ruby
+s	comment.line.number-sign.ruby
+r	
+r	^(!!!)((?m:$)|\s.*)
+r	^ *(/)\s*\S.*(?m:$)\n?
+r	^( *)(/)\s*(?m:$)
+r	^\s*(?:((%)([\w:]+))|(?=\.|#))
+r	^\s*(\\.)
+r	^\s*(?==|-|~)
+r	^(?!\1  )
+r	(?m:$)|(?!\.|#|\{|\[|=|-|~|/)
+r	\.[\w-]+
+r	#[\w-]+
+r	\{(?=.*\}|.*\|\s*(?m:$))
+r	\[(?=.*\]|.*\|\s*(?m:$))
+r	/
+r	(?m:$)
+r	\}|(?m:$)|^(?!.*\|\s*(?m:$))
+r	\]|(?m:$)|^(?!.*\|\s*(?m:$))
+r	=|-|~
+r	(\|)\s*\n
+r	((do|\{)( \|[^|]+\|)?)(?m:$)|(?m:$)|^(?!.*\|\s*(?m:$))
+r	#.*(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1			
+m	2	4	1=3			
+m	3		2=3	+3		
+m	4		1=5;2=6;3=7	+4		
+m	5		1=8			
+m	6			+5		
+c	9				b	
+m	7			<		b
+i	2
+c						
+m	8			<		
+m	9	10				
+m	10	11				
+m	11			+6		
+m	12			+7		
+i	8
+m	13	12				
+c						
+m	14			<		
+i	8
+c	13					
+m	15			<		
+i	69:2
+i	9
+c	14					
+m	16			<		
+i	69:2
+i	9
+c						rubyline
+m	17			+10		
+c						continuation
+m	18		1=15			
+c	16	17				
+m	19		1=18;2=19	<		
+m	20	20				
+i	69:2
+i	9

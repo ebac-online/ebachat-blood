@@ -1,0 +1,253 @@
+/// Info's About block: the channel's name, purpose and header, each with its pencil (or "Add a …" when
+/// empty) for those who may change them, its handle and id with copy buttons; the archived channel's
+/// notice; and Edit Purpose. Ported from `src/chat/info_about.rs`.
+namespace eb.info_about
+
+/// Four lines of 20 px, folded only when the text is more than 10% taller.
+const LIMIT_H: f32 = 80.0
+const LIMIT_OVER: f32 = 88.0
+const MAX_PURPOSE: u64 = 250
+const PURPOSE: str = "edit-purpose"
+
+pub struct State {
+    /// The channel whose purpose is edited, and the server's refusal.
+    channel: str = ""
+    error: str = ""
+}
+
+pub enum Msg {
+    Unarchive(str)
+    Rename(str)
+    Purpose(str)
+    Header(str)
+    /// A text's fold: its key, and whether it is taller than four lines.
+    Tall(str, bool)
+    Fold(str)
+    /// A copy button: its key and text; and two seconds later.
+    Copy(str, str)
+    Copied(str)
+    Save
+    Saved(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Unarchive(ch) => a.ask_unarchive_channel(mut u, ch)
+        .Rename(ch) => a.open_rename_channel(mut u, ch)
+        .Purpose(ch) => a.open_edit_purpose(mut u, ch)
+        .Header(ch) => a.open_edit_header(mut u, ch)
+        .Tall(k, on) => if on { let _ = a.tall.insert(k) } else { let _ = a.tall.remove(k) }
+        .Fold(k) => if !a.unfolded.remove(k) { let _ = a.unfolded.insert(k) }
+        .Copy(k, text) => {
+            u.put_clip(text)
+            a.link_copied = k.clone()
+            a.later(2000, .InfoAbout(.Copied(k)))
+        }
+        .Copied(k) => if a.link_copied == k { a.link_copied = "" }
+        .Save => a.save_purpose(mut u)
+        .Saved(ch) => {
+            let here = a.modal == .EditPurpose && a.s.info_about.channel == ch
+            if r.ok {
+                if r.root() is .Some(n) { if a.channels.find(ch) is .Some(i) { a.channels.list[i].purpose = eb.js.s(n, "purpose") } }
+                if here { a.close_modal(mut u) }
+            } else if here { a.s.info_about.error = r.words() }
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(PURPOSE) { return false }
+    if what == gx.F_ENTER {
+        // Only Ctrl+Enter saves when messages are sent so.
+        if u.mods.cmd || a.prefs.ctrl_enter_mode() != "all" { a.save_purpose(mut u) } else {
+            let (x, y) = u.field_caret(k)
+            u.field_replace(k, std.num.min(x, y), std.num.max(x, y), "\n")
+        }
+    }
+    if what == gx.F_CHANGE {
+        let text = u.field_text(k)
+        let n = clip_utf16(text, MAX_PURPOSE)
+        if n < text.len() { u.field_set(k, text[0..n]) }
+    }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// How many bytes of `s` hold its first `max` UTF-16 units, cut between characters.
+pub fn clip_utf16(s: str, max: u64) -> u64 {
+    let units: u64 = 0
+    let at: u64 = 0
+    for c in s.chars() {
+        units += if c > 0xffff { 2 } else { 1 }
+        if units > max { return at }
+        at += if c < 0x80 { 1 } else if c < 0x800 { 2 } else if c < 0x10000 { 3 } else { 4 }
+    }
+    s.len()
+}
+test "the purpose's box takes what maxlength takes" {
+    assert clip_utf16("abc", 250) == 3
+    assert clip_utf16("x".repeat(251), 250) == 250
+    assert clip_utf16("ж".repeat(300), 250) == 500
+    assert clip_utf16("😀".repeat(200), 250) == 500
+    assert clip_utf16("${"x".repeat(249)}😀", 250) == 249
+}
+
+/// Above an archived channel's Info: the notice, and Unarchive for those who may.
+pub fn eb.App.render_info_archived(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    if c.delete_at == 0 { return }
+    let t = a.t
+    u.el(gx.hflex().mx(24.0).mt(24.0).p(16.0).gap(12.0).items_start().rounded(4.0).border_1().border_color(t.away.alpha(0.16)).bg(t.away.alpha(0.08)))
+    // A fixed colour in Mattermost, not the theme's.
+    u.icon_in(gx.div().shrink0().text_color(gx.rgb(0xc79e3f)), "archive-outline", 24.0)
+    u.el(gx.hflex().flex_1().flex_wrap().text_size(14.0).line_height(24.0).semibold())
+    u.label(gx.div().text_color(t.fg(0.88)), a.tr("This channel is archived."))
+    if c.name != "town-square" && a.has_perm(c, "manage_team") {
+        u.el(gx.div().ml(4.0).pointer().text_color(t.button_bg).hover_underline())
+        u.on_click(.InfoAbout(.Unarchive(c.id.clone())))
+        u.text(a.tr("Unarchive"))
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+
+pub fn eb.App.render_info_about(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let edit = a.may_edit_header(c)
+    u.el(gx.vflex())
+    u.el(gx.div().mb(12.0))
+    u.el(gx.hflex().group(NAME).items_start())
+    u.label(gx.div().flex_1().min_w0().heading().text_size(20.0).line_height(20.0).semibold(), c.display_name)
+    if edit { a.about_pencil(mut u, NAME, "Rename channel", .InfoAbout(.Rename(c.id.clone()))) }
+    u.end()
+    u.end()
+    a.about_text(mut u, c, "purpose", c.purpose, edit, .InfoAbout(.Purpose(c.id.clone())))
+    a.about_text(mut u, c, "header", c.header, edit, .InfoAbout(.Header(c.id.clone())))
+    a.copy_row(mut u, 0.0, "info-handle", "Channel handle:", c.name, HANDLE)
+    a.copy_row(mut u, 8.0, "info-id", "ID:", c.id, IDS)
+    u.end()
+}
+// Hover groups.
+const NAME: u8 = 51
+const PURPOSES: u8 = 52
+const HEADERS: u8 = 53
+const HANDLE: u8 = 54
+const IDS: u8 = 55
+
+/// The pencil at the end of a row, there while the pointer is over the row.
+priv fn eb.App.about_pencil(a: eb.App, mut u: gx.Ui, group: u8, tip: str, move m: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.div().shrink0().top(-2.0).size(24.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.fg(0.64)).invisible().by_group(group).hover_show())
+    u.on_click(move m)
+    u.tip(tip)
+    u.el(gx.div().size_full().rounded(4.0).flex().items_center().justify_center().hover_bg(t.fg(0.08)).hover_text(t.fg(0.75)))
+    u.icon("pencil", 14.0)
+    u.end()
+    u.end()
+}
+/// The purpose or the header under its heading; empty, the words that ask for one.
+priv fn eb.App.about_text(a: eb.App, mut u: gx.Ui, c: eb.Channel, what: str, text: str, edit: bool, move m: eb.Msg) needs { eb.Io } {
+    if text.is_empty() && !edit { return }
+    let t = a.t
+    let purpose = what == "purpose"
+    let group = if purpose { PURPOSES } else { HEADERS }
+    u.el(gx.vflex().mb(12.0))
+    u.label(gx.div().py(6.0).text_size(11.0).line_height(16.0).semibold().text_color(t.fg(0.75)), eb.upper(a.tr(if purpose { "Channel Purpose" } else { "Channel Header" })))
+    u.el(gx.hflex().group(group).items_start())
+    if text.is_empty() {
+        u.el(gx.hflex().pointer().text_color(t.fg(0.75)))
+        u.on_click(move m)
+        u.text(a.tr(if purpose { "Add a channel purpose" } else { "Add a channel header" }))
+        u.el(gx.div().ml(4.0).invisible().by_group(group).hover_show())
+        u.icon("pencil", 14.0)
+        u.end()
+        u.end()
+    } else {
+        u.el(gx.div().flex_1().min_w0())
+        a.line_limited(mut u, "info-$what:${c.id}", text)
+        u.end()
+        if edit { a.about_pencil(mut u, group, if purpose { "Edit channel purpose" } else { "Edit channel header" }, move m) }
+    }
+    u.end()
+    u.end()
+}
+/// Markdown folded to four lines, with "more" under it.
+priv fn eb.App.line_limited(a: eb.App, mut u: gx.Ui, k: str, text: str) needs { eb.Io } {
+    let probe = gx.id("fold-$k")
+    let tall = a.tall.contains(k)
+    let open = a.unfolded.contains(k)
+    if u.rect_of(probe) is .Some(r) { if r.3 > 0.0 && (r.3 > LIMIT_OVER) != tall { u.out.push(.InfoAbout(.Tall(k.clone(), !tall))) } }
+    u.el(gx.vflex())
+    let s = gx.div().relative().w_full()
+    u.el(if tall && !open { s.max_h(LIMIT_H).overflow_hidden() } else { s })
+    u.el(gx.div().relative().w_full().shrink0())
+    u.set_id(probe)
+    a.md(mut u, k, text, eb.markup.Look { lh: 20.0 })
+    u.end()
+    u.end()
+    if tall {
+        u.el(gx.div().pointer().text_color(a.t.button_bg))
+        u.on_click(.InfoAbout(.Fold(k.clone())))
+        u.text(a.tr(if open { "less" } else { "more" }))
+        u.end()
+    }
+    u.end()
+}
+/// "ID: id" with a copy button while the pointer is over it.
+priv fn eb.App.copy_row(a: eb.App, mut u: gx.Ui, below: f32, id: str, label: str, value: str, group: u8) needs { eb.Io } {
+    let t = a.t
+    let k = "$id:$value"
+    let copied = a.link_copied == k
+    u.el(gx.hflex().group(group).py(4.0).mb(below).text_size(11.0).line_height(16.0).text_color(t.fg(0.75)))
+    u.text("${a.tr(label)} $value")
+    let s = gx.div().ml(4.0).pointer().text_color(t.fg(0.64))
+    u.el(if copied { s } else { s.invisible().by_group(group).hover_show() })
+    u.on_click(.InfoAbout(.Copy(k, value.clone())))
+    u.tip(if copied { "Copied" } else { "Copy text" })
+    u.icon_in(gx.div().hover_text(t.fg(0.88)), if copied { "check" } else { "copy" }, 14.0)
+    u.end()
+    u.end()
+}
+
+// ---- Edit Purpose -------------------------------------------------------------------------------
+
+pub fn eb.App.open_edit_purpose(mut a: eb.App, mut u: gx.Ui, channel: str) needs { eb.Io } {
+    let .Some(i) = a.channels.find(channel) else { return }
+    a.s.info_about = State { channel: channel.clone() }
+    u.field_set(gx.id(PURPOSE), a.channels.list[i].purpose)
+    a.menu = .None
+    a.modal = .EditPurpose
+    u.focus_on(gx.id(PURPOSE))
+    u.dirty = true
+}
+priv fn eb.App.save_purpose(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .EditPurpose { return }
+    let id = a.s.info_about.channel.clone()
+    let text = u.field_text(gx.id(PURPOSE))
+    let same = if a.channels.get(id) is .Some(c) { c.purpose == text } else { false }
+    if same { a.close_modal(mut u); return }
+    let w = eb.js.obj()
+    w.str("purpose", text)
+    a.put_or("/channels/$id/patch", w.done(), .InfoAbout(.Saved(id.clone())))
+}
+pub fn eb.App.render_edit_purpose(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(c) = a.channels.get(a.s.info_about.channel) else { return }
+    let t = a.t
+    let title = if c.display_name.is_empty() { a.tr("Edit Purpose").to_owned() } else { "${a.tr("Edit Purpose for ")}${c.display_name}" }
+    a.modal_head(mut u, 600.0)
+    u.text(title)
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().pt(4.0).text_size(14.0).line_height(20.0))
+    u.label(gx.div().mb(10.0), a.tr(if c.kind == "P" { "This text appears in the \"View Info\" modal of the private channel." } else { "Describe how this channel should be used. This text appears in the channel list in the \"More...\" menu and helps others decide whether to join." }))
+    u.el(gx.div().h(134.0).overflow_hidden().px(11.0).pt(6.4).pb(5.0).rounded(4.0).border_1().border_color(t.fg(0.16)).cursor_text())
+    a.area(mut u, gx.div().w_full().h(120.0), gx.id(PURPOSE), "", gx.FieldOpts {}, [])
+    u.end()
+    if !a.s.info_about.error.is_empty() { u.label(gx.div().mt(20.0).bold().text_color(t.error), a.s.info_about.error) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .Modals(.Close))
+    a.mm_button(mut u, .Primary, "Save", .InfoAbout(.Save))
+    u.end()
+    a.modal_end(mut u)
+}

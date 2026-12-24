@@ -1,0 +1,965 @@
+/// Popup menus with their submenus and keys, the toast, and the order of everything that lies over
+/// the window. Ported from `src/chat/overlay.rs`.
+namespace eb.overlay
+
+/// Room a submenu needs on the right of its menu, else it opens on the left: its least width.
+const SUBMENU_ROOM: f32 = 268.0
+/// Label, icon and what `a.format` calls it.
+pub const FORMATS: [(str, str, str); 9] = [
+    ("Bold", "bold", "bold"), ("Italic", "italic", "italic"), ("Strikethrough", "strikethrough", "strike"),
+    ("Heading", "heading", "heading"), ("Link", "link", "link"), ("Code", "code", "code"),
+    ("Quote", "quote", "quote"), ("Bulleted list", "list", "bullets"), ("Numbered list", "list-ordered", "numbers")
+]
+
+const FILE_KINDS: [(eb.file_results.FileFilter, str); 8] = [
+    (.All, "All file types"), (.Documents, "Documents"), (.Spreadsheets, "Spreadsheets"), (.Presentations, "Presentations"),
+    (.Code, "Code"), (.Images, "Images"), (.Audio, "Audio"), (.Video, "Videos")
+]
+
+/// The highlighted item of the menu at (`x`, `y`): one left from an earlier menu never shows.
+@derive(Copy)
+struct Nav { x: f32 = 0.0, y: f32 = 0.0, sel: u64 = 0, sub: Option<u64> = .None }
+
+pub struct State {
+    nav: Option<Nav> = .None
+    /// The menu grows upwards from its point.
+    up: bool = false
+    toasts: u64 = 0
+}
+
+pub enum Msg {
+    /// Submenu depth, item, does it have a submenu.
+    Hover(u64, u64, bool)
+    Sub(u64)
+    /// Closes the menu and does this.
+    Run(eb.Msg)
+    /// The backdrop was pressed, with the right button, and that press again for what is under it.
+    Close
+    CloseRight
+    RightAgain
+    ToastGone(u64)
+    ToastClose
+    ToastUndo
+    // What the items do.
+    Copy(str)
+    ReadChannel(str)
+    MarkedRead
+    UnreadChannel(str)
+    LastPost(str)
+    Unread(str)
+    Popout(str)
+    Favorite(str)
+    Mute(str)
+    Notify(str)
+    AddMembers(str)
+    HideDm(str)
+    LeaveChannel(str)
+    Move(str, str)
+    NewCategory(str)
+    Sort(str, str)
+    DmLimit(u64)
+    NewDm
+    ReadCategory(str)
+    MuteCategory(str)
+    RenameCategory(str)
+    DeleteCategory(str)
+    Info
+    ChannelSettings(str)
+    EditHeader(str)
+    ConvertGm(str)
+    Members
+    CloseArchived
+    Archive(str)
+    Unarchive(str)
+    Quote(str, eb.Pane)
+    Thread(str)
+    Forward(str)
+    Follow(str)
+    SetFollow(str, bool)
+    UnreadPost(str)
+    Save(str)
+    /// A post and when to remind, seconds since 1970.
+    Remind(str, i64)
+    RemindTomorrow(str)
+    RemindAt(str)
+    Pin(str)
+    CopyLink(str)
+    Edit(str, eb.Pane)
+    Delete(str)
+    DeleteNow(str)
+    Priority(str)
+    Choose(str, str, str, str)
+    Browsed(eb.browse.Filter)
+    Permalink(str)
+    ReadThread(str)
+    UnreadThread(str)
+    ThreadPopout(str)
+    OpenLink(str)
+    /// A picture: key, file, name.
+    SaveImage(str, str, str)
+    CopyImage(str, str, str)
+    SearchTeam(str)
+    PublicLink(str)
+    Files(eb.file_results.FileFilter)
+    Format(eb.Pane, str)
+    Invite
+    TeamSettings
+    TeamMembers
+    LeaveTeam
+    JoinTeam
+    CreateTeam
+    NewChannel
+    Browse
+    Status(str)
+    CustomStatus
+    ClearStatus
+    BackOnline
+    Dnd(i64)
+    DndTomorrow
+    DndUntil
+    Profile
+    Console
+    Integrations
+    Shortcuts
+    External(str)
+    LogOut
+    Open(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Hover(depth, i, sub) => a.hover_item(depth, i, sub)
+        .Sub(i) => a.submenu = .Some(i)
+        .Run(act) => { a.close_menu(); u.out.push(act) }
+        .Close => a.close_floats()
+        .CloseRight => { a.close_floats(); a.later(1, .Overlay(.RightAgain)) }
+        // A right click beside a menu opens what is under it, once a frame without the backdrop is drawn.
+        .RightAgain => if !a.floats() { u.pressed(u.mx / u.scale, u.my / u.scale, 1, u.now) }
+        .ToastGone(no) => { let same = if a.toast is .Some(t) { t.serial == no } else { false }; if same { a.toast = .None } }
+        .ToastClose => a.toast = .None
+        .ToastUndo => { let undo = if a.toast is .Some(t) { t.undo.clone() } else { eb.Msg.None }; a.toast = .None; u.out.push(undo) }
+
+        .Copy(s) => u.put_clip(s)
+        .ReadChannel(ch) => {
+            if ch == a.channel_id { a.mark_viewed(mut u); return }
+            let w = eb.js.obj()
+            w.str("channel_id", ch)
+            a.post_again("/channels/members/me/view", w.done(), .None)
+            a.load_sidebar(mut u, false)
+        }
+        .MarkedRead => a.load_sidebar(mut u, false)
+        .UnreadChannel(ch) => a.get("/channels/$ch/posts?per_page=${eb.posts.PAGE_SIZE}&${eb.posts.CRT}", .Overlay(.LastPost(ch)))
+        .LastPost(ch) => {
+            let last = ""
+            if r.root() is .Some(n) { let o = eb.js.strs(n, "order"); if !o.is_empty() { last = o[0].clone() } }
+            if last.is_empty() { a.viewed_back(mut u, ch) } else {
+                a.post("/users/${a.me.id}/posts/$last/set_unread", "{\"collapsed_threads_supported\":true}", .Overlay(.Unread(ch)))
+            }
+        }
+        .Unread(ch) => a.viewed_back(mut u, ch)
+        .Popout(ch) => a.open_popout(mut u, ch)
+        .Favorite(ch) => a.toggle_favorite(mut u, ch)
+        .Mute(ch) => a.toggle_mute(mut u, ch)
+        .Notify(ch) => a.open_channel_notify(mut u, ch)
+        .AddMembers(ch) => a.open_channel_invite(mut u, ch)
+        .HideDm(ch) => { let c = if a.channels.get(ch) is .Some(x) { x.to_owned() } else { return }; a.hide_dm(mut u, c) }
+        .LeaveChannel(ch) => a.ask_leave_channel(mut u, ch)
+        .Move(ch, cat) => a.move_to_category(mut u, ch, cat)
+        .NewCategory(ch) => a.open_new_category(mut u, if ch.is_empty() { .None } else { .Some(ch) })
+        .Sort(cat, by) => a.set_category_sorting(mut u, cat, by)
+        .DmLimit(n) => a.set_pref(mut u, "sidebar_settings", "limit_visible_dms_gms", "$n")
+        .NewDm => a.open_dm_dialog(mut u)
+        .ReadCategory(id) => a.mark_category_read(mut u, id)
+        .MuteCategory(id) => a.toggle_category_muted(mut u, id)
+        .RenameCategory(id) => a.open_edit_category(mut u, .Some(id), .None)
+        .DeleteCategory(id) => a.ask_delete_category(mut u, id)
+        .Info => a.rhs = .Info
+        .ChannelSettings(ch) => a.open_channel_settings(mut u, ch)
+        .EditHeader(ch) => a.open_edit_header(mut u, ch)
+        .ConvertGm(ch) => a.open_convert_gm(mut u, ch)
+        .Members => if !(a.rhs is .Members) { a.toggle_members(mut u) }
+        .CloseArchived => a.close_archived(mut u)
+        .Archive(ch) => a.ask_archive_channel(mut u, ch)
+        .Unarchive(ch) => a.ask_unarchive_channel(mut u, ch)
+        .Quote(id, pane) => a.quote_post(mut u, id, pane)
+        .Thread(root) => a.open_thread(mut u, root)
+        .Forward(id) => a.open_forward(mut u, id)
+        .Follow(root) => a.toggle_follow(mut u, root)
+        .SetFollow(root, on) => a.set_thread_follow(mut u, root, on)
+        .UnreadPost(id) => a.mark_unread(mut u, id)
+        .Save(id) => a.toggle_saved(mut u, id)
+        .Remind(id, at) => a.remind(id, at)
+        .RemindTomorrow(id) => { let at = a.tomorrow_nine() / 1000; a.remind(id, at) }
+        .RemindAt(id) => a.open_reminder(mut u, id)
+        .Pin(id) => a.toggle_pin(mut u, id)
+        .CopyLink(id) => u.put_clip(a.post_link(id))
+        .Edit(id, pane) => a.edit_post(mut u, id, pane)
+        .Delete(id) => a.confirm_delete(mut u, id)
+        .DeleteNow(id) => {
+            // Deleted from its own edit, saved with nothing left in it: the edit goes with it.
+            let own = if a.editing is .Some(e) { e.0 == id } else { false }
+            if own { a.cancel_edit(mut u) }
+            a.remove_post(mut u, id)
+            a.del("/posts/$id", .None)
+        }
+        .Priority(p) => { a.priority = p; a.autosave_soon(mut u, .Center) }
+        .Choose(post, action, text, value) => a.choose_action(mut u, post, action, text, value)
+        .Browsed(f) => a.browse_set_filter(mut u, f)
+        .Permalink(id) => a.open_permalink(mut u, id)
+        .ReadThread(id) => a.mark_thread_read(mut u, id)
+        .UnreadThread(id) => a.mark_thread_unread(mut u, id)
+        .ThreadPopout(id) => a.open_thread_popout(mut u, id)
+        .OpenLink(url) => a.handle_link(mut u, url, (0.0, 0.0))
+        .SaveImage(key, file, name) => a.save_image_as(mut u, key, file, name)
+        .CopyImage(key, file, name) => a.copy_image(mut u, key, file, name)
+        .SearchTeam(id) => a.set_search_team(mut u, .Some(id))
+        .PublicLink(file) => a.open_public_link(mut u, file)
+        .Files(f) => a.set_files_filter(mut u, f)
+        .Format(pane, kind) => a.format(mut u, pane, kind)
+        .Invite => a.open_invite(mut u)
+        .TeamSettings => a.open_team_settings(mut u)
+        .TeamMembers => a.open_team_members(mut u)
+        .LeaveTeam => a.open_leave_team(mut u)
+        .JoinTeam => a.open_select_team(mut u)
+        .CreateTeam => a.open_create_team(mut u)
+        .NewChannel => a.open_new_channel(mut u)
+        .Browse => a.open_browse(mut u)
+        .Status(s) => a.set_status(mut u, s)
+        .CustomStatus => a.open_custom_status(mut u)
+        .ClearStatus => a.clear_my_status(mut u)
+        .BackOnline => a.leave_out_of_office(mut u)
+        // Reckoned at the click: the menu may stand open a while.
+        .Dnd(mins) => { let end = if mins > 0 { a.now_ms / 1000 + mins * 60 } else { 0 }; a.set_dnd(mut u, end) }
+        .DndTomorrow => { let end = a.tomorrow_nine() / 1000; a.set_dnd(mut u, end) }
+        .DndUntil => a.open_dnd_until(mut u)
+        .Profile => a.open_profile_settings(mut u)
+        .Console => a.open_system_console(mut u, "")
+        .Integrations => a.open_integrations(mut u)
+        .Shortcuts => a.open_shortcuts(mut u)
+        .External(url) => a.open_external(mut u, url)
+        .LogOut => a.logout(mut u)
+        .Open(ch) => a.open_channel(mut u, ch)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+
+// ---- Opening and closing ------------------------------------------------------------------------
+
+/// Opens a menu at a point of the window.
+pub fn eb.App.open_menu(mut a: eb.App, mut u: gx.Ui, x: f32, y: f32, move m: eb.Menu) needs { eb.Io } {
+    a.s.overlay.up = m is .Priority
+    let at = eb.MenuAt { x, y, menu: m }
+    for depth in 0..2 { u.scroll_to(gx.id2("menu-list", menu_id(at) ^ depth), 0.0) }
+    a.menu = .Some(at)
+    a.submenu = .None
+    u.dirty = true
+}
+/// The same, growing upwards from the point, its first item lit (Ctrl+Space's suggestions).
+pub fn eb.App.open_menu_up(mut a: eb.App, mut u: gx.Ui, x: f32, y: f32, move m: eb.Menu) needs { eb.Io } {
+    a.open_menu(mut u, x, y, move m)
+    a.s.overlay.up = true
+    a.light_item(0)
+}
+/// Lights an item of the menu just opened, for the keys.
+pub fn eb.App.light_item(mut a: eb.App, sel: u64) { if a.menu is .Some(m) { a.s.overlay.nav = .Some(Nav { x: m.x, y: m.y, sel }) } }
+/// The same at the pointer.
+pub fn eb.App.menu_here(mut a: eb.App, mut u: gx.Ui, move m: eb.Menu) needs { eb.Io } { a.open_menu(mut u, u.mx / u.scale, u.my / u.scale, move m) }
+
+priv fn eb.App.close_menu(mut a: eb.App) { a.menu = .None; a.submenu = .None; a.s.overlay.nav = .None }
+priv fn eb.App.close_floats(mut a: eb.App) { a.close_menu(); a.emoji_on = false; a.profile = .None }
+priv fn eb.App.floats(a: eb.App) -> bool { a.menu.is_some() || a.emoji_on || a.profile.is_some() }
+
+/// Words at the bottom of the window for 5 s; `undo` is what its button sends, `.None` for no button.
+/// A newer one replaces it and keeps its own 5 s.
+pub fn eb.App.show_toast(mut a: eb.App, mut u: gx.Ui, text: str, move undo: eb.Msg) needs { eb.Io } {
+    a.s.overlay.toasts += 1
+    let serial = a.s.overlay.toasts
+    a.toast = .Some(eb.Toast { text: text.clone(), undo, serial })
+    a.later(5000, .Overlay(.ToastGone(serial)))
+    u.dirty = true
+}
+
+// ---- The keyboard in a menu ---------------------------------------------------------------------
+
+/// The next item an arrow lands on, round the ends, past items that do nothing.
+fn step(items: [Item], from: Option<u64>, down: bool) -> Option<u64> {
+    let n = items.len
+    if n == 0 { return .None }
+    let i = if from is .Some(k) { k % n } else if down { n - 1 } else { 0 }
+    for _ in 0..n {
+        i = if down { (i + 1) % n } else { (i + n - 1) % n }
+        if items[i].live() { return .Some(i) }
+    }
+    .None
+}
+/// The open menu's highlight, if it was set in this menu.
+priv fn eb.App.nav(a: eb.App) -> Option<Nav> {
+    if a.menu is .Some(m) { if a.s.overlay.nav is .Some(n) && n.x == m.x && n.y == m.y { return .Some(n) } }
+    .None
+}
+/// The pointer over an item takes the highlight along, so the keys go on from it.
+priv fn eb.App.hover_item(mut a: eb.App, depth: u64, i: u64, sub: bool) {
+    let (x, y) = if a.menu is .Some(m) { (m.x, m.y) } else { return }
+    if depth == 0 {
+        a.s.overlay.nav = .Some(Nav { x, y, sel: i })
+        a.submenu = if sub { .Some(i) } else { .None }
+        return
+    }
+    let sel = if a.nav() is .Some(n) { n.sel } else { a.submenu ?? 0 }
+    a.s.overlay.nav = .Some(Nav { x, y, sel, sub: .Some(i) })
+}
+/// A menu's own keys: arrows, Enter, and the shortcuts its items show.
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    let menu = if a.menu is .Some(x) { x.menu.clone() } else { return false }
+    if m.cmd || m.opt || m.ctrl { return false }
+    let items = a.menu_items(menu)
+    if !m.shift && a.nav_key(mut u, code, items) { return true }
+    let pressed = if code == gx.KEY_DEL { "delete" } else if code > 32 && code < 127 { eb.upper(std.text.from_scalar(code.to_u32())) } else { return false }
+    if m.shift && code != gx.KEY_DEL { pressed = "Shift+$pressed" }
+    for it in items {
+        if it.key != pressed || it.action is .None { continue }
+        a.close_menu()
+        u.out.push(it.action.clone())
+        return true
+    }
+    false
+}
+/// Scrolls a menu longer than the window to the item an arrow landed on.
+priv fn eb.App.menu_reveal(a: eb.App, mut u: gx.Ui, depth: u64, i: u64) {
+    if a.menu is .Some(m) { u.reveal(gx.id2("menu-list", menu_id(m) ^ depth), gx.id2(if depth == 0 { "menu-row" } else { "menu-sub" }, i)) }
+}
+priv fn eb.App.nav_key(mut a: eb.App, mut u: gx.Ui, code: i32, items: [Item]) -> bool {
+    let (x, y) = if a.menu is .Some(m) { (m.x, m.y) } else { return false }
+    let at: Option<u64> = .None
+    let sub: Option<u64> = .None
+    if a.nav() is .Some(n) {
+        if n.sel < items.len { at = .Some(n.sel); if a.submenu is .Some(o) && o == n.sel { sub = n.sub } }
+    }
+    let sel = at ?? 0
+    match code {
+        gx.KEY_UP | gx.KEY_DOWN => {
+            if sub.is_some() {
+                if step(items[sel].sub, sub, code == gx.KEY_DOWN) is .Some(k) { a.s.overlay.nav = .Some(Nav { x, y, sel, sub: .Some(k) }); a.menu_reveal(mut u, 1, k) }
+            } else if step(items, at, code == gx.KEY_DOWN) is .Some(k) {
+                a.s.overlay.nav = .Some(Nav { x, y, sel: k })
+                a.submenu = .None
+                a.menu_reveal(mut u, 0, k)
+            }
+        }
+        gx.KEY_LEFT => if sub.is_some() { a.s.overlay.nav = .Some(Nav { x, y, sel }); a.submenu = .None }
+        gx.KEY_ENTER | gx.KEY_RIGHT => {
+            // With nothing highlighted Enter is the message box's.
+            if at.is_none() { return code == gx.KEY_RIGHT }
+            let act: eb.Msg = .None
+            if sub is .Some(k) {
+                if code == gx.KEY_ENTER && k < items[sel].sub.len() { act = items[sel].sub[k].action.clone() }
+            } else if !items[sel].sub.is_empty() {
+                a.submenu = at
+                a.s.overlay.nav = .Some(Nav { x, y, sel, sub: step(items[sel].sub, .None, true) })
+            } else if code == gx.KEY_ENTER { act = items[sel].action.clone() }
+            if !(act is .None) { a.close_menu(); u.out.push(act) }
+        }
+        _ => return false
+    }
+    true
+}
+
+// ---- What the items do --------------------------------------------------------------------------
+
+/// To the top of a category, with the other picked channels it takes when `ch` is one of them.
+priv fn eb.App.move_to_category(mut a: eb.App, mut u: gx.Ui, ch: str, target: str) needs { eb.Io } {
+    let kind = ""
+    for c in a.categories { if c.id == target { kind = c.kind.clone() } }
+    if kind.is_empty() { return }
+    let moved = a.moving(ch, kind)
+    let changed: Vec<str> = []
+    for i in 0..a.categories.len() {
+        let here = a.categories[i].id == target
+        let left: Vec<str> = []
+        for x in a.categories[i].channel_ids { if !moved.contains(x) { left.push(x.clone()) } }
+        let had = a.categories[i].channel_ids.len() - left.len()
+        // One channel already where it goes stays put.
+        if (!here && had == 0) || (here && moved.len() == 1 && had == 1) { continue }
+        if here { let all = moved.clone(); for x in left { all.push(x.clone()) }; left = all }
+        a.categories[i].channel_ids = left
+        a.categories[i].seal()
+        changed.push(a.categories[i].id.clone())
+    }
+    a.drop_moved(moved)
+    a.save_categories(mut u, changed)
+}
+/// A channel in a window of its own (`rhs_popout.blood`).
+pub fn eb.App.open_popout(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } { a.start_popout("channel", ch) }
+pub fn eb.App.hide_dm(mut a: eb.App, mut u: gx.Ui, ch: eb.Channel) needs { eb.Io } {
+    if a.dm_user(ch) is .Some(x) { a.set_pref(mut u, "direct_channel_show", x, "false") } else { a.set_pref(mut u, "group_channel_show", ch.id, "false") }
+    if a.channel_id != ch.id { return }
+    let town = ""
+    for c in a.channels.list { if c.name == "town-square" { town = c.id.clone() } }
+    if !town.is_empty() { a.open_channel(mut u, town) }
+}
+priv fn eb.App.remind(mut a: eb.App, post: str, at: i64) needs { eb.Io } { a.post("/users/${a.me.id}/posts/$post/reminder", "{\"target_time\":$at}", .None) }
+/// Asks before a post or a comment goes; also what saving an edit with nothing left in it asks.
+pub fn eb.App.confirm_delete(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let (root, replies): (bool, i64) = if a.post_of(id) is .Some(p) { (p.root_id.is_empty(), p.reply_count) } else { (true, 0) }
+    let body = a.tr(if root { "Are you sure you want to delete this message?" } else { "Are you sure you want to delete this comment?" }).to_owned()
+    if root && replies > 0 {
+        body.push("\n\n")
+        body.push(a.fmt("This message has {count, number} {count, plural, one {comment} other {comments}} on it.", [("count", "$replies")]))
+    }
+    a.confirm(mut u, if root { "Confirm Post Delete" } else { "Confirm Comment Delete" }, body, "Delete", .Overlay(.DeleteNow(id.clone())))
+}
+
+// ---- The items ----------------------------------------------------------------------------------
+
+/// One line of a menu. `label` and `sub_title` are English and get translated; `detail` and `hint`
+/// show as they are.
+pub struct Item {
+    /// "user:<id>", "group:<count>", "emoji:<name>" or "" for the icon.
+    lead: str = ""
+    label: str = ""
+    /// The label is somebody's own words, never translated.
+    raw: bool = false
+    /// A second, dimmer line.
+    detail: str = ""
+    icon: str = ""
+    tint: gx.Color = gx.UNSET
+    danger: bool = false
+    check: bool = false
+    /// A line above it.
+    sep: bool = false
+    /// The shortcut shown at its end: "F", "Shift+F", "delete".
+    key: str = ""
+    /// `.None`: the item can't be used.
+    action: eb.Msg = .None
+    sub: Vec<eb.overlay.Item> = []
+    sub_title: str = ""
+    /// A button at its end, which leaves the menu open: icon, tooltip, action.
+    trail_icon: str = ""
+    trail_tip: str = ""
+    trail: eb.Msg = .None
+    dot: bool = false
+    /// Dim words at its end.
+    hint: str = ""
+}
+pub fn item(label: str, icon: str, move action: eb.Msg) -> eb.overlay.Item { eb.overlay.Item { label: label.clone(), icon: icon.clone(), action } }
+/// The same with a label that is never translated.
+pub fn raw_item(label: str, icon: str, move action: eb.Msg) -> eb.overlay.Item { eb.overlay.Item { raw: true, ..item(label, icon, move action) } }
+fn Item.live(it: Item) -> bool { !(it.action is .None) || !it.sub.is_empty() }
+
+priv fn eb.App.move_to_items(a: eb.App, ch: str, dm: bool) -> Vec<Item> {
+    let v: Vec<Item> = []
+    let now = ""
+    for c in a.categories { if now.is_empty() && c.channel_ids.contains(ch) { now = c.id.clone() } }
+    for c in a.categories {
+        if c.kind == (if dm { "channels" } else { "direct_messages" }) { continue }
+        let label = if c.display_name.is_empty() { c.kind.clone() } else { c.display_name.clone() }
+        v.push(Item { check: c.id == now, ..item(label, if c.kind == "favorites" { "star" } else { "folder" }, .Overlay(.Move(ch.clone(), c.id.clone()))) })
+    }
+    v.push(Item { sep: true, ..item("New Category", "folder-plus", .Overlay(.NewCategory(ch.clone()))) })
+    v
+}
+priv fn eb.App.channel_items(a: eb.App, ch: str) -> Vec<Item> {
+    let v: Vec<Item> = []
+    let .Some(c) = a.channels.get(ch) else { return v }
+    let (unread, mentions) = a.unread(c)
+    let muted = a.is_muted(ch)
+    let dm = c.is_private_talk()
+    if a.prefs.new_windows() { v.push(item("Open in new window", "app-window", .Overlay(.Popout(ch.clone())))) }
+    v.push(Item { sep: true, ..if unread || mentions > 0 { item("Mark as Read", "check-check", .Overlay(.ReadChannel(ch.clone()))) } else { item("Mark as Unread", "list-checks", .Overlay(.UnreadChannel(ch.clone()))) } })
+    v.push(item(if a.is_favorite(ch) { "Unfavorite" } else { "Favorite" }, "star", .Overlay(.Favorite(ch.clone()))))
+    v.push(item(if muted { "Unmute Channel" } else { "Mute Channel" }, if muted { "bell" } else { "bell-off" }, .Overlay(.Mute(ch.clone()))))
+    if c.kind != "D" { v.push(item("Notification Preferences", "bell", .Overlay(.Notify(ch.clone())))) }
+    v.push(Item { sub: a.move_to_items(ch, dm), sep: true, ..item("Move to...", "folder-input", .None) })
+    v.push(Item { sep: true, ..item("Copy Link", "link", .Overlay(.Copy(a.channel_link(ch)))) })
+    if dm {
+        v.push(Item { sep: true, danger: true, ..item("Close Conversation", "x", .Overlay(.HideDm(ch.clone()))) })
+        return v
+    }
+    v.push(item("Add Members", "user-plus", .Overlay(.AddMembers(ch.clone()))))
+    // Nobody leaves the team's default channel.
+    if c.name != "town-square" { v.push(Item { sep: true, danger: true, ..item("Leave Channel", "log-out", .Overlay(.LeaveChannel(ch.clone()))) }) }
+    v
+}
+priv fn eb.App.category_items(a: eb.App, id: str) -> Vec<Item> {
+    let v: Vec<Item> = []
+    let cat = eb.Category {}
+    for c in a.categories { if c.id == id { cat = c.clone() } }
+    if cat.id.is_empty() { return v }
+    let dm = cat.kind == "direct_messages"
+    let (now, glyph) = eb.categories.sorting_label(cat.sorting, dm)
+    let sort = item("Sort", glyph, .None)
+    for x in [("Alphabetically", "alpha"), ("Recent activity", "recent"), ("Manually", "manual")] {
+        if !(dm && x.1 == "manual") { sort.sub.push(Item { check: cat.sorting == x.1, ..item(x.0, "", .Overlay(.Sort(id.clone(), x.1.clone()))) }) }
+    }
+    sort.hint = a.tr(now).to_owned()
+    if dm {
+        let limit = a.prefs.dm_limit()
+        let show = item("Show", "users", .None)
+        for n in [10u64, 15, 20, 40] { show.sub.push(Item { check: limit == n, ..raw_item("$n", "", .Overlay(.DmLimit(n))) }) }
+        // Settings' "All direct messages".
+        show.hint = if limit == 10000 { a.tr("All").to_owned() } else { "$limit" }
+        v.push(sort)
+        v.push(show)
+        v.push(Item { sep: true, ..item("Open a direct message", "user-plus", .Overlay(.NewDm)) })
+        return v
+    }
+    if !a.prefs.unread_section() { v.push(item("Mark category as read", "check-check", .Overlay(.ReadCategory(id.clone())))) }
+    v.push(Item { sep: true, ..item(if cat.muted { "Unmute Category" } else { "Mute Category" }, "bell", .Overlay(.MuteCategory(id.clone()))) })
+    if cat.kind == "custom" {
+        v.push(item("Rename Category", "pencil", .Overlay(.RenameCategory(id.clone()))))
+        v.push(Item { danger: true, ..item("Delete Category", "trash", .Overlay(.DeleteCategory(id.clone()))) })
+    }
+    sort.sep = true
+    v.push(sort)
+    v.push(Item { sep: true, ..item("Create New Category", "folder-plus", .Overlay(.NewCategory(""))) })
+    v
+}
+/// The channel header's menu, Mattermost's own set for each kind of channel.
+priv fn eb.App.header_items(a: eb.App, ch: str) -> Vec<Item> {
+    let v: Vec<Item> = []
+    let .Some(c) = a.channels.get(ch) else { return v }
+    let muted = a.is_muted(ch)
+    let dm = c.is_private_talk()
+    let archived = c.delete_at != 0
+    let default = c.name == "town-square"
+    if !a.popout && a.prefs.new_windows() { v.push(item("Open in new window", "app-window", .Overlay(.Popout(ch.clone())))) }
+    v.push(Item { sep: true, ..item("View Info", "info", .Overlay(.Info)) })
+    let mute = if dm { if muted { "Unmute" } else { "Mute" } } else if muted { "Unmute Channel" } else { "Mute Channel" }
+    v.push(item(mute, if muted { "bell" } else { "bell-off" }, .Overlay(.Mute(ch.clone()))))
+    if c.kind != "D" && !archived { v.push(item("Notification Preferences", "bell", .Overlay(.Notify(ch.clone())))) }
+    if !dm && a.may_open_channel_settings(c) { v.push(item("Channel Settings", "settings", .Overlay(.ChannelSettings(ch.clone())))) }
+    if c.kind == "D" && a.may_edit_header(c) { v.push(item("Edit Header", "settings", .Overlay(.EditHeader(ch.clone())))) }
+    if c.kind == "G" && !archived {
+        // A guest may not convert, so has Edit Header alone.
+        let guest = a.is_guest()
+        let sub: Vec<Item> = []
+        if a.may_edit_header(c) { sub.push(item("Edit Header", if guest { "settings" } else { "" }, .Overlay(.EditHeader(ch.clone())))) }
+        if guest { for x in sub { v.push(x.clone()) } } else {
+            sub.push(item("Convert to Private Channel", "", .Overlay(.ConvertGm(ch.clone()))))
+            v.push(Item { sub, ..item("Settings", "settings", .None) })
+        }
+    }
+    if c.kind != "D" { v.push(Item { sep: true, ..item("Members", "user", .Overlay(.Members)) }) }
+    v.push(Item { sub: a.move_to_items(ch, dm), sep: true, ..item("Move to...", "folder-input", .None) })
+    if dm {
+        v.push(Item { sep: true, ..item(if c.kind == "D" { "Close Direct Message" } else { "Close Group Message" }, "x", .Overlay(.HideDm(ch.clone()))) })
+        return v
+    }
+    if !default { v.push(Item { sep: true, danger: true, ..item("Leave Channel", "log-out", .Overlay(.LeaveChannel(ch.clone()))) }) }
+    if archived { v.push(item("Close Channel", "", .Overlay(.CloseArchived))) }
+    let private = c.kind == "P"
+    if !archived && !default && a.has_perm(c, if private { "delete_private_channel" } else { "delete_public_channel" }) {
+        v.push(Item { danger: true, ..item("Archive Channel", if private { "archive-lock-outline" } else { "archive-outline" }, .Overlay(.Archive(ch.clone()))) })
+    }
+    if archived && !default && a.has_perm(c, "manage_team") { v.push(Item { sep: true, ..item("Unarchive Channel", "", .Overlay(.Unarchive(ch.clone()))) }) }
+    v
+}
+priv fn eb.App.post_items(a: eb.App, id: str, pane: eb.Pane) -> Vec<Item> needs { eb.Io } {
+    let v: Vec<Item> = []
+    let .Some(p) = a.post_of(id) else { return v }
+    let (can_edit, can_delete) = a.post_rights(p)
+    let root = if p.root_id.is_empty() { id.clone() } else { p.root_id.clone() }
+    let following = a.is_following(root)
+    let replies = (if a.post_of(root) is .Some(r) { r.reply_count } else { p.reply_count }) > 0
+    // Not for what has no link: a post on its way, a system message.
+    let quotes = !p.id.is_empty() && !(p.is_system() && p.kind != "system_auto_responder") && !eb.sending.is_local(p)
+    if quotes { v.push(Item { key: "Q", ..item("Reply with quote", "message-square-quote", .Overlay(.Quote(id.clone(), pane))) }) }
+    if pane == .Center { v.push(Item { key: "R", ..item("Reply", "reply", .Overlay(.Thread(root.clone()))) }) }
+    v.push(Item { key: "Shift+F", ..item("Forward", "forward", .Overlay(.Forward(id.clone()))) })
+    let follow = if following { if replies { "Unfollow thread" } else { "Unfollow message" } } else if replies { "Follow thread" } else { "Follow message" }
+    v.push(Item { key: "F", ..item(follow, "message-square-text", .Overlay(.Follow(root.clone()))) })
+    v.push(Item { key: "U", ..item("Mark as Unread", "list-checks", .Overlay(.UnreadPost(id.clone()))) })
+    v.push(Item { key: "S", ..item(if a.prefs.saved(id) { "Remove from Saved" } else { "Save Message" }, "bookmark", .Overlay(.Save(id.clone()))) })
+    let now = a.now_ms / 1000
+    let remind = item("Remind", "clock-outline", .None)
+    remind.sub_title = "Set a reminder for:"
+    for x in [("30 mins", 30i64), ("1 hour", 60), ("2 hours", 120)] { remind.sub.push(item(x.0, "", .Overlay(.Remind(id.clone(), now + x.1 * 60)))) }
+    remind.sub.push(Item { hint: a.tomorrow_hint(a.tomorrow_nine()), ..item("Tomorrow", "", .Overlay(.RemindTomorrow(id.clone()))) })
+    remind.sub.push(item("Custom", "", .Overlay(.RemindAt(id.clone()))))
+    v.push(remind)
+    v.push(Item { key: "P", ..item(if p.is_pinned { "Unpin from Channel" } else { "Pin to Channel" }, "pin", .Overlay(.Pin(id.clone()))) })
+    v.push(Item { key: "C", sep: true, ..item("Copy Text", "copy", .Overlay(.Copy(p.message.clone()))) })
+    v.push(Item { key: "K", ..item("Copy Link", "link", .Overlay(.CopyLink(id.clone()))) })
+    if can_edit { v.push(Item { key: "E", sep: true, ..item("Edit", "pencil", .Overlay(.Edit(id.clone(), pane))) }) }
+    if can_delete { v.push(Item { key: "delete", danger: true, sep: !can_edit, ..item("Delete", "trash", .Overlay(.Delete(id.clone()))) }) }
+    v
+}
+priv fn eb.App.thread_items(a: eb.App, id: str) -> Vec<Item> {
+    let v: Vec<Item> = []
+    let unread = false
+    for t in a.threads { if t.id == id && t.unread_replies > 0 { unread = true } }
+    if a.prefs.new_windows() && !a.rhs_window { v.push(item("Open in new window", "", .Overlay(.ThreadPopout(id.clone())))) }
+    if a.is_following(id) { v.push(Item { detail: a.tr("You won’t be notified about replies").to_owned(), ..item("Unfollow thread", "", .Overlay(.SetFollow(id.clone(), false))) }) }
+    else { v.push(Item { detail: a.tr("You will be notified about replies").to_owned(), ..item("Follow thread", "", .Overlay(.SetFollow(id.clone(), true))) }) }
+    v.push(item("Open in channel", "", .Overlay(.Permalink(id.clone()))))
+    v.push(if unread { item("Mark as read", "", .Overlay(.ReadThread(id.clone()))) } else { item("Mark as unread", "", .Overlay(.UnreadThread(id.clone()))) })
+    v.push(item(if a.prefs.saved(id) { "Unsave" } else { "Save" }, "", .Overlay(.Save(id.clone()))))
+    v.push(item("Copy link", "", .Overlay(.CopyLink(id.clone()))))
+    v
+}
+priv fn eb.App.browse_items(a: eb.App) -> Vec<Item> {
+    let v: Vec<Item> = []
+    if a.modal != .Browse { return v }
+    let on = a.browse_filter()
+    let one = fn_filter("All channel types", "globe-check", .All, on)
+    v.push(one)
+    v.push(fn_filter("Public channels", "globe", .Public, on))
+    v.push(fn_filter("Private channels", "lock", .Private, on))
+    if a.discoverable_enabled() {
+        v.push(Item { sep: true, ..fn_filter("Discoverable private channels", "user-plus", .Discoverable, on) })
+        v.push(fn_filter("My pending requests", "clock", .Pending, on))
+    }
+    v.push(Item { sep: true, ..fn_filter("Archived channels", "archive-outline", .Archived, on) })
+    v
+}
+fn fn_filter(label: str, glyph: str, f: eb.browse.Filter, on: eb.browse.Filter) -> Item { Item { check: f == on, ..item(label, glyph, .Overlay(.Browsed(f))) } }
+/// Mattermost's team menu (`SidebarTeamMenu`), less the groups, which need a license.
+priv fn eb.App.team_items(a: eb.App) -> Vec<Item> {
+    let v: Vec<Item> = []
+    // `ExperimentalPrimaryTeam`: that team can't be left, and no other joined.
+    let primary = a.prefs.cfg("ExperimentalPrimaryTeam")
+    let leave = true
+    for t in a.teams { if t.id == a.team_id { leave = !t.group_constrained && (primary.is_empty() || t.name != primary) } }
+    let join = primary.is_empty() && !a.joinable_teams().is_empty()
+    if a.may_invite_people() { v.push(Item { detail: a.tr("Add or invite people to the team").to_owned(), ..item("Invite people", "user-plus", .Overlay(.Invite)) }) }
+    if a.may_open_team_settings() { v.push(item("Team settings", "settings", .Overlay(.TeamSettings))) }
+    v.push(item(if a.may_manage_team_members() { "Manage members" } else { "View members" }, "users", .Overlay(.TeamMembers)))
+    if leave { v.push(Item { danger: true, ..item("Leave team", "log-out", .Overlay(.LeaveTeam)) }) }
+    if join { v.push(Item { sep: true, ..item("Join another team", "message-square-plus", .Overlay(.JoinTeam)) }) }
+    if a.team_can("create_team") { v.push(Item { sep: !join, ..item("Create a team", "plus", .Overlay(.CreateTeam)) }) }
+    v
+}
+priv fn eb.App.account_items(a: eb.App) -> Vec<Item> needs { eb.Io } {
+    let v: Vec<Item> = []
+    let cur = a.status(a.me.id)
+    // Automatic replies are on: picking it goes back online, asking first.
+    if cur == "ooo" { v.push(Item { detail: a.tr("Automatic replies are enabled").to_owned(), check: true, ..item("Out of office", "ban", .Overlay(.BackOnline)) }) }
+    // While the nudge stands, the pulsating dot takes the place of the clear button.
+    let dot = a.custom_status_tutorial()
+    let st = item("Set custom status", "emoticon-happy-outline", .Overlay(.CustomStatus))
+    if a.status_of(a.me.id) is .Some(s) {
+        let until = if a.status_until(s) is .Some(x) { "($x)" } else { "" }
+        st.lead = "emoji:${s.emoji}"
+        st.raw = true
+        if !s.text.is_empty() { st.label = s.text.clone(); st.detail = until } else if !until.is_empty() { st.label = until } else { st.label = a.tr("Set custom status text").to_owned() }
+        if !dot {
+            st.trail_icon = "close-circle"
+            st.trail_tip = "Clear custom status"
+            st.trail = .Overlay(.ClearStatus)
+        }
+    }
+    st.dot = dot
+    st.sep = true
+    v.push(st)
+    v.push(Item { sep: true, check: cur == "online", tint: a.t.online, ..item("Online", "circle-check", .Overlay(.Status("online"))) })
+    v.push(Item { check: cur == "away", tint: a.t.away, ..item("Away", "clock", .Overlay(.Status("away"))) })
+    v.push(a.dnd_item(cur == "dnd"))
+    v.push(Item { check: cur == "offline", tint: gx.rgba(0x8d93a58f), ..item("Offline", "circle", .Overlay(.Status("offline"))) })
+    v.push(Item { sep: true, ..item("Profile", "user", .Overlay(.Profile)) })
+    let first = true
+    if a.is_admin() { v.push(Item { sep: true, ..item("System Console", "application-cog", .Overlay(.Console)) }); first = false }
+    if a.may_manage_integrations() { v.push(Item { sep: first, ..item("Integrations", "webhook-incoming", .Overlay(.Integrations)) }) }
+    v.push(Item { sep: true, ..item("Keyboard shortcuts", "corner-down-left", .Overlay(.Shortcuts)) })
+    let url = eb.about.report_problem(a.prefs.server.get_cloned_str("ReportAProblemType"), a.prefs.server.get_cloned_str("ReportAProblemLink"), a.prefs.server.get_cloned_str("ReportAProblemMail"))
+    if url is .Some(x) { v.push(item("Report a problem", "triangle-alert", .Overlay(.External(x.clone())))) }
+    v.push(Item { sep: true, ..item("Log Out", "log-out", .Overlay(.LogOut)) })
+    v
+}
+/// Do not disturb: when it ends under its label, and a submenu of how long.
+priv fn eb.App.dnd_item(a: eb.App, on: bool) -> Item needs { eb.Io } {
+    let d = Item { check: on, tint: a.t.dnd, sub_title: "Clear after:", ..item("Do not disturb", "circle-minus", .None) }
+    d.detail = if on { a.dnd_until(a.my_dnd_end * 1000) } else { a.tr("Disables all notifications").to_owned() }
+    for x in [("Don't clear", 0i64), ("30 mins", 30), ("1 hour", 60), ("2 hours", 120)] { d.sub.push(item(x.0, "", .Overlay(.Dnd(x.1)))) }
+    d.sub.push(Item { hint: a.tomorrow_hint(a.tomorrow_nine()), ..item("Tomorrow", "", .Overlay(.DndTomorrow)) })
+    d.sub.push(item("Choose date and time", "", .Overlay(.DndUntil)))
+    d
+}
+/// The places visited lately.
+priv fn eb.App.history_items(a: eb.App) -> Vec<Item> {
+    let v: Vec<Item> = []
+    let seen: Vec<str> = []
+    let i = a.history.len()
+    while i > 0 && v.len() < 15 {
+        i -= 1
+        let id = a.history[i].clone()
+        if seen.contains(id) { continue }
+        let .Some(c) = a.channels.get(id) else { continue }
+        let it = raw_item(a.chan_name(c), match c.kind { "P" => "lock", "D" => "user", "G" => "users", _ => "hash" }, .Overlay(.Open(id.clone())))
+        if a.dm_user(c) is .Some(x) { it.lead = "user:$x" }
+        if c.kind == "G" { it.lead = "group:${c.display_name.split(",").len() - 1}" }
+        v.push(it)
+        seen.push(id)
+    }
+    v
+}
+/// The items of a menu.
+pub fn eb.App.menu_items(a: eb.App, menu: eb.Menu) -> Vec<eb.overlay.Item> needs { eb.Io } {
+    let v: Vec<Item> = []
+    match menu {
+        .Channel(ch) => return a.channel_items(ch)
+        .Category(id) => return a.category_items(id)
+        .Header(ch) => return a.header_items(ch)
+        .Post(id, pane) => return a.post_items(id, pane)
+        .Thread(id) => return a.thread_items(id)
+        .Team => return a.team_items()
+        .Account => return a.account_items()
+        .History => return a.history_items()
+        .BrowseFilter => return a.browse_items()
+        .Member(uid) => return a.member_role_items(uid)
+        .TeamMember(uid) => return a.team_member_items(uid)
+        .DialogOption(name) => return a.dialog_option_items(name)
+        .Spelling(pane, from, to, word) => return a.spelling_items(pane, from, to, word)
+        // Its icons' colours are fixed, not the theme's.
+        .Priority => {
+            v.push(Item { tint: a.t.fg(0.75), check: a.priority.is_empty(), ..item("Standard", "message-square-text", .Overlay(.Priority(""))) })
+            v.push(Item { tint: gx.rgb(0x5d89ea), check: a.priority == "important", ..item("Important", "circle-alert", .Overlay(.Priority("important"))) })
+            v.push(Item { tint: gx.rgb(0xd24b4e), check: a.priority == "urgent", ..item("Urgent", "triangle-alert", .Overlay(.Priority("urgent"))) })
+        }
+        .Action(post, action) => for o in a.action_options(post, action) { v.push(raw_item(o.0, "", .Overlay(.Choose(post.clone(), action.clone(), o.0.clone(), o.1.clone())))) }
+        .Email(address) => {
+            v.push(item("Copy Email Address", "copy", .Overlay(.Copy(address.clone()))))
+            v.push(item("Copy Link", "link", .Overlay(.Copy("mailto:$address"))))
+        }
+        .Link(url) => {
+            v.push(item("Open Link", "external-link", .Overlay(.OpenLink(url.clone()))))
+            v.push(item("Copy Link", "link", .Overlay(.Copy(url.clone()))))
+        }
+        .Image(key, file, name) => {
+            v.push(item("Save Image As…", "download", .Overlay(.SaveImage(key.clone(), file.clone(), name.clone()))))
+            v.push(item("Copy Image", "copy", .Overlay(.CopyImage(key.clone(), file.clone(), name.clone()))))
+            let url = eb.image_menu.address(key)
+            if !url.is_empty() { v.push(item("Copy Image Address", "link", .Overlay(.Copy(url)))) }
+        }
+        .SearchTeam => {
+            let on = a.search_team ?? a.team_id.clone()
+            v.push(Item { check: on.is_empty(), ..item("All Teams", "", .Overlay(.SearchTeam(""))) })
+            for t in a.teams { v.push(Item { check: on == t.id, ..raw_item(t.display_name, "", .Overlay(.SearchTeam(t.id.clone()))) }) }
+        }
+        .File(id) => v.push(item("Get a public link", "", .Overlay(.PublicLink(id.clone()))))
+        .FileFilter => for f in FILE_KINDS { v.push(Item { check: a.files_filter() == f.0, ..item(f.1, "", .Overlay(.Files(f.0))) }) }
+        .Format(pane, shown) => for i in std.num.min(shown, FORMATS.len)..FORMATS.len { v.push(item(FORMATS[i].0, FORMATS[i].1, .Overlay(.Format(pane, FORMATS[i].2.clone())))) }
+        .Plus => {
+            v.push(item("Create new channel", "plus", .Overlay(.NewChannel)))
+            v.push(item("Browse channels", "globe", .Overlay(.Browse)))
+            v.push(item("Open a direct message", "message-square", .Overlay(.NewDm)))
+            v.push(Item { sep: true, ..item("Create new category", "folder-plus", .Overlay(.NewCategory(""))) })
+            if a.may_invite_people() { v.push(Item { detail: a.tr("Add people to the team").to_owned(), sep: true, ..item("Invite people", "user-plus", .Overlay(.Invite)) }) }
+        }
+        .AddChannels => {
+            v.push(item("Browse channels", "globe", .Overlay(.Browse)))
+            v.push(item("Create new channel", "plus", .Overlay(.NewChannel)))
+        }
+    }
+    v
+}
+
+// ---- Drawing a menu -----------------------------------------------------------------------------
+
+/// What leads an item instead of its icon: a face with its status, a group's member count, an emoji.
+priv fn eb.App.menu_lead(a: eb.App, mut u: gx.Ui, lead: str) needs { eb.Io } {
+    let p = lead.split(":")
+    u.el(gx.div().flex_none())
+    match p[0] {
+        "user" => {
+            let bot = if a.users.get(p[1]) is .Some(x) { x.is_bot } else { false }
+            a.avatar(mut u, p[1], 20.0, if bot { gx.UNSET } else { a.t.center_bg })
+        }
+        "group" => u.label(gx.div().size(20.0).rounded(4.0).bg(a.t.fg(0.12)).flex().items_center().justify_center().text_size(10.0).semibold().text_color(a.t.fg(0.64)), p[1])
+        _ => {
+            // In the 18 px of an icon, so the label lines up with the others'.
+            u.el(gx.div().size(18.0).flex().items_center().justify_center())
+            a.emoji_el(mut u, p[1], 16.0)
+            u.end()
+        }
+    }
+    u.end()
+}
+/// The panel's id: the menu's place, so another menu at another place starts anew.
+pub fn menu_id(m: eb.MenuAt) -> u64 { gx.id("menu-${m.x.to_i64()}-${m.y.to_i64()}") }
+
+priv fn eb.App.menu_row(a: eb.App, mut u: gx.Ui, it: Item, i: u64, depth: u64, id: u64, prio: u32) needs { eb.Io } {
+    let t = a.t
+    let has_sub = !it.sub.is_empty()
+    let lit = false
+    if a.nav() is .Some(n) { lit = if depth == 0 { n.sel == i } else { n.sub is .Some(k) && k == i } }
+    let open = depth == 0 && has_sub && a.submenu is .Some(k) && k == i
+    let s = gx.hflex().relative().flex_none().h(if it.detail.is_empty() { 36.0 } else { 48.0 }).px(20.0).gap(12.0)
+    s = s.text_color(if it.danger { t.error } else if !it.live() { t.fg(0.32) } else { t.center_text })
+    if it.live() { s = s.pointer().hover_bg(t.fg(0.08)) }
+    u.el(if open || lit { s.bg(t.fg(0.08)) } else { s })
+    u.set_id(gx.id2(if depth == 0 { "menu-row" } else { "menu-sub" }, i))
+    u.on_enter(.Overlay(.Hover(depth, i, has_sub)))
+    if has_sub { u.on_click(.Overlay(.Sub(i))) } else if it.live() { u.on_click(.Overlay(.Run(it.action.clone()))) }
+    if !it.lead.is_empty() { a.menu_lead(mut u, it.lead) }
+    else if !it.icon.is_empty() { u.icon_in(gx.div().flex_none().text_color(if it.danger { t.error } else if it.tint.is_set() { it.tint } else { t.fg(0.64) }), it.icon, 18.0) }
+    let label = if it.raw { it.label.clone() } else { a.tr(it.label).to_owned() }
+    if it.detail.is_empty() { u.label(gx.div().flex_1().truncate(), label) } else {
+        u.el(gx.vflex().flex_1().min_w0().line_height(16.0))
+        u.label(gx.div().truncate(), label)
+        u.label(gx.div().truncate().text_size(12.0).text_color(t.fg(0.75)), it.detail)
+        u.end()
+    }
+    if !it.hint.is_empty() { u.label(gx.div().text_size(12.0).text_color(t.fg(0.75)), it.hint) }
+    if !it.key.is_empty() { u.label(gx.div().text_size(12.0).text_color(if it.danger { t.error } else { t.fg(0.56) }), it.key) }
+    if it.check { u.icon_in(gx.div().flex_none().text_color(t.button_bg), "check", 18.0) }
+    if has_sub { u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), "chevron-right", 16.0) }
+    if it.dot { u.el(gx.div().ml(12.0)); eb.custom_status.pulsating_dot(mut u, t.online, "status-dot"); u.end() }
+    if !it.trail_icon.is_empty() {
+        u.el(gx.div().ml(12.0).text_color(t.fg(0.75)).hover_text(t.center_text))
+        u.on_click(it.trail.clone())
+        u.tip(a.tr(it.trail_tip))
+        u.icon(it.trail_icon, 16.0)
+        u.end()
+    }
+    if open {
+        // On the right, or on the left where the window has no room for it there.
+        let left = false
+        if u.rect_of(id) is .Some(b) { let room = u.width - b.0 - b.2; left = room < SUBMENU_ROOM && b.0 > room }
+        u.layer(if left { gx.Place { corner: gx.TR, dx: 4.0, dy: -9.0, margin: 8.0, prio } } else { gx.Place { at: gx.TR, dx: -4.0, dy: -9.0, margin: 8.0, prio } })
+        u.el(a.menu_panel(u))
+        u.occlude()
+        if !it.sub_title.is_empty() { u.label(gx.div().px(20.0).py(6.0).text_size(14.0).bold(), a.tr(it.sub_title)) }
+        a.menu_rows(mut u, it.sub, 1, id, prio)
+        u.end()
+        u.end()
+    }
+    u.end()
+}
+/// They scroll when the window is too low for them all (the original cuts them off).
+priv fn eb.App.menu_rows(a: eb.App, mut u: gx.Ui, items: [Item], depth: u64, id: u64, prio: u32) needs { eb.Io } {
+    let k = gx.id2("menu-list", id ^ depth)
+    u.el(gx.vflex().relative().min_h0())
+    u.el(gx.vflex().min_h0().scroll_y())
+    u.scrolls(k)
+    for i in 0..items.len {
+        if items[i].sep && i > 0 { u.leaf_el(gx.div().flex_none().h(1.0).my(8.0).bg(a.t.fg(0.12))) }
+        a.menu_row(mut u, items[i], i, depth, id, prio)
+    }
+    u.end()
+    a.scroll_bar(mut u, k, u.is_over(k))
+    u.end()
+}
+/// As wide as its longest item: translations run longer.
+priv fn eb.App.menu_panel(a: eb.App, u: gx.Ui) -> gx.Style {
+    gx.vflex().min_w(260.0).max_w(480.0).max_h(u.height - 16.0).py(8.0).rounded(8.0).bg(a.t.center_bg).border_1().border_color(a.t.fg(0.16)).shadow_lg().text_size(14.0).text_color(a.t.center_text)
+}
+priv fn eb.App.render_menu(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(m) = a.menu else { return }
+    // The profile card's own menu goes over the card.
+    let prio: u32 = if m.menu is .Email(_) { 3 } else { 2 }
+    let id = menu_id(m)
+    // GPUI places what it anchors by whole logical pixels.
+    u.layer(gx.Place { corner: if a.s.overlay.up { gx.BL } else { gx.TL }, fixed: true, x: (m.x + 0.5).floor(), y: (m.y + 0.5).floor(), margin: 8.0, prio })
+    let k = 1.0 - u.anim(id, 140)
+    let d = 1.0 - k * k * k * k * k
+    let s = a.menu_panel(u).opacity(d).mt(4.0 * (1.0 - d))
+    // Mattermost's picker of priorities is as wide as its items.
+    u.el(if m.menu is .Priority { s.min_w(194.0).pb(12.0) } else { s })
+    u.set_id(id)
+    u.occlude()
+    if m.menu is .Account { a.account_header(mut u) }
+    if m.menu is .Priority {
+        u.el(gx.vflex().mb(8.0))
+        u.label(gx.div().px(20.0).pt(10.0).pb(14.0).line_height(20.0).semibold(), a.tr("Message priority"))
+        u.leaf_el(gx.div().h(1.0).bg(a.t.fg(0.2)))
+        u.end()
+    }
+    a.menu_rows(mut u, a.menu_items(m.menu), 0, id, prio)
+    u.end()
+    u.end()
+}
+priv fn eb.App.account_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.hflex().px(20.0).pb(12.0).mb(8.0).gap(12.0).border_b(1.0).border_color(a.t.fg(0.12)))
+    a.avatar(mut u, a.me.id, 36.0, a.t.center_bg)
+    u.el(gx.vflex().min_w0())
+    u.label(gx.div().truncate().semibold(), a.user_name(a.me))
+    u.label(gx.div().truncate().text_size(12.0).text_color(a.t.fg(0.64)), "@${a.me.username}")
+    u.end()
+    u.end()
+}
+
+// ---- Everything over the window -----------------------------------------------------------------
+
+/// The mark where the middle button started to scroll, as browsers draw it; four arrows over a wide table.
+priv fn eb.App.render_autoscroll(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let side = a.s.posts.wide != 0
+    let (r, arrow): (f32, f32) = if side { (16.0, 10.0) } else { (14.0, 12.0) }
+    u.el(gx.vflex().absolute().left(a.s.posts.ax - r).top(a.s.posts.ay - r).size(2.0 * r).rounded_full().bg(a.t.center_bg.alpha(0.9)).border_1().border_color(a.t.fg(0.4)).items_center().justify_center().text_color(a.t.center_text))
+    u.icon("chevron-up", arrow)
+    if side {
+        u.el(gx.hflex().gap(arrow))
+        u.icon("chevron-left", arrow)
+        u.icon("chevron-right", arrow)
+        u.end()
+    }
+    u.icon("chevron-down", arrow)
+    u.end()
+}
+/// Mattermost's info toast: the theme's colours swapped, bottom right.
+priv fn eb.App.render_toast(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(toast) = a.toast else { return }
+    let t = a.t
+    u.el(gx.div().absolute().right(16.0).bottom(16.0))
+    u.el(gx.hflex().p(8.0).rounded(4.0).bg(t.center_text).text_color(t.center_bg).text_size(14.0).semibold().shadow_md())
+    u.occlude()
+    u.icon("check", 18.0)
+    u.label(gx.div().pl(4.0), toast.text)
+    if !(toast.undo is .None) {
+        u.el(gx.div().ml(8.0).px(10.0).py(6.0).rounded(4.0).bg(t.button_bg).text_color(t.button_text).text_size(11.0).pointer())
+        u.on_click(.Overlay(.ToastUndo))
+        u.text(a.tr("Undo"))
+        u.end()
+    }
+    u.el(gx.div().ml(16.0).px(6.0).py(1.0).pointer())
+    u.on_click(.Overlay(.ToastClose))
+    u.icon("x", 18.0)
+    u.end()
+    u.end()
+    u.end()
+}
+
+pub fn eb.App.render_overlays(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.autoscroll_on { a.render_autoscroll(mut u) }
+    a.render_emoji_page(mut u)
+    a.render_error_page(mut u)
+    a.render_select_team(mut u)
+    a.render_create_team(mut u)
+    a.render_prepare(mut u)
+    a.render_mfa_setup(mut u)
+    // Not over a team page: Mattermost shows them in the channels only.
+    if !a.team_page() {
+        a.render_checklist(mut u)
+        a.render_tour(mut u)
+    }
+    a.render_mark_all_read_toast(mut u)
+    a.render_modal(mut u)
+    a.render_toast(mut u)
+    a.render_switcher(mut u)
+    a.render_search(mut u)
+    a.render_lightbox(mut u)
+    if a.floats() {
+        u.el(gx.div().absolute().inset0())
+        u.set_id(gx.id("menu-backdrop"))
+        u.occlude()
+        u.on_down(.Overlay(.Close))
+        u.on_right(.Overlay(.CloseRight))
+        u.end()
+    }
+    a.render_menu(mut u)
+    a.render_profile(mut u)
+    a.render_header_popover(mut u)
+    a.render_emoji(mut u)
+    a.render_link_status(mut u)
+}
+
+test "arrows go round and skip dead items" {
+    let on = item("a", "", .DragEnd)
+    let v = [on.clone(), item("b", "", .None), on.clone()]
+    assert step(v, .None, true) is .Some(k) && k == 0
+    assert step(v, .None, false) is .Some(k) && k == 2
+    assert step(v, .Some(0), true) is .Some(k) && k == 2
+    assert step(v, .Some(2), true) is .Some(k) && k == 0
+    assert step(v, .Some(0), false) is .Some(k) && k == 2
+    assert step([item("b", "", .None)], .None, true).is_none() && step([], .None, true).is_none()
+}

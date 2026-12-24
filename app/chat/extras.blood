@@ -1,0 +1,776 @@
+/// The suggestions over a message box, our own links, permalinks and the profile card.
+/// Ported from `src/chat/extras.rs`.
+namespace eb.extras
+
+/// A suggestion.
+pub struct AcItem {
+    label: str = ""
+    detail: str = ""
+    /// What goes into the box.
+    insert: str = ""
+    /// "user:<id>", "emoji:<name>", "chan:<kind>" or "" for a command and "@all".
+    lead: str = ""
+    section: str = ""
+    you: bool = false
+    bot: bool = false
+}
+/// On the way to a post: each answer brings the next question.
+struct Jump {
+    id: str
+    /// 0 the post, 1 its channel, 2 whether we are in it, 3 joining, 4 the thread's first post, 5 the posts before it, 6 those after.
+    step: u8 = 0
+    p: eb.Post = eb.Post {}
+    root: eb.Post = eb.Post {}
+    ch: eb.Channel = eb.Channel {}
+    joined: bool = false
+    before: eb.PostList = eb.PostList {}
+}
+
+/// What only this module keeps. `a.ac_on` says over which pane the suggestions are open.
+pub struct State {
+    /// '@' people, '~' channels, ':' emoji, '/' commands, 'w' emoji by a plain word.
+    kind: u8 = 0
+    /// The bytes of the box they are for.
+    start: u64 = 0
+    end: u64 = 0
+    items: Vec<AcItem> = []
+    sel: u64 = 0
+    /// Who the server said is in a channel ("channel/user": true) and who is not.
+    inside: Map<str, bool> = Map.new<str, bool>()
+    /// Other channels by the last term asked for.
+    more_for: Option<str> = .None
+    more: Vec<eb.Channel> = []
+    /// The commands the server offered last.
+    commands: Vec<AcItem> = []
+    /// The word whose emoji were dismissed: where, its first byte.
+    hush: Option<(eb.Pane, u64)> = .None
+}
+
+pub enum Msg {
+    Users(str)
+    Channels(str)
+    Commands(eb.Pane)
+    Pick(u64)
+    Jump(Jump)
+    Unlight(str)
+    Newer(str)
+    /// Somebody clicked by name was looked up; where the card goes.
+    Named(f32, f32)
+    Direct
+    CloseCard
+    SetStatus
+    EditProfile
+    Message(str)
+    AddTo(str)
+    Mail(str)
+    MailMenu(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Users(ch) => {
+            if !r.ok { a.fail(mut u, r); return }
+            let .Some(n) = r.root() else { return }
+            for x in people(n, "users") { a.s.extras.inside.insert("$ch/${x.id}", true); a.know(x) }
+            for x in people(n, "out_of_channel") { a.s.extras.inside.insert("$ch/${x.id}", false); a.know(x) }
+            a.ac_again(mut u, '@')
+        }
+        .Channels(asked) => {
+            let list: Vec<eb.Channel> = []
+            if r.ok { if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { list.push(eb.Channel.read(e)) } } } }
+            a.s.extras.more_for = .Some(asked)
+            a.s.extras.more = list
+            a.ac_again(mut u, '~')
+        }
+        .Commands(pane) => {
+            let list: Vec<AcItem> = []
+            if r.ok {
+                if r.root() is .Some(n) {
+                    if n.is_array() {
+                        let it = n.elems()
+                        while it.next(n) is .Some(e) {
+                            list.push(AcItem { label: "${eb.js.s(e, "Suggestion")} ${eb.js.s(e, "Hint")}".trim().clone(), detail: eb.js.s(e, "Description"), insert: "/${eb.js.s(e, "Complete")}" })
+                            if list.len() == 50 { break }
+                        }
+                    }
+                }
+            }
+            a.s.extras.commands = list
+            a.update_autocomplete(mut u, a.ac_on ?? pane, false)
+        }
+        .Pick(i) => { a.s.extras.sel = i; a.ac_accept(mut u) }
+        .Jump(j) => a.jump_step(mut u, r, move j)
+        .Unlight(id) => if a.highlight == id { a.highlight = "" }
+        .Newer(ch) => a.newer_came(mut u, r, ch)
+        .Named(x, y) => {
+            if !r.ok { if r.status != 404 { a.fail(mut u, r) }; return }
+            if r.root() is .Some(n) {
+                let who = eb.User.read(n)
+                a.know(who)
+                a.open_profile(mut u, who.id, (x, y))
+            }
+        }
+        .Direct => if r.root() is .Some(n) { a.session.channel_id = eb.js.s(n, "id"); a.load_sidebar(mut u, true) }
+        .CloseCard => a.profile = .None
+        .SetStatus => { a.profile = .None; a.open_custom_status(mut u) }
+        .EditProfile => { a.profile = .None; a.open_profile_settings(mut u) }
+        .Message(id) => a.message_user(mut u, id)
+        .AddTo(id) => a.open_add_to_channel(mut u, id)
+        .Mail(to) => { let _ = eb.native.Sys.open("mailto:$to", 0) }
+        .MailMenu(to) => a.menu_here(mut u, .Email(to))
+    }
+}
+fn people(n: std.json.DocNode, k: str) -> Vec<eb.User> {
+    let out: Vec<eb.User> = []
+    if eb.js.get(n, k) is .Some(v) { if v.is_array() { let it = v.elems(); while it.next(v) is .Some(e) { out.push(eb.User.read(e)) } } }
+    out
+}
+priv fn eb.App.know(mut a: eb.App, x: eb.User) { if !a.users.has(x.id) { a.by_username.insert(x.username.clone(), x.id.clone()); a.users.put(x.id, x.clone()) } }
+
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Suggestions: what fits -------------------------------------------------------------------------
+
+/// Whether a person fits the start of a name, as Mattermost matches: the username or a part of it
+/// after ".", "-", "_"; a word of the first name, the last name or the nickname; the full name.
+pub fn mention_matches(u_: eb.User, term: str) -> bool {
+    if term.is_empty() { return true }
+    let name = eb.lower(u_.username)
+    if name.starts_with(term) { return true }
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if (b == '.' || b == '-' || b == '_') && (std.text.matches_at(name, i, term) || std.text.matches_at(name, i + 1, term)) { return true }
+    }
+    let words: [str; 3] = [u_.first_name.clone(), u_.last_name.clone(), u_.nickname.clone()]
+    for w in words {
+        let s = eb.lower(w)
+        if s.starts_with(term) || s.contains(" $term") { return true }
+    }
+    eb.lower("${u_.first_name} ${u_.last_name}").starts_with(term)
+}
+fn channel_matches(c: eb.Channel, term: str) -> bool {
+    let words = eb.lower(" ${c.name} ${c.display_name}")
+    for t in term.split(" ") { if !t.is_empty() && !words.contains(" $t") { return false } }
+    true
+}
+fn person_item(x: eb.User, section: str, me: str) -> AcItem {
+    let full = "${x.first_name} ${x.last_name}".trim().clone()
+    let mention = "@${x.username}"
+    let label = if !full.is_empty() { full.clone() } else if !x.nickname.is_empty() { x.nickname.clone() } else { x.username.clone() }
+    let detail = if full.is_empty() && x.nickname.is_empty() { "" } else if full.is_empty() || x.nickname.is_empty() { mention.clone() } else { "$mention · ${x.nickname}" }
+    AcItem { label, detail, insert: mention, lead: "user:${x.id}", section: section.clone(), you: x.id == me, bot: x.is_bot }
+}
+
+/// Recomputes the suggestions for what stands before the caret. `fetch`: also ask the server.
+pub fn eb.App.update_autocomplete(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, fetch: bool) needs { eb.Io } {
+    let text = u.field_text(pane.box())
+    let c = u.field_caret(pane.box())
+    let cur = text.floor_char_boundary(std.num.min(std.num.max(c.0, c.1), text.len()))
+    let head = text[0..cur].clone()
+    if text.starts_with("/") && !head.contains("\n") {
+        if fetch {
+            let (ch, root) = a.pane_target(pane)
+            a.get_or("/teams/${a.team_id}/commands/autocomplete_suggestions?user_input=${eb.url_encode(head)}&channel_id=$ch&root_id=$root", .Extras(.Commands(pane)))
+        }
+        let items = a.s.extras.commands.clone()
+        a.show_ac(pane, '/', 0, cur, items)
+        return
+    }
+    let start = cur
+    while eb.paste.char_before(text, start) is .Some(x) { if eb.is_space(x.0) { break }; start = x.1 }
+    let first: u8 = if start < cur { text.byte(start) } else { 0 }
+    if first != '@' && first != '~' && first != ':' && first != '/' { a.ac_words(pane, text, start, cur); return }
+    let term = eb.lower(text[start + 1..cur].clone())
+    if first == '/' || (first == ':' && (eb.count(term) < 2 || term.ends_with(":"))) { a.ac_on = .None; return }
+    let items = if first == '@' { a.ac_users(pane, term, fetch) } else if first == '~' { a.ac_channels(term, fetch) } else { a.ac_emoji(term) }
+    a.show_ac(pane, first, start, cur, items)
+}
+/// An answer came: the open list takes it in.
+priv fn eb.App.ac_again(mut a: eb.App, mut u: gx.Ui, kind: u8) needs { eb.Io } {
+    if a.ac_on is .Some(p) { if a.s.extras.kind == kind { a.update_autocomplete(mut u, p, false) } }
+}
+/// People and channels stay open while empty: the server may still know some.
+priv fn eb.App.show_ac(mut a: eb.App, pane: eb.Pane, kind: u8, start: u64, end: u64, items: Vec<AcItem>) {
+    if items.is_empty() && kind != '@' && kind != '~' { a.ac_on = .None; return }
+    let same = a.ac_on == .Some(pane) && a.s.extras.kind == kind
+    a.s.extras.sel = if same && !items.is_empty() { std.num.min(a.s.extras.sel, items.len() - 1) } else { 0 }
+    a.ac_on = .Some(pane)
+    a.s.extras.kind = kind
+    a.s.extras.start = start
+    a.s.extras.end = end
+    a.s.extras.items = items.clone()
+}
+
+/// People of the channel, "@here" and the rest, people outside it.
+priv fn eb.App.ac_users(mut a: eb.App, pane: eb.Pane, term: str, fetch: bool) -> Vec<AcItem> needs { eb.Io } {
+    let (ch, _) = a.pane_target(pane)
+    // Whoever wrote here counts as inside until the server says otherwise.
+    let wrote = Set.new<str>()
+    if a.chan.get(ch) is .Some(s) { for id in s.ids { if a.post_of(id) is .Some(p) { let _ = wrote.insert(p.user_id.clone()) } } }
+    let viewed = Map.new<str, i64>()
+    for c in a.channels.list {
+        if a.dm_user(c) is .Some(who) {
+            if c.id == ch { let _ = wrote.insert(who.clone()); let _ = wrote.insert(a.me.id.clone()) }
+            if a.members.get(c.id) is .Some(m) { viewed.insert(who, m.last_viewed_at) }
+        }
+    }
+    let found: Vec<(bool, i64, str, u64)> = []
+    for i in 0..a.users.list.len() {
+        if a.users.list[i].delete_at != 0 || !mention_matches(a.users.list[i], term) { continue }
+        found.push((!a.users.list[i].username.starts_with(term), viewed.lookup(a.users.list[i].id) ?? 0, a.users.list[i].username.clone(), i))
+    }
+    found.sort_by { x, y => if x.0 != y.0 { if x.0 { .Greater } else { .Less } } else if x.1 != y.1 { y.1.cmp(x.1) } else { x.2.cmp(y.2) } }
+    let items: Vec<AcItem> = []
+    for f in found {
+        if items.len() == 25 { break }
+        let id = a.users.list[f.3].id.clone()
+        if a.s.extras.inside.lookup("$ch/$id") ?? wrote.contains(id) { items.push(person_item(a.users.list[f.3], "Channel Members", a.me.id)) }
+    }
+    if !a.channel_perms_known(ch) || a.may_in(ch, "use_channel_mentions") {
+        let all: [(str, str); 3] = [("here", "Notifies everyone online in this channel"), ("channel", "Notifies everyone in this channel"), ("all", "Notifies everyone in this channel")]
+        for x in all { if x.0.starts_with(term) { items.push(AcItem { label: "@${x.0}", detail: a.tr(x.1).to_owned(), insert: "@${x.0}", section: "Special Mentions" }) } }
+    }
+    let out: u64 = 0
+    for f in found {
+        if out == 25 { break }
+        if !(a.s.extras.inside.lookup("$ch/${a.users.list[f.3].id}") ?? true) { items.push(person_item(a.users.list[f.3], "Not in Channel", a.me.id)); out += 1 }
+    }
+    if fetch { a.get_or("/users/autocomplete?in_channel=$ch&in_team=${a.team_id}&name=${eb.url_encode(term)}&limit=25", .Extras(.Users(ch))) }
+    items
+}
+priv fn eb.App.ac_channels(mut a: eb.App, term: str, fetch: bool) -> Vec<AcItem> needs { eb.Io } {
+    let items: Vec<AcItem> = []
+    let mine: Vec<eb.Channel> = []
+    for c in a.channels.list { if (c.kind == "O" || c.kind == "P") && c.delete_at == 0 && a.members.has(c.id) && channel_matches(c, term) { mine.push(c.clone()) } }
+    channel_items(mut items, mine, "My Channels")
+    if a.s.extras.more_for is .Some(asked) {
+        if term.starts_with(asked) {
+            let more: Vec<eb.Channel> = []
+            for c in a.s.extras.more { if c.kind == "O" && c.delete_at == 0 && !a.members.has(c.id) && channel_matches(c, term) { more.push(c.clone()) } }
+            channel_items(mut items, more, "Other Channels")
+        }
+    }
+    if fetch { a.get_or("/teams/${a.team_id}/channels/autocomplete?name=${eb.url_encode(term)}", .Extras(.Channels(term.clone()))) }
+    items
+}
+/// Public channels first, then by name; at most 25.
+fn channel_items(mut out: Vec<AcItem>, list: [eb.Channel], section: str) {
+    let v: Vec<(bool, str, u64)> = []
+    for i in 0..list.len { v.push((list[i].kind != "O", eb.lower(list[i].display_name), i)) }
+    v.sort_by { x, y => if x.0 != y.0 { if x.0 { .Greater } else { .Less } } else { x.1.cmp(y.1) } }
+    for i in 0..std.num.min(v.len(), 25) {
+        let c = list[v[i].2].clone()
+        out.push(AcItem { label: c.display_name.clone(), detail: "~${c.name}", insert: "~${c.name}", lead: "chan:${c.kind}", section: section.clone() })
+    }
+}
+priv fn eb.App.ac_emoji(a: eb.App, term: str) -> Vec<AcItem> {
+    let v: Vec<(bool, u64, str)> = []
+    for n in a.custom_emoji.keys() { if n.contains(term) { v.push((!n.starts_with(term), n.len(), n.clone())) } }
+    for e in a.emojis.list { for n in e.names { if n.contains(term) { v.push((!n.starts_with(term), n.len(), n.clone())) } } }
+    v.sort_by { x, y => if x.0 != y.0 { if x.0 { .Greater } else { .Less } } else if x.1 != y.1 { x.1.cmp(y.1) } else { x.2.cmp(y.2) } }
+    let items: Vec<AcItem> = []
+    for x in v {
+        if items.len() == 20 { break }
+        let s = ":${x.2}:"
+        if !items.is_empty() { if items[items.len() - 1].label == s { continue } }
+        items.push(AcItem { label: s.clone(), insert: s, lead: "emoji:${x.2}" })
+    }
+    items
+}
+/// Emoji for a plain word ("cat"), by the user's setting: only a word alone, any word, or never.
+priv fn eb.App.ac_words(mut a: eb.App, pane: eb.Pane, text: str, start: u64, cur: u64) needs { eb.Io } {
+    a.ac_on = .None
+    if start == cur { a.s.extras.hush = .None; return }
+    let word = text[start..cur].clone()
+    let end = true
+    if eb.paste.char_at(text, cur) is .Some(c) { end = eb.is_space(c) }
+    let place = match a.prefs.emoji_by_word() {
+        "off" => false
+        "any" => end
+        _ => text[0..start].trim().is_empty() && text[cur..text.len()].trim().is_empty()
+    }
+    if a.s.extras.hush is .Some(h) { if h.0 == pane && h.1 == start { return } }
+    if !place { return }
+    for c in word.chars() { if !eb.alnum(c) { return } }
+    let tone = a.skin_tone()
+    let recent = a.recent_emojis()
+    let v: Vec<(u64, u64, u64)> = []
+    let found = a.emojis.by_word(word, 24)
+    for i in 0..found.len() {
+        let e = a.emojis.in_tone(found[i], tone)
+        // The latest used are at the end of the list.
+        let rank: u64 = 0
+        for k in 0..recent.len() { if a.emojis.list[e].name() == recent[k].0 { rank = k + 1; break } }
+        v.push((rank, i, e))
+    }
+    v.sort_by { x, y => if x.0 != y.0 { y.0.cmp(x.0) } else { x.1.cmp(y.1) } }
+    let items: Vec<AcItem> = []
+    for i in 0..std.num.min(v.len(), 8) { items.push(AcItem { insert: a.emojis.list[v[i].2].glyph(), lead: "emoji:${a.emojis.list[v[i].2].name()}" }) }
+    a.show_ac(pane, 'w', start, cur, items)
+}
+
+// ---- Suggestions: keys and drawing --------------------------------------------------------------------
+
+/// Closes the suggestions; true when they were open.
+pub fn eb.App.dismiss_ac(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    let .Some(p) = a.ac_on else { return false }
+    if a.s.extras.kind == 'w' { a.s.extras.hush = .Some((p, a.s.extras.start)) }
+    a.ac_on = .None
+    u.dirty = true
+    true
+}
+/// "up", "down", "tab" or "enter" while the suggestions show. Emoji by a word only take Tab.
+pub fn eb.App.ac_key(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, key_: str) -> bool needs { eb.Io } {
+    let n = a.s.extras.items.len()
+    if a.ac_on != .Some(pane) || n == 0 || (a.s.extras.kind == 'w' && key_ != "tab") { return false }
+    if key_ != "up" && key_ != "down" { a.ac_accept(mut u); return true }
+    let i = a.s.extras.sel
+    i = if key_ == "down" { (i + 1) % n } else if i > 0 { i - 1 } else { n - 1 }
+    a.s.extras.sel = i
+    // The first of a section brings its title into view with it.
+    let title = !a.s.extras.items[i].section.is_empty() && (i == 0 || a.s.extras.items[i - 1].section != a.s.extras.items[i].section)
+    u.reveal(gx.id("ac-list"), gx.id2(if title && (key_ == "up" || i == 0) { "ac-title" } else { "ac" }, i))
+    true
+}
+priv fn eb.App.ac_accept(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(pane) = a.ac_on else { return }
+    a.ac_on = .None
+    let i = a.s.extras.sel
+    if i >= a.s.extras.items.len() { return }
+    let insert = "${a.s.extras.items[i].insert} "
+    let k = pane.box()
+    let text = u.field_text(k)
+    let (from, to) = (a.s.extras.start, a.s.extras.end)
+    if to <= text.len() && from <= to && text.is_char_boundary(from) && text.is_char_boundary(to) { u.field_replace(k, from, to, insert) }
+    u.focus_on(k)
+    a.autosave_soon(mut u, pane)
+}
+
+pub fn eb.App.render_autocomplete(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    if a.ac_on != .Some(pane) || a.s.extras.items.is_empty() { return }
+    let t = a.t
+    let kind = a.s.extras.kind
+    u.layer(gx.Place { corner: gx.BL, at: gx.TL, dx: if kind == 'w' { 9.0 } else { 1.0 }, dy: if kind == 'w' { -3.0 } else { -5.0 }, prio: 1 })
+    if kind == 'w' { a.render_word_emoji(mut u); u.end(); return }
+    let w: f32 = 300.0
+    if u.rect_of(gx.id2("box", pane.ix())) is .Some(b) { w = b.2 - 2.0 / u.scale }
+    u.el(gx.vflex().w(w).rounded(eb.widgets.CARD_R).border_1().border_color(t.fg(0.12)).bg(t.center_bg).shadow_lg().py(6.0))
+    u.occlude()
+    if kind == ':' { a.ac_heading(mut u, "Emoji", true) } else if kind == '/' { a.ac_heading(mut u, "Commands", true) }
+    u.el(gx.vflex().max_h(320.0).scroll_y())
+    u.scrolls(gx.id("ac-list"))
+    let section: str = ""
+    for i in 0..a.s.extras.items.len() {
+        let it = a.s.extras.items[i].clone()
+        if kind == '/' { a.ac_command_row(mut u, i, it); continue }
+        if !it.section.is_empty() && it.section != section {
+            u.el(gx.div().shrink0())
+            u.set_id(gx.id2("ac-title", i))
+            a.ac_heading(mut u, it.section, i == 0)
+            u.end()
+        }
+        section = it.section.clone()
+        a.ac_row(mut u, i, it)
+    }
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn eb.App.ac_heading(a: eb.App, mut u: gx.Ui, text: str, first: bool) needs { eb.Io } {
+    u.label(gx.div().shrink0().px(14.0).pt(if first { 2.0 } else { 10.0 }).pb(4.0).text_size(12.0).semibold().text_color(a.t.fg(0.56)), a.tr(text))
+}
+/// A row's frame: the chosen one filled, the others on hover.
+priv fn eb.App.ac_begin(a: eb.App, mut u: gx.Ui, i: u64, s: gx.Style) {
+    let b = s.shrink0().mx(6.0).px(8.0).rounded(6.0).pointer()
+    u.el(if i == a.s.extras.sel { b.bg(a.t.button_bg) } else { b.hover_bg(a.t.fg(0.08)) })
+    u.set_id(gx.id2("ac", i))
+    u.on_click(.Extras(.Pick(i)))
+}
+priv fn eb.App.ac_command_row(a: eb.App, mut u: gx.Ui, i: u64, it: AcItem) needs { eb.Io } {
+    let t = a.t
+    let on = i == a.s.extras.sel
+    let main = if on { t.button_text } else { t.center_text }
+    let soft = if on { t.button_text.alpha(0.8) } else { t.fg(0.64) }
+    a.ac_begin(mut u, i, gx.hflex().py(6.0).gap(12.0))
+    u.label(gx.div().size(32.0).shrink0().rounded(6.0).bg(main.alpha(0.12)).flex().items_center().justify_center().text_size(18.0).text_color(soft), "/")
+    u.el(gx.vflex().min_w0())
+    u.label(gx.div().truncate().text_size(14.0).text_color(main), it.label)
+    if !it.detail.is_empty() { u.label(gx.div().truncate().text_size(12.0).text_color(soft), it.detail) }
+    u.end()
+    u.end()
+}
+priv fn eb.App.ac_row(a: eb.App, mut u: gx.Ui, i: u64, it: AcItem) needs { eb.Io } {
+    let t = a.t
+    let on = i == a.s.extras.sel
+    let main = if on { t.button_text } else { t.center_text }
+    let soft = if on { t.button_text.alpha(0.8) } else { t.fg(0.64) }
+    a.ac_begin(mut u, i, gx.hflex().h(34.0).gap(10.0))
+    if it.lead.starts_with("user:") { a.avatar(mut u, it.lead[5..it.lead.len()], 24.0, if on { t.button_bg } else { t.center_bg }) }
+    else if it.lead.starts_with("emoji:") { a.emoji_el(mut u, it.lead[6..it.lead.len()], 22.0) }
+    else if it.lead.starts_with("chan:") {
+        u.el(gx.div().size(24.0).shrink0().flex().items_center().justify_center().text_color(soft))
+        u.icon(if it.lead == "chan:P" { "lock" } else { "globe" }, 16.0)
+        u.end()
+    } else {
+        u.el(gx.div().size(24.0).shrink0().rounded(6.0).bg(main.alpha(0.12)).flex().items_center().justify_center().text_color(main))
+        u.icon("at-sign", 14.0)
+        u.end()
+    }
+    u.label(gx.Style { max_w: gx.pct(0.6), ..gx.div().shrink0() }.truncate().text_size(14.0).semibold().text_color(main), it.label)
+    if it.bot { u.label(gx.div().shrink0().px(4.0).rounded(2.0).bg(main.alpha(0.12)).text_size(10.0).bold().text_color(soft), a.tr("BOT")) }
+    u.label(gx.div().flex_1().min_w0().truncate().text_size(13.0).text_color(soft), if it.you { "${it.detail} ${a.tr("(you)")}".trim() } else { it.detail })
+    u.end()
+}
+priv fn eb.App.render_word_emoji(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().p(4.0).gap(2.0).rounded(8.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).shadow_lg())
+    u.occlude()
+    for i in 0..a.s.extras.items.len() {
+        let s = gx.div().p(4.0).rounded(6.0).pointer().hover_bg(t.fg(0.08))
+        u.el(if i == a.s.extras.sel { s.bg(t.fg(0.08)) } else { s })
+        u.on_click(.Extras(.Pick(i)))
+        let lead = a.s.extras.items[i].lead.clone()
+        a.emoji_el(mut u, lead[6..lead.len()], 28.0)
+        u.end()
+    }
+    u.end()
+}
+
+// ---- Links ------------------------------------------------------------------------------------------
+
+/// The link that opens a post's menu.
+pub fn post_menu_link(post: str, pane: eb.Pane) -> str { "mm:postmenu/${match pane { .Center => "c", .Rhs => "r", .Edit => "e" }}/$post" }
+
+/// A link was clicked at `pos`: one of our own (`mm:…`), one to our server, or any other.
+pub fn eb.App.handle_link(mut a: eb.App, mut u: gx.Ui, url: str, pos: (f32, f32)) needs { eb.Io } {
+    u.dirty = true
+    let cut = eb.find_byte(url, '/', 0)
+    let rest: str = if cut < url.len() { url[cut + 1..url.len()].clone() } else { "" }
+    match url[0..cut] {
+        "mm:postmenu" => {
+            if rest.len() < 3 || rest.byte(1) != '/' { return }
+            let pane: eb.Pane = if rest.starts_with("c") { .Center } else if rest.starts_with("r") { .Rhs } else { .Edit }
+            let post = rest[2..rest.len()].clone()
+            a.note_quote_pick(mut u, post, pane)
+            a.open_menu(mut u, pos.0, pos.1, .Post(post, pane))
+            return
+        }
+        "mm:user" => { a.open_profile_by_name(mut u, rest, pos); return }
+        "mm:edited" => { if eb.is_id(rest) { a.open_edit_history(mut u, rest) }; return }
+        "mm:image" => {
+            let end = std.num.min(eb.find_byte(rest, '?', 0), eb.find_byte(rest, '#', 0))
+            let name = eb.composer.file_name(rest[0..end].clone())
+            a.open_picture(mut u, eb.FileInfo { id: "@$rest", extension: eb.composer.ext_of(name), name })
+            return
+        }
+        "mm:addmembers" => { a.add_mentioned(mut u, rest); return }
+        "mm:action" => { a.inline_action(mut u, rest); return }
+        "mm:expand" => { a.expand_activity(mut u, rest); return }
+        "mm:channel" => {
+            for c in a.channels.list { if c.name == rest { let id = c.id.clone(); a.open_channel(mut u, id); return } }
+            a.open_channel_by_name(mut u, rest)
+            return
+        }
+        "mm:hashtag" => { let title = a.results_title("#$rest"); a.search(mut u, title, "#$rest"); return }
+        _ => {}
+    }
+    if eb.links.is_internal(url) { return }
+    if eb.links.server_path(url, a.net.base) is .Some(path) { if a.follow_server_link(mut u, path) { return } }
+    a.open_external(mut u, url)
+}
+
+// ---- Permalinks --------------------------------------------------------------------------------------
+
+/// Opens a post where it stands: its channel (joined when it is public), the posts around it, its thread.
+pub fn eb.App.open_permalink(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    if a.to_main_window(mut u, "permalink:$post") { return }
+    if !eb.is_id(post) { a.permalink_not_found(mut u, post); return }
+    a.get_or("/posts/$post", .Extras(.Jump(Jump { id: post.clone() })))
+}
+priv fn eb.App.permalink_not_found(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    a.note("permalink $post not found")
+    a.show_error_page(mut u, .Permalink)
+}
+priv fn eb.App.jump_step(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, move j: Jump) needs { eb.Io } {
+    let j = move j
+    let outside = j.step == 2 && r.status == 404
+    if !r.ok && !outside {
+        if r.lost || r.unreached || r.status == 401 || r.status == 0 { a.fail(mut u, r); return }
+        if j.step == 4 { a.show_error_page(mut u, .Post); return }
+        a.note(r.words())
+        a.permalink_not_found(mut u, j.id)
+        return
+    }
+    match j.step {
+        0 => if r.root() is .Some(n) { j.p = eb.Post.read(n) }
+        1 => if r.root() is .Some(n) { j.ch = eb.Channel.read(n) }
+        4 => if r.root() is .Some(n) { j.root = eb.Post.read(n) }
+        5 => if r.root() is .Some(n) { j.before = eb.PostList.read(n) }
+        6 => { if r.root() is .Some(n) { a.jumped(mut u, j, eb.PostList.read(n)) }; return }
+        _ => {}
+    }
+    let ch = j.p.channel_id.clone()
+    let root = if j.p.root_id.is_empty() { j.p.id.clone() } else { j.p.root_id.clone() }
+    if outside {
+        if j.ch.kind == "P" { a.enter_channel(mut u, j.ch, .Some(j.p.id.clone())); return }
+        if j.ch.kind != "O" { a.permalink_not_found(mut u, j.id); return }
+        j.joined = true
+        j.step = 3
+        a.post_or("/channels/$ch/members", "{\"user_id\":\"${a.me.id}\"}", .Extras(.Jump(move j)))
+        return
+    }
+    if j.step == 2 { j.step = 3 }
+    if j.step == 3 && j.p.root_id.is_empty() { j.root = j.p.clone(); j.step = 4 }
+    j.step += 1
+    let page = "/channels/${j.root.channel_id}/posts?per_page=${eb.posts.PAGE_SIZE}&${eb.posts.CRT}"
+    let path = match j.step {
+        1 => "/channels/$ch"
+        2 => "/channels/$ch/members/${a.me.id}"
+        4 => "/posts/$root"
+        5 => "$page&before=$root"
+        _ => "$page&after=$root"
+    }
+    a.get_or(path, .Extras(.Jump(move j)))
+}
+priv fn eb.App.jumped(mut a: eb.App, mut u: gx.Ui, j: Jump, after: eb.PostList) needs { eb.Io } {
+    if !j.ch.team_id.is_empty() && j.ch.team_id != a.team_id {
+        if !a.in_team(j.ch.team_id) { a.permalink_not_found(mut u, j.id); return }
+        a.switch_team(mut u, j.ch.team_id)
+    }
+    if !a.channels.has(j.ch.id) { a.channels.put(j.ch.id, j.ch.clone()) }
+    if j.joined { a.load_sidebar(mut u, false) }
+    let ids = newest_last(j.before)
+    ids.push(j.root.id.clone())
+    ids.append_cloned(newest_last(after))
+    let users: Vec<str> = []
+    for p in j.before.posts { users.push(p.user_id.clone()); a.store(mut u, p) }
+    for p in after.posts { users.push(p.user_id.clone()); a.store(mut u, p) }
+    a.store(mut u, j.root)
+    a.ensure_users(users)
+    let i = a.chan_ix(j.root.channel_id)
+    a.chan.list[i].ids = ids
+    a.chan.list[i].more = j.before.order.len() >= eb.posts.PAGE_SIZE
+    a.chan.list[i].newer = after.order.len() >= eb.posts.PAGE_SIZE
+    a.chan.list[i].loaded = true
+    a.open_channel(mut u, j.root.channel_id)
+    a.highlight = j.root.id.clone()
+    a.refresh_center(mut u)
+    a.go_to_post(mut u, j.root.id)
+    if !j.p.root_id.is_empty() { a.open_thread(mut u, j.root.id); a.focus_reply = false }
+    a.later(4000, .Extras(.Unlight(j.root.id.clone())))
+}
+fn newest_last(l: eb.PostList) -> Vec<str> {
+    let ids: Vec<str> = []
+    for i in 0..l.order.len() { ids.push(l.order[l.order.len() - 1 - i].clone()) }
+    ids
+}
+priv fn eb.App.in_team(a: eb.App, team: str) -> bool {
+    for t in a.teams { if t.id == team { return true } }
+    false
+}
+
+/// After a jump there are newer posts than the list holds: the next page of them.
+pub fn eb.App.load_newer(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let i = a.chan_ix(ch)
+    let n = a.chan.list[i].ids.len()
+    if a.chan.list[i].loading || n == 0 { return }
+    a.chan.list[i].loading = true
+    a.get_or("/channels/$ch/posts?per_page=${eb.posts.PAGE_SIZE}&${eb.posts.CRT}&after=${a.chan.list[i].ids[n - 1]}", .Extras(.Newer(ch.clone())))
+}
+priv fn eb.App.newer_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, ch: str) needs { eb.Io } {
+    let i = a.chan_ix(ch)
+    a.chan.list[i].loading = false
+    if !r.ok { a.fail(mut u, r); return }
+    let l = if r.root() is .Some(n) { eb.PostList.read(n) } else { eb.PostList {} }
+    let users: Vec<str> = []
+    for p in l.posts { users.push(p.user_id.clone()); a.store(mut u, p) }
+    let have = Set.new<str>()
+    for x in a.chan.list[i].ids { let _ = have.insert(x.clone()) }
+    for x in newest_last(l) { if !have.contains(x) { a.chan.list[i].ids.push(x.clone()) } }
+    a.chan.list[i].newer = l.order.len() >= eb.posts.PAGE_SIZE
+    a.ensure_users(users)
+    a.refresh_center(mut u)
+}
+
+// ---- The profile card ---------------------------------------------------------------------------------
+
+pub fn eb.App.open_profile(mut a: eb.App, mut u: gx.Ui, uid: str, pos: (f32, f32)) needs { eb.Io } {
+    a.ensure_users([uid.clone()])
+    a.load_card(mut u, uid)
+    a.profile = .Some((uid.clone(), pos.0, pos.1))
+    u.dirty = true
+}
+priv fn eb.App.open_profile_by_name(mut a: eb.App, mut u: gx.Ui, name: str, pos: (f32, f32)) needs { eb.Io } {
+    let id: str = ""
+    if a.user_named(name) is .Some(x) { id = x.id.clone() }
+    if !id.is_empty() { a.open_profile(mut u, id, pos); return }
+    if name.is_empty() || name == "here" || name == "channel" || name == "all" { return }
+    a.get_or("/users/username/${eb.url_encode(name)}", .Extras(.Named(pos.0, pos.1)))
+}
+/// Opens the direct messages with somebody, made when there are none yet.
+pub fn eb.App.message_user(mut a: eb.App, mut u: gx.Ui, uid: str) needs { eb.Io } {
+    a.profile = .None
+    let ch: str = ""
+    for c in a.channels.list { if a.dm_user(c) is .Some(x) { if x == uid { ch = c.id.clone() } } }
+    if !ch.is_empty() { a.open_channel(mut u, ch); return }
+    a.post("/channels/direct", "[\"${a.me.id}\",\"$uid\"]", .Extras(.Direct))
+}
+/// "GMT+3", "GMT+5:30".
+fn gmt(offset: i64) -> str {
+    let n = if offset < 0 { -offset } else { offset }
+    let m = n % 3600 / 60
+    "GMT${if offset < 0 { "-" } else { "+" }}${n / 3600}${if m == 0 { "" } else { ":${if m < 10 { "0" } else { "" }}$m" }}"
+}
+/// "2", "5.5".
+fn hours(s: i64) -> str { if s % 3600 == 0 { "${s / 3600}" } else { "${s / 3600}.${(s % 3600 + 180) / 360}" } }
+/// Somebody's clock: "Local Time (GMT+3)" and "2:05 PM (2 hr ahead)". None when their zone is not known.
+priv fn eb.App.local_time(a: eb.App, x: eb.User) -> Option<(str, str)> needs { eb.Io } {
+    let auto = (x.timezone.get_cloned_str("useAutomaticTimezone") ?? "") != "false"
+    let zone = x.timezone.get_cloned_str(if auto { "automaticTimezone" } else { "manualTimezone" }) ?? ""
+    if zone.is_empty() { return .None }
+    let off = eb.native.Sys.zone_offset(zone, a.now_ms).to_i64()
+    if off < -86400 { return .None } // no such zone
+    let here = a.today()
+    let there = eb.Time.at(a.now_ms, off)
+    let mine = (here.day * 86400 + (here.hour * 3600 + here.min * 60 + here.sec).to_i64()) - a.now_ms / 1000
+    let diff = off - mine
+    let rel = if diff == 0 { "" } else { " (${hours(if diff < 0 { -diff } else { diff })} hr ${if diff > 0 { "ahead" } else { "behind" }})" }
+    let min = eb.pad2(there.min)
+    let time = if a.prefs.military() { "${eb.pad2(there.hour)}:$min" } else { "${if there.hour % 12 == 0 { 12u32 } else { there.hour % 12 }}:$min ${if there.hour < 12 { "AM" } else { "PM" }}" }
+    .Some(("Local Time (${gmt(off)})", "$time$rel"))
+}
+
+priv fn eb.App.card_line(a: eb.App, mut u: gx.Ui, s: gx.Style, text: str) needs { eb.Io } { u.label(s.w_full().px(16.0).text_center().truncate(), text) }
+priv fn eb.App.card_subtitle(a: eb.App, mut u: gx.Ui, text: str) needs { eb.Io } { u.label(gx.div().mb(4.0).text_size(11.0).line_height(16.0).semibold().truncate(), text) }
+priv fn eb.App.card_button(a: eb.App, mut u: gx.Ui, glyph: str, label: str, move m: Msg) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().h(32.0).px(16.0).gap(6.0).rounded(4.0).pointer().bg(t.button_bg).text_color(t.button_text).hover_bg(eb.darker(t.button_bg, 0.1)).text_size(12.0).line_height(18.0).semibold())
+    u.on_click(.Extras(m))
+    u.icon(glyph, 14.0)
+    u.text(a.tr(label))
+    u.end()
+}
+priv fn eb.App.card_icon(a: eb.App, mut u: gx.Ui, s: gx.Style, glyph: str, tip: str, move m: Msg) needs { eb.Io } {
+    u.icon_btn_in(s.rounded(4.0), glyph, 32.0, a.t.fg(0.64), a.t.fg(0.08))
+    u.tip(tip)
+    u.on_click(.Extras(m))
+    u.end()
+}
+pub fn eb.App.render_profile(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(at) = a.profile else { return }
+    let uid = at.0.clone()
+    let t = a.t
+    let x = if a.users.get(uid) is .Some(v) { v.to_owned() } else { eb.User {} }
+    let me = uid == a.me.id
+    let role = a.card_role(x)
+    let k = 1.0 - u.anim(gx.id2("profile", at.2.to_u64()), 140)
+    let gone = k * k * k * k * k
+    u.layer(gx.Place { fixed: true, x: at.1, y: at.2, margin: 8.0, prio: 2 })
+    u.el(gx.Style { shadow: gx.LIFT + 4, ..gx.vflex().relative().w(240.0).mt(4.0 * gone).opacity(1.0 - gone).rounded(4.0).bg(t.center_bg).text_color(t.center_text).text_size(14.0).line_height(20.0).border_1().border_color(t.fg(0.16)) })
+    u.set_id(gx.id("profile-card"))
+    u.occlude()
+    u.el(gx.vflex().w_full().items_center().pt(if role.is_some() { 44.0 } else { 24.0 }))
+    u.el(gx.div().mb(8.0))
+    a.avatar(mut u, uid, 120.0, t.center_bg)
+    u.end()
+    if a.card_last_online(x) is .Some(l) { a.card_line(mut u, gx.div().mb(8.0).text_size(11.0).line_height(16.0).text_color(t.fg(0.75)), l) }
+    let full = "${x.first_name} ${x.last_name}".trim().clone()
+    if !full.is_empty() { a.card_line(mut u, gx.div().heading().text_size(20.0).line_height(28.0).semibold(), full) }
+    if x.is_bot && !x.bot_description.is_empty() { u.label(gx.div().w_full().px(16.0).text_center(), x.bot_description) }
+    a.card_line(mut u, gx.div(), "@${x.username}")
+    if !x.nickname.is_empty() { a.card_line(mut u, gx.div().pt(4.0), x.nickname) }
+    if !x.position.is_empty() { a.card_line(mut u, gx.div().pt(4.0), x.position) }
+    u.end()
+    let local = a.local_time(x)
+    let status = a.status_of(uid)
+    let offer = status.is_none() && me && a.config_is("EnableCustomUserStatuses")
+    if !x.email.is_empty() || local.is_some() || status.is_some() || offer {
+        u.leaf_el(gx.div().w_full().shrink0().my(16.0).h(1.0).bg(t.fg(0.08)))
+        if !x.email.is_empty() {
+            u.el(gx.div().w_full().px(16.0).pb(10.0))
+            u.el(gx.hflex().gap(8.0).pointer())
+            u.on_click(.Extras(.Mail(x.email.clone())))
+            u.on_right(.Extras(.MailMenu(x.email.clone())))
+            u.icon("mail", 18.0)
+            u.label(gx.div().flex_1().min_w0().truncate().text_color(t.link).hover_underline(), x.email)
+            u.end()
+            u.end()
+        }
+        if local is .Some(l) {
+            u.el(gx.div().w_full().px(16.0).pb(12.0))
+            a.card_subtitle(mut u, l.0)
+            u.label(gx.div().truncate(), l.1)
+            u.end()
+        }
+        if status.is_some() || offer {
+            u.el(gx.div().w_full().px(16.0).pb(12.0))
+            u.el(gx.vflex())
+            if status is .Some(s) {
+                a.card_subtitle(mut u, if a.status_until(s) is .Some(until) { "${a.tr("Status")} ($until)" } else { a.tr("Status").to_owned() })
+                u.el(gx.hflex().gap(8.0))
+                if !s.emoji.is_empty() { a.emoji_el(mut u, s.emoji, 16.0) }
+                u.text(s.text)
+                u.end()
+            } else {
+                a.card_subtitle(mut u, a.tr("Status"))
+                u.el(gx.hflex().pt(4.0).gap(6.0).text_size(12.0).line_height(18.0).semibold().text_color(t.button_bg).pointer())
+                u.on_click(.Extras(.SetStatus))
+                u.icon("emoticon-plus-outline", 14.0)
+                u.text(a.tr("Set a status"))
+                u.end()
+            }
+            u.end()
+            u.end()
+        }
+    }
+    u.leaf_el(gx.div().w_full().shrink0().my(20.0).h(1.0).bg(t.fg(0.2)))
+    u.el(gx.hflex().w_full().px(16.0).pb(16.0).justify_between().gap(8.0))
+    if me {
+        a.card_button(mut u, "account-outline", "Edit Profile", .EditProfile)
+        a.card_icon(mut u, gx.div(), "send", "Send yourself a message", .Message(uid.clone()))
+    } else {
+        a.card_button(mut u, "send", "Message", .Message(uid.clone()))
+        a.card_icon(mut u, gx.div(), "user-plus", "Add to a Channel", .AddTo(uid.clone()))
+    }
+    u.end()
+    if role is .Some(l) {
+        u.el(gx.div().absolute().top(14.0).left(16.0))
+        a.card_role_tag(mut u, l)
+        u.end()
+    }
+    a.card_icon(mut u, gx.div().absolute().top(8.0).right(8.0), "x", "Close", .CloseCard)
+    u.end()
+    u.end()
+}
+
+/// The status dialog introduces itself to accounts a week old that never saw it.
+pub fn eb.App.custom_status_tutorial(a: eb.App) -> bool {
+    let seen = false
+    if a.prefs.get("custom_status", "custom_status_tutorial_state") is .Some(v) {
+        let d = eb.js.doc(std.bytes.of_str(v))
+        if eb.js.root(d) is .Some(n) { seen = eb.js.b(n, "custom_status_modal_viewed") }
+    }
+    !seen && account_days(a.me.create_at, a.now_ms) >= 7
+}
+fn account_days(created: i64, now: i64) -> i64 { if created <= 0 || now <= created { 0 } else { (now - created + 43200000) / 86400000 } }
+
+test "who and what fits a term" {
+    let x = eb.User { id: "1", username: "anna.K-lee", first_name: "Анна Мария", last_name: "Lee", nickname: "The Boss" }
+    for t in ["", "anna", "k", ".k", "lee", "мар", "анна мария l", "boss"] { assert mention_matches(x, t) }
+    for t in ["nna", "ария", "ee", "oss", "@"] { assert !mention_matches(x, t) }
+    let c = eb.Channel { name: "dev-ops", display_name: "Dev Operations" }
+    assert channel_matches(c, "op dev") && channel_matches(c, "") && !channel_matches(c, "ops")
+    let i = person_item(x, "S", "1")
+    assert i.label == "Анна Мария Lee" && i.detail == "@anna.K-lee · The Boss" && i.you
+    let j = person_item(eb.User { username: "bot" }, "S", "1")
+    assert j.label == "bot" && j.detail == "" && j.insert == "@bot"
+}
+test "clocks on the card" {
+    assert gmt(10800) == "GMT+3" && gmt(-16200) == "GMT-4:30" && gmt(0) == "GMT+0"
+    assert hours(7200) == "2" && hours(19800) == "5.5"
+    assert account_days(0, 5) == 0 && account_days(1, 86400000 * 7) == 7
+}

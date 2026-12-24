@@ -1,0 +1,135 @@
+s	text.html.javadoc
+s	comment.block.documentation.javadoc
+s	punctuation.definition.comment.begin.javadoc
+s	punctuation.definition.comment.end.javadoc
+s	punctuation.definition.keyword.javadoc
+s	keyword.other.documentation.param.javadoc
+s	keyword.other.documentation.see.javadoc
+s	keyword.other.documentation.throws.javadoc
+s	keyword.other.documentation.uses-or-provides.javadoc
+s	keyword.other.documentation.javadoc
+s	punctuation.definition.comment.javadoc
+s	meta.block-tag.javadoc
+s	variable.parameter.javadoc
+s	markup.underline.link.javadoc
+s	punctuation.section.inline-tag.begin.javadoc
+s	keyword.other.documentation.code-or-literal.javadoc
+s	keyword.other.documentation.link.javadoc
+s	keyword.other.documentation.value.javadoc
+s	punctuation.section.inline-tag.end.javadoc
+s	meta.inline-tag.javadoc
+s	markup.raw.javadoc
+s	meta.label.javadoc
+r	
+r	/\*\*
+r	\*/
+r	\s*(?=@)
+r	(?=\*/)
+r	(?=^\s*\*?\s*@)
+r	(@)param\b
+r	(@)see\b
+r	(@)(throws|exception)\b
+r	(@)(uses|provides)\b
+r	(@)(return|deprecated|author|version|since|apiNote|impl(?:Note|Spec)|moduleGraph|serial(?:Field|Data)?)\b
+r	@
+r	(?=(?=^\s*\*?\s*@))
+r	^\s*(\*)?\s*(?=@)
+r	\S+
+r	(?=['<])
+r	(?=\S)
+r	(?:(?:[\p{L}_$][\p{L}\p{N}_$]*)\.)*(?:[\p{L}_$][\p{L}\p{N}_$]*)(?:#(?:[\p{L}_$][\p{L}\p{N}_$]*))?|#(?:[\p{L}_$][\p{L}\p{N}_$]*)
+r	^\s*(\*)(?!/)\s*(?!\s*@)
+r	\(
+r	({)((@)(?:code|literal))(?:\s+|(?=\}))
+r	({)((@)link(?:plain)?)\b
+r	({)((@)value)\b
+r	({)((@)(?:index|extLink))\b
+r	({)((@)inheritDoc)(})
+r	\)
+r	.
+r	^\s+
+r	\s*
+r	\}
+r	\{
+r	(?=\})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1,2		+3,4	5	
+c		1,0				
+m	2		0=1,3	<		
+c						contents
+m	3			+6,7	8	
+m	0			+9		
+c						
+m	4			<		
+c						
+m	5			<		
+c				14		javadoc-block-tags
+m	6	5	1=4	+10,11		
+m	7	6	1=4	+10,12		
+m	8	7	1=4	+10,13		
+m	9	8	1=4	+10,13		
+m	10	9	1=4	+10		
+m	11			<		
+c						
+m	12			<		
+c				14		
+m	13		1=10	+15,7	16	
+i	17
+c	11			14		javadoc-block-tag-base
+i	17
+c				14		param-tag-parameter
+m	14	12		<		
+c				14		see-tag-content
+m	15			<		
+m	16			=13		
+c				14		reference
+m	17	13		=18		
+c						prototype
+m	18		1=10			
+c						
+m	5			<		
+c						
+m	12			<		
+c				14		inline-formatting
+i	19
+i	29:2
+c				14		
+m	19	13		=20		
+m	0			<		
+c				14		javadoc-inline-tags
+m	20		1=14;2=15;3=4	+21		
+m	21		1=14;2=16;3=4	+22,23,24		
+m	22		1=14;2=17;3=4	+22,24		
+m	23		1=14;2=9;3=4	+22		
+m	24	19	1=14;2=9;3=4;4=18			
+c				14		
+m	25	13		<		
+m	26	13				
+c	19			14		
+i	25
+i	26
+m	27					
+m	26	20				
+c	19			14		javadoc-inline-tag-base
+i	25
+c				14		link-tag-label
+m	28			=27		
+c				14		reference-in-inline-tag
+m	0			=13	28	
+c				14		javadoc-inline-tag-terminator
+m	29	18		<		
+c				14		code-tag-bracket-balancing
+m	30	20		+29		
+c		21		14		
+i	29:2
+m	31			<		
+c						
+m	31			<		
+c				14		
+m	29	20		<		
+i	26
+m	26	20				

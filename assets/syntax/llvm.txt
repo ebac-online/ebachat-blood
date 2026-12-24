@@ -1,0 +1,46 @@
+s	source.llvm
+s	keyword.instruction.llvm
+s	storage.modifier.llvm
+s	storage.type.llvm
+s	storage.type.language.llvm
+s	variable.language.llvm
+s	variable.metadata.llvm
+s	comment.llvm
+s	constant.numeric.float.llvm
+s	constant.numeric.integer.llvm
+s	string.quoted.double.llvm
+s	constant.character.escape.lvvm
+r	
+r	\b(add|alloca|and|ashr|atomic|atomicrmw|bitcast|br|call|cmpxchg|eq|exact|extractelement|extractvalue|fadd|fcmp|fdiv|fence|fmul|fpext|fptosi|fptoui|fptrunc|frem|fsub|getelementptr|icmp|inbounds|indirectbr|insertelement|insertvalue|inttoptr|invoke|landingpad|load|lshr|mul|ne|nsw|nuw|oeq|oge|ogt|ole|olt|one|or|ord|phi|ptrtoint|resume|ret|sdiv|select|sext|sge|sgt|shl|shufflevector|sitofp|sle|slt|srem|store|sub|switch|to|trunc|udiv|ueq|uge|uge|ugt|ugt|uitofp|ule|ule|ult|ult|une|uno|unreachable|unwind|urem|va_arg|xor|zext)\b(?!\s*:)
+r	\b(acq_rel|acquire|addrspace|alias|align|alignstack|alwaysinline|appending|argmemonly|attributes|asm|blockaddress|byval|c|cc|ccc|coldcc|common|constant|convergent|datalayout|declare|default|define|deplibs|dereferenceable|dereferenceable_or_null|dllexport|dllimport|except|extern_weak|external|false|fastcc|gc|global|hidden|inalloca|inaccessiblememonly|inaccessiblemem_or_argmemonly|inlinehint|inreg|internal|jumptable|linkonce|linkonce_odr|local_unnamed_addr|metadata|minsize|module|monotonic|naked|nest|noalias|nobuiltin|noduplicate|nonnull|nocapture|noimplicitfloat|noinline|nonlazybind|noredzone|noreturn|norecurse|nounwind|null|opaque|optnone|optsize|personality|prefix|prologue|private|protected|ptx_device|ptx_kernel|readnone|readonly|release|returned|returns_twice|safestack|sanitize_address|sanitize_memory|sanitize_thread|section|seq_cst|sideeffect|signext|sret|ssp|sspreq|sspstrong|swiftself|swifterror|tail|target|thread_local|triple|true|type|undef|unnamed_addr|unordered|uwtable|volatile|weak|weak_odr|writeonly|x86_fastcallcc|x86_stdcallcc|zeroext|zeroinitializer)\b(?!\s*:)
+r	([%@][-a-zA-Z$._][-a-zA-Z$._0-9]*(\s*\*)+)
+r	\b(void|i\d+\**|half|float|double|fp128|x86_fp80|ppc_fp128|x86mmx|label|metadata)
+r	([%@][-a-zA-Z$._][-a-zA-Z$._0-9]*)
+r	([%]\d+)
+r	(!\d+)
+r	(![-a-zA-Z$._][-a-zA-Z$._0-9]*)
+r	;.*(?m:$)
+r	\b\d+\.\d+(e-?\d+)\b
+r	\b(\d+|0(x|X)[a-fA-F0-9]+)\b
+r	"
+r	\\..
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+m	3	3				
+m	4	4				
+m	5	5				
+m	6	5				
+m	7	6				
+m	8	6				
+m	9	7				
+m	10	8				
+m	11	9				
+m	12			+3		
+c	10					
+m	12			<		
+m	13	11				

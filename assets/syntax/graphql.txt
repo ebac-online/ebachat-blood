@@ -1,0 +1,380 @@
+s	source.graphql
+s	keyword.declaration.directive.graphql
+s	punctuation.definition.comment.graphql
+s	punctuation.separator.sequence.graphql
+s	string.quoted.multiline.begin.graphql
+s	string.quoted.double.begin.graphql
+s	keyword.declaration.query.graphql
+s	keyword.declaration.mutation.graphql
+s	keyword.declaration.subscription.graphql
+s	keyword.declaration.fragment.graphql
+s	keyword.declaration.schema.graphql
+s	keyword.declaration.scalar.graphql
+s	keyword.declaration.type.graphql
+s	keyword.declaration.type.interface.graphql
+s	keyword.declaration.type.enum.graphql
+s	keyword.declaration.type.input.graphql
+s	punctuation.section.group.begin.graphql
+s	punctuation.definition.annotation.graphql
+s	entity.name.definition.graphql
+s	comment.line.graphql
+s	string.quoted.multiline.graphql
+s	constant.character.escape.graphql
+s	string.quoted.multiline.end.graphql
+s	string.quoted.double.graphql
+s	string.quoted.double.end.graphql
+s	constant.character.escape.hex.graphql
+s	invalid.illegal.escape.hex.graphql
+s	invalid.illegal.escape.graphql
+s	punctuation.section.block.begin.graphql
+s	entity.name.query.graphql
+s	entity.name.mutation.graphql
+s	entity.name.subscription.graphql
+s	keyword.other.graphql
+s	entity.name.fragment.graphql
+s	entity.name.type.scalar.graphql
+s	keyword.declaration.implements.graphql
+s	entity.name.type.object.graphql
+s	entity.name.type.interface.graphql
+s	punctuation.separator.key-value.graphql
+s	entity.name.type.union.graphql
+s	entity.name.type.enum.graphql
+s	entity.name.type.input.graphql
+s	keyword.operator.graphql
+s	constant.language.graphql
+s	punctuation.section.group.end.graphql
+s	meta.block.graphql
+s	punctuation.section.block.end.graphql
+s	entity.name.field.graphql
+s	variable.function.annotation.graphql
+s	support.function.graphql
+s	punctuation.definition.variable.graphql
+s	variable.parameter.graphql
+s	variable.type.graphql
+s	support.type.graphql
+s	entity.name.constant.graphql
+s	punctuation.separator.type.graphql
+s	punctuation.separator.key-value
+s	constant.numeric.float.graphql
+s	constant.numeric.integer.graphql
+s	constant.language.null.graphql
+s	constant.language.boolean.true.graphql
+s	constant.language.boolean.false.graphql
+s	constant.other.graphql
+s	punctuation.definition.string.begin.graphql
+s	punctuation.section.sequence.begin.graphql
+s	punctuation.section.mapping.begin.graphql
+s	storage.modifier.required.graphql
+s	storage.modifier.list.graphql
+s	variable.other.graphql
+s	string.quoted.triple.graphql
+s	punctuation.definition.string.end.graphql
+s	meta.sequence.graphql
+s	punctuation.section.sequence.end.graphql
+s	meta.mapping.graphql
+s	punctuation.section.mapping.end.graphql
+s	meta.mapping.key.graphql
+r	
+r	(?=")
+r	directive(?!(?:[_0-9A-Za-z]))
+r	#
+r	,
+r	"""
+r	"
+r	query(?!(?:[_0-9A-Za-z]))
+r	(?=\{)
+r	mutation(?!(?:[_0-9A-Za-z]))
+r	subscription(?!(?:[_0-9A-Za-z]))
+r	fragment(?!(?:[_0-9A-Za-z]))
+r	schema(?!(?:[_0-9A-Za-z]))
+r	scalar(?!(?:[_0-9A-Za-z]))
+r	type(?!(?:[_0-9A-Za-z]))
+r	interface(?!(?:[_0-9A-Za-z]))
+r	union(?!(?:[_0-9A-Za-z]))
+r	enum(?!(?:[_0-9A-Za-z]))
+r	input(?!(?:[_0-9A-Za-z]))
+r	on(?!(?:[_0-9A-Za-z]))
+r	\(
+r	(@)((?:(?:[_A-Za-z])(?:[_0-9A-Za-z])*(?!(?:[_0-9A-Za-z]))))
+r	(?m:$)
+r	\\"""
+r	\\u\h{4}
+r	\\u\h{,3}
+r	\\["\\/bfnrt]
+r	\\.
+r	\{
+r	@
+r	(?:(?:[_A-Za-z])(?:[_0-9A-Za-z])*(?!(?:[_0-9A-Za-z])))
+r	(?=on(?!(?:[_0-9A-Za-z])))
+r	implements(?!(?:[_0-9A-Za-z]))
+r	=
+r	\|
+r	(?x)(?:⏎  QUERY|MUTATION|SUBSCRIPTION|FIELD|FRAGMENT_DEFINITION|FRAGMENT_SPREAD|INLINE_FRAGMENT⏎  |SCHEMA|SCALAR|OBJECT|FIELD_DEFINITION|ARGUMENT_DEFINITION|INTERFACE|UNION|ENUM|ENUM_VALUE|INPUT_OBJECT|INPUT_FIELD_DEFINITION⏎)(?!(?:[_0-9A-Za-z]))⏎
+r	(?=\S)
+r	\)
+r	\}
+r	(?:skip|include|deprecated)(?!(?:[_0-9A-Za-z]))
+r	(\$)((?:(?:[_A-Za-z])(?:[_0-9A-Za-z])*(?!(?:[_0-9A-Za-z]))))
+r	(?:Int|Float|String|Boolean|ID)(?!(?:[_0-9A-Za-z]))
+r	(?:query|mutation|subscription)
+r	&
+r	:
+r	\$
+r	(?:-?(?:0|[1-9]\d*))(?:(?:\.\d*)(?:[Ee][-+]?\d*)?|(?:[Ee][-+]?\d*))(?!(?:[_0-9A-Za-z]))
+r	(?:-?(?:0|[1-9]\d*))(?!(?:[_0-9A-Za-z]))
+r	null(?!(?:[_0-9A-Za-z]))
+r	true(?!(?:[_0-9A-Za-z]))
+r	false(?!(?:[_0-9A-Za-z]))
+r	\[
+r	!
+r	\]
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1			+4		
+i	5
+i	6
+m	2	1		+7,8,9		
+c						prototype
+m	3	2		+10		
+m	4	3				
+c				3		description
+m	5	4		=11		
+m	6	5		=12		
+c				3		executable-declaration
+m	7	6		+13,14,15,16		
+m	8			+13		
+m	9	7		+13,14,15,17		
+m	10	8		+13,14,15,18		
+m	11	9		+13,14,19,20		
+c				3		type-declarations
+m	12	10		+21,14		
+m	13	11		+14,22		
+m	14	12		+23,14,24,25		
+m	15	13		+23,14,24,26		
+m	16	13		+27,14,28		
+m	17	14		+29,14,30		
+m	18	15		+31,14,32		
+c				3		
+m	19	1		=33,34		
+i	35
+c				3		arguments-definition
+m	20	16		=36		
+i	35
+c				3		directive-definition-name
+m	21		1=17;2=18	<		
+i	35
+c	19					
+m	22			<		
+c	20					
+m	23	21				
+m	5	22		<		
+c	23					
+m	6	24		<		
+m	24	25				
+m	25	26				
+m	26	21				
+m	27	27				
+c				3		selection-set
+m	28	28		=37		
+i	35
+c				3		directives
+m	29	17		+38,39		
+i	35
+c				3		variable-definitions
+m	20	16		=40		
+i	35
+c				3		query-name
+m	30	29		<		
+i	35
+c				3		mutation-name
+m	30	30		<		
+i	35
+c				3		subscription-name
+m	30	31		<		
+i	35
+c				3		type-condition
+m	19	32		=41		
+i	35
+c				3		fragment-name
+m	31			<		
+m	30	33		<		
+i	35
+c				3		schema-definition
+m	28	28		=42		
+i	35
+c				3		scalar-name
+m	30	34		<		
+i	35
+c				3		type-definition
+m	28	28		=43		
+i	35
+c				3		implements
+m	32	35		=44,45		
+i	35
+c				3		type-name
+m	30	36		<		
+i	35
+c				3		interface-name
+m	30	37		<		
+i	35
+c				3		
+m	33	38		=46,47		
+i	35
+c				3		union-name
+m	30	39		<		
+i	35
+c				3		enum-definition
+m	28	28		=48		
+i	35
+c				3		enum-name
+m	30	40		<		
+i	35
+c				3		input-definition
+m	28	28		=49		
+i	35
+c				3		input-name
+m	30	41		<		
+i	35
+c				3		
+m	34	42		+34		
+i	35
+c				3		directive-location
+m	35	43		<		
+i	35
+c				3		else-pop
+m	36			<		
+c				3		
+m	37	44		<		
+i	50
+c	45			3		
+m	38	46		<		
+m	30	47		+13,14,51,52		
+c				3		arguments
+m	20	16		=53		
+i	35
+c				3		directive-name
+m	39	48,49		<		
+m	30	48		<		
+i	35
+c				3		
+m	37	44		<		
+m	40		1=50;2=51	+54,55		
+c				3		type-named
+m	41	52,53		<		
+m	30	52		<		
+c	45			3		
+m	38	46		<		
+m	42	32		+56		
+c	45			3		
+m	38	46		<		
+m	1			+4		
+m	30	47		+57,8		
+c				3		
+m	43	42		+41		
+i	35
+c				3		
+i	41
+i	35
+c				3		
+m	34	42		+41		
+i	35
+c				3		
+i	41
+i	35
+c	45			3		
+m	38	46		<		
+m	1			+4		
+m	30	54		+14		
+c	45			3		
+m	38	46		<		
+i	50
+c				3		input-value-definition
+m	1			+4		
+m	30	51		+58		
+c				3		field-arguments
+m	20	16		=59		
+i	35
+c				3		aliased-field-name
+m	44	38		=60		
+i	35
+c				3		
+m	37	44		<		
+m	30	51		+61		
+i	35
+c				3		
+i	62
+c				3		
+m	44	55		=63		
+i	35
+c				3		
+m	44	38		=41		
+i	35
+c				3		
+m	44	38		=14,63		
+i	35
+c				3		
+m	44	56		=14,62,63		
+i	35
+c				3		
+m	37	44		<		
+m	30	51		+64		
+c				3		
+m	30	51		<		
+i	35
+c				3		
+m	44	38		=65		
+i	35
+c				3		default-value
+m	33	38		=65		
+i	35
+c						type
+m	0			=66,67		
+c				3		
+m	44	55		=65		
+i	35
+c				3		value
+m	45	50		=68		
+m	46	57		<		
+m	47	58		<		
+m	48	59		<		
+m	49	60		<		
+m	50	61		<		
+m	30	62		<		
+m	5	63		=69		
+m	6	63		=70		
+m	51	64		=71		
+m	28	65		=72		
+i	35
+c				3		type-non-null
+m	52	66		<		
+i	35
+c				3		type-value
+i	41
+m	51	67		=73,63		
+i	35
+c				3		
+m	30	68		<		
+c	69					
+m	23	21				
+m	5	70		<		
+c	23					
+m	6	70		<		
+m	24	25				
+m	25	26				
+m	26	21				
+m	27	27				
+c	71			3		
+m	53	72		<		
+m	36			+65		
+c	73			3		
+m	38	74		<		
+m	30	75		+74		
+c				3		
+m	53	67		<		
+i	35
+c				3		
+m	44	38		=65		
+i	35

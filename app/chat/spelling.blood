@@ -1,0 +1,233 @@
+/// Red lines under misspelt words, what to write instead, and the boxes' own menu.
+/// Ported from `src/chat/spelling.rs`.
+namespace eb.spelling
+
+pub const PANES: [eb.Pane; 3] = [.Center, .Rhs, .Edit]
+/// The word being typed is only judged after a pause.
+const TYPING_PAUSE: u64 = 1500
+const CACHE_MAX: u64 = 4096
+
+/// What only this module keeps, by pane where it is a list of three.
+pub struct State {
+    /// The text the marks are for.
+    seen: [str; 3] = ["", "", ""]
+    marks: [Vec<gx.Mark>; 3] = [[], [], []]
+    waits: u64 = 0
+    /// What the system's speller said of a word.
+    known: Map<str, bool> = Map.new<str, bool>()
+    /// The open menu: what the word may be, and for a right click the edit items, with whether text is selected.
+    fixes: Vec<str> = []
+    edits: Option<bool> = .None
+}
+
+pub enum Msg {
+    Menu(eb.Pane)
+    Paused(eb.Pane, u64)
+    /// Bytes from, to, the word there and the one instead.
+    Fix(eb.Pane, u64, u64, str, str)
+    Learn(str)
+    /// Ctrl and this letter in a box.
+    Do(eb.Pane, i32)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Menu(p) => a.spelling_menu(mut u, p)
+        .Paused(p, wait) => if wait == a.s.spelling.waits { a.mark_spelling(mut u, p, false) }
+        .Fix(p, from, to, word, fix) => {
+            let text = u.field_text(p.box())
+            if from > to || to > text.len() || !std.text.matches_at(text, from, word) || to - from != word.len() { return }
+            u.field_replace(p.box(), from, to, fix)
+            u.focus_on(p.box())
+            a.box_changed(mut u, p)
+        }
+        .Learn(word) => a.learn_spelling(mut u, word)
+        .Do(p, code) => {
+            u.focus_on(p.box())
+            if code == 'v' { if a.paste(mut u, p) { a.box_changed(mut u, p); return } }
+            let _ = u.key_down(code, ui.Mods { cmd: true })
+        }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+priv fn eb.App.known(mut a: eb.App, word: str) -> bool needs { eb.Io } {
+    if a.s.spelling.known.lookup(word) is .Some(ok) { return ok }
+    if a.s.spelling.known.len() >= CACHE_MAX { a.s.spelling.known = Map.new<str, bool>() }
+    let ok = eb.native.Sys.spell_ok(std.bytes.of_str(word)) != 0
+    a.s.spelling.known.insert(word.clone(), ok)
+    ok
+}
+fn suggestions(word: str) -> Vec<str> needs { eb.Io } {
+    let b = std.Vec.filled<u8>(4096, 0)
+    let n = eb.native.Sys.spell_suggest(std.bytes.of_str(word), mut b)
+    let out: Vec<str> = []
+    if n > 0 {
+        for l in std.text.from_utf8_lossy(b[0..n.to_u64()]).split("\n") {
+            // A checker of another alphabet offers nonsense.
+            if !l.is_empty() && l != word && cyrillic(l) == cyrillic(word) && !out.contains(l) && out.len() < 5 { out.push(l.clone()) }
+        }
+    }
+    out
+}
+fn cyrillic(s: str) -> bool { for c in s.chars() { let v: u32 = c; if v >= 0x400 && v <= 0x4FF { return true } }; false }
+
+fn is_upper(c: u32) -> bool { eb.low(c) != c }
+/// Mentions, channels, links, paths, code and numbers are nobody's spelling.
+fn not_prose(token: str) -> bool {
+    let first = token.byte(0)
+    if token.contains("://") || token.contains("@") || first == '~' || first == '#' || first == ':' || first == '/' || first == '\\' || first == '$' || first == '<' || first == '&' { return true }
+    let a = token.len()
+    let b: u64 = 0
+    let i: u64 = 0
+    for c in token.chars() {
+        let v: u32 = c
+        if eb.alnum(v) {
+            if !std.text.is_alphabetic(c) { return true }
+            if a > i { a = i }
+            b = i
+        }
+        i += eb.paste.char_len(v)
+    }
+    if a > b { return false }
+    for x in [".", "/", "\\", "_", "=", ":", "+"] { if token[a..b].contains(x) { return true } }
+    false
+}
+/// One letter, or capitals after the first: a name or an abbreviation.
+fn skip_word(word: str) -> bool {
+    let n: u64 = 0
+    for c in word.chars() { n += 1; if n > 1 && is_upper(c) { return true } }
+    n < 2
+}
+/// The words of a message to check, as byte ranges.
+pub fn words(text: str) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = []
+    let fence = false
+    let start: u64 = 0
+    for line in text.split("\n") {
+        let from = start
+        start += line.len() + 1
+        if line.trim_start().starts_with("```") { fence = !fence; continue }
+        if fence { continue }
+        let code = false
+        let tok: Option<u64> = .None
+        let i: u64 = 0
+        for c in line.chars() {
+            let v: u32 = c
+            if v == '`' || eb.is_space(v) {
+                if tok is .Some(b) { if !code { token_words(line[b..i].clone(), from + b, mut out) } }
+                tok = .None
+                if v == '`' { code = !code }
+            } else if tok.is_none() { tok = .Some(i) }
+            i += eb.paste.char_len(v)
+        }
+        if tok is .Some(b) { if !code { token_words(line[b..line.len()].clone(), from + b, mut out) } }
+    }
+    out
+}
+fn token_words(tok: str, base: u64, mut out: Vec<(u64, u64)>) {
+    if not_prose(tok) { return }
+    let word: Option<(u64, u64)> = .None
+    let quote = false
+    let i: u64 = 0
+    for c in tok.chars() {
+        let v: u32 = c
+        let end = i + eb.paste.char_len(v)
+        if std.text.is_alphabetic(c) {
+            word = .Some((if word is .Some(w) { w.0 } else { i }, end))
+            quote = false
+        } else if (v == '\'' || v == 0x2019) && word.is_some() && !quote { quote = true }
+        else {
+            if word is .Some(w) { if !skip_word(tok[w.0..w.1].clone()) { out.push((base + w.0, base + w.1)) } }
+            word = .None
+            quote = false
+        }
+        i = end
+    }
+    if word is .Some(w) { if !skip_word(tok[w.0..w.1].clone()) { out.push((base + w.0, base + w.1)) } }
+}
+
+/// The misspelt words of a pane's box, for `u.field`.
+pub fn eb.App.bad_words(a: eb.App, pane: eb.Pane) -> Vec<gx.Mark> { a.s.spelling.marks[pane.ix()].clone() }
+
+/// Marks a box anew when its text is not what the marks are for.
+pub fn eb.App.check_spelling(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let text = u.field_text(pane.box())
+    if a.s.spelling.seen[pane.ix()] == text { return }
+    a.s.spelling.seen[pane.ix()] = text
+    a.mark_spelling(mut u, pane, true)
+}
+priv fn eb.App.mark_spelling(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, typing: bool) needs { eb.Io } {
+    let text = u.field_text(pane.box())
+    let caret = u.field_caret(pane.box())
+    let marks: Vec<gx.Mark> = []
+    let waiting = false
+    for w in words(text) {
+        if a.known(text[w.0..w.1].clone()) { continue }
+        if typing && w.1 == caret.1 { waiting = true } else { marks.push(gx.Mark { a: w.0.to_u32(), b: w.1.to_u32() }) }
+    }
+    a.s.spelling.marks[pane.ix()] = marks
+    a.s.spelling.waits += 1
+    if waiting { a.later(TYPING_PAUSE, .Spelling(.Paused(pane, a.s.spelling.waits))) }
+}
+
+priv fn eb.App.spelling_menu(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let text = u.field_text(pane.box())
+    let caret = u.field_caret(pane.box())
+    let (from, to, word) = (0u64, 0u64, "")
+    for w in words(text) {
+        if w.0 <= caret.1 && caret.1 <= w.1 && !a.known(text[w.0..w.1].clone()) { from = w.0; to = w.1; word = text[w.0..w.1].clone(); break }
+    }
+    a.s.spelling.fixes = if word.is_empty() { [] } else { suggestions(word) }
+    a.s.spelling.edits = .Some(caret.0 != caret.1)
+    a.menu_here(mut u, .Spelling(pane, from, to, word))
+}
+/// Ctrl+Space: what the last misspelt word before the caret may be, over the caret.
+pub fn eb.App.open_spell_fixes(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let text = u.field_text(pane.box())
+    let caret = u.field_caret(pane.box()).1
+    let last: Option<(u64, u64)> = .None
+    for w in words(text) { if w.0 <= caret && !a.known(text[w.0..w.1].clone()) { last = .Some(w) } }
+    let .Some(w) = last else { return }
+    let word = text[w.0..w.1].clone()
+    let fixes = suggestions(word)
+    let .Some(at) = u.caret_place(pane.box()) else { return }
+    if fixes.is_empty() { return }
+    a.s.spelling.fixes = fixes
+    a.s.spelling.edits = .None
+    a.open_menu_up(mut u, at.0, at.1 - 4.0, .Spelling(pane, w.0, w.1, word))
+}
+/// The lines of the menu for a word ("": only the edit items): what it may be, "Add to dictionary" and the rest.
+pub fn eb.App.spelling_items(a: eb.App, pane: eb.Pane, from: u64, to: u64, word: str) -> Vec<eb.overlay.Item> needs { eb.Io } {
+    let v: Vec<eb.overlay.Item> = []
+    for f in a.s.spelling.fixes { v.push(eb.overlay.raw_item(f, "", .Spelling(.Fix(pane, from, to, word.clone(), f.clone())))) }
+    let .Some(selected) = a.s.spelling.edits else { return v }
+    if !word.is_empty() { v.push(eb.overlay.item("Add to dictionary", "", .Spelling(.Learn(word.clone())))) }
+    v.push(eb.overlay.Item { sep: !v.is_empty(), ..eb.overlay.item("Cut", "", if selected { .Spelling(.Do(pane, 'x')) } else { .None }) })
+    v.push(eb.overlay.item("Copy", "", if selected { .Spelling(.Do(pane, 'c')) } else { .None }))
+    v.push(eb.overlay.item("Paste", "", .Spelling(.Do(pane, 'v'))))
+    v.push(eb.overlay.Item { sep: true, ..eb.overlay.item("Select All", "", .Spelling(.Do(pane, 'a'))) })
+    v
+}
+pub fn eb.App.learn_spelling(mut a: eb.App, mut u: gx.Ui, word: str) needs { eb.Io } {
+    eb.native.Sys.spell_add(std.bytes.of_str(word))
+    let _ = a.s.spelling.known.remove(word)
+    a.s.spelling.seen = ["", "", ""]
+    u.dirty = true
+}
+
+fn listed(s: str) -> str { let v: Vec<str> = []; for w in words(s) { v.push(s[w.0..w.1].clone()) }; std.text.join(v, " ") }
+test "only words of prose are checked" {
+    let cases: [(str, str)] = [
+        ("Привет, мир! don't stop", "Привет мир don't stop"), ("hi @alice in ~town-square :smile: #tag /join", "hi in"),
+        ("see https://x.io/a and a.b@c.de or main.rs", "see and or"), ("an API in GitLab, iPhone x2 snake_case", "an in"),
+        ("**жирный** _курсив_ кто-то", "жирный курсив кто то"), ("say `fn mian` here", "say here"),
+        ("a\n```\nlet teh = 1;\n```\nдалее", "далее"), ("open `code here\nnext line", "open next line"),
+        ("'quoted' it's", "quoted it's"), ("ab'' cd", "ab cd"), ("", ""),
+    ]
+    for c in cases { assert listed(c.0) == c.1 }
+}

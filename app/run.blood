@@ -1,0 +1,60 @@
+/// The window and its event loop.
+namespace eb
+
+const EV_RESIZE: u32 = 2
+const EV_MOVE: u32 = 3
+const EV_DOWN: u32 = 4
+const EV_UP: u32 = 5
+const EV_SCROLL: u32 = 6
+const EV_KEY: u32 = 7
+const EV_TEXT: u32 = 8
+const EV_QUIT: u32 = 10
+const EV_HOTKEY: u32 = 11
+const EV_BLUR: u32 = 12
+const EV_FOCUS: u32 = 13
+const EV_PREEDIT: u32 = 15
+const EV_COMMIT: u32 = 16
+
+fn fonts(host: u64) needs { ui.WindowHost } {
+    let dir = "assets/fonts/"
+    let set = [
+        (gx.FACE_SANS, "OpenSans-Regular.ttf", 0u64), (gx.FACE_ITALIC, "OpenSans-Italic.ttf", 0u64),
+        (gx.FACE_SEMI, "OpenSans-SemiBold.ttf", 2u64), (gx.FACE_BOLD, "OpenSans-Bold.ttf", 3u64),
+        (gx.FACE_HEAD, "Metropolis-SemiBold.otf", 2u64)
+    ]
+    // The weight is also that of the letters a font lacks (Cyrillic in Metropolis): 2 is semibold.
+    for f in set { let _ = ui.WindowHost.font(host, f.0.to_u64(), "${dir}${f.1}", f.2) }
+    let _ = ui.WindowHost.font(host, gx.FACE_HEAD_ELSE.to_u64(), "Segoe UI", 2)
+    // There is no bold italic: the italic thickened, as DirectWrite makes it for GPUI. 3 is bold, 4 more italic.
+    let _ = ui.WindowHost.font(host, gx.FACE_BOLD_ITALIC.to_u64(), "${dir}OpenSans-Italic.ttf", 3)
+    let _ = ui.WindowHost.font(host, gx.FACE_MONO.to_u64(), "Consolas", 0)
+    let _ = ui.WindowHost.font(host, gx.FACE_MONO_BOLD.to_u64(), "Consolas", 3)
+    let _ = ui.WindowHost.font(host, gx.FACE_MONO_ITALIC.to_u64(), "Consolas", 4)
+}
+
+fn feed(mut u: gx.Ui, e: ui.engine.HostEvent) needs { ui.WindowHost } {
+    let x = e.a.to_f32() / 16.0 / u.zoom
+    let y = e.b.to_f32() / 16.0 / u.zoom
+    let mods = ui.engine.mac_mods(e.mods)
+    if e.kind != EV_RESIZE { u.mods = mods }
+    match e.kind {
+        EV_RESIZE => {
+            u.width = x
+            u.height = y
+            u.dirty = true
+        }
+        EV_MOVE => u.moved(x, y)
+        EV_DOWN => u.pressed(x, y, (e.mods >> 16) & 3, e.t_ns)
+        EV_UP => u.released(x, y, (e.mods >> 16) & 3)
+        EV_SCROLL => { let k = u.zoom / 24.0; if mods.shift { u.wheeled(y * k, 0.0) } else { u.wheeled(x * k, y * k) } }
+        EV_KEY => { let _ = u.key_down(e.a, mods) }
+        EV_TEXT => if e.b >= 32 && e.b != 127 {
+            let b: Vec<u8> = []
+            let _ = b.push_scalar(e.b.to_u32())
+            u.type_text(std.text.from_utf8_lossy(b), true)
+        }
+        EV_FOCUS => { u.active = true; u.dirty = true }
+        EV_BLUR => { u.active = false; u.dirty = true }
+        _ => {}
+    }
+}

@@ -1,0 +1,80 @@
+s	source.fstab
+s	comment.line
+s	punctuation.accessor
+s	keyword.other.device
+s	string.unquoted.mountpoint
+s	invalid.illegal
+s	variable.parameter.filesystem
+s	entity.name.option
+s	entity.other.separator
+s	variable.parameter
+s	punctuation.separator
+s	constant.numeric
+r	
+r	^
+r	\s*#.*(?m:$)
+r	\s*([^=\s]+=)([^\s]+)\s*
+r	\s*(//|\\\\)([^\s]+)\s*
+r	\s*([^\s]+)(:)([^\s]+)\s*
+r	\s*[^\s/\\]+\s*
+r	\s*(/dev/)([^\s]+)\s*
+r	\s*([^\s/]*/)*([^\s]+)\s*
+r	\s*/[^\s]*\s*
+r	\s*[^\s]+\s*
+r	.*(?m:$)
+r	([^\s,=]+)(=)([^\s,]+)
+r	[^\s,]+
+r	,
+r	\s+
+r	\s*[012]\s*
+r	.*
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1			+4		
+c						comment
+m	2	1				
+c						fstab_device
+i	3
+m	3		1=2;2=3	=5		
+m	4		1=2;2=3	=5		
+m	5		1=3;2=2;3=3	=5		
+m	6	3		=5		
+m	7		1=2;2=3	=5		
+m	8		1=2;2=3	=5		
+i	6
+c						fstab_mountpoint
+i	3
+m	9	4		=7		
+m	10	5		=7		
+i	6
+c						clear
+m	11			<		
+c						fstab_filesystem
+i	3
+m	10	6		=8		
+i	6
+c						fstab_options
+i	3
+m	12		1=7;2=8;3=9			
+m	13	7				
+m	14	10				
+m	15			=9		
+i	6
+c						fstab_dump
+i	3
+m	16	11		=10		
+m	10	5		=10		
+i	6
+c						fstab_pass
+i	3
+m	16	11		=11		
+m	10	5		=11		
+i	6
+c						expected_eol
+i	3
+i	6
+m	17	5				

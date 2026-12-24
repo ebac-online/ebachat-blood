@@ -1,0 +1,28 @@
+s	text.html.ruby
+s	punctuation.definition.comment.erb
+s	punctuation.section.embedded.ruby
+s	comment.block.erb
+s	source.ruby.rails.embedded.html
+s	punctuation.definition.comment.ruby
+s	comment.line.number-sign.ruby
+r	
+r	<%+#
+r	<%+(?!>)[-=]?
+r	%>
+r	-?%>
+r	(#).*?(?=-?%>)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	0			+29:2	3	
+c						
+m	1	1		+4		
+m	2	2		+5		
+c	3					
+m	3			<		
+c	4					
+m	4	2		<		
+m	5	6	1=5			
+i	69:2

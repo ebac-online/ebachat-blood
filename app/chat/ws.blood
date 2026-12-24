@@ -1,0 +1,354 @@
+/// What the server tells over the websocket. Ported from `src/chat/ws.rs`.
+namespace eb.ws
+
+pub struct State {}
+
+pub enum Msg {
+    Event
+    /// Somebody stopped typing.
+    TypingOver
+    Count(str)
+    Viewed
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Event => a.on_ws(mut u, r)
+        .TypingOver => {
+            let now = a.now
+            for i in 0..a.typing.list.len() {
+                let keep: Vec<eb.Typing> = []
+                for t in a.typing.list[i] { if t.at + 5000000000 > now { keep.push(t.clone()) } }
+                a.typing.list[i] = keep
+            }
+            u.dirty = true
+        }
+        .Count(ch) => if r.root() is .Some(n) { a.member_counts.insert(ch, eb.js.i(n, "member_count")) }
+        .Viewed => {}
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Asks for everything on the screen again, after the connection was lost.
+pub fn eb.App.resync(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let cur = a.channel_id.clone()
+    for i in 0..a.chan.list.len() { if a.chan.keys[i] != cur { a.chan.list[i].loaded = false } }
+    a.drafts_team = ""
+    a.s.header.stats_at.clear()
+    a.load_sidebar(mut u, false)
+    a.load_threads(mut u)
+    a.load_posts(mut u, cur, false)
+}
+
+/// Marks the channel read on the server.
+pub fn eb.App.view_channel(mut a: eb.App, ch: str) needs { eb.Io } {
+    let w = eb.js.obj()
+    w.str("channel_id", ch)
+    a.post_again("/channels/members/me/view", w.done(), .Ws(.Viewed))
+}
+
+priv fn post_in(r: eb.Reply, k: str) -> Option<eb.Post> {
+    let d = r.inner(k)
+    if eb.js.root(d) is .Some(n) { if n.is_object() { return .Some(eb.Post.read(n)) } }
+    .None
+}
+/// Is `id` in the list of strings the event holds under `k`?
+priv fn listed(r: eb.Reply, k: str, id: str) -> bool {
+    let d = r.inner(k)
+    if eb.js.root(d) is .Some(n) { return eb.js.list(n).contains(id) }
+    false
+}
+pub fn number(r: eb.Reply, k: str, other: i64) -> i64 {
+    if r.root() is .Some(n) { if eb.js.get(n, "data") is .Some(d) { if eb.js.has(d, k) { return eb.js.i(d, k) } } }
+    other
+}
+
+priv fn eb.App.on_ws(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    a.conn_event(mut u, r)
+    let ch = r.cast("channel_id")
+    match r.what {
+        // Whose status changed before the connection stood, ours too, is asked for again.
+        "hello" => { a.poll_statuses(); if r.status == 1 { a.resync(mut u) } }
+        "posted" => if post_in(r, "post") is .Some(p) { a.posted(mut u, r, p) }
+        "open_dialog" => a.open_dialog(mut u, r.data("dialog"))
+        "ephemeral_message" => if post_in(r, "post") is .Some(p) {
+            let q = p.clone()
+            if !eb.commands.is_ephemeral(q) { q.kind = "system_ephemeral" }
+            if q.create_at == 0 { q.create_at = a.now_ms }
+            a.apply_post(mut u, q, true)
+            a.refresh_lists(mut u)
+        }
+        "post_edited" => if post_in(r, "post") is .Some(p) {
+            a.track_pin(mut u, p, false)
+            a.apply_post(mut u, p, false)
+        }
+        "post_deleted" => if post_in(r, "post") is .Some(p) {
+            a.track_pin(mut u, p, true)
+            if a.posts.find(p.id) is .Some(i) {
+                if a.posts.list[i].p.delete_at == 0 {
+                    a.posts.list[i].p.delete_at = std.num.max(p.delete_at, 1)
+                    a.posts.list[i].rev += 1
+                    if a.posts.find(p.root_id) is .Some(k) {
+                        a.posts.list[k].p.reply_count = std.num.max(a.posts.list[k].p.reply_count - 1, 0)
+                        a.posts.list[k].rev += 1
+                    }
+                }
+            }
+            a.refresh_lists(mut u)
+        }
+        "reaction_added" | "reaction_removed" => {
+            let d = r.inner("reaction")
+            if eb.js.root(d) is .Some(n) {
+                let x = eb.Reaction.read(n)
+                a.ensure_users([x.user_id.clone()])
+                a.reaction_event(mut u, x, r.what == "reaction_added")
+            }
+        }
+        "typing" => {
+            let who = r.data("user_id")
+            if who == a.me.id || a.typing_off() { return }
+            a.ensure_users([who.clone()])
+            let list: Vec<eb.Typing> = []
+            if a.typing.find(ch) is .Some(i) { for t in a.typing.list[i] { if t.user != who { list.push(t.clone()) } } }
+            list.push(eb.Typing { user: who, root: r.data("parent_id"), at: a.now })
+            a.typing.put(ch, list)
+            a.later(6000, .Ws(.TypingOver))
+        }
+        "status_change" => { let _ = a.s.users.status_heard.insert(r.data("user_id")); a.statuses.insert(r.data("user_id"), r.data("status")) }
+        "channel_viewed" | "multiple_channels_viewed" => {
+            let d = r.inner("channel_times")
+            let ids: Vec<(str, i64)> = []
+            if eb.js.root(d) is .Some(n) {
+                if n.is_object() { let it = n.fields(); while it.next(n) is .Some(e) { ids.push((e.key_str(), eb.js.int(e.value))) } }
+            }
+            if ids.is_empty() { ids.push((r.data("channel_id"), 0)) }
+            for x in ids {
+                if a.members.find(x.0) is .Some(i) {
+                    if a.channels.get(x.0) is .Some(c) {
+                        let at = if x.1 > 0 { x.1 } else { c.last_post_at }
+                        a.members.list[i].msg_count_root = c.total_msg_count_root
+                        a.members.list[i].mention_count_root = 0
+                        a.members.list[i].urgent_mention_count = 0
+                        a.members.list[i].last_viewed_at = std.num.max(a.members.list[i].last_viewed_at, at)
+                    }
+                }
+            }
+        }
+        "post_unread" => {
+            if a.members.find(ch) is .Some(i) {
+                a.members.list[i].msg_count_root = number(r, "msg_count_root", a.members.list[i].msg_count_root)
+                a.members.list[i].mention_count_root = number(r, "mention_count_root", a.members.list[i].mention_count_root)
+                a.members.list[i].urgent_mention_count = number(r, "urgent_mention_count", a.members.list[i].urgent_mention_count)
+            }
+            a.viewed_back(mut u, ch)
+        }
+        "preferences_changed" => {
+            let d = r.inner("preferences")
+            if eb.js.root(d) is .Some(n) { a.apply_prefs(mut u, eb.boot.prefs_in(n)) }
+        }
+        "preferences_deleted" => {
+            let d = r.inner("preferences")
+            if eb.js.root(d) is .Some(n) {
+                let saved: Vec<str> = []
+                for p in eb.boot.prefs_in(n) {
+                    if p.category == "flagged_post" {
+                        a.results_follow(mut u, "\u{0}saved", p.name, false)
+                        saved.push(p.name.clone())
+                    }
+                    let _ = a.prefs.map.remove(eb.pref_key(p.category, p.name))
+                }
+                a.apply_theme(mut u)
+                a.remeasure_posts(mut u, saved)
+            }
+        }
+        "thread_updated" | "thread_follow_changed" | "thread_read_changed" => a.on_thread_event(mut u, r)
+        "emoji_added" => {
+            let d = r.inner("emoji")
+            if eb.js.root(d) is .Some(n) {
+                let name = eb.js.s(n, "name")
+                let id = eb.js.s(n, "id")
+                if !name.is_empty() && !id.is_empty() { a.custom_emoji.insert(name, id) }
+            }
+        }
+        "channel_created" | "channel_updated" | "channel_converted" | "channel_deleted" | "channel_restored" | "user_added" | "user_removed"
+        | "direct_added" | "group_added" | "channel_member_updated" => {
+            if r.what == "channel_member_updated" { a.load_team_unreads(mut u) }
+            let id = if ch.is_empty() { r.data("channel_id") } else { ch }
+            if r.what == "channel_deleted" { a.channel_archived(mut u, id, std.num.max(number(r, "delete_at", 1), 1)) }
+            if r.what == "channel_restored" { a.channel_archived(mut u, id, 0) }
+            if r.what == "user_removed" && r.cast("user_id") == a.me.id { a.removed_from(mut u, id, r.data("remover_id")) }
+            a.load_sidebar(mut u, false)
+            if (r.what == "user_added" || r.what == "user_removed") && a.member_counts.contains(id) {
+                a.get_or("/channels/$id/stats", .Ws(.Count(id.clone())))
+            }
+            a.roster_changed(mut u, id)
+        }
+        "sidebar_category_created" | "sidebar_category_updated" | "sidebar_category_deleted" | "sidebar_category_order_updated" => a.load_categories(mut u)
+        "channel_join_request_created" | "channel_join_request_updated" => {
+            let d = r.inner("request")
+            a.join_request_event(mut u, if eb.js.root(d) is .Some(n) { .Some(eb.js.s(n, "channel_id")) } else { .None })
+        }
+        "added_to_team" | "update_team" | "delete_team" | "restore_team" => a.load_teams(mut u)
+        "leave_team" => if r.data("user_id") == a.me.id { a.load_teams(mut u) }
+        "draft_created" | "draft_updated" | "draft_deleted" => {
+            let d = r.inner("draft")
+            if eb.js.root(d) is .Some(n) {
+                let x = eb.Draft.read(n)
+                let k = eb.draft_key(x.channel_id, x.root_id)
+                if r.what == "draft_deleted" {
+                    let _ = a.drafts_remote.remove(k)
+                    let _ = a.take_draft(mut u, eb.Draft { channel_id: x.channel_id.clone(), root_id: x.root_id.clone(), update_at: x.update_at })
+                } else if a.take_draft(mut u, x) { let _ = a.drafts_remote.insert(k) }
+            }
+        }
+        "user_updated" => {
+            let d = r.inner("user")
+            if eb.js.root(d) is .Some(n) {
+                let x = eb.User.read(n)
+                if x.id == a.me.id {
+                    let np = a.me.notify_props.clone()
+                    let zone = a.zone.clone()
+                    a.me = x.clone()
+                    a.me.notify_props = np
+                    a.apply_locale(mut u)
+                    a.apply_user_timezone()
+                    if a.zone != zone { a.invalidate_posts(mut u) }
+                }
+                a.put_user(mut u, x)
+            }
+        }
+        _ => { return }
+    }
+    u.dirty = true
+}
+
+priv fn eb.App.posted(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, p: eb.Post) needs { eb.Io } {
+    let mentioned = listed(r, "mentions", a.me.id)
+    let urgent = mentioned && p.priority == "urgent"
+    let own = p.user_id == a.me.id
+    let kind = r.data("channel_type")
+    if !own && (mentioned || kind == "D" || kind == "G") { a.mention_at = a.now }
+    a.ensure_users([p.user_id.clone()])
+    if a.typing.find(p.channel_id) is .Some(i) {
+        let keep: Vec<eb.Typing> = []
+        for t in a.typing.list[i] { if t.user != p.user_id { keep.push(t.clone()) } }
+        a.typing.list[i] = keep
+    }
+    if !a.channels.has(p.channel_id) {
+        let team = r.data("team_id")
+        if team.is_empty() || team == a.team_id { a.load_sidebar(mut u, false) } else if !own && !a.muted_other.contains(p.channel_id) {
+            if urgent { let _ = a.team_urgent.insert(team.clone()) }
+            let x = a.team_unread.lookup(team) ?? (0, 0)
+            if p.root_id.is_empty() { x = (x.0 + 1, x.1 + (if mentioned { 1 } else { 0 })) } else if mentioned { x = (x.0, x.1 + 1) }
+            a.team_unread.insert(team, x)
+        }
+    }
+    a.show_dm(mut u, p.channel_id)
+    if p.root_id.is_empty() {
+        let current = a.shows_channel(p.channel_id)
+        if a.channels.find(p.channel_id) is .Some(i) {
+            a.channels.list[i].total_msg_count_root += 1
+            a.channels.list[i].last_post_at = p.create_at
+            if a.members.find(p.channel_id) is .Some(k) {
+                if own || (current && a.active) {
+                    a.members.list[k].msg_count_root = a.channels.list[i].total_msg_count_root
+                    a.members.list[k].last_viewed_at = std.num.max(a.members.list[k].last_viewed_at, p.create_at)
+                } else if mentioned || a.channels.list[i].kind == "D" {
+                    a.members.list[k].mention_count_root += 1
+                    if urgent { a.members.list[k].urgent_mention_count += 1 }
+                }
+            }
+        }
+        if current && !own && a.active { a.view_channel(a.channel_id.clone()) }
+        if current && !own && a.scrolled_up {
+            a.unseen = if a.unseen is .Some(x) { .Some((x.0.clone(), x.1 + 1)) } else { .Some((p.id.clone(), 1)) }
+        }
+    }
+    a.notify_desktop(mut u, p, mentioned, listed(r, "followers", a.me.id), r.data("sender_name"))
+    a.apply_post(mut u, p, true)
+}
+
+/// Tells about a message with the system's notification, when the settings want it.
+priv fn eb.App.notify_desktop(mut a: eb.App, mut u: gx.Ui, p: eb.Post, mentioned: bool, following: bool, sender: str) needs { eb.Io } {
+    if p.user_id == a.me.id { return }
+    let c = eb.Channel {}
+    let props = Map.new<str, str>()
+    let muted = a.muted_other.contains(p.channel_id)
+    if a.channels.get(p.channel_id) is .Some(x) {
+        c = x.to_owned()
+        if a.members.get(p.channel_id) is .Some(m) { props = m.notify_props.clone(); muted = muted || m.muted() }
+    } else {
+        for s in a.team_snaps.list {
+            if s.channels.get(p.channel_id) is .Some(x) {
+                c = x.to_owned()
+                if s.members.get(p.channel_id) is .Some(m) { props = m.notify_props.clone(); muted = muted || m.muted() }
+            }
+        }
+    }
+    if c.id.is_empty() || muted { return }
+    let reply = !p.root_id.is_empty()
+    let level = own_or(props, "desktop", a.me.np("desktop"))
+    let shows = if reply { a.rhs is .Thread(root) && root == p.root_id } else { a.shows_channel(p.channel_id) }
+    let st = a.status(a.me.id)
+    if !wants_desktop(level, c.is_private_talk(), reply, mentioned, following) || (a.active && shows) || st == "dnd" || st == "ooo" || a.seen_in_popout(if reply { p.root_id } else { p.channel_id }) { return }
+    let title = if c.kind == "D" { a.tr("Direct Message").to_owned() } else { a.chan_name(c) }
+    if title.is_empty() { title = a.tr("Posted").to_owned() }
+    if reply { title = a.fmt("Reply in {title}", [("title", title)]) }
+    let who = if a.users.has(p.user_id) || p.is_webhook() { a.display_name(p) } else if !sender.is_empty() { sender.clone() } else { a.tr("Someone").to_owned() }
+    let body = a.notification_body(who, p)
+    let on = own_or(props, "desktop_sound", "")
+    if (if on.is_empty() { a.me.np("desktop_sound") != "false" } else { on == "on" }) {
+        a.notification_sound(own_or(props, "desktop_notification_sound", a.me.np("desktop_notification_sound")))
+    }
+    a.notify(mut u, p.id, if reply { p.root_id } else { p.channel_id }, "${server_label(a.net.base)}: $title", body)
+}
+/// The channel's own setting, or the general one.
+priv fn own_or(m: Map<str, str>, k: str, other: str) -> str {
+    let v = m.get_cloned_str(k) ?? ""
+    if v.is_empty() || v == "default" { other.clone() } else { v }
+}
+priv fn wants_desktop(level: str, dm: bool, reply: bool, mentioned: bool, following: bool) -> bool {
+    if level == "none" { false } else if level == "all" { !reply || following || mentioned } else { mentioned || following || dm }
+}
+/// "EBAC" of "https://mm.ebac.app".
+pub fn server_label(base: str) -> str {
+    let host = eb.host_of(base)
+    let p = host.split(".")
+    if p.len() < 2 || eb.digit(host.byte(host.len() - 1)) { return host }
+    eb.upper(p[p.len() - 2])
+}
+priv fn eb.App.notification_body(a: eb.App, who: str, p: eb.Post) -> str {
+    let message = p.message.clone()
+    let image = false
+    if p.props.contains("\"attachments\"") {
+        let d = eb.js.doc(p.props)
+        if eb.js.root(d) is .Some(n) {
+            if eb.js.get(n, "attachments") is .Some(v) {
+                if v.is_array() {
+                    let it = v.elems()
+                    while it.next(v) is .Some(e) {
+                        for k in ["fallback", "pretext", "text"] { if message.is_empty() { message = eb.js.s(e, k) } }
+                        if !eb.js.s(e, "image_url").is_empty() { image = true }
+                    }
+                }
+            }
+        }
+    }
+    let text = eb.markup.strip_markdown(message)
+    if !text.is_empty() { return "@$who: $text" }
+    let pic = false
+    for f in p.files { if f.mime_type.starts_with("image/") { pic = true } }
+    let what = if pic { a.tr(" uploaded an image") } else if !p.files.is_empty() { a.tr(" uploaded a file") } else if image { a.tr(" posted an image") } else { a.tr(" posted a message") }
+    "@$who$what"
+}
+
+test "who is told and how" {
+    assert wants_desktop("mention", true, false, false, false)
+    assert !wants_desktop("mention", false, false, false, false)
+    assert !wants_desktop("all", false, true, false, false)
+    assert !wants_desktop("none", true, false, true, true)
+    assert server_label("https://mm.ebac.app") == "EBAC"
+    assert server_label("http://127.0.0.1:8065") == "127.0.0.1"
+    assert server_label("http://localhost:8065") == "localhost"
+}

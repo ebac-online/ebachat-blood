@@ -1,0 +1,27 @@
+s	source.ini
+s	punctuation.definition.comment.ini
+s	comment.line.semicolon.ini
+s	punctuation.definition.section.ini
+s	entity.section.ini
+s	comment.definition.section.ini
+s	meta.tag.section.ini
+s	meta.property.ini
+s	punctuation.definition.quote.ini
+s	keyword.name.ini
+s	punctuation.definition.equals.ini
+s	meta.value.ini
+s	string.name.value.ini
+s	comment.declarationline.semicolon.ini
+s	meta.declaration.ini
+r	
+r	^\s*(;|#).*(?m:$)\n?
+r	^\s*(\[)(.*?)(\])\s*(;.*)?(?m:$)\n?
+r	^(\s*(["']?)(.+?)(\2)\s*(=))?\s*((["']?)(.*?)(\7))\s*(;.*)?(?m:$)\n?
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1			
+m	2	6	1=3;2=4;3=3;4=5			
+m	3	14	1=7;2=8;3=9;4=8;5=10;6=11;7=8;8=12;9=8;10=13			

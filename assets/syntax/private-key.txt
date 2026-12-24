@@ -1,0 +1,16 @@
+s	source.ssh.private-key
+s	punctuation.section.block.begin.ssh.private-key
+s	punctuation.definition.string.end.private-key
+s	string.unquoted.private-key
+r	
+r	^-----BEGIN [\w ]+ PRIVATE KEY-----
+r	^-----END [\w ]+ PRIVATE KEY-----
+r	^[a-zA-Z0-9+/]{1,70}(=){0,3}(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	1				
+m	3	3	1=2			

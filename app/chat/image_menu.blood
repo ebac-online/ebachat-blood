@@ -1,0 +1,66 @@
+/// A right click on a picture (a file's, a linked one, a link preview's, the preview's): Save Image
+/// As… and Copy Image take the original, not the shrunk copy on screen; Copy Image Address is for
+/// pictures that have one anybody can open (a file's needs our sign-in). Ported from `src/chat/image_menu.rs`.
+namespace eb.image_menu
+
+pub struct State {}
+pub enum Msg {
+    /// Where to save the picture from this address.
+    Place(str)
+    Saved(str)
+    Fetched(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Place(src) => {
+            let path = r.headers.trim()
+            if !path.is_empty() { let _ = a.fetch_file(src, path, .ImageMenu(.Saved(path.clone()))) }
+        }
+        .Saved(path) => if r.ok { eb.native.Sys.mark_downloaded(path) } else { a.fail(mut u, r) }
+        .Fetched(file) => if r.ok { eb.native.Sys.clip_put_file(file) } else { a.fail(mut u, r) }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Opens the menu of a picture: `key` is its key among the pictures ("f:" a file's, "m:" a linked
+/// one, "e:" a link preview's), `name` what Save Image As… suggests.
+pub fn eb.App.open_image_menu(mut a: eb.App, mut u: gx.Ui, key: str, file: str, name: str, x: f32, y: f32) needs { eb.Io } {
+    a.open_menu(mut u, x, y, .Image(key.clone(), file.clone(), name.clone()))
+}
+/// The picture's own address, "" for a file.
+pub fn address(key: str) -> str { if key.starts_with("m:") || key.starts_with("e:") { key[2..key.len()].clone() } else { "" } }
+/// The last path segment of `url`: "a.png" of "https://x/y/a.png?w=1"; "image" when there is none.
+pub fn name_from_url(url: str) -> str {
+    let path = url[0..std.num.min(eb.find_byte(url, '?', 0), eb.find_byte(url, '#', 0))].clone()
+    while path.ends_with("/") { path = path[0..path.len() - 1].clone() }
+    let parts = path.split("/")
+    // A bare host ("https://x") has no file name.
+    if parts.len() < 4 || parts[parts.len() - 1].contains(":") { return "image" }
+    parts[parts.len() - 1].clone()
+}
+
+/// Where the original comes from: a file's own bytes (not its preview), a linked one's address
+/// (through the server's image proxy when it has one). "" for none.
+priv fn eb.App.image_original(a: eb.App, key: str) -> str {
+    if key.len() > 2 && (key.starts_with("f:") || key.starts_with("F:")) && !key.starts_with("F:@") { return "/files/${key[2..key.len()]}" }
+    if a.pic_source(key) is .Some(s) { s.path } else { "" }
+}
+pub fn eb.App.save_image_as(mut a: eb.App, mut u: gx.Ui, key: str, file: str, name: str) needs { eb.Io } {
+    let src = a.image_original(key)
+    if !src.is_empty() { a.save_as(u, eb.actions.safe_file_name(name) ?? "image", .ImageMenu(.Place(src))) }
+}
+/// Copy Image: the original onto the clipboard, as PNG too for programs that only take that.
+pub fn eb.App.copy_image(mut a: eb.App, mut u: gx.Ui, key: str, file: str, name: str) needs { eb.Io } {
+    let src = a.image_original(key)
+    if src.is_empty() { return }
+    let to = "${eb.cache_root()}\\copied-${a.net.next}"
+    let _ = a.fetch_file(src, to, .ImageMenu(.Fetched(to.clone())))
+}
+
+test "names and addresses" {
+    assert name_from_url("https://x.y/a/b.png?w=1#f") == "b.png"
+    assert name_from_url("https://x.y/") == "image" && name_from_url("https://x.y") == "image" && name_from_url("not a url") == "image"
+    assert address("f:abc").is_empty() && address("m:").is_empty() && address("m:https://x.y/p.gif") == "https://x.y/p.gif"
+}

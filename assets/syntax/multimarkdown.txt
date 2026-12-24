@@ -1,0 +1,22 @@
+s	text.html.markdown.multimarkdown
+s	keyword.other.multimarkdown
+s	punctuation.separator.key-value.multimarkdown
+s	meta.header.multimarkdown
+s	string.unquoted.multimarkdown
+s	meta.content.multimarkdown
+r	
+r	^((?=[A-Za-z0-9])[\w -]+)(:)\s*
+r	^(?m:$)|^(?=((?=[A-Za-z0-9])[\w -]+)(:))
+r	.+
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;2=2	+3		
+m	0			+4		
+c	3					
+m	2			<		
+m	3	4				
+c	5					
+i	47:2

@@ -1,0 +1,328 @@
+s	source.dosbatch
+s	keyword.control.statement.dosbatch
+s	punctuation.separator.dosbatch
+s	keyword.control.flow.return.dosbatch
+s	meta.function-call.dosbatch
+s	variable.function.dosbatch
+s	keyword.control.conditional.dosbatch
+s	keyword.operator.logical.dosbatch
+s	keyword.other.dosbatch
+s	keyword.control.repeat.dosbatch
+s	keyword.operator.conditional.dosbatch
+s	keyword.command.rem.dosbatch
+s	entity.name.label.dosbatch
+s	punctuation.definition.string.begin.dosbatch
+s	punctuation.section.group.begin.dosbatch
+s	punctuation.definition.numeric.hexadecimal.dosbatch
+s	constant.numeric.integer.hexadecimal.dosbatch
+s	punctuation.definition.numeric.octal.dosbatch
+s	constant.numeric.integer.octal.dosbatch
+s	constant.numeric.integer.decimal.dosbatch
+s	constant.language.dosbatch
+s	keyword.operator.at.dosbatch
+s	keyword.operator.comparison.dosbatch
+s	keyword.operator.pipe.dosbatch
+s	keyword.operator.redirection.dosbatch
+s	constant.character.escape.dosbatch
+s	punctuation.definition.variable.dosbatch
+s	variable.parameter.dosbatch
+s	punctuation.definition.variable.begin.dosbatch
+s	punctuation.definition.variable.end.dosbatch
+s	variable.language.dosbatch
+s	keyword.command.dosbatch
+s	comment.line.rem.dosbatch
+s	punctuation.definition.comment.dosbatch
+s	invalid.illegal.unexpected-character.dosbatch
+s	string.quoted.double.dosbatch
+s	punctuation.definition.string.end.dosbatch
+s	invalid.illegal.newline.dosbatch
+s	meta.group.dosbatch
+s	punctuation.section.group.end.dosbatch
+s	comment.line.colon.dosbatch
+s	variable.other.readwrite.dosbatch
+s	keyword.operator.assignment.dosbatch
+s	meta.variable.substring.dosbatch
+s	meta.variable.substitution.dosbatch
+s	string.unquoted.dosbatch
+s	meta.expression.set.dosbatch
+s	constant.numeric.dosbatch
+s	meta.prompt.set.dosbatch
+s	keyword.operator.assignment.augmented.dosbatch
+s	keyword.operator.arithmetic.dosbatch
+s	comment.line.ignored.dosbatch
+r	
+r	\b(?i)exit\b
+r	\b(?i)(goto|call)\b(?:\s*(:)?(?:(eof)|(\w+)))?
+r	\b(?i)(if)\s+(?:(not)\s+)?(exist|defined|errorlevel|cmdextversion)\b
+r	\b(?i)(?:if|else)\b
+r	\b(?i)for\b
+r	(?:^|(&))\s*(?=((?::[+=,;: ])))
+r	\b(?i)rem\b
+r	^\s*(:)([^+=,;:\s].*)(?m:$)
+r	"
+r	\(
+r	\b(0[xX])\h*\b
+r	\b(0)[0-7]+\b
+r	\b(?:0|[1-9][0-9]*)\b
+r	\b(?i:NUL)\b
+r	@(?=\S)
+r	\b(?i:EQU|NEQ|LSS|LEQ|GTR|GEQ)\b|==
+r	\b(?i:NOT)\b
+r	&&?|\|\|
+r	\|
+r	<&?|>[&>]?
+r	%%|\^\^!|\^.|\^\n
+r	(%)((~([fdpnxsatz]|\$PATH:)*)?\d|\*)
+r	(?i)(%)errorlevel(%)
+r	\b(?i:echo)\b
+r	\b(?i:aciniupd|adprep|append|arp|assoc|at|atmadm|attrib|autofail|backup|basica|bcdedit|bootcfg|break|cacls|cd|cdburn|certreq|certutil|change logon|change port|change user|change|chcp|chdir|chglogon|chgport|chgusr|chkdsk|chkntfs|choice|cipher|cleanmgr|clip|cls|cluadmin|cluster|cmd|cmdkey|cmstp|color|comp|compact|control|convert|copy|cprofile|cscript|csvde|ctty|date|dcgpofix|debug|defrag|del|deltree|devcon|dfscmd|dhcploc|diantz|dir|diskcomp|diskcopy|diskpart|doskey|dpath|driverquery|dsadd|dsget|dsmod|dsmove|dsquery|dsrm|dvdburn|edit|edlin|endlocal|epal|erase|eventcreate|eventtriggers|evntcmd|exe2bin|expand|explorer|extract|fastopen|fc|fdisk|filever|find|findramd|findstr|finger|flattemp|forcedos|forfiles|format|freedisk|fsutil|ftp|ftype|getmac|gettype|gpresult|gpupdate|graftabl|gwbasic|help|helpctr|hostname|icacls|iexpress|ifconfig|iisreset|inuse|ipconfig|ipxroute|irftp|jt|keyb|label|ldifde|lfnfor|lh|loadhigh|lock|lodctr|logman|logoff|lpq|lpr|macfile|makecab|md|mem|mkdir|mklink|mmc|mode|more|mountvol|move|mrinfo|msd|msg|msiexec|msinfo32|mstsc|mtrace|nbtstat|net accounts|net computer|net config|net continue|net file|net group|net help|net helpmsg|net localgroup|net name|net pause|net print|net send|net session|net share|net start|net statistics|net stop|net time|net use|net user|net view|net|netdom|netsh|netstat|nlb|nlbmgr|nltest|notepad|nslookup|ntbackup|ntcmdprompt|ntdsutil|ntsd|ocsetup|odbcconf|openfiles|path|pathping|pause|pbadmin|pentnt|perfmon|ping|ping6|pkgmgr|popd|powercfg|print|prompt|pushd|qappsrv|qbasic|qchain|qfarm|qprocess|qserver|query process|query session|query termserver|query user|query|quser|qwinsta|rasdial|rasphone|rcp|rd|readline|recimg|recover|reg|regedit|regedt32|regini|register|regsvr32|relog|rem|ren|rename|replace|reset session|reset|restore|rexec|risetup|rmdir|robocopy|route|rsh|rsm|rss|runas|rundll|rundll32|sc|schtasks|secedit|set|setlocal|setx|sfc|shadow|shift|shutdown|sort|start|subinacl|subst|sysocmgr|systeminfo|takeown|tapicfg|taskkill|tasklist|tcmsetup|tftp|time|timeout|title|tracerpt|tracert|tracert6|tracerte|tree|truename|tscon|tsdiscon|tsecimp|tskill|tsprof|tsshutdn|type|typeperf|tzchange|unlock|unlodctr|ver|verify|vhdmount|vol|vssadmin|w32tm|waitfor|where|whoami|winmsd|winmsdp|winnt|winnt32|winpop|winsat|wlbs|wmic|wscript|wupdmgr|xcacls|xcopy)\b
+r	\n
+r	((?::[+=,;: ]))
+r	[(|)]
+r	(")|(\n)
+r	\)
+r	,|;
+r	%(?=[^%]+%)
+r	!(?=[^!]+!)
+r	(?=(?m:$)\n|[&|><)])
+r	(?i)\bSET\b
+r	(?=\n)
+r	(%)|\n
+r	:~
+r	:
+r	(!)|\n
+r	(")\s*([^ ][^=]*)(=)
+r	([^ ][^=]*)(=)
+r	\b([^ ][^=\n]*)(?m:$)
+r	\s+/[aA]\s+
+r	\s+/[pP]\s+
+r	(?=%|\n)
+r	=
+r	(?=!|\n)
+r	"(?=\s*(?:(?=(?m:$)\n|[&|><)])))
+r	[+-]?\d+
+r	[^=]+
+r	[^%]+
+r	[^!]+
+r	(?=")
+r	,
+r	((?:\+|-|\*|/|%%|~))=
+r	(\^)(\^=)
+r	((?:\+|-|\*|/|%%|~))
+r	(\^)(\^)
+r	(?m:$)
+r	!
+r	(?:(?!(?:\+|-|\*|/|%%|~)|(?:\||<<|>>|&|\^)|[=")])\S)+
+r	.
+r	((?:\||<<|>>|&|\^))=
+r	((?:\||<<|>>|&|\^))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						expressions
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+m	1	1				
+m	2		1=1;2=2;3=3;4=4,5			
+m	3		1=6;2=7;3=8			
+m	4	6				
+m	5	9				
+c						comments
+m	6		1=10	+14		
+m	7	11		+15		
+c						labels
+m	8		1=2;2=12			
+c						strings
+m	9	13		+16		
+c						parens
+m	10	14		+17		
+c						numbers
+m	11	16	1=15			
+m	12	18	1=17			
+m	13	19				
+c						constants
+m	14	20				
+c						operators
+m	15	21				
+m	16	22				
+m	17	7				
+m	18	10				
+m	19	23				
+m	20	24				
+c						escaped_characters
+m	21	25				
+c						variables
+m	22	27	1=26			
+m	23	30	1=28;2=29			
+i	18
+i	19
+c						commands
+m	24	31		+20		
+i	21
+m	25	31				
+c						
+m	26	32		<		
+m	27	33		+22		
+c		32				
+m	26	32		<		
+m	28	34				
+c	35					
+m	29		1=36;2=37	<		
+i	11
+i	12
+c	38					
+m	30	39		<		
+m	31	2				
+i	3
+c						variable
+m	32	28		+23		
+c						variable_delayed_expansion
+m	33	28		+24		
+c						
+m	34			<		
+i	11
+i	12
+i	8
+i	6
+c						command_set
+m	35	31		+25		
+c	40					
+m	36			<		
+c	41					
+m	37		1=29	<		
+m	38	2		+26		
+m	39	2		+27		
+c	41					
+m	40		1=29	<		
+m	38	2		+28		
+m	39	2		+29		
+c						inside_command_set
+m	34			<		
+i	11
+i	12
+m	41		1=13;2=41;3=42	+30		
+m	42		1=41;2=42	+31		
+i	8
+i	7
+m	43	41				
+i	6
+m	44			+32		
+m	45			+33		
+c		43				
+m	46			<		
+i	34
+c		44				
+m	46			<		
+i	35
+m	47	2		+36		
+c		43				
+m	48			<		
+i	34
+c		44				
+m	48			<		
+i	18
+i	35
+m	47	2		+37		
+c	35					
+m	49	36		<		
+i	11
+i	12
+i	8
+i	7
+c		45				
+m	34			<		
+i	12
+m	9	13		+38		
+c		46				
+i	39
+c						
+m	34			<		
+m	42		1=41;2=42	=40		
+c						inside_variable_substring
+m	50	47				
+i	41
+c						variable_substitution_replacee
+m	51	45				
+c						
+m	46			<		
+i	19
+m	52	45				
+c						
+m	48			<		
+i	18
+m	53	45				
+c	35		1			
+m	9	36		<		
+i	11
+i	12
+c						set_arithmetic_unquoted
+m	34			<		
+i	42
+m	10	14		+43		
+m	9	13		+44		
+i	45
+c	48					
+m	34			<		
+m	54			+46		
+m	0			+47		
+c						comma_separator
+m	55	2				
+c						set_arithmetic_operator_common
+m	56	49				
+m	57		1=25;2=49			
+m	58	50				
+m	59		1=25;2=50			
+m	47	42				
+c	38					command_set_group_unquoted
+m	30	39		<		
+m	9	13		=48		
+i	39
+c	35					set_arithmetic_quoted
+m	60			<		
+m	9	36		<		
+m	10	14		=49		
+i	50
+i	45
+c						inside_command_set_arithmetic
+m	61	7				
+i	8
+i	41
+i	12
+i	11
+m	62	41				
+c						
+i	6
+m	34			<		
+m	63	51				
+c		45				
+m	34			<		
+i	12
+c	35,38					command_set_group_newly_quoted
+m	10	14		+51		
+m	30	39		=52		
+i	51
+c	38					
+m	0			=48		
+c						set_arithmetic_operator_quoted
+m	64	49				
+m	65	50				
+i	42
+c	38					command_set_group_already_quoted
+m	30	39		<		
+m	9	36		=53		
+i	44
+c						
+m	0			=44		
+c						
+m	0			=43		

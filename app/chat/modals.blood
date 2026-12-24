@@ -1,0 +1,420 @@
+/// The frame of every dialog, the questions, and the small dialogs that need no file of their own.
+/// Ported from `src/chat/modals.rs`.
+///
+/// A dialog draws itself:
+///     a.modal_begin(mut u, "Rename Channel", 600.0, .Mine(.Close))
+///     …the body…
+///     a.modal_foot(mut u)   // only with a footer that does not scroll
+///     …the footer…
+///     a.modal_end(mut u)
+/// or, with a head of its own, `modal_head(w)` …the title… `modal_body(close)` …the body… `modal_end`.
+namespace eb.modals
+
+pub struct State {
+    /// "Forward message": the post, where to, whether that is fixed.
+    post: str = ""
+    target: str = ""
+    locked: bool = false
+    /// "Your status is set to…".
+    status: str = ""
+    dont_ask: bool = false
+    /// The version of a message to bring back.
+    version: eb.Post = eb.Post {}
+}
+
+const FWD_TO: str = "fwd-to"
+const FWD_NOTE: str = "fwd-note"
+
+pub enum Msg {
+    Close
+    Confirmed
+    Other
+    /// The frame swallows a press.
+    Held
+    ForwardTo(str)
+    Forward
+    Forwarded
+    StatusAsk
+    StatusDone(bool)
+    Restore
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Close => a.close_modal(mut u)
+        .Held => {}
+        .Confirmed => a.confirmed(mut u)
+        .Other => a.confirm_other(mut u)
+        .ForwardTo(id) => {
+            a.s.modals.target = id
+            u.field_set(gx.id(FWD_TO), "")
+        }
+        .Forward => {
+            if a.s.modals.target.is_empty() { return }
+            let note = u.field_text(gx.id(FWD_NOTE)).trim()
+            let link = a.post_link(a.s.modals.post)
+            let w = eb.js.obj()
+            w.str("channel_id", a.s.modals.target)
+            w.str("message", if note.is_empty() { link } else { "$note\n$link" })
+            a.post("/posts", w.done(), .Modals(.Forwarded))
+        }
+        .Forwarded => {
+            a.modal = .None
+            if r.root() is .Some(n) { a.apply_post(mut u, eb.Post.read(n), true) }
+        }
+        .StatusAsk => a.s.modals.dont_ask = !a.s.modals.dont_ask
+        .StatusDone(online) => {
+            if a.s.modals.dont_ask { a.session.no_status_prompt = true; a.save_session() }
+            a.modal = .None
+            if online { a.set_status(mut u, "online") }
+        }
+        .Restore => {
+            a.modal = .None
+            a.restore_version(mut u, a.s.modals.version.clone())
+        }
+    }
+    u.dirty = true
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k == gx.id(FWD_TO) || k == gx.id(FWD_NOTE) {
+        if what == gx.F_ENTER { u.out.push(.Modals(.Forward)) }
+        u.dirty = true
+        return true
+    }
+    false
+}
+/// Enter answers a question that is open.
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if code != gx.KEY_ENTER || m.cmd || m.opt || m.shift || a.modal != .Confirm { return false }
+    if !a.confirm_box.alt_label.is_empty() { a.confirm_other(mut u) } else if a.confirm_box.danger { a.confirmed(mut u) }
+    true
+}
+
+// ---- Opening ------------------------------------------------------------------------------------
+
+pub fn eb.App.open_settings(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.open_settings_at(mut u, .Notifications) }
+pub fn eb.App.open_profile_settings(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.open_settings_at(mut u, .Profile) }
+pub fn eb.App.open_forward(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    let kind: str = ""
+    let ch: str = ""
+    if a.post_of(post) is .Some(p) { if a.channels.get(p.channel_id) is .Some(c) { kind = c.kind.clone(); ch = c.id.clone() } }
+    a.s.modals.post = post.clone()
+    a.s.modals.locked = kind == "D" || kind == "G" || kind == "P"
+    a.s.modals.target = if a.s.modals.locked { ch } else { "" }
+    u.field_set(gx.id(FWD_TO), "")
+    u.field_set(gx.id(FWD_NOTE), "")
+    u.focus_on(gx.id(if a.s.modals.locked { FWD_NOTE } else { FWD_TO }))
+    a.modal = .Forward
+    u.dirty = true
+}
+pub fn eb.App.open_new_category(mut a: eb.App, mut u: gx.Ui, channel: Option<str>) needs { eb.Io } { a.open_edit_category(mut u, .None, channel) }
+pub fn eb.App.open_status_reset(mut a: eb.App, mut u: gx.Ui, status: str) {
+    a.s.modals.status = status.clone()
+    a.s.modals.dont_ask = false
+    a.modal = .StatusReset
+    u.dirty = true
+}
+pub fn eb.App.open_restore_version(mut a: eb.App, mut u: gx.Ui, version: eb.Post) {
+    a.s.modals.version = version.clone()
+    a.modal = .RestoreVersion
+    u.dirty = true
+}
+/// A dangerous question: `action` is sent on "yes". Texts are English and get translated; paragraphs
+/// are split by an empty line, `<b>…</b>` is bold.
+pub fn eb.App.confirm(mut a: eb.App, mut u: gx.Ui, title: str, body: str, button: str, move action: eb.Msg) {
+    a.confirm_box = eb.Confirm { title: title.clone(), body: body.clone(), button: button.clone(), action, back: u.focus }
+    a.modal = .Confirm
+    u.focus_on(0)
+    u.dirty = true
+}
+/// The same without the red button.
+pub fn eb.App.ask(mut a: eb.App, mut u: gx.Ui, title: str, body: str, button: str, move action: eb.Msg) {
+    a.confirm(mut u, title, body, button, move action)
+    a.confirm_box.danger = false
+}
+/// Another word for "Cancel".
+pub fn eb.App.confirm_cancel(mut a: eb.App, label: str) { a.confirm_box.cancel = label.clone() }
+/// The body stands in a red box.
+pub fn eb.App.confirm_as_alert(mut a: eb.App) { a.confirm_box.alert = true }
+/// A second action in place of "Cancel".
+pub fn eb.App.confirm_alt(mut a: eb.App, label: str, move m: eb.Msg) { a.confirm_box.alt_label = label.clone(); a.confirm_box.alt = m }
+pub fn eb.App.notice(mut a: eb.App, mut u: gx.Ui, title: str, body: str) {
+    a.notice_title = title.clone()
+    a.notice_body = body.clone()
+    a.modal = .Notice
+    u.dirty = true
+}
+pub fn eb.App.close_modal(mut a: eb.App, mut u: gx.Ui) {
+    if (a.modal == .Confirm || a.modal == .MarkAllRead) && a.confirm_box.back != 0 { u.focus_on(a.confirm_box.back) }
+    a.modal = .None
+    u.dirty = true
+}
+priv fn eb.App.confirmed(mut a: eb.App, mut u: gx.Ui) {
+    let m = a.confirm_box.action.clone()
+    a.close_modal(mut u)
+    u.out.push(m)
+}
+priv fn eb.App.confirm_other(mut a: eb.App, mut u: gx.Ui) {
+    let m = a.confirm_box.alt.clone()
+    a.close_modal(mut u)
+    u.out.push(m)
+}
+
+// ---- The frame ----------------------------------------------------------------------------------
+
+/// Opens a dialog up to its title, which the caller draws.
+pub fn eb.App.modal_head(a: eb.App, mut u: gx.Ui, w: f32) needs { eb.Io } {
+    let phone = a.mobile()
+    let pad = if phone { 16.0 } else { 32.0 }
+    let back = gx.div().absolute().inset0().bg(gx.BLACK.alpha(0.64)).flex().justify_center().items_center()
+    u.el(if phone { back } else { back.pb(40.0) })
+    u.set_id(gx.id("modal-backdrop"))
+    let t = u.anim(gx.id2("modal", modal_no(a.modal)), 160)
+    if t < 1.0 { u.styles[u.styles.len() - 1].alpha = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t) * (1.0 - t) * (1.0 - t) }
+    u.occlude()
+    let s = gx.vflex().bg(a.t.center_bg).text_color(a.t.center_text).border_1().border_color(a.t.fg(0.16)).shadow_lg()
+    u.el(if phone { s.size_full() } else { gx.Style { max_w: gx.pct(0.95), max_h: gx.pct(0.85), ..s.w(w).rounded(12.0) } })
+    u.set_id(gx.id("modal"))
+    u.occlude()
+    u.on_down(.Modals(.Held))
+    u.el(gx.hflex().px(pad).pt(if phone { 16.0 } else { 28.0 }).pb(16.0).shrink0())
+    u.el(gx.div().flex_1().heading().text_size(22.0).semibold())
+}
+/// Ends the title and opens the body. `close` is what the cross and the backdrop send.
+pub fn eb.App.modal_body(a: eb.App, mut u: gx.Ui, move close: eb.Msg) needs { eb.Io } {
+    u.end()
+    u.el(gx.div().size(32.0).rounded(4.0).flex().items_center().justify_center().pointer().hover_bg(a.t.fg(0.08)))
+    u.on_click(close.clone())
+    u.icon_in(gx.div().text_color(a.t.fg(0.64)), "x", 20.0)
+    u.end()
+    u.end()
+    // The backdrop is two levels up: the row above is closed, the box and the backdrop are open.
+    u.click_on(u.open.len() - 2, move close)
+    u.el(gx.div().px(if a.mobile() { 16.0 } else { 32.0 }).pb(28.0).flex_1().min_h0().scroll_y())
+    u.scrolls(gx.id2("modal-body", modal_no(a.modal)))
+}
+pub fn eb.App.modal_begin(a: eb.App, mut u: gx.Ui, title: str, w: f32, move close: eb.Msg) needs { eb.Io } {
+    a.modal_head(mut u, w)
+    u.text(a.tr(title))
+    a.modal_body(mut u, move close)
+}
+/// Ends the body: what follows stands under it and does not scroll.
+pub fn eb.App.modal_foot(a: eb.App, mut u: gx.Ui) {
+    u.end()
+    u.el(gx.div().shrink0())
+}
+pub fn eb.App.modal_end(a: eb.App, mut u: gx.Ui) {
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn modal_no(m: eb.Modal) -> u64 { match m { .None => 0, .Settings => 1, .Confirm => 2, .Notice => 3, _ => 4 } }
+/// "Cancel" and the button that does it, at the right of a dialog's end.
+pub fn eb.App.modal_buttons(a: eb.App, mut u: gx.Ui, cancel: str, move no: eb.Msg, ok: str, kind: eb.widgets.Btn, move yes: eb.Msg) needs { eb.Io } {
+    u.el(gx.hflex().justify_end().gap(8.0))
+    a.button(mut u, .Plain, a.tr(cancel), move no)
+    a.button(mut u, kind, a.tr(ok), move yes)
+    u.end()
+}
+/// Opens a dialog asked over another one (600 px, the whole window darkened again) up to its body, which
+/// brings its own padding. `close` is what the cross sends. Ended by `second_end`.
+pub fn eb.App.second_begin(a: eb.App, mut u: gx.Ui, title: str, center: bool, move close: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.div().absolute().inset0().pb(24.0).bg(gx.BLACK.alpha(0.64)).flex().justify_center().items_center())
+    u.set_id(gx.id("second-backdrop"))
+    u.occlude()
+    u.on_down(.Modals(.Held))
+    u.el(gx.Style { max_w: gx.pct(0.95), ..gx.vflex().w(600.0).rounded(12.0).bg(t.center_bg).text_color(t.center_text).border_1().border_color(t.fg(0.12)).shadow_lg() })
+    u.on_down(.Modals(.Held))
+    u.el(gx.hflex().relative().shrink0().h(76.0).pl(32.0).pr(64.0))
+    let s = gx.div().flex_1().min_w0().heading().text_size(22.0).line_height(28.0).semibold()
+    u.label(if center { s.text_center() } else { s }, title)
+    a.x_button(mut u, gx.div().absolute().top(16.0).right(19.0), move close)
+    u.end()
+}
+pub fn eb.App.second_end(a: eb.App, mut u: gx.Ui) {
+    u.end()
+    u.end()
+}
+/// Such dialogs' cross: a 40 px square.
+pub fn eb.App.x_button(a: eb.App, mut u: gx.Ui, s: gx.Style, move close: eb.Msg) needs { eb.Io } {
+    u.el(s.size(40.0).rounded(4.0).flex().items_center().justify_center().pointer().hover_bg(a.t.fg(0.08)))
+    u.on_click(move close)
+    u.icon_in(gx.div().text_color(a.t.fg(0.64)), "x", 20.0)
+    u.end()
+}
+/// Text with `<b>…</b>` in `weight`.
+pub fn gx.Ui.bold_runs(mut u: gx.Ui, s: str, weight: u16) needs { eb.Io } {
+    u.rich_begin()
+    let on = false
+    let first = true
+    for part in s.split("<b>") {
+        if first { u.span(part); first = false; continue }
+        let p = part.split("</b>")
+        u.ink(p[0], gx.Ink { weight })
+        for i in 1u64..p.len() { u.span(p[i]) }
+    }
+    let _ = on
+    u.rich_end()
+}
+
+/// The open dialog, if any.
+pub fn eb.App.render_modal(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    match a.modal {
+        .None => {}
+        .Settings => {
+            a.render_settings(mut u)
+            a.render_security_dialog(mut u)
+            a.render_account_question(mut u)
+            a.render_discard(mut u)
+        }
+        .Browse => a.render_browse(mut u)
+        .Forward => a.render_forward(mut u)
+        .AddToChannel => a.render_add_to_channel(mut u)
+        .NewChannel => a.render_new_channel(mut u)
+        .EditCategory => a.render_edit_category(mut u)
+        .Invite => a.render_invite(mut u)
+        .TeamMembers => a.render_team_members(mut u)
+        .Confirm => a.render_confirm(mut u)
+        .RestoreVersion => a.render_restore(mut u)
+        .Notice => {
+            a.modal_begin(mut u, a.notice_title, 520.0, .Modals(.Close))
+            u.el(gx.vflex().gap(24.0))
+            u.label(gx.div().text_size(14.0), eb.untag(a.tr(a.notice_body)))
+            u.el(gx.hflex().justify_end())
+            a.button(mut u, .Primary, a.tr("Okay"), .Modals(.Close))
+            u.end()
+            u.end()
+            a.modal_end(mut u)
+        }
+        .PublicLink => a.render_public_link(mut u)
+        .CustomStatus => a.render_custom_status(mut u)
+        .StatusReset => a.render_status_reset(mut u)
+        .RequestJoin => a.render_request_join(mut u)
+        .MarkAllRead => a.render_mark_all_read(mut u)
+        .Shortcuts => a.render_shortcuts(mut u)
+        .Dialog => a.render_dialog(mut u)
+        .EditHeader => a.render_edit_header(mut u)
+        .EditPurpose => a.render_edit_purpose(mut u)
+        .ChannelSettings => a.render_channel_settings(mut u)
+        .TeamSettings => a.render_team_settings(mut u)
+        .Dm => a.render_dm_dialog(mut u)
+        .TeamInvite => a.render_team_invite(mut u)
+        .Reminder => a.render_reminder(mut u)
+        .Dnd => a.render_dnd_until(mut u)
+        .ChannelNotify => a.render_channel_notify(mut u)
+    }
+}
+
+priv fn eb.App.render_confirm(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let c = a.confirm_box
+    a.modal_begin(mut u, c.title, 600.0, .Modals(.Close))
+    u.el(gx.vflex().gap(24.0))
+    let body = a.tr(c.body).to_owned().replace("<strong>", "<b>").replace("</strong>", "</b>")
+    u.el(if c.alert {
+        gx.vflex().gap(5.0).px(12.0).py(8.0).rounded(4.0).border_1().border_color(gx.rgb(0xebccd1)).bg(gx.rgb(0xf2dede)).text_color(gx.rgb(0xa94442)).text_size(14.0).line_height(20.0)
+    } else { gx.vflex().gap(10.0).text_size(14.0) })
+    for p in body.split("\n\n") {
+        u.el(gx.div())
+        u.bold_runs(p, if c.alert { 600 } else { 700 })
+        u.end()
+    }
+    u.end()
+    let other = if !c.alt_label.is_empty() { c.alt_label.clone() } else if !c.cancel.is_empty() { c.cancel.clone() } else { "Cancel" }
+    a.modal_buttons(mut u, other, .Modals(.Other), c.button, if c.danger { .Danger } else { .Primary }, .Modals(.Confirmed))
+    u.end()
+    a.modal_end(mut u)
+}
+
+priv fn eb.App.render_status_reset(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let st = a.s.modals.status.clone()
+    let ooo = st == "ooo"
+    let label = match st { "offline" => "Offline", "dnd" => "Do Not Disturb", "ooo" => "Out of office", _ => "Away" }
+    a.modal_begin(mut u, "Your status is set to \"$label\"", 560.0, .Modals(.Close))
+    u.el(gx.vflex().gap(24.0))
+    u.label(gx.div().text_size(14.0), a.tr(if ooo { "Would you like to switch your status to \"Online\" and disable automatic replies?" } else { "Would you like to switch your status to \"Online\"?" }))
+    if !ooo {
+        u.el(gx.hflex().justify_end())
+        u.el(gx.hflex().gap(8.0).pointer().text_size(14.0))
+        u.on_click(.Modals(.StatusAsk))
+        u.control(false, a.s.modals.dont_ask)
+        u.text(a.tr("Do not ask me again"))
+        u.end()
+        u.end()
+    }
+    a.modal_buttons(mut u, if ooo { "Stay \"Out of office\"" } else { "Stay as \"$label\"" }, .Modals(.StatusDone(false)), "Set status to \"Online\"", .Primary, .Modals(.StatusDone(true)))
+    u.end()
+    a.modal_end(mut u)
+}
+
+priv fn eb.App.render_restore(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let v = a.s.modals.version
+    a.modal_begin(mut u, "Restore this version?", 600.0, .Modals(.Close))
+    u.el(gx.vflex().gap(24.0))
+    u.el(gx.vflex().p(16.0).gap(4.0).rounded(4.0).border_1().border_color(a.t.fg(0.16)))
+    u.el(gx.hflex().gap(8.0))
+    a.avatar(mut u, v.user_id, 24.0, gx.UNSET)
+    u.label(gx.div().text_size(14.0).semibold(), a.display_name(v))
+    u.end()
+    u.el(gx.div().max_h(100.0).overflow_hidden().text_size(14.0))
+    a.md(mut u, "restore:${v.id}", v.message, eb.markup.Look {})
+    u.end()
+    u.end()
+    a.modal_buttons(mut u, "Cancel", .Modals(.Close), "Confirm", .Primary, .Modals(.Restore))
+    u.end()
+    a.modal_end(mut u)
+}
+
+priv fn eb.App.render_forward(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let s = a.s.modals
+    a.modal_begin(mut u, "Forward message", 600.0, .Modals(.Close))
+    u.el(gx.vflex().gap(16.0))
+    if s.locked {
+        let name = a.chan_name_of(s.target)
+        let talk = if a.channels.get(s.target) is .Some(c) { c.is_private_talk() } else { false }
+        u.el(gx.hflex().gap(10.0).p(16.0).rounded(4.0).bg(t.link.alpha(0.08)).border_1().border_color(t.link.alpha(0.16)).text_size(14.0))
+        u.icon_in(gx.div().text_color(t.link), "info", 18.0)
+        u.label(gx.div().flex_1().min_w0(), if talk { "This message is from a private conversation and can only be shared with $name" } else { "This message is from a private channel and can only be shared with ~$name" })
+        u.end()
+    } else {
+        a.input_box(mut u, gx.id(FWD_TO), "Select channel or people")
+        if !s.target.is_empty() {
+            u.el(gx.hflex().gap(6.0).text_size(14.0))
+            u.label(gx.div().text_color(t.fg(0.64)), a.tr("To:"))
+            u.label(gx.div().semibold(), a.chan_name_of(s.target))
+            u.end()
+        }
+        let q = eb.lower(u.field_text(gx.id(FWD_TO)))
+        let found: Vec<(str, u64)> = []
+        if !q.is_empty() {
+            for i in 0..a.channels.list.len() {
+                let n = eb.lower(a.chan_name(a.channels.list[i]))
+                if a.channels.list[i].delete_at == 0 && n.contains(q) { found.push((n, i)) }
+            }
+            found.sort_by { x, y => eb.name_order(x.0, y.0) }
+        }
+        if !found.is_empty() {
+            u.el(gx.div().max_h(176.0).scroll_y())
+            u.scrolls(gx.id("fwd-list"))
+            for k in 0..std.num.min(found.len(), 50) {
+                let c = a.channels.list[found[k].1]
+                let row = gx.hflex().px(12.0).py(8.0).gap(10.0).rounded(4.0).pointer().hover_bg(t.fg(0.08))
+                u.el(if c.id == s.target { row.bg(t.button_bg.alpha(0.08)) } else { row })
+                u.on_click(.Modals(.ForwardTo(c.id.clone())))
+                u.icon_in(gx.div().text_color(t.fg(0.64)), match c.kind { "P" => "lock", "D" => "user", "G" => "users", _ => "globe" }, 16.0)
+                u.text(a.chan_name(c))
+                u.end()
+            }
+            u.end()
+        }
+    }
+    a.input_box(mut u, gx.id(FWD_NOTE), a.tr("Add a comment (optional)"))
+    u.label(gx.div().text_size(12.0).semibold(), a.tr("Message preview"))
+    if a.post_of(s.post) is .Some(p) {
+        a.post_card(mut u, p, a.fmt("Originally posted in ~{channel}", [("channel", a.chan_name_of(p.channel_id))]), "fwd:${p.id}")
+    }
+    a.modal_buttons(mut u, "Cancel", .Modals(.Close), "Forward", .Primary, if s.target.is_empty() { .None } else { .Modals(.Forward) })
+    u.end()
+    a.modal_end(mut u)
+}

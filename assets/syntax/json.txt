@@ -1,0 +1,118 @@
+s	source.json
+s	punctuation.definition.comment.json
+s	comment.line.double-slash.js
+s	constant.language.json
+s	punctuation.separator.decimal.json
+s	constant.numeric.float.decimal.json
+s	constant.numeric.integer.decimal.json
+s	punctuation.definition.string.begin.json
+s	punctuation.section.sequence.begin.json
+s	punctuation.section.mapping.begin.json
+s	comment.block.documentation.json
+s	comment.block.json
+s	string.quoted.double.json
+s	punctuation.definition.string.end.json
+s	invalid.illegal.unclosed-string.json
+s	meta.sequence.json
+s	punctuation.section.sequence.end.json
+s	punctuation.separator.sequence.json
+s	invalid.illegal.expected-sequence-separator.json
+s	meta.mapping.json
+s	punctuation.section.mapping.end.json
+s	punctuation.separator.mapping.key-value.json
+s	invalid.illegal.expected-mapping-key.json
+s	constant.character.escape.json
+s	invalid.illegal.unrecognized-string-escape.json
+s	meta.mapping.key.json
+s	invalid.illegal.expected-mapping-value.json
+s	meta.mapping.value.json
+s	punctuation.separator.mapping.pair.json
+s	invalid.illegal.expected-mapping-separator.json
+r	
+r	/\*\*(?!/)
+r	/\*
+r	(//).*(?m:$)\n?
+r	\b(?:true|false|null)\b
+r	-?(?:0|[1-9]\d*)(?:(?:(\.)\d+)(?:[eE][-+]?\d+)?|(?:[eE][-+]?\d+))
+r	-?(?:0|[1-9]\d*)
+r	"
+r	\[
+r	\{
+r	\*/
+r	^\s*(\*)(?!/)
+r	(?m:$)\n?
+r	\]
+r	,
+r	[^\s\]]
+r	\}
+r	:
+r	[^\s\}]
+r	(?x:                # turn on extended mode⏎  \\                # a literal backslash⏎  (?:               # ...followed by...⏎    ["\\/bfnrt]     # one of these characters⏎    |               # ...or...⏎    u               # a u⏎    [0-9a-fA-F]{4}  # and four hex digits⏎  )⏎)
+r	\\.
+r	,|\s?(?=\})
+r	(?=\S)
+r	\s*(?=\})
+r	\s(?!/[/*])(?=[^\s,])|[^\s,]
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+c						prototype
+i	5
+c				3		value
+i	6
+i	7
+i	8
+i	9
+i	10
+c						comments
+m	1	1		+11		
+m	2	1		+12		
+m	3	2	1=1			
+c				3		constant
+m	4	3				
+c				3		number
+m	5	5	1=4			
+m	6	6				
+c				3		string
+m	7	7		+13		
+c				3		array
+m	8	8		+14		
+c				3		object
+m	9	9		+15		
+c	10					
+m	10			<		
+m	11		1=1			
+c	11					
+m	10			<		
+c	12					inside-string
+m	7	13		<		
+i	16
+m	12	14		<		
+c	15			3		
+m	13	16		<		
+i	4
+m	14	17				
+m	15	18				
+c	19			3		
+m	16	20		<		
+m	7	7		+17		
+m	17	21		+18		
+m	18	22				
+c				3		string-escape
+m	19	23				
+m	20	24				
+c	25,12		1			
+i	13
+c				3		
+m	21	26		<		
+m	22			=19		
+c	27		1	3		
+i	4
+m	0			=20		
+c				3		
+m	14	28		<		
+m	23			<		
+m	24	29		<		

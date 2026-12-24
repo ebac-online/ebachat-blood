@@ -1,0 +1,154 @@
+s	text.tex
+s	support.function.definition.tex
+s	storage.modifier.definition.tex
+s	support.function.general.tex
+s	entity.name.definition.tex
+s	punctuation.definition.backslash.tex
+s	punctuation.definition.group.brace.begin.tex
+s	keyword.control.tex
+s	keyword.control.input.tex
+s	meta.function.input.tex
+s	keyword.control.catcode.tex
+s	constant.numeric.category.tex
+s	meta.function.catcode.tex
+s	support.function.box.tex
+s	string.other.math.tex
+s	punctuation.definition.string.begin.tex
+s	constant.character.newline.tex
+s	constant.character.escape.tex
+s	constant.character.ampersand.tex
+s	constant.character.space.tex
+s	comment.line.percentage.tex
+s	meta.function.definition.tex
+s	punctuation.definition.group.brace.end.tex
+s	meta.group.brace.tex
+s	meta.function.box.tex
+s	meta.environment.math.block.dollar.tex
+s	punctuation.definition.string.end.tex
+s	meta.environment.math.inline.dollar.tex
+s	keyword.other.greek.math.tex
+s	constant.character.parenthesis.tex
+s	constant.character.bracket.tex
+s	punctuation.definition.backslash.brace.escape.tex
+s	constant.character.brace.escape.tex
+s	support.function.math.tex
+s	keyword.operator.math.tex
+s	variable.other.math.tex
+s	constant.numeric.math.tex
+r	
+r	(\\def)\s*((\\)[A-Za-z@]+)\s*[^\{]*?\s*(\{)
+r	((\\)(else|fi|ftrue|if(case|cat|dim|eof|false|hbox|hmode|inner|mmode|num|odd|undefined|vbox|vmode|void|x)?))\b
+r	((\\)(?:input))\b
+r	((\\)catcode)`(?:\\)?.=(\d+)
+r	\{
+r	((\\)[hv]box)\s*(\{)
+r	\$\$
+r	\$
+r	\\\\
+r	(\\)[^A-Za-z@]
+r	&
+r	~
+r	(\\)[A-Za-z@]+
+r	%.*(?m:$)\n?
+r	\}
+r	((\\)(alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|gamma|kappa|lambda|mu|nu|xi|pi|varpi|rho|varrho|sigma|varsigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Upsilon|Phi|Psi|Omega))(?=\b|_)
+r	[\(\)]
+r	[\[\]]
+r	(\\)[\{\}]
+r	((\\)[A-Za-z@]+)
+r	\+|\-|=|-|\*|/|\^|_|<|>
+r	[A-Za-z]+
+r	(([\p{Nd}]*\.[\p{Nd}]+)|[\p{Nd}]+)
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+c						prototype
+i	13
+c				3		macros
+m	1		1=1,2;2=3,4;3=5;4=6	+14		
+c				3		controls
+m	2		1=7;2=5			
+m	3	9	1=8;2=5			
+c				3		catcode
+m	4	12	1=10;2=5;3=11			
+c				3		braces
+m	5	6		+15		
+c				3		boxes
+m	6		1=13;2=5;3=6	+16		
+c				3		block-math
+m	7	14,15		+17		
+c				3		inline-math
+m	8	14,15		+18		
+c				3		general-constants
+m	9	16				
+m	10	17	1=5			
+m	11	18				
+m	12	19				
+c				3		general-commands
+m	13	3	1=5			
+c						comments
+m	14	20				
+c	21			3		
+m	15	22		<		
+i	11
+i	12
+i	19
+c	23			3		
+m	15	22		<		
+i	2
+c	24			3		
+m	15	22		<		
+i	2
+c	25			3		
+m	7	14,26		<		
+i	20
+c	27			3		
+m	8	14,26		<		
+i	20
+c				3		macro-braces
+m	5	6		+21		
+c				3		math-content
+i	22
+i	23
+i	24
+i	8
+i	25
+i	26
+i	27
+i	28
+i	11
+c	23			3		
+m	15	22		<		
+i	11
+i	12
+i	19
+c				3		greeks
+m	16		1=28;2=5			
+c				3		math-brackets
+m	17	29				
+m	18	30				
+m	19	32	1=31			
+c				3		math-braces
+m	5	6		+29		
+c				3		math-commands
+m	20		1=33;2=5			
+c				3		math-operators
+m	21	34				
+c				3		math-characters
+m	22	35				
+c				3		math-numerics
+m	23	36				
+c	23			3		
+m	15	22		<		
+i	20

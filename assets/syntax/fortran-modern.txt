@@ -1,0 +1,792 @@
+s	source.modern-fortran
+s	support.function.fortran
+s	variable.other.fortran
+s	keyword.control.associate.fortran
+s	keyword.control.block_data.fortran
+s	entity.name.function.fortran
+s	entity.name.tag.construct_name.fortran
+s	keyword.control.block.fortran
+s	comment.line.fortran
+s	keyword.call.fortran
+s	support.function.any-method
+s	keyword.control.case
+s	common.statement.fortran
+s	keyword.common.fortran
+s	punctuation.common-slash.fortran
+s	entity.name.common.fortran
+s	keyword.other.contains.fortran
+s	meta.continue-label.fortran
+s	entity.name.statement-label.fortran
+s	keyword.continue.fortran
+s	meta.cycle-statement.fortran
+s	keyword.control.cycle.fortran
+s	keyword.data.fortran
+s	storage.data.fortran
+s	keyword.control.do.fortran
+s	constant.numeric
+s	keyword.control.while.fortran
+s	meta.do_while_statement.fortran
+s	variable.do_loop_variable.fortran
+s	keyword.operator.equals.fortran
+s	meta.do_statement.fortran
+s	meta.else-statement.fortran
+s	keyword.control.else_if.fortran
+s	keyword.control.then.fortran
+s	keyword.control.else.fortran
+s	end_program_unit.begin
+s	keyword.control.entry.fortran
+s	entity.name.function.entry.fortran
+s	keyword.enum.fortran
+s	keyword.enumerator.fortran
+s	meta.exit-statement.fortran
+s	keyword.control.exit.fortran
+s	keyword.format.fortran
+s	open-format-group.fortran
+s	meta.goto-statement.fortran
+s	keyword.control.goto.fortran
+s	keyword.control.if.fortran
+s	meta.if_block_statement.fortran
+s	keyword.control.implicit.fortran
+s	meta.implicit_statement.fortran
+s	invalid.illegal
+s	keyword.control.import.fortran
+s	keyword.control.include.fortran
+s	namelist.statement.fortran
+s	keyword.namelist.fortran
+s	punctuation.namelist-slash.fortran
+s	entity.name.namelist.fortran
+s	storage.type.fortran
+s	keyword.control.program.fortran
+s	entity.name.function.program.fortran
+s	keyword.type.fortran
+s	keyword.operator.double_colon.fortran
+s	entity.name.function.type.fortran
+s	keyword.control.module.fortran
+s	entity.name.function.module.fortran
+s	keyword.submodule.fortran
+s	variable.other.module.fortran
+s	keyword.control.interface.fortran
+s	keyword.modifier.fortran
+s	keyword.control.function.fortran
+s	meta.subroutine-declaration.fortran
+s	use.statement.fortran
+s	keyword.use.fortran
+s	storage.type.module.fortran
+s	optional.group.use.statement.fortran
+s	keyword.only.fortran
+s	keyword.control.return.fortran
+s	keyword.control.select_case.fortran
+s	meta.select_case_statement.fortran
+s	constant.numeric.integer.fortran
+s	constant.numeric.floating-point.fortran
+s	constant.language.fortran
+s	constant.numeric.hexadecimal.fortran
+s	constant.numeric.octal.fortran
+s	keyword.operator.logical.fortran
+s	keyword.operator.string-concatenation.fortran
+s	keyword.operator.pointer-assignment.fortran
+s	keyword.operator.comparison.fortran
+s	keyword.operator.arithmetic.fortran
+s	keyword.operator.double-colon.fortran
+s	keyword.operator.assignment.fortran
+s	keyword.operator.member-access.fortran
+s	punctuation.definition.array.begin.fortran
+s	punctuation.parenthesis.begin.fortran
+s	support.type.fortran
+s	support.constant.fortran
+s	keyword.subroutine-call.fortran
+s	keyword.control.preprocessor.fortran
+s	variable.parameter.m4.fortran
+s	keyword.m4.define.fortran
+s	entity.name.function.m4.fortran
+s	keyword.control.other.fortran
+s	keyword.coarrays.fortran
+s	support.function.coarrays.sync.fortran
+s	keyword.scope.fortran
+s	keyword.control.default
+s	meta.namelist.fortran
+s	variable.parameter.namelist.fortran
+s	meta.end-statement.fortran
+s	keyword.control.end.fortran
+s	meta.end-program-unit.fortran
+s	end_program_unit.contents
+s	meta.entry_statement.fortran
+s	keyword.control.result.fortran
+s	variable.parameter.fortran
+s	meta.inside-format-group.fortran
+s	constant.numeric.format-string-group-multiplier.fortran
+s	close-format-group
+s	constant.numeric.format-descriptor.fortran
+s	implicit_declaration_list.fortran
+s	keyword.control.none.fortran
+s	comment.line
+s	meta.subroutine-parameter-list.fortran
+s	keyword.function-result.fortran
+s	meta.type-declaration.fortran
+s	keyword.control.double-colon.fortran
+s	meta.print_statement.fortran
+s	support.function.print.fortran
+s	punctuation.asterisk.print.fortran
+s	meta.write_statement.fortran
+s	support.function.write.fortran
+s	punctuation.parenthesis.write.begin.fortran
+s	punctuation.parenthesis.write.end.fortran
+s	string.quoted.single.fortran
+s	constant.character.escape.apostrophe.fortran
+s	constant.character.escape.backslash.fortran
+s	string.quoted.double.fortran
+s	constant.character.escape.quote.fortran
+s	inside-array-initialization.fortran
+s	punctuation.definition.array.end.fortran
+s	inside-round-braces.fortran
+s	punctuation.parenthesis.end.fortran
+s	inside-square-braces.fortran
+s	meta.function-call.fortran
+s	punctuation.definition.arguments.end.fortran
+s	meta.preprocessor.fortran.include
+s	meta.preprocessor.diagnostic.fortran
+s	string.quoted.m4macro.fortran
+s	meta.statement-separator.fortran
+s	keyword.operator.colon.fortran
+s	keyword.control.construct.fortran
+s	keyword.control.program-unit.fortran
+s	meta.dummy_argument_list.fortran
+s	keyword.control.bind.fortran
+s	meta.implicit_range_list.fortran
+s	constant.character.range.fortran
+s	keyword.operator.range.fortran
+s	meta.implicit_range.fortran
+s	meta.attribute_spec_list.fortran
+s	meta.entity_decl_list.fortran
+s	punctuation.parenthesis.variable-dimension.begin.fortran
+s	meta.io_control_list.fortran
+s	punctuation.asterisk.write.fortran
+s	meta.output_item_list.fortran
+s	meta.inline_latex.fortran
+s	markup.bold
+s	markup.italic
+s	meta.function-call.arguments.fortran
+s	punctuation.definition.arguments.begin.fortran
+s	string.quoted.other.lt-gt.include.fortran
+s	meta.line-continuation.fortran
+s	support.constant.line-continuation.fortran
+s	punctuation.separator.fortran
+s	support.constant.bind_c.fortran
+s	entity.name.bind_name.fortran
+s	storage.modifier.fortran
+s	meta.dimension.fortran
+s	meta.intent.fortran
+s	keyword.intent.fortran
+s	meta.variable-dimension.fortran
+s	punctuation.parenthesis.variable-dimension.end.fortran
+s	string.quoted.single
+s	string.quoted.double
+s	punctuation.separator.arguments.fortran
+s	variable.parameter.function-call.fortran
+s	meta.format-string.fortran
+s	meta.inside-format-string.fortran
+s	close-format-string.fortran
+r	
+r	(?xi:\b  (allocate|deallocate)  \b  \s*  \(  \s*  (\w+)  )
+r	(?xi:^ \s* (associate) (\() (.*) (\)) )
+r	(?xi:^  \s*  (block\s*data)  (?:\s+  ([A-Za-z_][A-Za-z_0-9]*))? )
+r	(?xi)⏎(?:^⏎  \s* (?: ((?xi:[A-Za-z_][A-Za-z_0-9]* \s* (?=:))) : )?⏎  \s* (block) \b⏎  \s* ((?xi:!.*))?)⏎  (?m:$)⏎
+r	(?xi)⏎(?:⏎  \b  (call)⏎  \s+ (?: ([A-Za-z_][A-Za-z_0-9]*) \s* % \s* ([A-Za-z_][A-Za-z_0-9]*)⏎        | ([A-Za-z_][A-Za-z_0-9]*)⏎      )⏎)⏎
+r	(?xi:^ \s* case \b )
+r	(?xi:^  \s*  (common)  \s*  (/)([A-Za-z_][A-Za-z_0-9]*)(/) )
+r	(?xi:^  \s*  (common)  \s+  )
+r	(?xi:^ \s* (contains) \b \s* ((?xi:!.*))? (?m:$))
+r	(?xi:^  \s*  (\d+)?  \s*  (continue)  \s*  (?m:$))
+r	(?xi:\b (cycle) \b \s* ([A-Za-z_][A-Za-z_0-9]*)?)
+r	(?xi:^  \s*  (data)  \s+  (\w+)  \s*  (/))
+r	(?xi)⏎(?:^ \s*⏎  (?: ((?xi:[A-Za-z_][A-Za-z_0-9]* \s* (?=:))) : )?         # 1 optional do statement label⏎  \s* \b (do) \b                        # 2 do keyword⏎  \s* ((?xi:\b \d+ \b))?                 # 3 statement label with comma⏎  \s* ,?                                #   optional comma⏎  \s* \b (while) \b                     # 4 while keyword⏎  (?= \s* \( )                          #   lookahead to expect opening parenthesis⏎  # Can't use this stuff:⏎  # \s* \(                                #   opening parenthesis⏎  #         .*                            #   logical scalar expression⏎  # \s* \)                                #   closing parenthesis⏎)⏎
+r	(?xi)⏎(?:^ \s*⏎  (?: ((?xi:[A-Za-z_][A-Za-z_0-9]* \s* (?=:))) : )?         # optional do statement label⏎  \s* \b (do \s+ concurrent|do) \b      # do keyword⏎  \s* ((?xi:\b \d+ \b))?                 # statement label with comma⏎  \s* (?:⏎        ,?                              # optional comma⏎        \s* ([A-Za-z_][A-Za-z_0-9]*)                 # loop variable name⏎        \s* (=)                         # equals sign⏎        # Can't match this stuff due to lack of regex for an expression⏎        # \s* an_expr_                  # expression 1⏎        # \s* ,                         # comma⏎        # \s* an_expr_                  # expression 2⏎        # (⏎        #   \s* ,⏎        #   \s* an_expr_                # expression 3⏎        # )?⏎      )?⏎)⏎
+r	(?xi)⏎(?:^⏎  \s* (else\s*if)     # 1 keyword⏎  \s* \(              #   opening parenthesis⏎)⏎
+r	(?xi:\b (then) \b \s+ ([A-Za-z_][A-Za-z_0-9]*))
+r	(?xi)⏎(?:^ \s*⏎  (else)⏎  (?! \s* if \b)            # not an else if statement⏎  (?: \s+ ([A-Za-z_][A-Za-z_0-9]*) )?    # optional label⏎)⏎
+r	(?xi:(?=end \s* (?xi:associate|block(?!\s+data\b)|do|forall|if|select|where) \b ))
+r	(?xi:(?=\b end \s* (!|;|(?m:$)|&|(?xi:block\s+data|function|module|program|subroutine|submodule|type|interface|type)\b) (\s+[A-Za-z_][A-Za-z_0-9]*)?\b))
+r	(?xi:^ \s* (entry) \s+ ([A-Za-z_][A-Za-z_0-9]*))
+r	(?xi)⏎(?:^⏎  \s* (⏎    enum⏎    (,\s*bind\(c\))?)⏎  \s*⏎  (?m:$)⏎)⏎
+r	(?xi:\b enumerator \b)
+r	(?xi:^  \s*  (endenum) \b)
+r	(?xi:\b (exit) \b \s* ([A-Za-z_][A-Za-z_0-9]*)?)
+r	(?xi:^  \s*  (\d+)  \s+  (format)  \s*  (\()  )
+r	(?xi:^ \s* (go) \s* (to) \s+ (\d+) )
+r	(?xi)⏎(?:^ \s*⏎  (?: ((?xi:[A-Za-z_][A-Za-z_0-9]* \s* (?=:))) : )?         # 1 optional if statement label⏎  \s* \b (if) \b                        # 2 if keyword⏎  (?= \s* \( )                          #   lookahead to expect opening parenthesis⏎  # Can't match this stuff due to lack of regex for an expression⏎  # \s* \(                                #   opening parenthesis⏎  #         .*                            #   logical scalar expression⏎  # \s* \)                                #   closing parenthesis⏎  # \s* \b (then) \b                      # 3 then keyword⏎)⏎
+r	(?xi:^ \s* (implicit) \s+ (?=none|(?xi)⏎(?:⏎  (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎ \s* \)⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* \* \s* \)⏎)⏎))
+r	(?xi:^ \s* implicit \s+ (.*))
+r	(?xi:\b import \b)
+r	(?xi:\b include \b)
+r	(?xi:\b  (close|open)  \s*  \(  )
+r	(?xi:\b  (pause|wait|rewind|flush|inquire)  \s*  \(  )
+r	(?xi:^  \s*  (namelist)  \s*  (/)([A-Za-z_][A-Za-z_0-9]*)(/) )
+r	(?x:\b  (?i:nullify)  \b  (?=\s*\()  )
+r	(?i:\b operator\b)
+r	(?xi)⏎(?:^⏎  \s* (program)⏎  \s+ ([A-Za-z_][A-Za-z_0-9]*)⏎)⏎
+r	(?xi)⏎(?:^⏎  \s* (type)⏎  (\s*::\s*|\s+)⏎  ([A-Za-z_][A-Za-z_0-9]*)⏎)⏎
+r	(?xi)⏎(?:^⏎  \s* (module)⏎  \s+  (\w+)⏎)⏎
+r	(?xi)⏎(?:^⏎  \s* (submodule)⏎  \s* \( ([A-Za-z_][A-Za-z_0-9]*) \)⏎  \s* ([A-Za-z_][A-Za-z_0-9]*)⏎  \s*⏎  (?m:$)⏎)⏎
+r	(?xi)⏎(?:⏎  ^ \s*⏎  (interface) \b⏎  \s* ([A-Za-z_][A-Za-z_0-9]*)?⏎)⏎
+r	(?xi)⏎(?:^⏎  \s*⏎  ((?:(?xi:elemental|pure|impure|recursive|module)\s+)*)⏎  ((?xi)⏎(?:⏎  (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎ \s* \)⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* \* \s* \)⏎)⏎\s+)?⏎  \b (FUNCTION|SUBROUTINE) \b⏎  \s+ ([A-Za-z_][A-Za-z_0-9]*)⏎  \s* (\(|&) # match opening bracket⏎)⏎
+r	(?xi)⏎(?:^⏎  \s*⏎  ((?:(?xi:elemental|pure|impure|recursive|module)\s+)*)⏎  ((?xi)⏎(?:⏎  (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎ \s* \)⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* \* \s* \)⏎)⏎\s+)?⏎  \b (FUNCTION|SUBROUTINE) \b⏎  \s+ ([A-Za-z_][A-Za-z_0-9]*)⏎  \s*⏎)⏎
+r	(?xi)⏎(?:^⏎  \s* (use)⏎  \s+ (\w+)⏎  ( (,) \s* (only) \s* (:) )?⏎)⏎
+r	(?xi:\b return \b)
+r	(?xi)⏎(?:^ \s*⏎  (?: ((?xi:[A-Za-z_][A-Za-z_0-9]* \s* (?=:))) : )?         # 1 optional select statement label⏎  \s* \b (select\s+case) \b             # 2 select case keyword⏎  (?= \s* \( )                          #   lookahead to expect opening parenthesis⏎  # Can't match this stuff due to lack of regex for an expression⏎  # \s* \(                                #   opening parenthesis⏎  #         .*                            #   case expression⏎  # \s* \)                                #   closing parenthesis⏎)⏎
+r	(?xi:^ \s* (?=(?xi)⏎(?:⏎  (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎ \s* \)⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* \* \s* \)⏎)⏎))
+r	(?xi:(?=print \b ))
+r	(?xi:\b (?= write \b \s* \( ) )
+r	\!
+r	(?xi)⏎(?:\b⏎  [0-9]+⏎  (?! \. (?!and|or|not|eq|lt|le|gt|ge|ne|eqv|neqv)⏎    | e⏎  )⏎  \b⏎)⏎
+r	(?xi)⏎(?:⏎  (?<!\w)⏎  (\d+\.\d+ | \d+\. | \.\d+ | \d+ ) # 1.1 or 1. or .1 or 1⏎  ([ed][-+]?\d+)?                   # exponent⏎  (_\w+)?                           # 1.0_fb format⏎)⏎
+r	(?i:\.true\.|\.false\.)
+r	(?xi:\b (X|Z) (?xi:('|") (?xi:(?xi:[0-9a-f])+)+ ('|"))⏎    |         (?xi:('|") (?xi:(?xi:[0-9a-f])+)+ ('|")) (X|Z) \b⏎    |      Z  (?xi:(?xi:[0-9a-f])+)       \b⏎)⏎
+r	(?xi:\b O (?xi:('|") (?xi:(?xi:[0-8])+)+ ('|"))⏎    |     (?xi:('|") (?xi:(?xi:[0-8])+)+ ('|")) O \b⏎)⏎
+r	\'
+r	(\")
+r	(?xi)⏎      (\.(?:and | or | not)\.)⏎    | (//)⏎    | (=>)⏎    | (/= | == | >= | <= | < | >)⏎    | (\*\* | \* | \+ | - | / )⏎    | (\.(?:eq|lt|le|gt|ge|ne|eqv|neqv)\.)⏎
+r	(?x:\:\:)
+r	(?x:=)
+r	\%
+r	\(/
+r	\(
+r	\[
+r	(?xi:\b ieee_(class_type|round_type) \b)
+r	(?xi:\b ieee_(signaling_nan|negative_normal|quiet_nan|positive_denormal|positive_inf|negative_denormal|negative_inf|positive_zero|positive_normal|negative_zero|other_value) \b )
+r	(?xi:\b ieee_(nearest|to_zero|up|other|down) \b )
+r	(?xi:\b ieee_(flag_type|status_type) \b)
+r	(?xi:\b ieee_(invalid|divide_by_zero|overflow|inexact|underflow|usual|all) \b )
+r	(?xi:\b ieee_(features_type|status_type) \b)
+r	(?xi:\b ieee_(datatype|inf|divide|nan|rounding|inexact_flag|sqrt|invalid_flag|denormal|underflow_flag|halting) \b )
+r	(?xi:\b ieee_(class|copy_sign) \b )
+r	(?xi:\b (call) \s* (ieee_(get|set)_(flag|halting_mode|rounding_mode|status|underflow_mode)) \b )
+r	(?xi:\b ieee_is_(finite|nan|negative|normal) \b )
+r	(?xi:\b ieee_(logb|next_after|rem|rint|scalb|selected_real_kind) \b )
+r	(?xi:\b ieee_support_(datatype|denormal|divide|flag|halting|inf|io|nan|rounding|sqrt|standard|underflow_control) \b )
+r	(?xi:\b ieee_(unordered|value) \b )
+r	(?x:\b  (?i:present)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:abs|aimag|aint|anint|cmplx|conjg|dble|dim|dprod|int|max|min|mod|nint|real|sign)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:ceiling|floor|modulo)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:acos|asin|atan|atan2|cos|cosh|exp|log|log10|sin|sinh|sqrt|tan|tanh)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:achar|adjustl|adjustr|char|iachar|ichar|index|len_trim|lge|lgt|lle|llt|repeat|scan|trim|verify)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:len)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:kind|selected_int_kind|selected_real_kind)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:logical)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:digits|epsilon|huge|maxexponent|minexponent|precision|radix|range|tiny)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:bit_size)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:btest|iand|ibclr|ibits|ibset|ieor|ior|ishft|ishftc|not)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:transfer)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:exponent|fraction|nearest|rrspacing|scale|set_exponent|spacing)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:dot_product|matmul)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:all|any|count|maxval|minval|product|sum)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:allocated|lbound|shape|size|ubound)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:merge)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:reshape)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:cshift|eoshift|transpose)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:maxloc|minloc)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:associated)  \b  (?=\s*\()  )
+r	(?x:\b  (call)  \s+  (?i:date_and_time|system_clock|count_max|mvbits|random_number|random_seed)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:acosh|asinh|atanh|hypot|norm2|erf|erfc|erfc_scaled|gamma|log_gamma)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:bge|bgt|ble|blt|dshiftl|dshiftr|iall|iany|iparity|leadz|trailz|maskl|maskr|merge_bits|parity|popcnt|poppar)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:execute_command_line|storage_size|is_contiguous)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:int8|int16|int32|int64|real32|real64|real128)  \b  )
+r	(?x:\b  (?i:character_kinds|integer_kinds|logical_kinds|real_kinds)  \b  )
+r	(?x:\b (?= [\p{L}_]\w* \s* \( ))
+r	(?xi:^  \s*  \#  \s*  (define|undef|if|ifdef|elif|ifndef|else|endif)  \b  .*  (?m:$))
+r	(?xi:^  \s*  \#  \s*  (include|import)  \b  )
+r	(?xi:^  \s*  \#  \s*  (error|warning)  \b  )
+r	\`
+r	(?x:\b dnl \b )
+r	\$\d+
+r	(?x)⏎(?:⏎  \b⏎  (define)⏎  \(⏎  \s*⏎  `(\w+)'⏎)⏎
+r	(?xi)⏎(?:⏎  \b( assign⏎    | then⏎    | continue⏎    | stop⏎    | pause⏎    | while⏎    | error \s+ stop⏎    | where⏎    | elsewhere⏎    | forall⏎    ) \b⏎)⏎
+r	(?xi:\b codimension \b)
+r	(?xi:^  \s*  \b(sync) \s+ (all|images|memory)\b )
+r	(?xi:^  \s*  \b(public|private|protected) \b )
+r	(?xi:\s* default)
+r	([A-Za-z_][A-Za-z_0-9]*)
+r	(?xi:end)
+r	(?xi:\bend)
+r	(?xi:(result) \s* \( \s* ([A-Za-z_][A-Za-z_0-9]*) \s* \) )
+r	\d+(?=\()
+r	\)
+r	(?xi:(\d+)?  (/|pe|[aeigfxp])  (\d+)?  \.?  (\d+)? )
+r	(?xi:\b (none) \b)
+r	(?xi:(?xi:!.*))
+r	(?xi:((?xi)⏎(?:⏎  (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎ \s* \)⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* \* \s* \)⏎)⏎) \s* \()
+r	\w+
+r	(?xi:\) \s* (result)  \s*  \(   \s*  (\w+) \s* \))
+r	(?xi:(?xi)⏎(?:⏎  (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  \bCHARACTER\b \s* (?xi)⏎(?:⏎  \(⏎    \s*⏎    (?:⏎      LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* , \s* KIND \s* = \s* (?xi:\d+|\w+)⏎    |⏎      (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \s* ,  \s* (?:KIND \s* =)?  \s* (?xi:\d+|\w+)⏎    |⏎      KIND \s* = \s* (?xi:\d+|\w+)  \s* (?: , \s* LEN \s* = \s* (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎)?⏎    |⏎      (?:LEN \s* = \s* )? (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎⏎    )⏎    \s*⏎  \)⏎|⏎  \s* \* \s* (?xi)⏎(?:⏎  (?xi:\d+)⏎|⏎  \( (?xi:)⏎(?:⏎  (?xi:TODO_NOT_IMPLEMENTED|\d+)⏎|⏎  [A-Za-z_][A-Za-z_0-9]* # hack⏎|⏎  \*⏎|⏎  :⏎)⏎ \)⏎)⏎ \s* ,? \s*⏎)⏎⏎|⏎  \b(?:COMPLEX|INTEGER|LOGICAL|REAL)\b (?:\s* (?xi)⏎(?:⏎  \s*⏎  (?:⏎    \(  (?:\s* kind \s* = \s* )?  (?xi:\d+|\w+) \)⏎  |⏎    \* \s* (?xi:\d+)⏎  )⏎  \s*⏎)⏎)?⏎|⏎  \b DOUBLE \s+ (?:COMPLEX|PRECISION) \b⏎)⏎ \s* \)⏎|⏎  type \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* (?xi)⏎(?:⏎  [A-Za-z_][A-Za-z_0-9]*⏎)⏎ \s* \)⏎|⏎  class \s* \( \s* \* \s* \)⏎)⏎ )
+r	,
+r	(?:::)
+r	(?=[A-Za-z_][A-Za-z_0-9]*)
+r	(?xi:\b print \b)
+r	\*
+r	write
+r	\$
+r	(?=(?m:$))
+r	\'\'
+r	(?xi:\\ [nrtbfv0''"x\\] )
+r	\"\"
+r	\"
+r	/\)
+r	\]
+r	(\))
+r	(?=(?://|/\*))|(?m:$)
+r	(<)
+r	(?m:$)
+r	(\')
+r	(?=\&)
+r	(?m:$)\n
+r	;
+r	\)\s+([A-Za-z_][A-Za-z_0-9]*)
+r	:
+r	(?xi:(?xi:associate|block(?!\s+data\b)|do|forall|if|select|where) \b)
+r	(?xi:block\s+data|function|module|program|subroutine|submodule|type|interface|type)
+r	(?xi:\b (bind) \b  \s* (?=\())
+r	(?xi:((?xi:[abcdefghijklmnopqrstuvwxyz_$])) \s* (-) \s* ((?xi:[abcdefghijklmnopqrstuvwxyz_$])))
+r	(?xi:(?xi:[abcdefghijklmnopqrstuvwxyz_$]))
+r	(?=::)
+r	(?xi:\b (\w+) \s* (=))
+r	\\\w+
+r	(>)
+r	\&
+r	(?xi:[A-Za-z_][A-Za-z_0-9]*)
+r	[A-Za-z_][A-Za-z_0-9]*
+r	(?=\))
+r	\,
+r	(?xi:\b C \b)
+r	(?xi:\b (name) \s* (=) \s* ([A-Za-z_][A-Za-z_0-9]*) )
+r	\b(?i:(?xi)⏎(?:⏎    allocatable⏎  | pointer⏎  | target⏎  | equivalence⏎  | parameter⏎  | external⏎  | intrinsic⏎  | save⏎  | optional⏎  | contiguous⏎  | private⏎  | public⏎  | protected⏎)⏎)\b
+r	(?xi:^  \s*  (dimension)  \b  )
+r	(?xi:\b  (dimension)  \s* \(  [^)]*  \)  )
+r	(?xi:\b  (intent)  \s* \(  \s*  (in|out|inout)  \s*  \)  )
+r	(?xi:\' (?= \( .* \)\' ) )
+r	(?xi:\" (?= \( .* \)\" ) )
+r	(?xi:sin|cos|tan|max|min)
+r	\b([\p{L}_]\w*)\s*(=)(?!=)
+r	=(?!=)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+c						statement
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+i	21
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+i	35
+i	36
+i	37
+i	38
+i	39
+i	40
+i	41
+i	42
+i	43
+c						expression
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+i	52
+i	53
+i	54
+c						other
+i	55
+i	56
+i	57
+i	58
+i	59
+c						allocation
+m	1		1=1;2=2			
+c						associate_statement
+m	2		1=3			
+c						block_data_statement
+m	3		1=4;2=5			
+c						block_statement
+m	4		1=6;2=7;3=8			
+c						call_statement
+m	5		1=9;2=2;3=10;4=10			
+c						case_statement
+m	6	11		+60		
+c						common_statement
+m	7		0=12;1=13;2=14;3=15;4=14	+61		
+m	8		0=12;1=13	+61		
+c						contains_statement
+m	9		1=16;2=8			
+c						continue_statement
+m	10		0=17;1=18;2=19			
+c						cycle_statement
+m	11		0=20;1=21;2=6			
+c						data_statement
+m	12		1=22;2=23			
+c						do_while_statement
+m	13	27	1=6;2=24;3=18,25;4=26			
+c						do_statement
+m	14	30	1=6;2=24;3=18,25;4=28;5=29			
+c						else_if_statement
+m	15		0=31;1=32			
+c						else_if_then_end_of_statement
+m	16		1=33;2=6			
+c						else_statement
+m	17		0=31;1=34;2=6			
+c						end_construct
+m	18			+62		
+c						end_program_unit
+m	19	35		+63		
+c						entry_statement
+m	20		1=36;2=37	+64		
+c						enum_statement
+m	21		1=38			
+m	22	39				
+m	23		1=38			
+c						exit_statement
+m	24		0=40;1=41;2=6			
+c						format_statement
+m	25		1=18;2=42;3=43	+65		
+c						goto_statement
+m	26		0=44;1=45;2=45;3=18			
+c						if_block_statement
+m	27	47	1=6;2=46			
+c						implicit_statement
+m	28	49	1=48	+66		
+m	29		1=50			
+c						import_statement
+m	30	51				
+c						include_statement
+m	31	52				
+c						io_statements
+m	32		1=1			
+m	33		1=1			
+c						namelist_statement
+m	34		0=53;1=54;2=55;3=56;4=55	+61		
+c						nullify_statement
+m	35	1				
+c						operator_statement
+m	36	57				
+c						program_unit_statements
+m	37		1=58;2=59			
+m	38		1=60;2=61;3=62			
+m	39		1=63;2=64			
+m	40		1=65;2=66;3=64			
+m	41		1=67;2=5			
+m	42	70	1=68;2=57;3=69;4=5	+67		
+m	43		0=70;1=68;2=57;3=69;4=5			
+c						use_statement
+m	44		0=71;1=72;2=73;3=74;5=75			
+c						return_statement
+m	45	76				
+c						select_case_statement
+m	46	78	1=6;2=77			
+c						declaration_type_spec
+m	47			+68		
+c						print_statement
+m	48			+69		
+c						write_statement
+m	49			+70		
+c						comments
+m	50			+71		
+c						literal
+m	51	79				
+m	52	80				
+m	53	81				
+m	54	82				
+m	55	83				
+c						string
+m	56			+72		
+m	57			+73		
+c						operator
+m	58		1=84;2=85;3=86;4=87;5=88;6=87			
+m	59	89				
+m	60	90				
+m	60	90				
+m	61	91				
+c						array-initialization
+m	62	92		+74		
+c						round-braces
+m	63	93		+75		
+c						square-braces
+m	64	92		+76		
+c						ieee_intrinsic_modules
+m	65	94				
+m	66	95				
+m	67	95				
+m	68	94				
+m	69	95				
+m	70	94				
+m	71	95				
+m	72	1				
+m	73		1=96;2=1			
+m	74	1				
+m	75	1				
+m	76	1				
+m	77	1				
+c						ieee_intrinsics
+m	78	1				
+m	79	1				
+m	80	1				
+m	81	1				
+m	82	1				
+m	83	1				
+m	84	1				
+m	85	1				
+m	86	1				
+m	87	1				
+m	88	1				
+m	89	1				
+m	90	1				
+m	91	1				
+m	92	1				
+m	93	1				
+m	94	1				
+m	95	1				
+m	96	1				
+m	97	1				
+m	98	1				
+m	99		1=9			
+c						fortran_2008_intrinsics
+m	100	1				
+m	101	1				
+m	102	1				
+m	103	95				
+m	104	95				
+c						function-call
+m	105			+77		
+c						preprocessor
+m	106	97				
+m	107	97		+78		
+m	108	97		+79		
+c						m4_macros
+m	109			+80		
+m	110			+71		
+m	111	98				
+m	112		1=99;2=100			
+c						misc_flow_control
+m	113	101				
+c						coarrays
+m	114	102				
+m	115	103				
+c						public_private_protected
+m	116		1=104			
+c						case_selector
+i	81
+m	117	105		<		
+m	63			+82		
+c		106				namelist-meta
+i	81
+m	118	107				
+c		108				
+i	81
+m	119	109		=83		
+c	110	111				
+i	81
+m	120	109		+84		
+c	112					
+i	81
+m	63			+85		
+m	121		1=113;2=114			
+i	86
+c		115				inside-format-group
+i	46
+m	63	43		+65		
+m	122	116				
+m	123	117		<		
+m	124	118				
+c		119,49				implicit_declaration_list
+i	81
+m	125	120				
+m	126	121				
+m	127		1=57	+87		
+c		122				subroutine_parameter_list
+m	128	114				
+m	129		1=123;2=114	<		
+m	123			<		
+c	124					
+i	81
+m	130	57				
+m	131			+88		
+m	132	125				
+m	133			=89		
+c		126				
+i	81
+m	134	127				
+m	135	128				
+i	90
+i	4
+c		129				
+i	81
+m	136	130				
+m	63	131		+91		
+m	123	132		=92		
+c	8					comment
+m	137			+93		
+m	138			<		
+c	133					string_single
+m	139	134				
+m	140	135				
+m	56			<		
+c	136					string_double
+m	141	137				
+m	140	135				
+m	142			<		
+c		138				
+m	143	139		<		
+i	4
+c		140				
+m	123	141		<		
+i	4
+c		142				
+m	144	139		<		
+i	4
+c	143					
+m	145	144		<		
+i	94
+i	95
+c	145					preprocessor_include
+m	146			<		
+i	46
+m	147			+96		
+c	146					preprocessor_errorwarning
+m	148			<		
+c	147					m4_macro_string
+m	149			<		
+c						pop-at-end-of-line
+m	50			=71		
+m	150			+97		
+m	151			<		
+m	152	148		<		
+c						
+m	153		1=6	<		
+m	123			<		
+m	154	149				
+i	4
+c		108				
+i	81
+m	155	150		=98		
+m	128	50				
+c						
+i	81
+m	156	151		=99		
+c		152				
+i	100
+i	101
+c						bind
+m	157	153		+102		
+c		154				implicit_range_list
+i	100
+m	158	157	1=155;2=156;3=155			
+m	159	155				
+c	158					
+i	103
+m	160			<		
+c	159					
+i	81
+m	118	2				
+m	63	160		+104		
+i	4
+c						format_string
+i	105
+i	106
+c		161				
+i	100
+i	90
+m	135	162				
+m	161		1=114;2=29			
+i	4
+c		163				
+i	81
+i	4
+c		164,165				comment_inline_latex
+m	162	166				
+m	137			<		
+m	148			<		
+c						function-name
+i	107
+c		167				function-arguments
+m	63	168		+108		
+c	169					preprocessor_include_angle_brackets
+m	163			<		
+c	170					
+m	164	171				
+i	44
+m	151			<		
+c		108				
+i	81
+m	165	6		=109		
+c						
+i	81
+m	166	5				
+c						pop-at-closing-parenthesis
+i	81
+m	167			<		
+c						dummy_argument_list
+m	165	114				
+m	168	172				
+c						
+i	100
+m	169	173				
+m	168	172				
+m	170		1=114;2=29;3=174			
+c						data_type_attributes
+m	171	175				
+m	172		1=175			
+m	173		0=176;1=175			
+m	174		0=177;1=178;2=81			
+c		179				
+m	123	180		<		
+i	4
+c						format_string_single_quotes
+m	175	181		+110		
+c						format_string_double_quotes
+m	176	182		+111		
+c						builtin-functions
+m	177	1				
+c						
+m	167			<		
+m	131	183				
+m	178		1=184;2=90			
+m	179					
+i	4
+c						
+i	81
+m	128	50				
+c	185	186				inside-format-string-single
+m	63	43		+65		
+m	56	182,187		<		
+c	185	186				inside-format-string-double
+m	63	43		+65		
+m	142	182,187		<		

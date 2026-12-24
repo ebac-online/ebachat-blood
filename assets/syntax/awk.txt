@@ -1,0 +1,180 @@
+s	source.awk
+s	punctuation.definition.comment.awk
+s	comment.line.number-sign.awk
+s	meta.brace.curly.awk
+s	storage.type.function.awk
+s	entity.name.function.awk
+s	punctuation.definition.parameters.begin.awk
+s	constant.language.awk
+s	keyword.control.awk
+s	punctuation.definition.parameters.end.awk
+s	variable.parameter.function.awk
+s	punctuation.separator.parameters.awk
+s	keyword.other.command.awk
+s	keyword.other.command.nawk
+s	keyword.other.command.bell-awk
+s	support.function.awk
+s	support.function.nawk
+s	support.function.gawk
+s	variable.language.awk
+s	variable.language.nawk
+s	variable.language.gawk
+s	variable.other.readwrite.awk
+s	meta.brace.round.awk
+s	keyword.operator.arithmetic.awk
+s	punctuation.definition.regex.begin.awk
+s	constant.numeric.awk
+s	punctuation.definition.string.begin.awk
+s	keyword.operator.comparison.awk
+s	keyword.operator.assignment.awk
+s	keyword.operator.boolean.awk
+s	keyword.operator.trinary.awk
+s	keyword.operator.index.awk
+s	string.regexp
+s	punctuation.definition.regex.end.awk
+s	keyword.other.awk
+s	string.quoted.double.awk
+s	punctuation.definition.string.end.awk
+s	punctuation.separator.index.awk
+s	constant.character.escape.awk
+r	
+r	(?<!\S)(#)(?!\{).*(?m:$)\n?
+r	{
+r	}
+r	\b(function)\s+([A-Za-z_][A-Za-z_0-9]*)(\()
+r	\b(BEGINFILE|BEGIN|ENDFILE|END)\b
+r	(?=[\S])
+r	\b(?:break|continue|do|while|exit|for|if|else|return)\b
+r	\)
+r	\b(\w+)\b
+r	\b(,)\b
+r	\b(?:next|print|printf)\b
+r	\b(?:close|getline|delete|system)\b
+r	\b(?:fflush|nextfile)\b
+r	\b(?:exp|int|log|sqrt|index|length|split|sprintf|substr)\b
+r	\b(?:atan2|cos|rand|sin|srand|gsub|match|sub|tolower|toupper)\b
+r	\b(?:gensub|strftime|systime)\b
+r	\b[A-Za-z_][A-Za-z_0-9]*(?=\s*\()
+r	\$[0-9]+
+r	\b(?:FILENAME|FS|NF|NR|OFMT|OFS|ORS|RS)\b
+r	\b(?:ARGC|ARGV|CONVFMT|ENVIRON|FNR|RLENGTH|RSTART|SUBSEP)\b
+r	\b(?:ARGIND|ERRNO|FIELDWIDTHS|IGNORECASE|RT)\b
+r	\b[A-Za-z_][A-Za-z_0-9]*\b
+r	\(
+r	\)(?=\s*{)
+r	\,
+r	[+-]
+r	/
+r	\b[0-9]+(?:\.[0-9]+)?(?:e[+-][0-9]+)?\b
+r	"
+r	!?~|[=<>!]=|[<>]
+r	\b(in)\b
+r	[+\-*/%^]=|\+\+|--|>>|=
+r	\|\||&&|!
+r	[+\-*/%^]
+r	[?:]
+r	\[
+r	(/)([gimy]*)
+r	(?=.|\n)
+r	\]
+r	,
+r	(?=/)
+r	\\(?:[\\abfnrtv/"]|x[0-9A-Fa-f]{2}|[0-7]{3})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+c						comment
+m	1	2	1=1			
+c						procedure
+m	2	3		+6		
+c						pattern
+i	7
+i	8
+i	9
+c						
+m	3	3		<		
+i	3
+i	4
+i	10
+i	9
+c						function-definition
+m	4		1=4;2=5;3=6	+11		
+c						builtin-pattern
+m	5	7				
+c						expression
+i	3
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+m	6			<		
+c						keyword
+m	7	8				
+c						
+m	8		0=9	<		
+m	9	10				
+m	10	11				
+c						command
+m	11	12				
+m	12	13				
+m	13	14				
+c						function
+m	14	15				
+m	15	16				
+m	16	17				
+m	17	5				
+c						constant
+i	19
+i	20
+c						variable
+m	18	18		+21		
+m	19	18		+21		
+m	20	19		+21		
+m	21	20		+21		
+m	22	21		+21		
+c						groupings
+m	23	22				
+m	24	22				
+m	8	22		+21		
+m	25	11				
+c						prefix-operator
+m	26	23		=9		
+c						regexp
+m	27	24		+22		
+c						numeric-constant
+m	28	25		+21		
+c						string-constant
+m	29	26		+23		
+c						infix-operator
+m	30	27		=9		
+m	31	27		=9		
+m	32	28		=9		
+m	33	29		=9		
+m	34	23		=9		
+m	35	30		=9		
+m	36	31		+24		
+m	6			<		
+c	32					
+m	37		1=33;2=34	=21		
+m	38			+25	26	
+c	35					
+m	29	36		<		
+i	27
+c						
+m	39	31		<		
+m	40	37				
+i	9
+c						
+i	71:2
+c						
+m	41			<		
+c						escaped-char
+m	42	38				

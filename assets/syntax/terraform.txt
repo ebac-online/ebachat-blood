@@ -1,0 +1,289 @@
+s	source.terraform
+s	punctuation.section.parens.begin.terraform
+s	variable.other.readwrite.terraform
+s	punctuation.section.parens.end.terraform
+s	keyword.operator.assignment.terraform
+s	variable.declaration.terraform
+s	support.constant.terraform
+s	keyword.control.import.terraform
+s	storage.type.terraform
+s	entity.name.type.terraform
+s	punctuation.definition.comment.terraform
+s	punctuation.definition.string.begin.terraform
+s	entity.name.label.terraform
+s	meta.type.terraform
+s	punctuation.section.block.begin.terraform
+s	keyword.operator.terraform
+s	keyword.operator.arithmetic.terraform
+s	keyword.operator.logical.terraform
+s	punctuation.section.brackets.begin.terraform
+s	punctuation.section.braces.begin.terraform
+s	keyword.operator.accessor.terraform
+s	support.function.builtin.terraform
+s	variable.function.terraform
+s	comment.line.terraform
+s	comment.block.terraform
+s	string.quoted.double.terraform
+s	punctuation.definition.string.end.terraform
+s	punctuation.separator.exponent.terraform
+s	constant.numeric.float.terraform
+s	punctuation.separator.decimal.terraform
+s	constant.numeric.integer.terraform
+s	meta.block.terraform
+s	punctuation.section.block.end.terraform
+s	constant.language.terraform
+s	keyword.operator.heredoc.terraform
+s	keyword.control.heredoc.terraform
+s	punctuation.section.brackets.end.terraform
+s	keyword.operator.splat.terraform
+s	meta.braces.terraform
+s	punctuation.section.braces.end.terraform
+s	meta.mapping.key.terraform
+s	string.unquoted.terraform
+s	variable.other.member.terraform
+s	meta.function-call.terraform
+s	constant.character.escape.terraform
+s	string.unquoted.heredoc.terraform
+s	punctuation.separator.terraform
+s	keyword.control.terraform
+s	keyword.other.interpolation.begin.terraform
+s	storage.type.function.terraform
+s	meta.interpolation.terraform
+s	keyword.other.interpolation.end.terraform
+s	keyword.operator.template.left.trim.terraform
+s	keyword.operator.template.right.trim.terraform
+s	keyword.operator.word.terraform
+s	keyword.control.conditional.terraform
+r	
+r	(\()?(\b(?!null|false|true)[\p{L}][\p{L}\p{N}_-]*\b)(\))?\s*(\=[^\=|\>])\s*
+r	\s*(terraform)\s*(import)\s*
+r	(\b(resource|provider|variable|output|locals|module|data|terraform)\b|(\b(?!null|false|true)[\p{L}][\p{L}\p{N}_-]*\b))(?=[\s\"\-[:word:]]*(\{))
+r	#|//
+r	/\*
+r	\"
+r	\b(?!null|false|true)[\p{L}][\p{L}\p{N}_-]*\b
+r	(?m:$)\n?
+r	\{
+r	\>\=
+r	\<\=
+r	\=\=
+r	\!\=
+r	\+
+r	\-
+r	\*
+r	\/
+r	\%
+r	\&\&
+r	\|\|
+r	\!
+r	\>
+r	\<
+r	\?
+r	\.\.\.
+r	\:
+r	\[
+r	\.
+r	((abs|ceil|floor|log|max|min|pow|signum|chomp|format|formatlist|indent|join|lower|regex|regexall|replace|split|strrev|substr|title|trimspace|upper|chunklist|coalesce|coalescelist|compact|concat|contains|distinct|element|flatten|index|keys|length|list|lookup|map|matchkeys|merge|range|reverse|setintersection|setproduct|setunion|slice|sort|transpose|values|zipmap|base64decode|base64encode|base64gzip|csvdecode|jsondecode|jsonencode|urlencode|yamldecode|yamlencode|abspath|dirname|pathexpand|basename|file|fileexists|fileset|filebase64|templatefile|formatdate|timeadd|timestamp|base64sha256|base64sha512|bcrypt|filebase64sha256|filebase64sha512|filemd5|filemd1|filesha256|filesha512|md5|rsadecrypt|sha1|sha256|sha512|uuid|uuidv5|cidrhost|cidrnetmask|cidrsubnet|tobool|tolist|tomap|tonumber|toset|tostring)|\b(\b(?!null|false|true)[\p{L}][\p{L}\p{N}_-]*\b)\b)(\()
+r	\(
+r	\*/
+r	\b\d+(([Ee][+-]?))\d+\b
+r	\b\d+(\.)\d+(?:(([Ee][+-]?))\d+)?\b
+r	\b\d+\b
+r	\}
+r	\b(true|false|null)\b
+r	"
+r	(\<\<\-?)\s*(\b(?!null|false|true)[\p{L}][\p{L}\p{N}_-]*\b)\s*(?m:$)
+r	\b(any|string|number|bool)\b
+r	\b(var|local|module|data|path|terraform)\b
+r	\]
+r	(\*)\]
+r	\s*(\b(?!null|false|true)[\p{L}][\p{L}\p{N}_-]*\b)\s*(\=)\s*
+r	((\").*(\"))\s*(\=)\s*
+r	\d+
+r	\)
+r	\\[nrt"\\]|\\u(\h{8}|\h{4})
+r	^\s*\2\s*(?m:$)
+r	\,
+r	\bfor\b
+r	(?=\})
+r	(\))\s*(\=)\s*
+r	(\$|\%)\{
+r	\=\>
+r	\~\s
+r	\s\~
+r	\b(if|else|endif|for|in|endfor)\b
+r	\bin\b
+r	\bif\b
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+c						comments
+i	8
+i	9
+c						attribute_definition
+m	1	5	1=1;2=2;3=3;4=4			
+c						imports
+m	2		1=6;2=7	+10		
+c						block
+m	3		2=8;3=9	+11		
+c						expressions
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+c						inline_comments
+m	4	10		+19		
+c						block_comments
+m	5	10		+20		
+c						
+m	6	11		+21		
+m	7	12				
+i	22
+i	16
+m	8			<		
+c	13					
+m	6	11		+23		
+m	7	12				
+m	9	14		=24		
+c						literal_values
+i	22
+i	25
+i	26
+i	27
+i	28
+i	29
+c						operators
+m	10	15				
+m	11	15				
+m	12	15				
+m	13	15				
+m	14	16				
+m	15	16				
+m	16	16				
+m	17	16				
+m	18	16				
+m	19	17				
+m	20	17				
+m	21	17				
+m	22	15				
+m	23	15				
+m	24	15				
+m	25	15				
+m	26	15				
+c						brackets
+m	27	18		+30		
+c						objects
+m	9	19		+31		
+c						attribute_access
+m	28	20		+32		
+c						functions
+m	29		2=21;3=22;4=1	+33		
+c						parens
+m	30	1		+34		
+c	23					
+m	8	10		<		
+c	24					
+m	31	10		<		
+c	25					
+m	6	26		<		
+c						numeric_literals
+m	32	28	1=27			
+m	33	28	1=29;2=27			
+m	34	30				
+c	25					
+m	6	26		<		
+c	31					
+i	2
+m	35	32		<		
+c						language_constants
+m	36	33				
+c						string_literals
+m	37	11		+35		
+c						heredoc
+m	38		1=34;2=35	+36		
+c						type_keywords
+m	39	8				
+c						named_value_references
+m	40	6				
+c						
+m	41	36		<		
+m	42	36	1=37	<		
+i	37
+i	3
+i	7
+i	38
+c	38					
+m	35	39		<		
+i	39
+i	3
+m	43		1=40,41;2=15	+40		
+m	44		1=40,25;2=11;3=26;4=15	+40		
+m	30	1		+41		
+c						
+m	7	42		<		
+m	45	30		<		
+m	16	37		<		
+c	43					
+m	46	3		<		
+i	3
+i	7
+i	37
+c						
+m	46	3		<		
+i	7
+m	7	2				
+c	25					
+m	37	26		<		
+i	42
+m	47	44				
+c		45			b	
+m	48	35		<		b
+i	42
+c						comma
+m	49	46				
+c						tuple_for_expression
+m	50	47		=43		
+c						object_for_expression
+m	50	47		=44		
+c						object_key_values
+i	3
+i	7
+m	49	46		<		
+m	8			<		
+m	51	39		<		
+c	40					
+m	52		1=3;2=15	=40		
+i	7
+c						string_interpolation
+m	53	48		+45		
+c						
+i	46
+m	41	36		<		
+c						
+m	54	49				
+i	46
+m	35	39		<		
+c	50		1			
+m	35	51		<		
+m	55	52				
+m	56	53				
+m	57	47				
+i	7
+c						for_expression_body
+m	58	54				
+m	59	55				
+m	26	15				
+i	7
+i	3
+i	37
+m	7	2				

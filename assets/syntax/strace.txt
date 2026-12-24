@@ -1,0 +1,26 @@
+s	source.strace
+s	constant.numeric.strace
+s	keyword.control.strace
+s	storage.type.strace
+s	string.quoted.double.strace
+s	constant.character.escape.strace
+r	
+r	\b(\d\d:\d\d:\d\d)\b
+r	^([a-z\d_]+)\b
+r	"
+r	\b(-?\dx?[\da-f]*)\b
+r	\b[A-Z\d_]+\b
+r	\\.
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+m	3			+3		
+m	4	1				
+m	5	3				
+c	4					string
+m	6	5				
+m	3			<		

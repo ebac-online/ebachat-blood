@@ -1,0 +1,45 @@
+s	source.cmakecache
+s	punctuation.definition.comment.cmakecache
+s	variable.parameter.cmakecache
+s	invalid.illegal.cmakecache
+s	comment.line.double-slash.doc.cmakecache
+s	comment.line.number-sign.cmakecache
+s	punctuation.separator.cmakecache
+s	storage.type.cmakecache
+s	keyword.operator.assignment.cmakecache
+s	string.unquoted.cmakecache
+r	
+r	\/\/
+r	\#
+r	^(\w|-)+
+r	.
+r	(?m:$)
+r	:
+r	[a-zA-Z0-9\-_:\\/ .]+
+r	=
+r	.*
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+c						comments
+m	1	1		+5		
+m	2	1		+6		
+c						key-value-pair
+m	3	2		=7		
+m	4	3				
+c	4					
+m	5			<		
+c	5					
+m	5			<		
+c						expect-type
+m	6	6				
+m	7	7		=8		
+m	4	3				
+c						expect-value
+m	8	8				
+m	5			<		
+m	9	9		<		

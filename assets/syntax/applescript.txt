@@ -1,0 +1,625 @@
+s	source.applescript
+s	keyword.control.script.applescript
+s	entity.name.type.script-object.applescript
+s	keyword.control.function.applescript
+s	entity.name.function.handler.applescript
+s	punctuation.definition.parameters.applescript
+s	variable.parameter.handler.applescript
+s	variable.parameter.handler.direct.applescript
+s	meta.block.script.applescript
+s	meta.function.positional.applescript
+s	meta.function.prepositional.applescript
+s	keyword.control.preposition.applescript
+s	meta.function.parameterless.applescript
+s	keyword.control.tell.applescript
+s	keyword.control.repeat.applescript
+s	keyword.control.until.applescript
+s	keyword.control.while.applescript
+s	variable.parameter.loop.applescript
+s	keyword.control.def.property.applescript
+s	variable.other.property.applescript
+s	keyword.control.def.set.applescript
+s	variable.other.readwrite.set.applescript
+s	keyword.control.def.local.applescript
+s	keyword.control.def.global.applescript
+s	keyword.control.exception.error.applescript
+s	keyword.control.if.applescript
+s	keyword.control.try.applescript
+s	keyword.control.terms.applescript
+s	keyword.control.timeout.applescript
+s	keyword.control.transaction.applescript
+s	punctuation.definition.comment.applescript
+s	comment.line.number-sign.applescript
+s	comment.line.double-dash.applescript
+s	punctuation.section.array.applescript
+s	punctuation.definition.string.applescript
+s	punctuation.definition.identifier.applescript
+s	meta.identifier.applescript
+s	punctuation.definition.data.applescript
+s	support.class.built-in.applescript
+s	storage.type.utxt.applescript
+s	string.unquoted.data.applescript
+s	keyword.operator.applescript
+s	constant.other.data.utxt.applescript
+s	invalid.illegal.data.applescript
+s	support.class.standardadditions.user-interaction.applescript
+s	support.class.standardadditions.file.applescript
+s	support.class.standardadditions.miscellaneous.applescript
+s	support.class.standardadditions.internet.applescript
+s	support.function.standardadditions.file.applescript
+s	support.function.standardadditions.user-interaction.applescript
+s	support.function.standardadditions.string.applescript
+s	support.function.standardadditions.clipboard.applescript
+s	support.function.standardadditions.file-i-o.applescript
+s	support.function.standardadditions.scripting.applescript
+s	support.function.standardadditions.miscellaneous.applescript
+s	support.function.standardadditions.folder-actions.applescript
+s	support.function.standardadditions.internet.applescript
+s	meta.block.tell.application.textmate.applescript
+s	meta.block.tell.application.finder.applescript
+s	meta.block.tell.application.system-events.applescript
+s	meta.block.tell.application.itunes.applescript
+s	meta.block.tell.application-process.generic.applescript
+s	meta.block.tell.application.generic.applescript
+s	meta.block.tell.generic.applescript
+s	meta.block.repeat.until.applescript
+s	keyword.control.end.applescript
+s	meta.block.repeat.while.applescript
+s	meta.block.repeat.with.applescript
+s	keyword.control.modifier.range.applescript
+s	keyword.control.modifier.list.applescript
+s	meta.block.repeat.forever.applescript
+s	meta.block.repeat.times.applescript
+s	keyword.control.times.applescript
+s	meta.statement.property.applescript
+s	punctuation.separator.key-value.property.applescript
+s	meta.statement.set.applescript
+s	meta.statement.local.applescript
+s	punctuation.separator.variables.local.applescript
+s	variable.other.readwrite.local.applescript
+s	meta.statement.global.applescript
+s	punctuation.separator.variables.global.applescript
+s	variable.other.readwrite.global.applescript
+s	meta.statement.error.applescript
+s	keyword.control.exception.modifier.applescript
+s	meta.statement.if-then.applescript
+s	meta.block.considering.applescript
+s	keyword.control.but.applescript
+s	meta.block.ignoring.applescript
+s	meta.block.if.applescript
+s	keyword.control.then.applescript
+s	keyword.control.else-if.applescript
+s	keyword.control.else.applescript
+s	meta.block.try.applescript
+s	keyword.control.exception.on-error.applescript
+s	meta.block.terms.applescript
+s	meta.block.timeout.applescript
+s	meta.block.transaction.applescript
+s	comment.block.applescript
+s	meta.array.applescript
+s	constant.other.key.applescript
+s	punctuation.separator.key-value.applescript
+s	punctuation.separator.array.applescript
+s	string.quoted.double.application-name.applescript
+s	constant.character.escape.applescript
+s	string.quoted.double.applescript
+s	constant.other.data.raw.applescript
+s	constant.language.boolean.applescript
+s	constant.language.null.applescript
+s	constant.numeric.applescript
+s	constant.other.text.applescript
+s	constant.other.styles.applescript
+s	constant.other.time.month.applescript
+s	constant.other.time.weekday.applescript
+s	constant.other.miscellaneous.applescript
+s	variable.language.applescript
+s	keyword.operator.arithmetic.applescript
+s	keyword.operator.comparison.applescript
+s	keyword.operator.word.applescript
+s	keyword.operator.reference.applescript
+s	keyword.control.loop.applescript
+s	keyword.other.applescript
+s	support.function.built-in.property.applescript
+s	support.function.built-in.command.applescript
+s	support.function.built-in.applescript
+s	support.class.built-in.unit.applescript
+s	support.class.built-in.time.applescript
+s	punctuation.separator.continuation.line.applescript
+s	punctuation.section.group.applescript
+s	support.class.textmate.applescript
+s	support.function.textmate.applescript
+s	support.class.standard-suite.applescript
+s	support.function.standard-suite.applescript
+s	support.constant.standard-suite.applescript
+s	support.variable.standard-suite.applescript
+s	support.class.text-suite.applescript
+s	support.class.finder.items.applescript
+s	support.class.finder.window-classes.applescript
+s	support.class.finder.type-definitions.applescript
+s	support.function.finder.items.applescript
+s	support.constant.finder.applescript
+s	support.variable.finder.applescript
+s	support.class.system-events.audio-file.applescript
+s	support.class.system-events.disk-folder-file.applescript
+s	support.function.system-events.disk-folder-file.applescript
+s	support.class.system-events.folder-actions.applescript
+s	support.function.system-events.folder-actions.applescript
+s	support.class.system-events.movie-file.applescript
+s	support.function.system-events.power.applescript
+s	support.class.system-events.processes.applescript
+s	support.function.system-events.processes.applescript
+s	support.class.system-events.property-list.applescript
+s	support.class.system-events.quicktime-file.applescript
+s	support.function.system-events.system-events.applescript
+s	support.class.system-events.xml.applescript
+s	support.class.system-events.other.applescript
+s	support.class.itunes.applescript
+s	support.function.itunes.applescript
+s	support.constant.itunes.applescript
+s	support.variable.itunes.applescript
+s	meta.array.attributes.considering.applescript
+s	meta.array.attributes.ignoring.applescript
+s	meta.property.error.applescript
+s	punctuation.separator.array.attributes.applescript
+s	keyword.control.attributes.and.applescript
+s	constant.other.attributes.text.applescript
+s	constant.other.attributes.application.applescript
+r	
+r	^\s*(script)\s+(\w+)
+r	^(?x)⏎	\s*(to|on)\s+ 					# "on" or "to"⏎	(\w+)							# function name⏎	(\()							# opening paren⏎		((?:[\s,:\{\}]*(?:\w+)?)*)	# parameters⏎	(\))							# closing paren
+r	^(?x)⏎	\s*(to|on)\s+ 					# "on" or "to"⏎	(\w+)							# function name⏎	(?:\s+⏎		(of|in)\s+					# "of" or "in"⏎		(\w+)						# direct parameter⏎	)?⏎	(?=\s+(above|against|apart\s+from|around|aside\s+from|at|below|beneath|beside|between|by|for|from|instead\s+of|into|on|onto|out\s+of|over|thru|under)\b)
+r	^(?x)⏎	\s*(to|on)\s+ 					# "on" or "to"⏎	(\w+)							# function name⏎	(?=\s*(--.*?)?(?m:$))				# nothing else
+r	^\s*(end(?:\s+script)?)(?=\s*(--.*?)?(?m:$))
+r	^\s*(end)(?:\s+(\2))?(?=\s*(--.*?)?(?m:$))
+r	\b(?i:above|against|apart\s+from|around|aside\s+from|at|below|beneath|beside|between|by|for|from|instead\s+of|into|on|onto|out\s+of|over|thru|under)\s+(\w+)\b
+r	^\s*(tell)\s+(?=app(lication)?\s+"(?i:textmate)")(?!.*\bto(?!\s+tell)\b)
+r	^\s*(tell)\s+(?=app(lication)?\s+"(?i:finder)")(?!.*\bto(?!\s+tell)\b)
+r	^\s*(tell)\s+(?=app(lication)?\s+"(?i:system events)")(?!.*\bto(?!\s+tell)\b)
+r	^\s*(tell)\s+(?=app(lication)?\s+"(?i:itunes)")(?!.*\bto(?!\s+tell)\b)
+r	^\s*(tell)\s+(?=app(lication)?\s+process\b)(?!.*\bto(?!\s+tell)\b)
+r	^\s*(tell)\s+(?=app(lication)?\b)(?!.*\bto(?!\s+tell)\b)
+r	^\s*(tell)\s+(?!.*\bto(?!\s+tell)\b)
+r	^\s*(tell)\s+(?=.*\bto\b)
+r	^\s*(repeat)\s+(until)\b
+r	^\s*(repeat)\s+(while)\b
+r	^\s*(repeat)\s+(with)\s+(\w+)\b
+r	^\s*(repeat)\b(?=\s*(--.*?)?(?m:$))
+r	^\s*(repeat)\b
+r	\b(prop(?:erty)?)\s+(\w+)\b
+r	\b(set)\s+(\w+)\s+(to)\b
+r	\b(local)\b
+r	\b(global)\b
+r	\b(error)\b
+r	\b(if)\b(?=.*\bthen\b(?!\s*(--.*?)?(?m:$)))
+r	^\s*(considering)\b
+r	^\s*(ignoring)\b
+r	^\s*(if)\b
+r	^\s*(try)\b
+r	^\s*(using\s+terms\s+from)\b
+r	^\s*(with\s+timeout(\s+of)?)\b
+r	^\s*(with\s+transaction(\s+of)?)\b
+r	^\s*(#!).*(?m:$)\n?
+r	(--).*(?m:$)\n?
+r	\(\*
+r	(\{)
+r	(?:(?<=application )|(?<=app ))(")
+r	(")
+r	(\|)[^|\n]*(\|)
+r	(«)(data) (utxt|utf8)([[:xdigit:]]*)(»)(?:\s+(as)\s+(?i:Unicode\s+text))?
+r	(«)(\w+)\b(?=\s)
+r	(«)[^»]*(»)
+r	\b((alert|dialog) reply)\b
+r	\b(file information)\b
+r	\b(POSIX files?|system information|volume settings)\b
+r	\b(URLs?|internet address(es)?|web pages?|FTP items?)\b
+r	\b(info for|list (disks|folder)|mount volume|path to( resource)?)\b
+r	\b(beep|choose (application|color|file( name)?|folder|from list|remote application|URL)|delay|display (alert|dialog)|say)\b
+r	\b(ASCII (character|number)|localized string|offset|summarize)\b
+r	\b(set the clipboard to|the clipboard|clipboard info)\b
+r	\b(open for access|close access|read|write|get eof|set eof)\b
+r	\b((load|store|run) script|scripting components)\b
+r	\b(current date|do shell script|get volume settings|random number|round|set volume|system attribute|system info|time to GMT)\b
+r	\b(opening folder|(closing|moving) folder window for|adding folder items to|removing folder items from)\b
+r	\b(open location|handle CGI request)\b
+r	^\s*(end(?:\s+tell)?)(?=\s*(--.*?)?(?m:$))
+r	(?<!¬)(?m:$)
+r	^\s*(end(?:\s+repeat)?)(?=\s*(--.*?)?(?m:$))
+r	\b(from|to|by)\b
+r	\b(in)\b
+r	\b(times)\b
+r	:
+r	,
+r	\b\w+
+r	\b(number|partial|from|to)\b
+r	^\s*(end(?:\s+considering)?)(?=\s*(--.*?)?(?m:$))
+r	(?<=considering)
+r	(?<=ignoring)
+r	\b(but)\b
+r	^\s*(end(?:\s+ignoring)?)(?=\s*(--.*?)?(?m:$))
+r	^\s*(end(?:\s+if)?)(?=\s*(--.*?)?(?m:$))
+r	\b(then)\b
+r	\b(else\s+if)\b
+r	\b(else)\b
+r	^\s*(end(?:\s+(try|error))?)(?=\s*(--.*?)?(?m:$))
+r	^\s*(on\s+error)\b
+r	^\s*(end(?:\s+using\s+terms\s+from)?)(?=\s*(--.*?)?(?m:$))
+r	^\s*(end(?:\s+timeout)?)(?=\s*(--.*?)?(?m:$))
+r	^\s*(end(?:\s+transaction)?)(?=\s*(--.*?)?(?m:$))
+r	\*\)
+r	(\})
+r	(\w+|((\|)[^|\n]*(\|)))\s*(:)
+r	\\.
+r	(»)
+r	\b(?i:true|false|yes|no)\b
+r	\b(?i:null|missing\s+value)\b
+r	-?\b\d+((\.(\d+\b)?)?(?i:e\+?\d*\b)?|\b)
+r	\b(?i:space|tab|return|linefeed|quote)\b
+r	\b(?i:all\s+(caps|lowercase)|bold|condensed|expanded|hidden|italic|outline|plain|shadow|small\s+caps|strikethrough|(sub|super)script|underline)\b
+r	\b(?i:Jan(uary)?|Feb(ruary)?|Mar(ch)?|Apr(il)?|May|Jun(e)?|Jul(y)?|Aug(ust)?|Sep(tember)?|Oct(ober)?|Nov(ember)?|Dec(ember)?)\b
+r	\b(?i:Mon(day)?|Tue(sday)?|Wed(nesday)?|Thu(rsday)?|Fri(day)?|Sat(urday)?|Sun(day)?)\b
+r	\b(?i:AppleScript|pi|result|version|current\s+application|its?|m[ey])\b
+r	\b(?i:text\s+item\s+delimiters|print\s+(length|depth))\b
+r	(&|\*|\+|-|/|÷|\^)
+r	(=|≠|>|<|≥|>=|≤|<=)
+r	(?ix)\b⏎	(and|or|div|mod|as|not⏎	|(a\s+)?(ref(\s+to)?|reference\s+to)⏎	|equal(s|\s+to)|contains?|comes\s+(after|before)|(start|begin|end)s?\s+with⏎	)⏎\b
+r	(?ix)\b⏎	(is(n't|\s+not)?(\s+(equal(\s+to)?|(less|greater)\s+than(\s+or\s+equal(\s+to)?)?|in|contained\s+by))?⏎	|does(n't|\s+not)\s+(equal|come\s+(before|after)|contain)⏎	)⏎\b
+r	\b(?i:some|every|whose|where|that|id|index|\d+(st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|last|front|back|middle|named|beginning|end|from|to|thr(u|ough)|before|(front|back|beginning|end)\s+of|after|behind|in\s+(front|back|beginning|end)\s+of)\b
+r	\b(?i:continue|return|exit(\s+repeat)?)\b
+r	\b(?i:about|above|after|against|and|apart\s+from|around|as|aside\s+from|at|back|before|beginning|behind|below|beneath|beside|between|but|by|considering|contain|contains|contains|copy|div|does|eighth|else|end|equal|equals|error|every|false|fifth|first|for|fourth|from|front|get|given|global|if|ignoring|in|instead\s+of|into|is|it|its|last|local|me|middle|mod|my|ninth|not|of|on|onto|or|out\s+of|over|prop|property|put|ref|reference|repeat|returning|script|second|set|seventh|since|sixth|some|tell|tenth|that|the|then|third|through|thru|timeout|times|to|transaction|true|try|until|where|while|whose|with|without)\b
+r	\b(?i:POSIX\s+path|frontmost|id|name|running|version|days?|weekdays?|months?|years?|time|date\s+string|time\s+string|length|rest|reverse|items?|contents|quoted\s+form|characters?|paragraphs?|words?)\b
+r	\b(?i:activate|log|clipboard\s+info|set\s+the\s+clipboard\s+to|the\s+clipboard|info\s+for|list\s+(disks|folder)|mount\s+volume|path\s+to(\s+resource)?|close\s+access|get\s+eof|open\s+for\s+access|read|set\s+eof|write|open\s+location|current\s+date|do\s+shell\s+script|get\s+volume\s+settings|random\s+number|round|set\s+volume|system\s+(attribute|info)|time\s+to\s+GMT|load\s+script|run\s+script|scripting\s+components|store\s+script|copy|count|get|launch|run|set|ASCII\s+(character|number)|localized\s+string|offset|summarize|beep|choose\s+(application|color|file(\s+name)?|folder|from\s+list|remote\s+application|URL)|delay|display\s+(alert|dialog)|say)\b
+r	\b(?i:get|run)\b
+r	\b(?i:anything|data|text|upper\s+case|propert(y|ies))\b
+r	\b(?i:alias|class)(es)?\b
+r	\b(?i:app(lication)?|boolean|character|constant|date|event|file(\s+specification)?|handler|integer|item|keystroke|linked\s+list|list|machine|number|picture|preposition|POSIX\s+file|real|record|reference(\s+form)?|RGB\s+color|script|sound|text\s+item|type\s+class|vector|writing\s+code(\s+info)?|zone|((international|styled(\s+(Clipboard|Unicode))?|Unicode)\s+)?text|((C|encoded|Pascal)\s+)?string)s?\b
+r	(?ix)\b⏎	(	(cubic\s+(centi)?|square\s+(kilo)?|centi|kilo)met(er|re)s⏎	|	square\s+(yards|feet|miles)|cubic\s+(yards|feet|inches)|miles|inches⏎	|	lit(re|er)s|gallons|quarts⏎	|	(kilo)?grams|ounces|pounds⏎	|	degrees\s+(Celsius|Fahrenheit|Kelvin)⏎	)⏎\b
+r	\b(?i:seconds|minutes|hours|days)\b
+r	¬
+r	[()]
+r	\b(print settings)\b
+r	\b(get url|insert|reload bundles)\b
+r	\b(colors?|documents?|items?|windows?)\b
+r	\b(close|count|delete|duplicate|exists|make|move|open|print|quit|save|activate|select|data size)\b
+r	\b(name|frontmost|version)\b
+r	\b(selection)\b
+r	\b(attachments?|attribute runs?|characters?|paragraphs?|texts?|words?)\b
+r	\b(item|container|(computer|disk|trash)-object|disk|folder|((alias|application|document|internet location) )?file|clipping|package)s?\b
+r	\b((Finder|desktop|information|preferences|clipping) )windows?\b
+r	\b(preferences|(icon|column|list) view options|(label|column|alias list)s?)\b
+r	\b(copy|find|sort|clean up|eject|empty( trash)|erase|reveal|update)\b
+r	\b(insertion location|product version|startup disk|desktop|trash|home|computer container|finder preferences)\b
+r	\b(visible)\b
+r	\b(audio (data|file))\b
+r	\b(alias(es)?|(Classic|local|network|system|user) domain objects?|disk( item)?s?|domains?|file( package)?s?|folders?|items?)\b
+r	\b(delete|open|move)\b
+r	\b(folder actions?|scripts?)\b
+r	\b(attach action to|attached scripts|edit action of|remove action from)\b
+r	\b(movie data|movie file)\b
+r	\b(log out|restart|shut down|sleep)\b
+r	\b(((application |desk accessory )?process|(check|combo )?box)(es)?|(action|attribute|browser|(busy|progress|relevance) indicator|color well|column|drawer|group|grow area|image|incrementor|list|menu( bar)?( item)?|(menu |pop up |radio )?button|outline|(radio|tab|splitter) group|row|scroll (area|bar)|sheet|slider|splitter|static text|table|text (area|field)|tool bar|UI element|window)s?)\b
+r	\b(click|key code|keystroke|perform|select)\b
+r	\b(property list (file|item))\b
+r	\b(annotation|QuickTime (data|file)|track)s?\b
+r	\b((abort|begin|end) transaction)\b
+r	\b(XML (attribute|data|element|file)s?)\b
+r	\b(print settings|users?|login items?)\b
+r	\b(artwork|application|encoder|EQ preset|item|source|visual|(EQ |browser )?window|((audio CD|device|shared|URL|file) )?track|playlist window|((audio CD|device|radio tuner|library|folder|user) )?playlist)s?\b
+r	\b(add|back track|convert|fast forward|(next|previous) track|pause|play(pause)?|refresh|resume|rewind|search|stop|update|eject|subscribe|update(Podcast|AllPodcasts)|download)\b
+r	\b(current (playlist|stream (title|URL)|track)|player state)\b
+r	\b(current (encoder|EQ preset|visual)|EQ enabled|fixed indexing|full screen|mute|player position|sound volume|visuals enabled|visual size)\b
+r	\b(?i:number|partial|from|to)\b
+r	\b(and)\b
+r	\b(?i:case|diacriticals|hyphens|numeric\s+strings|punctuation|white\s+space)\b
+r	\b(?i:application\s+responses)\b
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+c						blocks
+m	1		1=1;2=2	+5		
+m	2		1=3;2=4;3=5;4=6;5=5	+6		
+m	3		1=3;2=4;3=3;4=7	+7		
+m	4		1=3;2=4	+8		
+i	9
+i	10
+i	11
+i	12
+c						inline
+i	13
+i	14
+i	15
+i	16
+c	8					
+m	5		1=1	<		
+i	2
+c	9				b	
+m	6		1=3	<		b
+i	2
+c	10				b	
+m	6		1=3	<		b
+m	7		1=11			
+i	2
+c	12				b	
+m	6		1=3	<		b
+i	2
+c						blocks.tell
+m	8		1=13	+17		
+m	9		1=13	+18		
+m	10		1=13	+19		
+m	11		1=13	+20		
+m	12		1=13	+21		
+m	13		1=13	+22		
+m	14		1=13	+23		
+m	15		1=13	+24		
+c						blocks.repeat
+m	16		1=14;2=15	+25		
+m	17		1=14;2=16	+26		
+m	18		1=14;2=15;3=17	+27		
+m	19		1=14	+28		
+m	20		1=14	+29		
+c						blocks.statement
+m	21		1=18;2=19	+30		
+m	22		1=20;2=21;3=20	+31		
+m	23		1=22	+32		
+m	24		1=23	+33		
+m	25		1=24	+34		
+m	26		1=25	+35		
+c						blocks.other
+m	27			+36		
+m	28			+37		
+m	29		1=25	+38		
+m	30		1=26	+39		
+m	31		1=27	+40		
+m	32		1=28	+41		
+m	33		1=29	+42		
+c						comments
+m	34	31	1=30			
+m	35	32	1=30			
+m	36		0=30	+43		
+c						data-structures
+m	37		1=33	+44		
+m	38		1=34	+45		
+m	39		1=34	+46		
+m	40	36	1=35;2=35			
+m	41	42	1=37;2=38;3=39;4=40;5=37;6=41			
+m	42		1=37;2=38	+47		
+m	43	43	1=37;2=37			
+c						built-in
+i	48
+i	49
+i	50
+i	51
+c						standardadditions
+m	44	44				
+m	45	45				
+m	46	46				
+m	47	47				
+m	48	48				
+m	49	49				
+m	50	50				
+m	51	51				
+m	52	52				
+m	53	53				
+m	54	54				
+m	55	55				
+m	56	56				
+c	57					
+m	57		1=13	<		
+i	52
+i	53
+i	2
+c	58					
+m	57		1=13	<		
+i	54
+i	53
+i	2
+c	59					
+m	57		1=13	<		
+i	55
+i	53
+i	2
+c	60					
+m	57		1=13	<		
+i	56
+i	53
+i	2
+c	61					
+m	57		1=13	<		
+i	53
+i	2
+c	62					
+m	57		1=13	<		
+i	53
+i	2
+c	63					
+m	57		1=13	<		
+i	2
+c	63					
+m	58			<		
+i	2
+c	64					
+m	59		1=65	<		
+i	2
+c	66					
+m	59		1=65	<		
+i	2
+c	67					
+m	59		1=65	<		
+m	60	68				
+m	61	69				
+i	2
+c	70					
+m	59		1=65	<		
+i	2
+c	71					
+m	59		1=65	<		
+m	62	72				
+i	2
+c	73					
+m	58			<		
+m	63	74				
+i	4
+c	75					
+m	58			<		
+i	4
+c	76					
+m	58			<		
+m	64	77				
+m	65	78				
+i	4
+c	79					
+m	58			<		
+m	64	80				
+m	65	81				
+i	4
+c	82					
+m	58			<		
+m	66	83				
+i	4
+c	84					
+m	58			<		
+i	4
+c	85					
+m	67			<		
+m	68			+57		
+m	69			+58		
+m	70	86				
+i	2
+c	87					
+m	71			<		
+m	68			+59		
+m	69			+60		
+m	70	86				
+i	2
+c	88					
+m	72		1=65	<		
+m	73	89				
+m	74	90				
+m	75	91				
+i	2
+c	92					
+m	76		1=65	<		
+m	77		1=93	+61		
+i	2
+c	94					
+m	78		1=65	<		
+i	2
+c	95					
+m	79		1=65	<		
+i	2
+c	96					
+m	80		1=65	<		
+i	2
+c	97					
+m	81		0=30	<		
+i	62
+c	98					
+m	82		1=33	<		
+m	83		1=99;2=36;3=35;4=35;5=100			
+m	63	100				
+m	64	101				
+i	4
+c	102					
+m	39		1=34	<		
+m	84	103				
+c	104					
+m	39		1=34	<		
+m	84	103				
+c	105					
+m	85		1=37	<		
+c						built-in.constant
+m	86	106				
+m	87	107				
+m	88	108				
+m	89	109				
+m	90	110				
+m	91	111				
+m	92	112				
+m	93	113				
+m	94	114				
+c						built-in.keyword
+m	95	115				
+m	96	116				
+m	97	117				
+m	98	117				
+m	99	118				
+m	100	119				
+m	101	120				
+c						built-in.support
+m	102	121				
+m	103	122				
+m	104	123				
+m	105	38				
+m	106	38				
+m	107	38				
+m	108	124				
+m	109	125				
+c						built-in.punctuation
+m	110	126				
+m	63	74				
+m	111	127				
+c						textmate
+m	112	128				
+m	113	129				
+c						standard-suite
+m	114	130				
+m	115	131				
+m	116	132				
+m	117	133				
+m	118	134				
+c						finder
+m	119	135				
+m	120	136				
+m	121	137				
+m	122	138				
+m	123	139				
+m	124	140				
+c						system-events
+m	125	141				
+m	126	142				
+m	127	143				
+m	128	144				
+m	129	145				
+m	130	146				
+m	131	147				
+m	132	148				
+m	133	149				
+m	134	150				
+m	135	151				
+m	136	152				
+m	137	153				
+m	138	154				
+c						itunes
+m	139	155				
+m	140	156				
+m	141	157				
+m	142	158				
+c	159					
+m	58			<		
+i	63
+c	160					
+m	58			<		
+i	63
+c	159					
+m	58			<		
+i	63
+c	160					
+m	58			<		
+i	63
+c	161					
+m	58			<		
+m	143	83				
+i	4
+c						comments.nested
+m	36		0=30	+64		
+c						attributes.considering-ignoring
+m	64	162				
+m	144	163				
+m	145	164				
+m	146	165				
+c	97					
+m	81		0=30	<		
+i	62

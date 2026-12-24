@@ -1,0 +1,373 @@
+/// The window: its frame, what stands where, the keyboard. Ported from `src/chat/view.rs`.
+namespace eb.view
+
+pub struct State {}
+
+pub enum Msg { CloseDrawer }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .CloseDrawer => a.drawer = false
+    }
+    u.dirty = true
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+
+// ---- The loading picture ------------------------------------------------------------------------
+
+const SPLASH: f32 = 72.0
+
+priv fn eb.App.render_splash(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.vflex().size_full().items_center().justify_center().gap(20.0).bg(a.t.center_bg).text_color(a.t.center_text))
+    let at: f32 = 0.95
+    if eb.native.Sys.animations() != 0 { at = at * u.anim(gx.id("splash"), 950) }
+    let k = SPLASH / 1024.0
+    let s = 0.92 + 0.08 * span(at, 0.0, 0.32)
+    let side = 1008.0 * k * s
+    let off = (SPLASH - side) / 2.0
+    u.el(gx.div().relative().size(SPLASH))
+    u.leaf_el(gx.div().absolute().left(off).top(off).size(side).rounded(236.0 * k * s).gradient(gx.rgb(0xb354f7), gx.rgb(0xd62ab4), 1.0, 1.0).opacity(span(at, 0.0, 0.24)))
+    stroke(mut u, 229.76, 229.76, 564.48, false, span(at, 0.18, 0.48))
+    stroke(mut u, 436.4, 229.76, 357.84, true, span(at, 0.36, 0.66))
+    stroke(mut u, 229.76, 436.4, 501.48, true, span(at, 0.46, 0.76))
+    stroke(mut u, 436.4, 643.04, 357.84, true, span(at, 0.56, 0.86))
+    u.end()
+    u.label(gx.div().text_size(13.0).text_color(a.t.fg(0.56)), a.tr("Loading…"))
+    u.end()
+}
+priv fn span(at: f32, from_: f32, to_: f32) -> f32 {
+    let t = 1.0 - eb.between((at - from_) / (to_ - from_), 0.0, 1.0)
+    1.0 - t * t * t
+}
+priv fn stroke(mut u: gx.Ui, x: f32, y: f32, len: f32, across: bool, f: f32) needs { eb.Io } {
+    if f <= 0.0 { return }
+    let k = SPLASH / 1024.0
+    let thick = 151.2 * k
+    let long = thick + (len * k - thick) * f
+    let s = gx.div().absolute().left(x * k).top(y * k).rounded_full().bg(gx.WHITE)
+    u.leaf_el(if across { s.w(long).h(thick) } else { s.w(thick).h(long) })
+}
+
+// ---- Before a drawing ---------------------------------------------------------------------------
+
+/// Settles what the drawing only reads; called once before every frame.
+pub fn eb.App.settle(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.vw = u.width
+    u.caret_color = a.t.center_text
+    u.sel_color = a.t.link.alpha(0.32)
+    u.bad_color = a.t.error
+    a.pane_h = u.height - eb.widgets.HEADER_H
+    a.active = u.active
+    if !a.signed_in {
+        a.set_window_title(u, if a.s.login.expired { a.fmt("* Session Expired - {siteName}", [("siteName", eb.desktop.APP_NAME)]) } else { eb.desktop.APP_NAME })
+        return
+    }
+    a.popouts_tick()
+    a.track_composers(mut u)
+    a.watch_drafts(mut u)
+    if u.focus == eb.Pane.Center.box() && a.channel_id.is_empty() { u.focus_on(0) }
+    if !a.ready {
+        let first = a.channels.len() == 0
+        if a.chan.get(a.channel_id) is .Some(c) { first = first || c.loaded }
+        a.ready = a.sidebar_loaded && first
+        if !a.ready { return }
+    }
+    a.restore_place(mut u)
+    a.watch_lists(mut u)
+    a.remember_place()
+    if a.rhs_window && a.rhs is .None { a.quit = true }
+    if !(a.mobile() || a.rhs_window) { a.drawer = false }
+    let title = if a.rhs_window { a.rhs_window_title() } else {
+        match a.view {
+            .Threads => a.tr("Threads").to_owned()
+            .Drafts => a.tr("Drafts").to_owned()
+            .Channel => a.chan_name_of(a.channel_id)
+        }
+    }
+    if title.is_empty() { title = eb.desktop.APP_NAME.clone() } else {
+        let team: str = ""
+        for t in a.teams { if t.id == a.team_id { team = t.display_name.clone() } }
+        title = "$title - $team"
+    }
+    a.set_window_title(u, title)
+}
+fn eb.App.set_window_title(mut a: eb.App, u: gx.Ui, title: str) needs { eb.Io } {
+    if a.window_title == title { return }
+    let _ = ui.WindowHost.set_title(u.host, title)
+    a.window_title = title.clone()
+}
+
+// ---- The window ---------------------------------------------------------------------------------
+
+pub fn eb.App.frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.signed_in { a.render_login(mut u); return }
+    if !a.ready { a.render_splash(mut u); return }
+    // Nothing under a full-screen video: lists laid out that tall would lose their place (they do in the original).
+    if a.s.web_player.fullscreen { a.render_lightbox(mut u); return }
+    let t = a.t
+    let narrow = a.mobile() || a.rhs_window
+    let pane = a.thread_pane()
+    let has_rhs = !(a.rhs is .None)
+    let center = !a.rhs_window && !(a.rhs_expanded && has_rhs && !pane) && !(pane && a.vw <= 1020.0)
+    let over = has_rhs && a.rhs_over() && !a.rhs_window
+    let bar = a.teams.len() > 1 && !a.rhs_window
+
+    let root = gx.vflex().size_full().relative().text_color(t.center_text).bg(if narrow { t.center_bg } else { t.sidebar_bg })
+    u.el(if a.drag != .None { root.cursor_ew() } else if a.autoscroll_on { root.cursor_ns() } else { root })
+    u.el(gx.div().flex().flex_1().min_h0().w_full())
+    if bar && !narrow { a.render_team_bar(mut u) }
+    u.el(gx.vflex().flex_1().min_w0().h_full())
+
+    u.el(gx.hflex().w_full().h(eb.widgets.HEADER_H).shrink0().bg(t.sidebar_bg))
+    u.on_down(.Widgets(.Caption))
+    u.el(gx.div().flex_1().min_w0().h_full())
+    if !a.rhs_window { a.render_global_header(mut u) }
+    u.end()
+    a.window_buttons(mut u, t.sidebar_header_text.alpha(0.72), t.sidebar_header_text.alpha(0.12), .Widgets(.Close))
+    u.end()
+
+    u.el(gx.div().flex().relative().flex_1().min_h0())
+    if !narrow {
+        u.el(gx.div().w(a.lhs_w()).h_full().shrink0())
+        a.render_sidebar(mut u)
+        u.end()
+        a.resize_handle(mut u, .Lhs)
+    }
+    let slot = gx.div().flex().flex_1().min_w0().h_full()
+    u.el(if narrow { slot } else { slot.pt(eb.widgets.CARD_GAP) })
+    let card = gx.div().flex().relative().size_full().bg(t.center_bg)
+    u.el(if narrow { card } else { gx.Style { shadow: if t.is_dark() { eb.widgets.SHADOW_CARD_DARK } else { eb.widgets.SHADOW_CARD }, rtl: eb.widgets.CARD_R, ..card.overflow_hidden() } })
+    if center || over {
+        let s = gx.div().flex().relative().h_full()
+        u.el(if pane { s.shrink0() } else { s.flex_1().min_w0() })
+        if center { a.render_center_frame(mut u) }
+        if over {
+            let s2 = gx.div().flex().absolute().top(0.0).bottom(0.0).right(0.0).shadow_lg()
+            u.el(if narrow { s2.left(0.0) } else { s2.w(a.rhs_w()) })
+            u.occlude()
+            a.render_rhs_frame(mut u)
+            u.end()
+        }
+        u.end()
+    }
+    if has_rhs && !over {
+        if pane { if center { a.resize_handle(mut u, .Threads) } } else if !a.rhs_expanded && !a.rhs_window { a.resize_handle(mut u, .Rhs) }
+        a.render_rhs_frame(mut u)
+    }
+    u.end()
+    u.end()
+
+    if narrow && a.drawer {
+        u.el(gx.div().flex().absolute().inset0())
+        u.occlude()
+        u.el(gx.div().flex().h_full().shrink0().shadow_lg())
+        if bar { a.render_team_bar(mut u) }
+        u.el(gx.div().w(a.lhs_w()).h_full().shrink0())
+        a.render_sidebar(mut u)
+        u.end()
+        u.end()
+        u.el(gx.div().flex_1().h_full().bg(gx.BLACK.alpha(0.4)))
+        u.on_click(.View(.CloseDrawer))
+        u.end()
+        u.end()
+    }
+    u.end()
+    u.end()
+    u.end()
+    a.render_overlays(mut u)
+    a.render_dragged(mut u)
+    a.render_tip(mut u)
+    u.end()
+}
+
+// ---- The keyboard -------------------------------------------------------------------------------
+
+/// A key press: windows on top first, then the app's shortcuts, then the input that has the keyboard.
+pub fn eb.App.key_pressed(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) needs { eb.Io } {
+    u.tip_on = false
+    if !a.signed_in {
+        if !eb.login.key(mut u, mut a, code, m) { let _ = u.key_down(code, m) }
+        return
+    }
+    let file = a.lightbox_on
+    if file && a.menu.is_none() && (code == gx.KEY_LEFT || code == gx.KEY_RIGHT) {
+        a.preview_step(mut u, if code == gx.KEY_LEFT { -1 } else { 1 })
+        return
+    }
+    if a.key_first(mut u, code, m) {
+        if file { let _ = a.close_lightbox(mut u) }
+        u.dirty = true
+        return
+    }
+    if eb.keys(mut u, mut a, code, m) { u.dirty = true; return }
+    if code == gx.KEY_ESC {
+        if m.shift { a.mark_all_read_key(mut u) } else { a.escape(mut u) }
+        u.dirty = true
+        return
+    }
+    if a.focused_pane(u) is .Some(pane) {
+        if a.composer_key_(mut u, pane, code, m) { u.dirty = true; return }
+    }
+    if a.shortcut(mut u, code, m) {
+        // What it opened is under the file (there it stays in the original); the zoom's keys open nothing.
+        let zoom = m.cmd && (code == 61 || code == 43 || code == 45 || code == 48)
+        if file && !zoom { let _ = a.close_lightbox(mut u) }
+        u.dirty = true
+        return
+    }
+    if u.key_down(code, m) { return }
+    if a.step_thread(mut u, code, m) { u.dirty = true } else if code == gx.KEY_SPACE && !m.cmd && !m.opt && a.type_into_reply(mut u) { u.type_text(" ", true) }
+}
+/// What comes before everything else: team numbers, the expanded right side, a reaction to the last message.
+priv fn eb.App.key_first(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if m.cmd && m.opt && !m.shift && code >= 48 && code <= 57 {
+        a.team_by_number(mut u, if code == 48 { 9 } else { (code - 49).to_u64() })
+        return true
+    }
+    if m.cmd && !m.opt && (code == 62 || (m.shift && code == 46)) { a.expand_rhs(mut u); return true }
+    if m.cmd && m.shift && !m.opt && (code == 92 || code == 124) { a.key_react_shortcut(mut u); return true }
+    false
+}
+/// Keys of a message box. Its own arrows and typing stay with the input.
+priv fn eb.App.composer_key_(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    let plain = !m.cmd && !m.opt && !m.shift
+    let ctrl = m.cmd && !m.opt && !m.shift
+    let cs = m.cmd && m.shift && !m.opt
+    let ca = m.cmd && m.opt && !m.shift
+    if code == gx.KEY_UP {
+        if plain { return a.ac_key(mut u, pane, "up") || a.quote_box_up(mut u, pane) || a.key_edit_last(mut u, pane) }
+        if m.shift && !m.cmd && !m.opt { return a.key_reply_last(mut u, pane) }
+        if ctrl { return a.key_history(mut u, pane, true) }
+        return false
+    }
+    if code == gx.KEY_DOWN && plain { return a.ac_key(mut u, pane, "down") || a.quote_box_down(mut u, pane) }
+    if code == gx.KEY_TAB && plain { return a.ac_key(mut u, pane, "tab") }
+    if code == gx.KEY_DOWN && ctrl { return a.key_history(mut u, pane, false) }
+    if code == gx.KEY_BACK && plain { return a.quote_box_back(mut u, pane) }
+    if code == gx.KEY_SPACE && ctrl { a.open_spell_fixes(mut u, pane); return true }
+    if ctrl {
+        match code {
+            117 => { a.attach(mut u, pane); return true }
+            98 => { a.format(mut u, pane, "bold"); return true }
+            105 => { a.format(mut u, pane, "italic"); return true }
+            118 => return a.paste(mut u, pane)
+            _ => {}
+        }
+    }
+    if cs {
+        match code {
+            120 | 88 => { a.format(mut u, pane, "strike"); return true }
+            57 | 40 => { a.format(mut u, pane, "quote"); return true }
+            56 | 42 => { a.format(mut u, pane, "bullets"); return true }
+            55 | 38 => { a.format(mut u, pane, "numbers"); return true }
+            118 | 86 => { a.paste_plain(mut u, pane); return true }
+            _ => {}
+        }
+    }
+    if ca {
+        match code {
+            107 => { a.format(mut u, pane, "link"); return true }
+            99 => { a.format(mut u, pane, "code"); return true }
+            116 => { a.show_format = !a.show_format; return true }
+            112 => { a.toggle_preview(mut u, pane); return true }
+            _ => {}
+        }
+    }
+    false
+}
+priv fn eb.App.shortcut(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    // Letters come as they are on the key, whatever the layout and Shift.
+    let k = if code >= 65 && code <= 90 { code + 32 } else { code }
+    if m.opt && !m.cmd {
+        match k {
+            gx.KEY_UP => if m.shift { a.step_unread_channel(mut u, -1) } else { a.step_channel(mut u, -1) }
+            gx.KEY_DOWN => if m.shift { a.step_unread_channel(mut u, 1) } else { a.step_channel(mut u, 1) }
+            gx.KEY_LEFT => if !m.shift { a.go_history(mut u, true) } else { return false }
+            gx.KEY_RIGHT => if !m.shift { a.go_history(mut u, false) } else { return false }
+            _ => return false
+        }
+        return true
+    }
+    if !m.cmd { return false }
+    if m.opt {
+        match k {
+            gx.KEY_UP => a.step_team(mut u, -1)
+            gx.KEY_DOWN => a.step_team(mut u, 1)
+            105 => a.toggle_channel_info(mut u)
+            101 => a.toggle_emoji_key(mut u)
+            _ => return false
+        }
+        return true
+    }
+    if m.shift {
+        match k {
+            117 => a.toggle_unread_filter(mut u)
+            102 => a.search_this_channel(mut u)
+            107 => a.open_dm_dialog(mut u)
+            97 => a.open_settings(mut u)
+            109 => a.toggle_mentions(mut u)
+            108 => a.focus_message_box(mut u)
+            101 => a.toggle_emoji_key(mut u)
+            61 | 43 => a.set_zoom(mut u, eb.zoom_step(a.session.zoom, true))
+            _ => return false
+        }
+        return true
+    }
+    match k {
+        44 => a.open_settings(mut u)
+        107 => a.open_switcher(mut u)
+        47 => a.open_shortcuts(mut u)
+        103 => a.open_search_panel(mut u)
+        102 => a.search_this_channel(mut u)
+        46 => a.toggle_rhs(mut u)
+        104 => a.open_history_menu(mut u)
+        61 | 43 => a.set_zoom(mut u, eb.zoom_step(a.session.zoom, true))
+        45 => a.set_zoom(mut u, eb.zoom_step(a.session.zoom, false))
+        48 => a.set_zoom(mut u, 100)
+        _ => return false
+    }
+    true
+}
+priv fn eb.App.toggle_emoji_key(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let pane: eb.Pane = if u.focus == eb.Pane.Rhs.box() { .Rhs } else if u.focus == eb.Pane.Edit.box() { .Edit } else { .Center }
+    a.key_emoji(mut u, pane)
+}
+
+/// Escape closes the topmost thing.
+pub fn eb.App.escape(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.autoscroll_on { let _ = a.autoscroll_stop(mut u); return }
+    let menu = a.menu.is_some()
+    if a.modal == .ChannelSettings && !menu { a.cs_close(mut u); return }
+    if a.modal == .TeamSettings && !menu { a.ts_close(mut u); return }
+    if !menu && a.mobile() && a.settings_back(mut u) { return }
+    if !menu && a.settings_hold_close(mut u) { return }
+    if !menu && a.invite_escape(mut u) { return }
+    if a.menu is .Some(x) {
+        if x.menu is .Spelling(pane, _, _) {
+            let k = pane.box()
+            a.menu = .None
+            a.submenu = .None
+            u.focus_on(k)
+            return
+        }
+    }
+    if a.date_time_escape(mut u) || a.add_to_channel_escape(mut u) { return }
+    if a.leave_player_fullscreen(mut u) { return }
+    if a.close_lightbox(mut u) { if u.focus != 0 { return } }
+    else if a.dismiss_ac(mut u) {}
+    else if a.profile.is_some() { a.profile = .None }
+    else if menu { a.menu = .None; a.submenu = .None }
+    else if a.emoji_on { a.emoji_on = false }
+    else if a.switcher_on { a.switcher_on = false }
+    else if a.search_on { a.search_on = false }
+    else if a.modal != .None { a.modal = .None }
+    else if a.clear_channel_selection(mut u) {}
+    else if a.rhs_unseen.is_some() { a.rhs_unseen = .None; return }
+    else if a.editing.is_some() { a.cancel_edit(mut u); return }
+    else if a.stop_managing_members(mut u) {}
+    else {
+        a.rhs = .None
+        a.rhs_expanded = false
+    }
+    u.focus_on(eb.Pane.Center.box())
+}

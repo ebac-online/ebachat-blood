@@ -1,0 +1,88 @@
+s	source.regexp.python
+s	punctuation.definition.comment.regexp
+s	comment.line.number-sign.regexp
+s	keyword.control.anchor.regexp
+s	keyword.other.back-reference.regexp
+s	keyword.operator.quantifier.regexp
+s	keyword.operator.or.regexp
+s	punctuation.definition.comment.begin.regexp
+s	keyword.other.option-toggle.regexp
+s	keyword.other.back-reference.named.regexp
+s	punctuation.definition.group.begin.regexp
+s	constant.other.assertion.regexp
+s	meta.assertion.look-ahead.regexp
+s	meta.assertion.negative-look-ahead.regexp
+s	meta.assertion.look-behind.regexp
+s	meta.assertion.negative-look-behind.regexp
+s	punctuation.definition.group.assertion.conditional.regexp
+s	variable.other.back-reference.regexp
+s	punctuation.definition.group.capture.regexp
+s	entity.name.other.group.regexp
+s	punctuation.definition.group.no-capture.regexp
+s	comment.block.regexp
+s	punctuation.definition.comment.end.regexp
+s	meta.group.assertion.regexp
+s	punctuation.definition.group.end.regexp
+s	meta.group.assertion.conditional.regexp
+s	meta.group.regexp
+s	constant.character.character-class.regexp
+s	constant.character.escape.backslash.regexp
+s	punctuation.definition.character-class.begin.regexp
+s	keyword.operator.negation.regexp
+s	constant.other.character-class.set.regexp
+s	punctuation.definition.character-class.end.regexp
+s	constant.other.character-class.range.regexp
+r	
+r	(#)[^]\[(){}^$+*?\\|"']*(?m:$)
+r	\\[bBAZzG]|\^|\$
+r	\\[1-9][0-9]?
+r	[?+*][?+]?|\{(\d+,\d+|\d+,|,\d+|\d+)\}\??
+r	\|
+r	\(\?\#
+r	\(\?[iLmsux]+\)
+r	(\()(\?P=([a-zA-Z_][a-zA-Z_0-9]*\w*))(\))
+r	(\()((\?=)|(\?!)|(\?<=)|(\?<!))
+r	(\()(\?\(([1-9][0-9]?|[a-zA-Z_][a-zA-Z_0-9]*)\))
+r	(\()((\?P<)([a-z]\w*)(>)|(\?:))?
+r	\)
+r	\\[wWsSdDhH]|\.
+r	\\.
+r	(\[)(\^)?
+r	\]
+r	((\\.)|.)\-((\\.)|[^\]])
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1			
+m	2	3				
+m	3	4				
+m	4	5				
+m	5	6				
+m	6	7		+3		
+m	7	8				
+m	8	9				
+m	9		1=10;2=11;3=12;4=13;5=14;6=15	+4		
+m	10		1=10;2=16;3=17	+5		
+m	11		1=10;3=18;4=19;5=18;6=20	+6		
+i	7
+c	21					
+m	12	22		<		
+c	23					
+m	12	24		<		
+i	2
+c	25					
+m	12	24		<		
+i	2
+c	26					
+m	12	24		<		
+i	2
+c						character-class
+m	13	27				
+m	14	28				
+m	15		1=29;2=30	+8		
+c	31					
+m	16	32		<		
+i	7
+m	17	33	2=28;4=28			

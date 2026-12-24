@@ -1,0 +1,731 @@
+/// The right side: a thread, results, saved and pinned messages, info, members, a message's versions. Ported from `src/chat/rhs.rs`.
+namespace eb.rhs
+
+/// The list of our mentions.
+pub const MENTIONS: str = "\u{0}mentions"
+/// The most posts the server's database search gives: its newest, with no pages after them.
+const DB_SEARCH_LIMIT: u64 = 100
+
+/// Where a list goes on.
+@derive(Copy, Eq)
+pub enum Next { None, Page(u64), Before(i64) }
+
+/// The results a thread was opened from.
+pub struct Back { title: str = "", terms: str = "", ids: Vec<str> = [] }
+
+/// A message's earlier versions, newest first, as they were at its edit time `at`.
+pub struct Versions { at: i64 = 0, list: Vec<eb.Post> = [] }
+
+pub struct State {
+    back: Option<Back> = .None
+    next: Next = .None
+    /// Lists seen before, by their terms.
+    cache: eb.Table<Vec<str>> = eb.Table<Vec<str>> {}
+    /// The last post shown of a day the server did not give whole.
+    gaps: Set<str> = Set.new<str>()
+    /// The words the server found in a post.
+    matches: Map<str, Vec<str>> = Map.new<str, Vec<str>>()
+    /// Lists whose request got lost: said once, asked again quietly.
+    asked: Set<str> = Set.new<str>()
+    /// The edit history that is open.
+    post: str = ""
+    loading: bool = false
+    failed: bool = false
+    open: Set<str> = Set.new<str>()
+    histories: eb.Table<Versions> = eb.Table<Versions> {}
+}
+
+pub enum Msg {
+    None
+    /// The open thread: its root, the replies we had when it was asked for.
+    Thread(str, Vec<str>)
+    ThreadAgain(str)
+    /// The first page of a list and a later one.
+    Results(str)
+    More(str, Next)
+    Channel
+    Versions(str, i64)
+    Version(str)
+    Restore(str)
+    Restored
+    Undo(str)
+    UndoFound(str)
+    Undone
+    Close
+    Expand
+    Follow(str)
+    ToChannel(str)
+    BackMembers
+    BackInfo
+    BackResults
+    NewReplies
+    NewRepliesOff
+    Autoscroll
+    Jump(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Thread(root, before) => a.thread_came(mut u, r, root, before)
+        .ThreadAgain(root) => if a.rhs is .Thread(x) { if x == root { a.load_thread(root) } }
+        .Results(list) => a.results_came(mut u, r, list)
+        .More(list, asked) => a.more_came(mut u, r, list, asked)
+        .Channel => if r.ok {
+            if r.root() is .Some(n) { let c = eb.Channel.read(n); a.result_channels.put(c.id, c.clone()) }
+            a.refresh_rhs(mut u)
+        }
+        .Versions(post, at) => {
+            if !r.ok { a.note(r.words()) }
+            if r.ok {
+                let list: Vec<eb.Post> = []
+                if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { list.push(eb.Post.read(e)) } } }
+                let people: Vec<str> = []
+                for p in list { people.push(p.user_id.clone()) }
+                a.ensure_users(people)
+                if a.s.rhs.histories.len() >= 50 { a.s.rhs.histories.clear() }
+                a.s.rhs.histories.put(post, Versions { at, list })
+            }
+            if a.s.rhs.post == post { a.s.rhs.loading = false; a.s.rhs.failed = !r.ok }
+        }
+        .Version(id) => if !a.s.rhs.open.remove(id) { let _ = a.s.rhs.open.insert(id) }
+        .Restore(id) => {
+            let found: Option<eb.Post> = .None
+            if a.s.rhs.histories.get(a.s.rhs.post) is .Some(h) { for p in h.list { if p.id == id { found = .Some(p.clone()) } } }
+            if found is .Some(p) { a.open_restore_version(mut u, p) }
+        }
+        .Restored => if r.root() is .Some(n) {
+            let p = eb.Post.read(n)
+            a.apply_post(mut u, p, false)
+            a.rhs = .None
+            a.show_toast(mut u, "Restored Message", .Rhs(.Undo(p.id.clone())))
+        }
+        .Undo(post) => if eb.is_id(post) { a.get("/posts/$post/edit_history", .Rhs(.UndoFound(post))) }
+        // The newest version is the text the restored one took the place of.
+        .UndoFound(post) => {
+            let id = ""
+            if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); if it.next(n) is .Some(e) { id = eb.js.s(e, "id") } } }
+            if eb.is_id(id) { a.post("/posts/$post/restore/$id", "", .Rhs(.Undone)) } else { a.error = .Some("nothing to undo") }
+        }
+        .Undone => if r.root() is .Some(n) { a.apply_post(mut u, eb.Post.read(n), false) }
+        .Close => a.close_rhs(mut u)
+        .Expand => a.rhs_expanded = !a.rhs_expanded
+        .Follow(root) => a.toggle_follow(mut u, root)
+        .ToChannel(root) => { a.rhs_expanded = false; a.open_permalink(mut u, root) }
+        .BackMembers => a.back_from_members(mut u)
+        .BackInfo => a.back_to_info(mut u)
+        .BackResults => a.back_to_results(mut u)
+        .NewReplies => a.jump_to_new_replies(mut u)
+        .NewRepliesOff => a.rhs_unseen = .None
+        .Autoscroll => a.toggle_autoscroll(mut u, .Rhs, (u.mx / u.scale, u.my / u.scale))
+        .Jump(post) => a.open_permalink(mut u, post)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- A thread -----------------------------------------------------------------------------------------
+
+pub fn eb.App.open_thread(mut a: eb.App, mut u: gx.Ui, root: str) needs { eb.Io } {
+    if root.is_empty() { return }
+    a.s.rhs.back = if a.rhs is .Results { title, terms, ids, .. } { .Some(Back { title: title.clone(), terms: terms.clone(), ids: ids.clone() }) } else { .None }
+    a.focus_reply = true
+    a.s.threads.unread_by_hand = ""
+    a.rhs_unseen = .None
+    a.rhs_scrolled_up = false
+    let ids: Vec<str> = []
+    if a.threads_cache.get(root) is .Some(v) { ids = v.to_owned() } else {
+        let c = a.read_cache("t-$root")
+        if !c.posts.is_empty() { ids = a.take_cached(mut u, c) }
+    }
+    if !ids.is_empty() {
+        // A live reply may have come since the list was kept.
+        a.add_live(mut ids, "", root, 0)
+        a.threads_cache.put(root, ids.clone())
+    }
+    a.thread_loading = ids.is_empty() && (if a.post_of(root) is .Some(p) { p.reply_count > 0 } else { true })
+    a.thread_ids = if ids.is_empty() { [root.clone()] } else { ids }
+    a.rhs = .Thread(root.clone())
+    u.list_end(eb.Scroller.Rhs.key())
+    a.refresh_rhs(mut u)
+    a.load_thread(root)
+}
+priv fn eb.App.load_thread(mut a: eb.App, root: str) needs { eb.Io } {
+    if !eb.is_id(root) { a.thread_loading = false; return }
+    let before: Vec<str> = []
+    for e in a.posts.list { if e.p.root_id == root { before.push(e.p.id.clone()) } }
+    a.get_or("/posts/$root/thread", .Rhs(.Thread(root.clone(), before)))
+}
+priv fn eb.App.thread_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, root: str, before: [str]) needs { eb.Io } {
+    let shown = if a.rhs is .Thread(x) { x == root } else { false }
+    if !r.ok {
+        if shown { a.thread_loading = false; a.refresh_rhs(mut u) }
+        // One lost on the way is said once: each try of a long outage would push the rest out of the report.
+        if !r.unreached || a.s.rhs.asked.insert("t-$root") { a.fail(mut u, r) }
+        if shown && r.unreached { a.later(5000, .Rhs(.ThreadAgain(root.clone()))) }
+        return
+    }
+    let _ = a.s.rhs.asked.remove("t-$root")
+    if !a.team_id.is_empty() { a.put_again_or("/users/me/teams/${a.team_id}/threads/$root/read/${a.now_ms}", "{}", .None) }
+    let .Some(n) = r.root() else { return }
+    let l = eb.PostList.read(n)
+    let ids: Vec<str> = []
+    let people: Vec<str> = []
+    for p in l.posts {
+        people.push(p.user_id.clone())
+        ids.push(p.id.clone())
+        let q = p.clone()
+        // The server's count may be older than the replies that came live.
+        if a.post_of(p.id) is .Some(old) { q.reply_count = std.num.max(q.reply_count, old.reply_count) }
+        a.store(mut u, q)
+    }
+    a.ensure_users(people)
+    a.by_time(mut ids)
+    a.with_new_replies(mut ids, root, before)
+    a.threads_cache.put(root, ids.clone())
+    if shown {
+        a.thread_ids = ids
+        a.thread_loading = false
+    }
+    a.refresh_rhs(mut u)
+    a.refresh_center(mut u)
+    a.threads_changed(mut u)
+    a.save_thread(mut u, root)
+}
+/// The server's thread and what came while it was on its way: replies we did not have before it was asked
+/// for, and our own still being sent. One we had and it has not was deleted there.
+fn eb.App.with_new_replies(a: eb.App, mut ids: Vec<str>, root: str, before: [str]) {
+    let had = Set.new<str>()
+    for x in before { let _ = had.insert(x.clone()) }
+    for x in ids { let _ = had.insert(x.clone()) }
+    let n = ids.len()
+    for e in a.posts.list {
+        if e.p.root_id != root || e.p.delete_at != 0 || ids.contains(e.p.id) { continue }
+        if !had.contains(e.p.id) || eb.sending.is_local(e.p) { ids.push(e.p.id.clone()) }
+    }
+    if ids.len() > n { a.by_time(mut ids) }
+}
+
+// ---- Lists of messages ------------------------------------------------------------------------------------
+
+/// Results: something was left out after post `id`; there are more pages.
+pub fn eb.App.has_results_gap(a: eb.App, id: str) -> bool { a.s.rhs.gaps.contains(id) }
+pub fn eb.App.has_more_results(a: eb.App) -> bool { a.s.rhs.next != .None }
+
+/// The day after which a cut search goes on, for `before:`; `whole`: all it gave is from that one day.
+fn next_before(got: u64, oldest: i64, whole: bool) -> Next {
+    if got < DB_SEARCH_LIMIT { .None } else { .Before(if whole { oldest } else { oldest + 1 }) }
+}
+fn on_one_day(terms: str) -> bool {
+    for w in terms.split_whitespace() { if eb.lower(w).starts_with("on:") { return true } }
+    false
+}
+/// The day a search was cut at: of its hundredth newest post, for one with hashtags is two searches and the
+/// other may reach further back. True: all it gave down to there is of that day.
+fn eb.App.oldest_day(a: eb.App, posts: [eb.Post]) -> Option<(i64, bool)> needs { eb.Io } {
+    let times: Vec<i64> = []
+    for p in posts { times.push(p.create_at) }
+    if times.is_empty() { return .None }
+    times.sort_by { x, y => y.cmp(x) }
+    let cut = a.local(times[std.num.min(times.len(), DB_SEARCH_LIMIT) - 1]).day
+    .Some((cut, a.local(times[0]).day == cut))
+}
+/// The open list got all it could of a day, and it was not all.
+priv fn eb.App.mark_gap(mut a: eb.App, day: i64) needs { eb.Io } {
+    let last = ""
+    if a.rhs is .Results { ids, .. } { for id in ids { if a.posts.has(id) && a.local(a.created(id)).day == day { last = id.clone() } } }
+    if !last.is_empty() { let _ = a.s.rhs.gaps.insert(last) }
+}
+
+/// The body of a search for messages or files, `page` of 60; archived channels too, as Mattermost asks.
+pub fn eb.App.search_body(a: eb.App, terms: str, any: bool, page: u64) -> str needs { eb.Io } {
+    let w = eb.js.obj()
+    w.str("terms", terms)
+    w.bool("is_or_search", any)
+    w.int("time_zone_offset", eb.native.Sys.utc_offset(a.now_ms).to_i64())
+    w.bool("include_deleted_channels", true)
+    w.int("page", page.to_i64())
+    w.int("per_page", eb.posts.PAGE_SIZE.to_i64())
+    w.done()
+}
+/// The team searched in, "" for all of them.
+pub fn eb.App.team_searched(a: eb.App) -> str { if a.search_team is .Some(t) { t.clone() } else { a.team_id.clone() } }
+/// Asks for a page of what list `terms` shows; `have` posts of it are here.
+priv fn eb.App.ask_results(mut a: eb.App, terms: str, next: Next, have: u64, move m: Msg) needs { eb.Io } {
+    let page: u64 = if next is .Page(p) { p } else { 0 }
+    let day = if next is .Before(d) { let t = eb.Time.of_day(d); " before:${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)}" } else { "" }
+    if terms == "\u{0}saved" {
+        // The server takes this `page` as an offset in posts.
+        a.get_or("/users/${eb.url_encode(a.me.id)}/posts/flagged?page=$have&per_page=${eb.posts.PAGE_SIZE}", .Rhs(m))
+    } else if terms == MENTIONS {
+        let words: Vec<str> = []
+        for k in a.mention_search_keys() { for w in k.split(" ") { if !w.trim().is_empty() { words.push("\"$w\"") } } }
+        let body = a.search_body("${std.text.join(words, " ")}$day", true, page)
+        a.post_again_or("/posts/search", body, .Rhs(m))
+    } else {
+        let team = a.team_searched()
+        let body = a.search_body("$terms$day", false, page)
+        a.post_again_or(if team.is_empty() { "/posts/search" } else { "/teams/$team/posts/search" }, body, .Rhs(m))
+    }
+}
+/// A failed search always says so: somebody waits for it.
+pub fn eb.App.waited_failed(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } { if r.unreached { a.show_error(r) } else { a.fail(mut u, r) } }
+
+pub fn eb.App.search(mut a: eb.App, mut u: gx.Ui, title: str, terms: str) needs { eb.Io } {
+    a.s.channel_info.back = ""
+    let special = terms.starts_with("\u{0}")
+    if special { a.search_team = .None }
+    let ch = a.channel_id.clone()
+    let files = terms == eb.file_results.CHANNEL_FILES
+    let pinned = terms == "\u{0}pinned"
+    let list = if pinned || files { "$terms:$ch" } else { terms.clone() }
+    let ids: Vec<str> = []
+    if a.s.rhs.cache.get(list) is .Some(v) {
+        ids = v.to_owned()
+        for i in 0..v.len() { if !a.posts.has(v[i]) { ids = [] } }
+    }
+    a.rhs = .Results { title: title.clone(), terms: list.clone(), ids, loading: !files }
+    a.s.rhs.gaps.clear()
+    a.s.rhs.next = .None
+    a.results_files = files
+    if !files { a.files_filter = .All }
+    if files { a.search_files_for(mut u, list, "channel:$ch") } else if !special && a.can_search_files() { a.search_files_for(mut u, list, terms) } else { a.s.file_results.list = "" }
+    u.list_start(eb.Scroller.Rhs.key())
+    a.refresh_rhs(mut u)
+    if files { return }
+    if pinned { a.get_or("/channels/$ch/pinned", .Rhs(.Results(list))); return }
+    if terms == eb.reactions.REACTIONS { a.load_reacted(mut u); return }
+    a.ask_results(terms, .None, 0, .Results(list))
+}
+priv fn eb.App.shows_list(a: eb.App, list: str) -> bool { if a.rhs is .Results { terms, .. } { terms == list } else { false } }
+priv fn eb.App.results_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, list: str) needs { eb.Io } {
+    if !r.ok { a.waited_failed(mut u, r); return }
+    // Another list was opened meanwhile.
+    if !a.shows_list(list) { return }
+    let .Some(n) = r.root() else { return }
+    let l = eb.PostList.read(n)
+    if l.order.is_empty() {
+        l.posts.sort_by { x, y => y.create_at.cmp(x.create_at) }
+        for p in l.posts { l.order.push(p.id.clone()) }
+    }
+    let got = l.order.len()
+    let next: Next = .None
+    let gap: Option<i64> = .None
+    if list.starts_with("\u{0}pinned:") {} else if got > eb.posts.PAGE_SIZE {
+        // More than a page: the server searched in its database, which has no pages.
+        if (!list.starts_with("\u{0}") || list == MENTIONS) && !on_one_day(list) {
+            if a.oldest_day(l.posts) is .Some(d) {
+                next = next_before(got, d.0, d.1)
+                if d.1 && got >= DB_SEARCH_LIMIT { gap = .Some(d.0) }
+            }
+        }
+    } else if got >= eb.posts.PAGE_SIZE { next = .Page(1) }
+    a.show_results(mut u, l)
+    if gap is .Some(d) { a.mark_gap(d) }
+    a.s.rhs.next = next
+    a.refresh_rhs(mut u)
+}
+/// Asks for those we are not in, or that are archived: their posts are shown with the name.
+pub fn eb.App.want_channels(mut a: eb.App, ids: Set<str>) needs { eb.Io } {
+    for c in ids.items_view() { if eb.is_id(c) && a.result_channel(c).is_none() { a.get_or("/channels/$c", .Rhs(.Channel)) } }
+}
+/// Puts a list's posts among ours: their authors, channels and found words.
+priv fn eb.App.take_results(mut a: eb.App, mut u: gx.Ui, l: eb.PostList) needs { eb.Io } {
+    let people: Vec<str> = []
+    let chans = Set.new<str>()
+    for p in l.posts { people.push(p.user_id.clone()); let _ = chans.insert(p.channel_id.clone()) }
+    a.want_channels(chans)
+    a.ensure_users(people)
+    for p in l.posts {
+        if l.matches.get_view(p.id) is .Some(v) { a.s.rhs.matches.insert(p.id.clone(), v.to_owned()) }
+        a.store(mut u, p)
+    }
+}
+pub fn eb.App.show_results(mut a: eb.App, mut u: gx.Ui, list: eb.PostList) needs { eb.Io } {
+    a.s.rhs.matches = Map.new<str, Vec<str>>()
+    a.take_results(mut u, list)
+    let same = false
+    let now: Option<(str, str)> = .None
+    if a.rhs is .Results { title, terms, ids, .. } { same = ids == list.order; now = .Some((title.clone(), terms.clone())) }
+    if now is .Some(x) {
+        if a.s.rhs.cache.len() >= 30 { a.s.rhs.cache.clear() }
+        a.s.rhs.cache.put(x.1, list.order.clone())
+        a.rhs = .Results { title: x.0.clone(), terms: x.1.clone(), ids: list.order.clone(), loading: false }
+    }
+    if !same { u.list_start(eb.Scroller.Rhs.key()) }
+    a.refresh_rhs(mut u)
+}
+pub fn eb.App.more_results(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.results_files { a.more_files(mut u); return }
+    let next = a.s.rhs.next
+    if next == .None { return }
+    let list = ""
+    let have: u64 = 0
+    if a.rhs is .Results { terms, ids, .. } { list = terms.clone(); have = ids.len() } else { return }
+    a.s.rhs.next = .None
+    a.ask_results(list, next, have, .More(list.clone(), next))
+}
+priv fn eb.App.more_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, list: str, asked: Next) needs { eb.Io } {
+    if !r.ok { a.waited_failed(mut u, r); return }
+    let .Some(n) = r.root() else { return }
+    if !a.shows_list(list) { return }
+    let l = eb.PostList.read(n)
+    let got = l.order.len()
+    let oldest = a.oldest_day(l.posts)
+    a.take_results(mut u, l)
+    let ids: Vec<str> = []
+    let title = ""
+    if a.rhs is .Results { title: t, ids: v, .. } { ids = v.clone(); title = t.clone() }
+    let had = ids.len()
+    let known = Set.new<str>()
+    for x in ids { let _ = known.insert(x.clone()) }
+    for x in l.order { if known.insert(x.clone()) { ids.push(x.clone()) } }
+    let added = ids.len() > had
+    // Newest first: a search by days brings some from in between.
+    a.by_time(mut ids)
+    ids.reverse()
+    a.s.rhs.cache.put(list, ids.clone())
+    a.rhs = .Results { title, terms: list.clone(), ids, loading: false }
+    a.s.rhs.next = match asked {
+        .None => .None
+        .Page(p) => if got >= eb.posts.PAGE_SIZE && added { .Page(p + 1) } else { .None }
+        .Before(d) => {
+            let next: Next = .None
+            if oldest is .Some(o) {
+                if o.1 && got >= DB_SEARCH_LIMIT { a.mark_gap(o.0) }
+                next = next_before(got, o.0, o.1)
+                // The same day again would bring the same posts.
+                if next is .Before(x) { if x >= d { next = .None } }
+            }
+            next
+        }
+    }
+    a.refresh_rhs(mut u)
+}
+/// A post joins the open list `list` or leaves it: it was pinned, saved, reacted to.
+pub fn eb.App.results_follow(mut a: eb.App, mut u: gx.Ui, list: str, id: str, on: bool) needs { eb.Io } {
+    if !a.shows_list(list) { return }
+    let v: Vec<str> = []
+    let title = ""
+    let wait = false
+    let at = a.created(id)
+    let done = !on || !a.posts.has(id)
+    if a.rhs is .Results { title: t, ids, loading, .. } {
+        title = t.clone()
+        wait = loading
+        for x in ids {
+            if x == id { continue }
+            if !done && a.created(x) < at { v.push(id.clone()); done = true }
+            v.push(x.clone())
+        }
+    }
+    if !done { v.push(id.clone()) }
+    a.rhs = .Results { title, terms: list.clone(), ids: v, loading: wait }
+    a.refresh_rhs(mut u)
+}
+pub fn eb.App.back_to_results(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let old = std.mem.take(mut a.s.rhs.back)
+    let .Some(b) = old else { return }
+    a.rhs = .Results { title: b.title.clone(), terms: b.terms.clone(), ids: b.ids.clone(), loading: false }
+    u.list_start(eb.Scroller.Rhs.key())
+    a.refresh_rhs(mut u)
+}
+/// The words that light up in result `id`.
+pub fn eb.App.found_words(a: eb.App, id: str) -> Vec<str> {
+    let list = if a.rhs is .Results { terms, .. } { terms.clone() } else { "" }
+    if list == MENTIONS { return a.mention_search_keys() }
+    if list.is_empty() || list.starts_with("\u{0}") { return [] }
+    if a.s.rhs.matches.get_view(id) is .Some(v) { if !v.is_empty() { return v.to_owned() } }
+    eb.search_terms.parse_search_terms(list)
+}
+
+/// A channel of a result: ours, another team's or one asked for.
+pub fn eb.App.result_channel(a: eb.App, id: str) -> Option<view eb.Channel> from { a } {
+    if a.channels.get(id) is .Some(c) { return .Some(c) }
+    for i in 0..a.team_snaps.list.len() { if a.team_snaps.list[i].channels.get(id) is .Some(c) { return .Some(c) } }
+    a.result_channels.get(id)
+}
+/// "Nov 09, 2026", "09 нояб. 2026 г.": the original has it in English in every language.
+pub fn eb.App.result_date(a: eb.App, ms: i64) -> str needs { eb.Io } { a.lang.short_date_time(a.local(ms), true).0 }
+pub fn eb.App.results_title(a: eb.App, terms: str) -> str { a.fmt("Search Results for \"{terms}\"", [("terms", terms.clone())]) }
+/// Where a result stands: its channel, a mark when that is archived, its team, its day.
+pub fn eb.App.result_head(a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let t = a.t
+    let .Some(p) = a.post_of(id) else { return }
+    let name = ""
+    let direct = false
+    let archived = false
+    let team = ""
+    if a.result_channel(p.channel_id) is .Some(c) {
+        name = a.chan_name(c)
+        direct = c.kind == "D"
+        archived = c.delete_at > 0
+        if !c.team_id.is_empty() && c.team_id != a.team_id { for x in a.teams { if x.id == c.team_id { team = x.display_name.clone() } } }
+    }
+    let thread = p.reply_count > 0 || p.following == 1
+    let label = if direct { a.fmt(if thread { "Thread in Direct Message (with {username})" } else { "Direct Message (with {username})" }, [("username", name)]) }
+        else if thread { a.fmt("Thread in {channel}", [("channel", name)]) } else { name }
+    u.el(gx.hflex().px(20.0).pt(12.0).gap(6.0).text_size(12.0).semibold().text_color(t.fg(0.64)))
+    u.label(gx.div().min_w0().truncate(), label)
+    if archived {
+        u.el(gx.div())
+        u.tip("Archived")
+        u.icon("archive", 14.0)
+        u.end()
+    }
+    if !team.is_empty() { u.label(gx.div().px(4.0).rounded(4.0).bg(t.fg(0.08)).normal(), team) }
+    u.label(gx.div().shrink0(), "·  ${a.result_date(p.create_at)}")
+    u.end()
+}
+
+// ---- A message's versions -----------------------------------------------------------------------------------
+
+pub fn eb.App.open_edit_history(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    a.rhs = .EditHistory(post.clone())
+    a.s.rhs.post = post.clone()
+    a.s.rhs.failed = false
+    a.s.rhs.open = Set.new<str>()
+    let _ = a.s.rhs.open.insert(post.clone())
+    let at = if a.post_of(post) is .Some(p) { p.edit_at } else { 0 }
+    let known = if a.s.rhs.histories.get(post) is .Some(h) { h.at == at } else { false }
+    a.s.rhs.loading = !known
+    u.dirty = true
+    if known { return }
+    if eb.is_id(post) { a.get_or("/posts/$post/edit_history", .Rhs(.Versions(post.clone(), at))) } else { a.s.rhs.loading = false; a.s.rhs.failed = true }
+}
+pub fn eb.App.restore_version(mut a: eb.App, mut u: gx.Ui, version: eb.Post) needs { eb.Io } {
+    let post = a.s.rhs.post.clone()
+    if eb.is_id(post) && eb.is_id(version.id) { a.post("/posts/$post/restore/${version.id}", "", .Rhs(.Restored)) }
+}
+priv fn eb.App.render_edit_history(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    if a.s.rhs.failed {
+        u.el(gx.vflex().flex_1().items_center().justify_center().gap(8.0).px(24.0))
+        u.label(gx.div().text_size(20.0).semibold(), a.tr("Unable to load edit history"))
+        u.label(gx.div().text_center().text_color(t.fg(0.64)), a.tr("There was an error loading the history for this message. Check your network connection or try again later."))
+        u.end()
+        return
+    }
+    let now = a.post_of(a.s.rhs.post)
+    if a.s.rhs.loading || now.is_none() { a.loading_row(mut u); return }
+    u.el(gx.div().flex_1().min_h0().scroll_y())
+    u.scrolls(gx.id2("edit-history", gx.id(a.s.rhs.post)))
+    if now is .Some(p) { a.edit_version(mut u, p, true) }
+    if a.s.rhs.histories.get(a.s.rhs.post) is .Some(h) { for p in h.list { a.edit_version(mut u, p, false) } }
+    u.end()
+}
+priv fn eb.App.edit_version(a: eb.App, mut u: gx.Ui, p: eb.Post, current: bool) needs { eb.Io } {
+    let t = a.t
+    let muted = t.fg(0.75)
+    let open = a.s.rhs.open.contains(p.id)
+    let s = gx.vflex().px(16.0).py(8.0).gap(4.0)
+    u.key(gx.id(p.id))
+    u.el(if open { s.bg(t.button_bg.alpha(0.04)) } else { s })
+    u.el(gx.hflex().min_h(22.0).pointer())
+    u.on_click(.Rhs(.Version(p.id.clone())))
+    u.el(gx.div().w(37.0).flex().justify_center().text_color(muted))
+    u.icon(if open { "chevron-down" } else { "chevron-right" }, 18.0)
+    u.end()
+    u.label(gx.div().text_size(14.0), a.lang.date_at(a.local(if p.edit_at == 0 { p.create_at } else { p.edit_at }), a.today(), a.prefs.military(), false))
+    if current { u.label(gx.div().ml(8.0).px(5.0).pt(1.0).pb(2.0).rounded(4.0).bg(t.button_bg).text_color(t.button_text).text_size(12.0).semibold(), a.tr("Current Version")) }
+    u.leaf_el(gx.div().flex_1())
+    if !current {
+        u.icon_btn("rotate-ccw", 28.0, muted, t.fg(0.08))
+        u.tip("Restore this version")
+        u.on_click(.Rhs(.Restore(p.id.clone())))
+        u.end()
+    }
+    u.end()
+    if open {
+        u.el(gx.vflex().pl(26.0))
+        u.el(gx.hflex().mt(8.0).gap(8.0))
+        a.avatar(mut u, p.user_id, 24.0, gx.UNSET)
+        u.label(gx.div().text_size(14.0).semibold(), a.display_name(p))
+        u.end()
+        u.el(gx.div().pr(8.0).text_size(14.0))
+        a.cached_md(mut u, "eh:${p.id}", p.message)
+        u.end()
+        u.end()
+    }
+    u.end()
+}
+
+// ---- A card a bot put behind its message ----------------------------------------------------------------------
+
+priv fn eb.App.render_card(a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    let .Some(p) = a.post_of(post) else { return }
+    u.el(gx.vflex().flex_1().min_h0())
+    u.el(gx.div().flex_1().min_h0().scroll_y().px(15.0).pt(5.0).pb(60.0).text_size(14.0))
+    u.scrolls(gx.id2("card", gx.id(post)))
+    a.cached_md(mut u, "card:$post", p.prop("card"))
+    u.end()
+    u.el(gx.hflex().p(15.0).justify_between().text_size(14.0))
+    u.el(gx.hflex().gap(4.0).min_w0())
+    // The words around the picture and the name go in the order of the language.
+    for part in a.fmt("Message by {avatar} {user}", [("avatar", "\u{2}\u{1}\u{2}"), ("user", "\u{2}\u{3}\u{2}")]).split("\u{2}") {
+        if part == "\u{1}" { a.avatar(mut u, p.user_id, 16.0, gx.UNSET) } else if part == "\u{3}" { u.label(gx.div().semibold(), a.display_name(p)) } else if !part.trim().is_empty() { u.label(gx.div(), part.trim()) }
+    }
+    u.end()
+    u.el(gx.div().text_color(a.t.link).pointer())
+    u.on_click(.Rhs(.Jump(post.clone())))
+    u.text(a.tr("Jump"))
+    u.end()
+    u.end()
+    u.end()
+}
+
+// ---- The pane ----------------------------------------------------------------------------------------------------
+
+priv fn eb.App.render_new_replies(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let dark = t.button_bg.blend(gx.BLACK.alpha(0.2))
+    u.el(gx.div().absolute().bottom(16.0).left(0.0).right(0.0).flex().justify_center())
+    u.el(gx.hflex().w(156.0).h(32.0).rounded(4.0).bg(t.button_bg).text_color(t.button_text).shadow_lg().text_size(13.0).bold())
+    u.occlude()
+    u.el(gx.hflex().flex_1().h_full().pl(10.0).gap(5.0).justify_center().rounded_l(4.0).pointer().hover_bg(dark))
+    u.on_click(.Rhs(.NewReplies))
+    u.icon("arrow-down", 16.0)
+    u.text(a.tr("New Replies"))
+    u.end()
+    u.el(gx.div().h_full().px(8.0).flex().items_center().rounded_r(4.0).pointer().hover_bg(dark))
+    u.on_click(.Rhs(.NewRepliesOff))
+    u.tip(eb.widgets.tip_lines(a.tr("Close").to_owned(), "Esc"))
+    u.icon("x", 16.0)
+    u.end()
+    u.end()
+    u.end()
+}
+/// The arrow back at the start of the header; its message follows.
+priv fn eb.App.back_button(a: eb.App, mut u: gx.Ui, tip: str, move m: Msg) needs { eb.Io } {
+    u.icon_btn_in(gx.div().rounded(4.0).ml(-8.0).mr(-4.0), "chevron-left", 28.0, a.t.fg(0.64), a.t.fg(0.08))
+    if !tip.is_empty() { u.tip(tip) }
+    u.on_click(.Rhs(m))
+    u.end()
+}
+priv fn eb.App.rhs_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let muted = t.fg(0.64)
+    let hover = t.fg(0.08)
+    let title = ""
+    let sub = ""
+    let root = ""
+    let list = false
+    match a.rhs {
+        .None => return
+        .Thread(r) => { title = a.tr("Thread").to_owned(); root = r.clone(); if a.post_of(r) is .Some(p) { sub = a.chan_name_of(p.channel_id) } }
+        .Results { title: x, ids, loading, .. } => { title = x.clone(); list = true; sub = if loading { a.tr("Searching…").to_owned() } else { a.fmt("{count, plural, =1 {# result} other {# results}}", [("count", "${ids.len()}")]) } }
+        .Info => { title = a.tr("Info").to_owned(); sub = a.chan_name_of(a.channel_id) }
+        .Members => { title = a.tr("Members").to_owned(); sub = a.chan_name_of(a.channel_id) }
+        .EditHistory(x) => { title = a.tr("Edit History").to_owned(); if a.post_of(x) is .Some(p) { sub = a.chan_name_of(p.channel_id) } }
+        .Card(_) => title = a.tr("Extra Information").to_owned()
+    }
+    if (a.thread_pane() || a.rhs_window) && !root.is_empty() { a.thread_pane_header(mut u, root); return }
+    let link = !root.is_empty() && !sub.is_empty()
+    u.el(gx.hflex().h(eb.widgets.PANE_HEADER_H).shrink0().px(16.0).gap(8.0))
+    if a.members_from_info() { a.back_button(mut u, "", .BackMembers) }
+    if a.info_back_shown() { a.back_button(mut u, "", .BackInfo) }
+    if !root.is_empty() {
+        if a.s.rhs.back is .Some(b) {
+            a.back_button(mut u, if b.terms == "\u{0}saved" { "Back to saved messages" } else if b.terms.starts_with("\u{0}pinned") { "Back to pinned messages" } else { "Back to search results" }, .BackResults)
+        }
+    }
+    let head = gx.div().min_w0().truncate().heading().text_size(16.0).semibold().text_color(t.center_text)
+    u.label(if link { head.shrink0() } else { head }, title)
+    if a.channel_files_listed() {
+        u.el(gx.div().flex_1().min_w0())
+        a.channel_files_filter(mut u)
+        u.end()
+    } else if a.has_results_tabs() { u.leaf_el(gx.div().flex_1().min_w0()) } else if link {
+        let k = gx.id("rhs-channel")
+        let s = gx.div().min_w0().h(24.0).px(8.0).border_l(1.0).truncate().line_height(24.0).text_size(12.0).pointer()
+        let s2 = if u.held && u.is_over(k) { s.rounded(4.0).border_color(gx.CLEAR).bg(t.button_bg.alpha(0.08)).text_color(t.button_bg) } else if u.is_over(k) { s.rounded(4.0).border_color(gx.CLEAR).bg(hover).text_color(t.fg(0.75)) } else { s.border_color(t.fg(0.08)).text_color(t.fg(0.75)) }
+        u.el(s2)
+        u.set_id(k)
+        u.on_click(.Rhs(.ToChannel(root.clone())))
+        u.text(sub)
+        u.end()
+        u.leaf_el(gx.div().flex_1())
+    } else { u.label(gx.div().flex_1().min_w0().truncate().text_size(12.0).text_color(muted), sub) }
+    if !root.is_empty() {
+        let on = a.is_following(root)
+        let s = gx.div().px(10.0).py(4.0).rounded(4.0).pointer().text_size(13.0).semibold().hover_bg(hover)
+        u.el(if on { s.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { s.text_color(muted) })
+        u.on_click(.Rhs(.Follow(root.clone())))
+        u.text(a.tr(if on { "Following" } else { "Follow" }))
+        u.end()
+    }
+    let popout = !a.rhs_window && a.prefs.new_windows() && (!root.is_empty() || list) && !a.thread_pane()
+    if popout && !list { a.rhs_popout_button(mut u) }
+    if !a.rhs_window && !a.mobile() {
+        u.icon_btn(if a.rhs_expanded { "minimize-2" } else { "maximize-2" }, 32.0, muted, hover)
+        u.tip(if a.rhs_expanded { "Collapse the right sidebar" } else { "Expand the right sidebar" })
+        u.on_click(.Rhs(.Expand))
+        u.end()
+    }
+    if popout && list { a.rhs_popout_button(mut u) }
+    if !a.rhs_window {
+        u.icon_btn("x", 32.0, muted, hover)
+        u.tip("Close")
+        u.on_click(.Rhs(.Close))
+        u.end()
+    }
+    u.end()
+}
+pub fn eb.App.render_rhs(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.rhs is .None { return }
+    u.el(gx.vflex().size_full())
+    a.rhs_header(mut u)
+    a.results_tabs(mut u)
+    match a.rhs {
+        .Info => a.render_info(mut u)
+        .Members => a.render_members(mut u)
+        .EditHistory(_) => a.render_edit_history(mut u)
+        .Card(post) => a.render_card(mut u, post)
+        _ => {
+            u.el(gx.div().relative().flex_1().min_h0().w_full())
+            u.on_middle(.Rhs(.Autoscroll))
+            a.render_rows(mut u, .Rhs)
+            if a.rhs_unseen is .Some(_) { a.render_new_replies(mut u) }
+            u.end()
+        }
+    }
+    u.end()
+}
+pub fn eb.App.render_rhs_frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let narrow = a.mobile() || a.rhs_window
+    let pane = a.thread_pane()
+    let s = gx.vflex().relative().h_full().bg(a.t.center_bg)
+    if !narrow && a.rhs_expanded { s = gx.Style { rtl: eb.widgets.CARD_R, ..s } }
+    if !narrow && !a.rhs_expanded && !pane { s = gx.Style { shadow: if a.t.is_dark() { eb.widgets.SHADOW_CARD_DARK } else { eb.widgets.SHADOW_CARD }, ..s } }
+    if pane { s = s.flex_1().min_w0().border_l(1.0).border_color(a.t.fg(0.12)) } else if a.rhs_expanded { s = s.flex_1().min_w0() } else if narrow { s = s.size_full() } else { s = s.w(a.rhs_w()).shrink0() }
+    u.el(s)
+    u.set_id(gx.id("rhs-frame"))
+    u.el(gx.div().flex_1().min_h0().w_full())
+    a.render_rhs(mut u)
+    u.end()
+    if a.rhs is .Thread(_) {
+        a.render_reply(mut u)
+        if a.files_over { a.drop_overlay(mut u, true) }
+    }
+    u.end()
+}
+
+test "the database search goes on by day" {
+    // Several days: the oldest is cut short, so it comes again whole.
+    assert next_before(100, 20731, false) == .Before(20732)
+    // All of one day: no more of it to get, the next part is the day before.
+    assert next_before(100, 20731, true) == .Before(20731)
+    assert next_before(73, 20731, false) == .None
+    assert on_one_day("deploy on:2026-11-01") && on_one_day("ON:2026-11-01") && !on_one_day("deploy online") && !on_one_day("привет")
+}
+test "a thread keeps what came while it loaded, not what the server deleted" {
+    let a = eb.App {}
+    for x in [("r", "", 1i64), ("a", "r", 2i64), ("gone", "r", 3i64), ("theirs", "r", 4i64), ("elsewhere", "x", 5i64)] {
+        a.posts.put(x.0, eb.Entry { p: eb.Post { id: x.0.clone(), root_id: x.1.clone(), create_at: x.2 } })
+    }
+    a.posts.put("me:6", eb.Entry { p: eb.Post { id: "me:6", pending_post_id: "me:6", root_id: "r", create_at: 6 } })
+    let ids: Vec<str> = ["r", "a"]
+    a.with_new_replies(mut ids, "r", ["a", "gone", "me:6"])
+    assert std.text.join(ids, " ") == "r a theirs me:6"
+}

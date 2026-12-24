@@ -1,0 +1,163 @@
+s	text.git.config
+s	meta.mapping.git.config
+s	meta.mapping.key.git.config
+s	variable.other.readwrite.git.config
+s	keyword.operator.assignment.git.config
+s	punctuation.definition.brackets.begin.git.config
+s	meta.mapping.value.git.config
+s	punctuation.definition.brackets.end.git.config
+s	invalid.illegal.stray-bracket.git.config
+s	invalid.illegal.expected.eol.git.config
+s	meta.brackets.git.config
+s	invalid.illegal.header-end.git.config
+s	entity.name.section.git.config
+s	punctuation.definition.string.begin.git.config
+s	punctuation.accessor.dot.git.config
+s	invalid.illegal.section-name.git.config
+s	support.constant.color-attribute.git.config
+s	support.constant.color.git.config
+s	constant.other.color.rgb-value.git.config
+s	invalid.illegal.unexpected.eol.git.config
+s	string.quoted.double.git.config
+s	punctuation.definition.string.end.git.config
+s	constant.character.escape.git.config
+s	invalid.unnecessary-escape.git.config
+s	string.unquoted.git.config
+s	invalid.illegal.subsection-name.git.config
+s	constant.language.git.config
+s	keyword.control.import.shell.git.config
+s	string.unquoted.value.git.config
+s	punctuation.separator.continuation.line.git.config
+s	invalid.illegal.escape.git.config
+r	
+r	^\s*(?=\[\s*color\s+\")
+r	^\s*(?=\[)
+r	^(\s*)([a-zA-Z][\w-]*)(\s*(\=)\s*)
+r	\[
+r	(?=^\s*\[)
+r	\]
+r	\S
+r	[\w-]+
+r	\"
+r	\.
+r	(?=\])
+r	\b(?:no-?)?(?:ul|strike|reverse|italic|dim|bold|blink)\b
+r	\b(?:yellow|white|red|normal|magenta|green|cyan|blue|black|auto)\b
+r	\b(?:25[0-5]|2[0-4][0-9]|1\d\d|[1-9][0-9]|[0-9])\b
+r	(?m:$)
+r	(?m:$)\n?
+r	\\[\\"]
+r	\\
+r	\b(?:yes|true|on|off|no|false)\b
+r	(\")(\!)
+r	\!
+r	(?=\S)
+r	(?<!\\)\"(?=\s*(?:#.*)?(?m:$))
+r	(?=(?<!\\)\"(?=\s*(?:#.*)?(?m:$)))
+r	(?<!\\)\n
+r	(?=(?<!\\)\n)
+r	(\\)\s*(?m:$)\n?
+r	\\[\\"bnt]
+r	\\\S?
+r	(?=\S|^\s*(?m:$))
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1			+4,5		
+m	2			+6,5		
+c						prototype
+i	19:5
+c				3		key-color-pair
+m	3		1=1;2=2,3;3=1;4=4	+7		
+i	8
+c				3		section-header
+m	4	5		=9,10,11		
+c				3		key-value-pair
+m	3		1=1;2=2,3;3=1;4=4	+12		
+i	8
+c		6		3		
+i	13
+i	14
+c				3		expect-section
+m	5			<		
+m	6	7,8				
+c				3		expect-line-end
+i	14
+m	7	9				
+c	10			3		section-header-end
+m	6	7		<		
+i	15
+m	7	11				
+c				3		section-name
+m	8	12				
+m	9	13		=16		
+m	10	14		=17		
+m	11			<		
+i	15
+m	7	15				
+c		6		3		
+i	18
+i	14
+c				3		color-value
+m	12	16				
+m	13	17				
+m	14	18				
+c				3		line-end
+m	15			<		
+c				3		illegal-line-end-pop
+m	16	19		<		
+c	20					subsection-name-quoted
+m	9	21		<		
+m	17	22				
+m	18	23				
+i	15
+c				3		subsection-name-unquoted
+m	8	24				
+m	10	14				
+m	11			<		
+i	15
+m	7	25				
+c				3		other-value
+i	19
+i	20
+i	21
+i	22
+c				3		boolean
+m	19	26				
+c				3		shell-script
+m	20		1=20,13;2=27	+23,79:2	24	
+m	21	27		+25,79:2	26	
+c				3		string-quoted
+m	9	13		+27		
+c				3		string-unquoted
+m	22			+28		
+c						
+m	23		0=6,20,21	<		
+c						
+m	24			<		
+c						
+m	25			<		
+c						
+m	26			<		
+c	20					
+m	9	21		=9		
+i	29
+i	30
+i	31
+i	19:19
+c	28			3		
+i	29
+i	30
+i	14
+i	19:19
+c				3		line-continuation
+m	27		1=29	+32		
+c				3		escape
+m	28	22				
+m	29	30				
+c				3		illegal-line-end
+m	16	19				
+c				3		
+m	30			<		

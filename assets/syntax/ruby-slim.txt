@@ -1,0 +1,260 @@
+s	text.slim
+s	constant.language.name.ruby.filter.slim
+s	constant.language.name.javascript.filter.slim
+s	storage.frontmatter.slim
+s	constant.language.name.coffeescript.filter.slim
+s	constant.language.name.markdown.filter.slim
+s	constant.language.name.css.filter.slim
+s	constant.language.name.sass.filter.slim
+s	constant.language.name.scss.filter.slim
+s	constant.language.name.less.filter.slim
+s	constant.language.name.erb.filter.slim
+s	punctuation.definition.prolog.slim
+s	meta.prolog.slim
+s	comment.line.slash.slim
+s	entity.name.tag.slim
+s	entity.other.attribute-name.event.slim
+s	meta.escape.slim
+s	text.ruby.filter.slim
+s	source.js.filter.slim
+s	source.yaml.meta.slim
+s	text.coffeescript.filter.slim
+s	text.markdown.filter.slim
+s	text.css.filter.slim
+s	text.sass.filter.slim
+s	text.scss.filter.slim
+s	text.less.filter.slim
+s	text.erb.filter.slim
+s	comment.block.slim
+s	punctuation.separator.key-value.html
+s	constant.language.slim
+s	punctuation.section.embedded.ruby
+s	meta.tag
+s	punctuation.definition.tag.end.slim
+s	punctuation.terminator.tag.slim
+s	meta.attribute-with-value.slim
+s	source.ruby.embedded.html
+s	source.ruby.embedded.slim
+s	entity.other.attribute-name.html
+s	meta.line.ruby.slim
+s	keyword.control.start-block.ruby
+s	comment.line.number-sign.ruby
+s	punctuation.definition.string.begin.html
+s	punctuation.separator.continuation.slim
+s	string.quoted.double.html
+s	meta.toc-list.id.html
+s	punctuation.definition.string.end.html
+s	string.quoted.single.html
+s	punctuation.definition.entity.html
+s	constant.character.entity.html
+s	invalid.illegal.bad-ampersand.html
+r	
+r	^(\s*)(ruby):(?m:$)
+r	^(\s*)(javascript):(?m:$)
+r	^(---)\s*\n
+r	^(\s*)(coffee):(?m:$)
+r	^(\s*)(markdown):(?m:$)
+r	^(\s*)(css):(?m:$)
+r	^(\s*)(sass):(?m:$)
+r	^(\s*)(scss):(?m:$)
+r	^(\s*)(less):(?m:$)
+r	^(\s*)(erb):(?m:$)
+r	^(! )((?m:$)|\s.*)
+r	^(\s*)(/)\s*.*(?m:$)
+r	^\s*(?=-)
+r	(?==+|~)
+r	^(\s*)(\||')\s*
+r	^\s*(\.|#|[-a-zA-Z0-9]+)([\w-]+)?
+r	^\s*(\\.)
+r	^\s*(?=\||')
+r	(?=<[\w\d\:]+)
+r	^(?!(\1\s)|\s*(?m:$))
+r	(?m:$)
+r	([\w.#_-]+)(=)(?!\s)(true|false|nil)?(\s*\(|\{)?
+r	(?<!\\)#\{{1,2}
+r	(?m:$)|(?!\.|#|:|-|~|/|\}|\]|\*|\s?[\*\{])
+r	(:[\w\d]+)+
+r	(:\s)(\.|#|[a-zA-Z0-9]+)([\w-]+)?
+r	(\*\{)(?=.*\}|.*\|\s*(?m:$))
+r	/
+r	(?m:$)|\/\>
+r	(==|=)(<>|><|<'|'<|<|>)?|-
+r	\}|\)|(?m:$)
+r	\}{1,2}
+r	(?m:$)|\s
+r	(?m:$)|(?!\.|#|=|-|~|/|\}|\]|\*|\s?[\*\{])
+r	(\})|(?m:$)|^(?!.*\|\s*(?m:$))
+r	(\.|#)([\w\d\-]+)
+r	(do\s*\n(?m:$))|(?<!\\|,|,\n|\\\n)(?m:$)
+r	#.*(?m:$)
+r	(")(?=.*")
+r	(')(?=.*')
+r	([\\,])\s*\n
+r	=(?=\b)
+r	=\(
+r	=\[
+r	=\{
+r	"
+r	'
+r	\s|\w(?m:$)
+r	\)(?=( \w|(?m:$)))
+r	\](?=( \w|(?m:$)))
+r	\}(?=( \w|(?m:$)))
+r	(&)([a-zA-Z0-9]+|#[0-9]+|#x[0-9a-fA-F]+)(;)
+r	&
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		2=1	+3		
+m	2		2=2	+4		
+m	3		1=3	+5		
+m	4		2=4	+6		
+m	5		2=5	+7		
+m	6		2=6	+8		
+m	7		2=7	+9		
+m	8		2=8	+10		
+m	9		2=9	+11		
+m	10		2=10	+12		
+m	11	12	1=11			
+m	12		2=13	+13		
+m	13			+14		
+m	14			+15		
+i	16
+i	17
+m	15			+18		
+m	16		1=14;2=15	+19		
+m	17		1=16			
+m	18			+20		
+m	19			+21		
+c	17				b	
+m	20			<		b
+i	73:2
+c	18				b	
+m	20			<		b
+i	133:2
+c	19					
+m	3		1=3	<		
+i	85:2
+c	20				b	
+m	20			<		b
+i	103:2
+c	21				b	
+m	20			<		b
+i	47:2
+c	22				b	
+m	20			<		b
+i	10:2
+c	23				b	
+m	20			<		b
+i	166:2
+c	24				b	
+m	20			<		b
+i	165:2
+c	25				b	
+m	20			<		b
+i	139:2
+c	26				b	
+m	20			<		b
+c	27				b	
+m	20			<		b
+c						
+m	21			<		
+i	22
+c						
+m	21			<		
+i	22
+c						tag-attribute
+m	22		1=15;2=28;3=29	+23		
+c						embedded-ruby
+m	23		0=30	+24		
+c					b	
+m	20			<		b
+i	29:2
+i	17
+c	31					
+m	24			<		
+m	25			+25		
+m	26		1=32;2=14;3=15	+26		
+m	27		1=30	+27		
+i	28
+i	22
+m	28	33				
+c						
+m	21			<		
+i	17
+i	29:2
+c						
+m	29			<		
+i	29:2
+c						rubyline
+m	30			+29		
+c	34					
+m	31			<		
+i	30
+i	31
+i	32
+c	35					
+m	32		0=30	<		
+i	69:2
+c	14					
+m	33			<		
+c						
+m	34			<		
+i	28
+i	16
+c	36					
+m	35		1=30	<		
+i	17
+c						root-class-id-tag
+m	36		1=28;2=37			
+c	38	36				
+m	37		1=39	<		
+m	38	40				
+i	33
+i	69:2
+c						tag-stuff
+i	16
+i	34
+i	35
+i	36
+i	37
+i	22
+i	17
+c						string-double-quoted
+m	39		0=41	+38		
+c						string-single-quoted
+m	40		0=41	+39		
+c						continuation
+m	41		1=42			
+c						interpolated-ruby
+m	42			+40		
+c						delimited-ruby-a
+m	43			+41		
+c						delimited-ruby-b
+m	44			+42		
+c						delimited-ruby-c
+m	45			+43		
+c	43	44				
+m	46		0=45	<		
+i	17
+i	44
+c	46	44				
+m	47		0=45	<		
+i	17
+i	44
+c	35					
+m	48			<		
+c	36					
+m	49			<		
+i	69:2
+c	36					
+m	50			<		
+i	69:2
+c	36					
+m	51			<		
+i	69:2
+c						entities
+m	52	48	1=47;3=47			
+m	53	49				

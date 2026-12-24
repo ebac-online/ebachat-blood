@@ -1,0 +1,205 @@
+plain-text	Plain Text	txt
+asp	ASP	asa
+html-asp	HTML (ASP)	asp
+actionscript	ActionScript	as
+applescript	AppleScript	applescript	script editor
+batch-file	Batch File	bat	cmd
+nant-build-file	NAnt Build File	build
+csharp	C#	cs	csx
+cpp	C++	cpp	cc	cp	cxx	c++	C	h	hh	hpp	hxx	h++	inl	ipp
+c	C	c	h
+css	CSS	css	css.erb	css.liquid
+clojure	Clojure	clj	cljc	cljs	edn
+d	D	d	di
+dmd-output	DMD Output	
+diff	Diff	diff	patch
+erlang	Erlang	erl	hrl	Emakefile	emakefile	escript
+html-erlang	HTML (Erlang)	yaws
+git-attributes	Git Attributes	attributes	gitattributes	.gitattributes
+git-commit	Git Commit	COMMIT_EDITMSG	MERGE_MSG	TAG_EDITMSG
+git-common	Git Common	
+git-config	Git Config	gitconfig	.gitconfig	.gitmodules
+git-ignore	Git Ignore	exclude	gitignore	.gitignore
+git-link	Git Link	.git
+git-log	Git Log	gitlog
+git-mailmap	Git Mailmap	.mailmap	mailmap
+git-rebase-todo	Git Rebase Todo	git-rebase-todo
+go	Go	go
+graphviz-dot	Graphviz (DOT)	dot	DOT	gv
+groovy	Groovy	groovy	gvy	gradle	Jenkinsfile
+html	HTML	html	htm	shtml	xhtml
+haskell	Haskell	hs
+literate-haskell	Literate Haskell	lhs
+json	JSON	json	sublime-settings	sublime-menu	sublime-keymap	sublime-mousemap	sublime-theme	sublime-build	sublime-project	sublime-completions	sublime-commands	sublime-macro	sublime-color-scheme	ipynb	Pipfile.lock
+java-server-page-jsp	Java Server Page (JSP)	jsp
+java	Java	java	bsh
+javadoc	Javadoc	
+java-properties	Java Properties	properties
+javascript	JavaScript	js	htc
+regular-expressions-javascript	Regular Expressions (Javascript)	
+bibtex	BibTeX	bib
+latex-log	LaTeX Log	
+latex	LaTeX	tex	ltx
+tex	TeX	sty	cls
+lisp	Lisp	lisp	cl	clisp	l	mud	el	scm	ss	lsp	fasl	sld
+lua	Lua	lua
+make-output	Make Output	
+makefile	Makefile	make	GNUmakefile	makefile	Makefile	makefile.am	Makefile.am	makefile.in	Makefile.in	OCamlMakefile	mak	mk
+markdown	Markdown	md	mdown	markdown	markdn
+multimarkdown	MultiMarkdown	
+matlab	MATLAB	matlab
+ocaml	OCaml	ml	mli
+ocamllex	OCamllex	mll
+ocamlyacc	OCamlyacc	mly
+camlp4	camlp4	
+objective-cpp	Objective-C++	mm	M	h
+objective-c	Objective-C	m	h
+php-source	PHP Source	
+php	PHP	php	php3	php4	php5	php7	phps	phpt	phtml
+regular-expressions-php	Regular Expressions (PHP)	
+pascal	Pascal	pas	p	dpr
+perl	Perl	pl	pc	pm	pmc	pod	t
+python	Python	py	py3	pyw	pyi	pyx	pyx.in	pxd	pxd.in	pxi	pxi.in	rpy	cpy	SConstruct	Sconstruct	sconstruct	SConscript	gyp	gypi	Snakefile	vpy	wscript	bazel	bzl
+regular-expressions-python	Regular Expressions (Python)	
+r-console	R Console	
+r	R	R	r	Rprofile
+rd-r-documentation	Rd (R Documentation)	rd
+html-rails	HTML (Rails)	rails	rhtml	erb	html.erb
+javascript-rails	JavaScript (Rails)	js.erb
+ruby-haml	Ruby Haml	haml	sass
+ruby-on-rails	Ruby on Rails	rxml	builder
+sql-rails	SQL (Rails)	erbsql	sql.erb
+regular-expression	Regular Expression	re
+restructuredtext	reStructuredText	rst	rest
+ruby	Ruby	rb	Appfile	Appraisals	Berksfile	Brewfile	capfile	cgi	Cheffile	config.ru	Deliverfile	Fastfile	fcgi	Gemfile	gemspec	Guardfile	irbrc	jbuilder	Podfile	podspec	prawn	rabl	rake	Rakefile	Rantfile	rbx	rjs	ruby.rail	Scanfile	simplecov	Snapfile	thor	Thorfile	Vagrantfile
+cargo-build-results	Cargo Build Results	
+rust	Rust	rs
+sql	SQL	sql	ddl	dml
+scala	Scala	scala	sbt	sc
+bourne-again-shell-bash	Bourne Again Shell (bash)	sh	bash	zsh	ash	.bash_aliases	.bash_completions	.bash_functions	.bash_login	.bash_logout	.bash_profile	.bash_variables	.bashrc	.profile	.textmate_init	.zlogin	.zlogout	.zprofile	.zshenv	.zshrc	PKGBUILD	ebuild	eclass
+shell-unix-generic	Shell-Unix-Generic	
+commands-builtin-shell-bash	commands-builtin-shell-bash	
+html-tcl	HTML (Tcl)	adp
+tcl	Tcl	tcl
+textile	Textile	textile
+xml	XML	xml	xsd	xslt	tld	dtml	rng	rss	opml	svg	xaml
+yaml	YAML	yaml	yml	sublime-syntax
+awk	AWK	awk
+ada	Ada	adb	ads	gpr
+apache-conf	Apache Conf	envvars	htaccess	HTACCESS	htgroups	HTGROUPS	htpasswd	HTPASSWD	.htaccess	.HTACCESS	.htgroups	.HTGROUPS	.htpasswd	.HTPASSWD
+asciidoc-asciidoctor	AsciiDoc (Asciidoctor)	adoc	ad	asciidoc
+arm-assembly	ARM Assembly	s	S
+assembly-x86-64	Assembly (x86_64)	yasm	nasm	asm	inc	mac
+cfml	CFML	cfml	cfm	cfc
+cfml-script-tags	CFML Script (Tags)	
+cfml-script	CFML Script	
+testbox	TestBox	
+cmake-c-header	CMake C Header	h.in
+cmake-cpp-header	CMake C++ Header	hh.in	hpp.in	hxx.in	h++.in
+cmake	CMake	CMakeLists.txt	cmake
+cmakecache	CMakeCache	CMakeCache.txt
+cmakecommands	CMakeCommands	
+comma-separated-values	Comma Separated Values	csv	tsv
+cabal	Cabal	cabal
+coffeescript	CoffeeScript	coffee	Cakefile	coffee.erb	cson
+cpuinfo	CpuInfo	cpuinfo
+crontab	Crontab	tab	crontab	cron.d
+crystal	Crystal	cr
+dart	Dart	dart
+dockerfile-with-bash	Dockerfile (with bash)	
+dockerfile	Dockerfile	Dockerfile	dockerfile	.Dockerfile
+dotenv	DotENV	.env	.env.dist	.env.local	.env.sample	.env.example	.env.template	.env.test	.env.test.local	.env.testing	.env.dev	.env.development	.env.development.local	.env.prod	.env.production	.env.production.local	.env.dusk.local	.env.staging	.env.default	.env.defaults	.envrc	.flaskenv	env	env.example	env.sample	env.template
+elixir	Elixir	ex	exs
+html-eex	HTML (EEx)	html.eex	html.leex
+regular-expressions-elixir	Regular Expressions (Elixir)	ex.re
+elm-compile-messages	Elm Compile Messages	
+elm-documentation	Elm Documentation	
+elm	Elm	elm
+email	Email	eml	msg	mbx	mboxz
+fsharp	F#	fs	fsi	fsx
+fish	Fish	fish
+fortran-fixed-form	Fortran (Fixed Form)	f	F	f77	F77	for	FOR	fpp	FPP
+fortran-modern	Fortran (Modern)	f90	F90	f95	F95	f03	F03	f08	F08
+fortran-namelist	Fortran Namelist	namelist
+gfortran-build-results	GFortran Build Results	
+openmp-fortran	OpenMP (Fortran)	
+fstab	fstab	fstab	crypttab	mtab
+glsl	GLSL	vs	fs	gs	vsh	fsh	gsh	vshader	fshader	gshader	vert	frag	geom	tesc	tese	comp	glsl	mesh	task	rgen	rint	rahit	rchit	rmiss	rcall
+graphql	GraphQL	graphql	graphqls	gql
+groff-troff	Groff/troff	groff	troff	1	2	3	4	5	6	7	8	9
+group	group	group
+html-twig	HTML (Twig)	twig	html.twig
+hosts	hosts	hosts
+ini	INI	ini	INI	inf	INF	reg	REG	lng	cfg	CFG	desktop	url	URL	.editorconfig	.coveragerc	.pylintrc	.gitlint	.hgrc	hgrc
+javascript-babel	JavaScript (Babel)	js	mjs	jsx	babel	es6	cjs
+html-jinja2	HTML (Jinja2)	htm.j2	html.j2	xhtml.j2	xml.j2
+jinja2	Jinja2	j2	jinja2	jinja
+jsonnet	jsonnet	jsonnet	libsonnet	libjsonnet
+julia	Julia	jl
+kotlin	Kotlin	kt	kts
+less	Less	less	css.less
+llvm	LLVM	ll
+lean	Lean	lean
+livescript	LiveScript	ls	Slakefile	ls.erb
+manpage	Manpage	man
+mediawikerpanel	MediawikerPanel	
+mediawiki	MediaWiki	mediawiki	wikipedia	wiki
+meminfo	MemInfo	meminfo
+nsis	NSIS	nsi	nsh	bnsi	bnsh	nsdinc
+nginx	nginx	conf.erb	conf	nginx.conf	mime.types	fastcgi_params	scgi_params	uwsgi_params
+nim	Nim	nim	nims	nimble
+ninja	Ninja	ninja
+nix	Nix	nix
+orgmode	orgmode	org
+passwd	passwd	passwd
+powershell	PowerShell	ps1	psm1	psd1
+protocol-buffer	Protocol Buffer	proto	protobuf	protodevel
+protocol-buffer-text	Protocol Buffer (TEXT)	pb.txt	proto.text	textpb	pbtxt	prototxt	textproto
+puppet	Puppet	pp	epp
+purescript	PureScript	purs
+qml	QML	qml	qmlproject
+racket	Racket	rkt
+rego	Rego	rego
+requirements-txt	Requirements.txt	requirements.txt	requirements.in	pip
+resolv	resolv	resolv.conf
+robot-framework	Robot Framework	robot	resource
+scss	SCSS	scss
+sass	Sass	sass
+salt-state-sls	Salt State (SLS)	sls
+sml	SML	sml	cm	sig
+ruby-slim	Ruby Slim	slim	skim
+strace	Strace	strace
+stylus	Stylus	styl	stylus
+solidity	Solidity	sol
+vyper	Vyper	vy
+jq	JQ	jq
+svelte	Svelte	svlt	svelte
+swift	Swift	swift
+systemverilog	SystemVerilog	sv	v	svh	vh
+navigational-bar-sv	Navigational Bar SV	
+toml	TOML	toml	tml	Cargo.lock	Gopkg.lock	Pipfile	pdm.lock	poetry.lock	uv.lock
+json-terraform	JSON (Terraform)	tfstate
+terraform	Terraform	tf	tfvars	hcl
+todo-txt	Todo.txt	todo.txt	done.txt
+typescript	TypeScript	ts	mts	cts
+typescriptreact	TypeScriptReact	tsx
+verilog	Verilog	v	V
+vimhelp	VimHelp	vimhelp
+viml	VimL	vim	vimrc	gvimrc	.vimrc	.gvimrc	_vimrc	_gvimrc
+vue-component	Vue Component	vue
+zig	Zig	zig
+command-help	Command Help	cmd-help	help
+gnuplot	gnuplot	gp	gpl	gnuplot	gnu	plot	plt
+http-request-and-response	HTTP Request and Response	http
+log	log	log
+highlight-non-printables	Highlight non-printables	show-nonprintable
+authorized-keys	Authorized Keys	authorized_keys	pub	authorized_keys2
+known-hosts	Known Hosts	known_hosts	known_hosts.old
+private-key	Private Key	
+ssh-common	SSH Common	
+ssh-config	SSH Config	ssh_config
+ssh-crypto	SSH Crypto	
+sshd-config	SSHD Config	sshd_config
+syslog	syslog	syslog
+varlink	varlink	varlink
+wgsl	WGSL	wgsl

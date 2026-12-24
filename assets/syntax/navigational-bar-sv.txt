@@ -1,0 +1,151 @@
+s	text.hierarchy-systemverilog
+s	meta.annotation.marker.hierarchy-systemverilog
+s	entity.name.hierarchy-systemverilog
+s	entity.name.method.hierarchy-systemverilog
+s	storage.name.method.hierarchy-systemverilog
+s	keyword.operator.list.hierarchy-systemverilog
+s	keyword.hierarchy-systemverilog
+s	keyword.top-level.hierarchy-systemverilog
+s	storage.name.base-type.hierarchy-systemverilog
+s	comment.line.hierarchy-systemverilog
+s	storage.name.type.hierarchy-systemverilog
+s	storage.name.type.userdefined.hierarchy-systemverilog
+s	meta.simple-list.hierarchy-systemverilog
+s	support.type.hierarchy-systemverilog
+s	storage.name.type.std.list.hierarchy-systemverilog
+s	support.type.scope.systemverilog
+s	keyword.operator.scope.systemverilog
+s	storage.name.type.userdefined.list.hierarchy-systemverilog
+s	source.name.hierarchy-systemverilog
+s	support.modport.scope.systemverilog
+s	constant.other.systemverilog
+s	storage.name.params.hierarchy-systemverilog
+s	storage.name.params.userdefined.hierarchy-systemverilog
+s	meta.extends.hierarchy-systemverilog
+s	keyword.operator.hierarchy-systemverilog
+s	storage.name.sub-base-type.hierarchy-systemverilog
+s	constant.numeric.systemverilog
+s	constant.numeric.bit.systemverilog
+s	constant.numeric.exp.systemverilog
+s	constant.numeric.decimal.systemverilog
+s	constant.numeric.time.systemverilog
+s	keyword.operator.comparison.systemverilog
+s	keyword.operator.arithmetic.systemverilog
+s	keyword.operator.logical.systemverilog
+s	keyword.operator.bitwise.systemverilog
+s	keyword.operator.other.systemverilog
+s	keyword.operator.ternary.systemverilog
+s	punctuation.definition.string.begin.systemverilog
+s	string.quoted.double.systemverilog
+s	punctuation.definition.string.end.systemverilog
+s	constant.character.escape.systemverilog
+s	constant.other.placeholder.systemverilog
+s	constant.other.placeholder.float.systemverilog
+s	invalid.illegal.placeholder.systemverilog
+r	
+r	^\s*(᠎)(\w+)\s*(?=\(|\[)
+r	^\s+(\w+)(?:\s*\((function|task)\))
+r	^\s*(\w+)\s*(?=\(|\[)
+r	^\s+(\*)
+r	^\s*(Members|Methods|Ports|Signals|Instances|Modports)
+r	^(\w+)
+r	^  (\w+)
+r	^[=]+
+r	\)
+r	\((\w+)
+r	\n
+r	(input|output|inout)
+r	\b(logic|bit|int|event|string|real|signed|unsigned)\b
+r	(?:(\w+)(::))?(\w+)\s+(\w+)
+r	(?:(\w+)\.)?(\w+)\s+(\w+)
+r	\b[A-Z_][A-Z0-9_]*\b
+r	type
+r	logic|bit|int|event|string|real|signed|unsigned
+r	(\w+)\s+\w+
+r	^--
+r	^\s+(-) (\w+)
+r	(\b\d+)?'(s?[bB]\s*[0-1xXzZ?][0-1_xXzZ?]*|s?[oO]\s*[0-7xXzZ?][0-7_xXzZ?]*|s?[dD]\s*[0-9xXzZ?][0-9_xXzZ?]*|s?[hH]\s*[0-9a-fA-FxXzZ?][0-9a-fA-F_xXzZ?]*)((e|E)(\+|-)?[0-9]+)?(?!'|\w)
+r	'[01xXzZ]
+r	\b((\d[\d_]*)(e|E)(\+|-)?[0-9]+)\b
+r	\b(\d[\d_]*)\b
+r	\b(\d+(fs|ps|ns|us|ms|s)?)\b
+r	(==|===|!=|!==|<=|>=|<|>)
+r	(\-|\+|\*|\/|<<|>>|%)
+r	(!|&&|\|\|)
+r	(&|\||\^|~)
+r	(\{|})
+r	(\?|:)
+r	(#)
+r	"
+r	\\.
+r	(?x)%⏎(-?\d+)?                     # minimum field width⏎[bBcCdDeEfFgGhHoOpPsSuUxXzZ]   # conversion type⏎
+r	(?x)%⏎(-?\d+)?     # minimum field width⏎(\.-?\d+)?   # precision⏎[eEfFgG]     # conversion type⏎
+r	%[lLmMtTvV%]
+r	%
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;2=2	+3		
+m	2		1=3;2=4			
+m	3		1=2	+4		
+m	4		1=5	+5		
+m	5		1=6			
+m	6		1=7	+6		
+m	7		1=8	+7		
+m	8	9				
+c						
+m	9			<		
+i	8
+m	10		1=10			
+c						
+m	9			<		
+i	8
+m	10		1=11			
+c	12					
+m	11			<		
+m	12	13				
+m	13	14				
+m	14		1=15;2=16;3=17;4=18			
+m	15		1=17;2=19;3=18			
+m	16	20				
+i	8
+i	9
+c						
+m	11			<		
+i	10
+i	8
+i	9
+m	17	6				
+m	18	21				
+m	19		1=22			
+c	23					
+m	20			<		
+m	21		1=24;2=25			
+i	10
+i	8
+i	9
+c						numbers
+m	22	26				
+m	23	27				
+m	24	28				
+m	25	29				
+m	26	30				
+c						operators
+m	27	31				
+m	28	32				
+m	29	33				
+m	30	34				
+m	31	35				
+m	32	36				
+m	33	35				
+c						strings
+m	34		0=37	+11		
+c	38					
+m	34		0=39	<		
+m	35	40				
+m	36	41				
+m	37	42				
+m	38	41				
+m	39	43				

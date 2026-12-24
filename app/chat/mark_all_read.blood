@@ -1,0 +1,105 @@
+/// Shift+Esc: everything of this team read, after a question. Ported from `src/chat/mark_all_read.rs`.
+namespace eb.mark_all_read
+
+pub struct State { dont_ask: bool = false }
+pub enum Msg { DontAsk, Yes, Team, Done, Seen }
+
+const SHORTCUT_ACTIONS: str = "shortcut_actions"
+const WITHOUT_CONFIRM: str = "mark_all_read_without_confirm"
+const NEW_FEATURES: str = "new_features"
+const TOAST_SEEN: str = "mark_all_read_seen"
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .DontAsk => a.s.mark_all_read.dont_ask = !a.s.mark_all_read.dont_ask
+        .Yes => {
+            if a.modal != .MarkAllRead { return }
+            a.close_modal(mut u)
+            a.mark_all_read(mut u)
+            a.set_pref(mut u, SHORTCUT_ACTIONS, WITHOUT_CONFIRM, if a.s.mark_all_read.dont_ask { "true" } else { "false" })
+        }
+        .Team => a.put("/channels/members/${a.me.id}/direct/read", "{}", .MarkAllRead(.Done))
+        .Done => {
+            a.load_sidebar(mut u, false)
+            a.load_threads(mut u)
+            a.load_team_unreads(mut u)
+        }
+        .Seen => a.set_pref(mut u, NEW_FEATURES, TOAST_SEEN, "true")
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn eb.App.mark_all_read_enabled(a: eb.App) -> bool { a.config_is("FeatureFlagEnableShiftEscapeToMarkAllRead") }
+pub fn eb.App.mark_all_read_key(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.mark_all_read_enabled() || a.modal != .None || a.me.id.is_empty() { return }
+    if a.prefs.is_(SHORTCUT_ACTIONS, WITHOUT_CONFIRM, "true") { a.mark_all_read(mut u); return }
+    a.confirm_box.back = u.focus
+    u.focus_on(0)
+    a.menu = .None
+    a.s.mark_all_read.dont_ask = false
+    a.modal = .MarkAllRead
+    u.dirty = true
+}
+priv fn eb.App.mark_all_read(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let unread = a.threads_unread > 0
+    for c in a.channels.list { if a.has_unread(c.id) { unread = true; break } }
+    if !unread { return }
+    if a.team_id.is_empty() { update(mut u, mut a, eb.Reply {}, .Team) } else { a.put("/users/${a.me.id}/teams/${a.team_id}/read", "{}", .MarkAllRead(.Team)) }
+}
+
+/// The sentence with the two keys in the middle of its words.
+priv fn eb.App.shortcut_sentence(a: eb.App, mut u: gx.Ui, en: str, center: bool) needs { eb.Io } {
+    let s = gx.hflex().flex_wrap().gap_x(4.0)
+    u.el(if center { s.justify_center() } else { s })
+    let first = true
+    for part in a.tr(en).to_owned().split("{shortcut}") {
+        if !first { a.key_chips(mut u, "Shift|Esc", 4.0) }
+        first = false
+        for w in std.text.split_whitespace(part) { u.text(w) }
+    }
+    u.end()
+}
+pub fn eb.App.render_mark_all_read(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    // No words in the head: not even their line.
+    a.modal_head(mut u, 512.0)
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().items_center().px(16.0).pb(20.0).text_size(14.0).line_height(20.0))
+    u.label(gx.div().mb(10.0).text_center().heading().text_size(22.0).line_height(24.2).semibold(), a.tr("Mark all messages as read?"))
+    a.shortcut_sentence(mut u, "{shortcut} will mark all messages as read in channels, threads, and Direct Messages for this team. Are you sure?", true)
+    u.el(gx.hflex().mt(26.0).gap(8.0).pointer())
+    u.on_click(.MarkAllRead(.DontAsk))
+    u.control(false, a.s.mark_all_read.dont_ask)
+    u.text(a.tr("Don't ask me again"))
+    u.end()
+    u.el(gx.hflex().mt(32.0).gap(18.0))
+    a.mm_button(mut u, .Tertiary, "Cancel", .Modals(.Close))
+    a.mm_button(mut u, .Danger, "Mark all read", .MarkAllRead(.Yes))
+    u.end()
+    u.end()
+    a.modal_end(mut u)
+}
+/// "A new shortcut to clear unreads", until it is closed once.
+pub fn eb.App.render_mark_all_read_toast(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.mark_all_read_enabled() || a.mobile() || a.me.id.is_empty() || a.modal != .None || a.team_page() || a.prefs.is_(NEW_FEATURES, TOAST_SEEN, "true") { return }
+    let t = a.t
+    u.el(gx.hflex().absolute().top(eb.widgets.HEADER_H + 32.0).right(60.0).w(386.0).p(24.0).gap(12.0).items_start().rounded(4.0).border_1().border_color(t.fg(0.12)).bg(t.center_bg).text_color(t.center_text).text_size(14.0).line_height(20.0))
+    u.occlude()
+    u.icon_in(gx.div().mt(4.0).text_color(gx.rgb(0x0000ff)), "playlist-check", 24.0)
+    u.el(gx.vflex().w(300.0).gap(8.0))
+    u.el(gx.hflex().items_start().gap(8.0))
+    u.label(gx.div().flex_1().pt(6.0).heading().semibold(), a.tr("A new shortcut to clear unreads"))
+    u.el(gx.div().flex_none().size(32.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.fg(0.64)).hover_bg(t.fg(0.08)))
+    u.on_click(.MarkAllRead(.Seen))
+    u.tip("Close")
+    u.icon("x", 18.0)
+    u.end()
+    u.end()
+    a.shortcut_sentence(mut u, "Now you can use {shortcut} to mark all of your messages for this team as read. Don't worry, you'll be asked to confirm.", false)
+    u.el(gx.hflex().py(4.0))
+    a.mm_button(mut u, .Primary, "Got it", .MarkAllRead(.Seen))
+    u.end()
+    u.end()
+    u.end()
+}

@@ -1,0 +1,569 @@
+s	source.ocaml
+s	keyword.other.module-binding.ocaml
+s	keyword.other.module-definition.ocaml
+s	support.other.module.ocaml
+s	punctuation.separator.module-binding.ocaml
+s	meta.module.binding
+s	keyword.other.ocaml
+s	keyword.control.import.ocaml
+s	keyword.other.function-definition.ocaml
+s	entity.name.function.ocaml
+s	variable.other.constant.ocaml
+s	keyword.operator.assignment.ocaml
+s	punctuation.definition.function.anonymous.ocaml
+s	keyword.control.match-definition.ocaml
+s	keyword.other.class-type-definition.ocaml
+s	entity.name.type.class-type.ocaml
+s	storage.type.ocaml
+s	meta.class.type-definition.ocaml
+s	keyword.other.class-definition.ocaml
+s	entity.name.type.class.ocaml
+s	meta.class.virtual.type-definition.ocaml
+s	punctuation.definition.record.ocaml
+s	keyword.other.object-definition.ocaml
+s	punctuation.definition.self-binding.ocaml
+s	entity.name.type.self-binding.ocaml
+s	punctuation.separator.method-call.ocaml
+s	meta.method-call.ocaml
+s	entity.name.type.module.ocaml
+s	punctuation.separator.module-definition.ocaml
+s	entity.name.type.module-type.ocaml
+s	meta.module.ocaml
+s	keyword.other.module-type-definition.ocaml
+s	meta.module.type.ocaml
+s	keyword.other.module.signature.ocaml
+s	keyword.other.module.structure.ocaml
+s	entity.name.type.exception.ocaml
+s	meta.exception.ocaml
+s	punctuation.section.type-constraint.ocaml
+s	keyword.other.directive.ocaml
+s	keyword.other.directive.line-number.ocaml
+s	keyword.other.storage.modifier.ocaml
+s	entity.name.type.variant.polymorphic.ocaml
+s	entity.name.type.variant.ocaml
+s	keyword.operator.symbol.ocaml
+s	keyword.operator.infix.floating-point.ocaml
+s	keyword.operator.prefix.floating-point.ocaml
+s	punctuation.definition.list.constructor.ocaml
+s	punctuation.terminator.expression.ocaml
+s	punctuation.separator.ocaml
+s	punctuation.separator.function-return.ocaml
+s	keyword.operator.infix.ocaml
+s	keyword.operator.prefix.ocaml
+s	punctuation.separator.argument-label.ocaml
+s	entity.name.tag.label.ocaml
+s	keyword.control.begin-end.ocaml
+s	keyword.control.for-loop.ocaml
+s	keyword.control.while-loop.ocaml
+s	keyword.operator.ocaml
+s	keyword.control.ocaml
+s	invalid.illegal.unrecognized-character.ocaml
+s	meta.function.ocaml
+s	punctuation.separator.function.type-constraint.ocaml
+s	meta.function.anonymous.ocaml
+s	meta.type-definition-group.ocaml
+s	keyword.other.type-definition.ocaml
+s	punctuation.separator.type-definition.ocaml
+s	meta.pattern-match.ocaml
+s	punctuation.separator.match-definition.ocaml
+s	keyword.control.match-condition.ocaml
+s	meta.class.ocaml
+s	meta.class.virtual.ocaml
+s	meta.record.ocaml
+s	keyword.other.language.ocaml
+s	meta.object.ocaml
+s	keyword.control.object.ocaml
+s	keyword.other.method-definition.ocaml
+s	keyword.other.method-restriction.ocaml
+s	entity.name.function.method.ocaml
+s	meta.module.signature.ocaml
+s	meta.module.structure.ocaml
+s	meta.module-reference.ocaml
+s	meta.module.open.ocaml
+s	punctuation.separator.module-reference.ocaml
+s	source.camlp4.embedded.ocaml
+s	punctuation.definition.camlp4-stream.ocaml
+s	punctuation.definition.string.begin.ocaml
+s	meta.empty-typing-pair.ocaml
+s	meta.empty-typing-pair.parens.ocaml
+s	constant.language.pseudo-variable.ocaml
+s	constant.language.boolean.ocaml
+s	constant.character.ocaml
+s	punctuation.definition.numeric.sign.ocaml
+s	punctuation.definition.numeric.base.ocaml
+s	invalid.illegal.numeric.ocaml
+s	punctuation.separator.decimal.ocaml
+s	constant.numeric.float.hexadecimal.ocaml
+s	constant.numeric.float.decimal.ocaml
+s	storage.type.numeric.ocaml
+s	constant.numeric.integer.hexadecimal.ocaml
+s	constant.numeric.integer.octal.ocaml
+s	constant.numeric.integer.binary.ocaml
+s	constant.numeric.integer.decimal.ocaml
+s	comment.block.empty.ocaml
+s	comment.block.ocaml
+s	punctuation.definition.list.begin.ocaml
+s	punctuation.definition.array.begin.ocaml
+s	meta.type-constraint.ocaml
+s	punctuation.separator.type-constraint.ocaml
+s	storage.type.variant.polymorphic.ocaml
+s	meta.begin-end-group.ocaml
+s	meta.for-loop.ocaml
+s	keyword.control.loop.ocaml
+s	meta.while-loop.ocaml
+s	meta.paren-group.ocaml
+s	entity.name.type.value-signature.ocaml
+s	entity.name.type.external-signature.ocaml
+s	variable.parameter.unit.ocaml
+s	punctuation.definition.labeled-parameter.ocaml
+s	punctuation.separator.label.ocaml
+s	punctuation.definition.optional-parameter.ocaml
+s	entity.name.tag.label.optional.ocaml
+s	variable.parameter.optional.ocaml
+s	punctuation.separator.optional-parameter-assignment.ocaml
+s	punctuation.definition.tuple.ocaml
+s	variable.parameter.ocaml
+s	meta.function.anonymous.definition.ocaml
+s	punctuation.separator.function-definition.ocaml
+s	meta.type-definition.ocaml
+s	constant.language.universal-match.ocaml
+s	punctuation.separator.match-pattern.ocaml
+s	punctuation.definition.match-option.ocaml
+s	meta.record.definition.ocaml
+s	meta.method.ocaml
+s	meta.object.type-constraint.ocaml
+s	storage.type.polymorphic-variant.ocaml
+s	string.quoted.double.ocaml
+s	punctuation.definition.string.end.ocaml
+s	punctuation.separator.string.ignore-eol.ocaml
+s	constant.character.string.escape.ocaml
+s	constant.character.regexp.escape.ocaml
+s	invalid.illegal.character.string.escape
+s	comment.block.string.quoted.double.ocaml
+s	comment.block.string.constant.character.escape.ocaml
+s	meta.list.ocaml
+s	punctuation.definition.list.end.ocaml
+s	meta.array.ocaml
+s	punctuation.definition.array.end.ocaml
+s	meta.module.signature.val.ocaml
+s	punctuation.separator.optional-parameter.ocaml
+s	variable.parameter.ameter.optional.ocaml
+s	meta.module.signature.external.ocaml
+s	variable.parameter.labeled.ocaml
+s	meta.parameter.type-constrained.ocaml
+s	variable.parameter.tuple.ocaml
+s	punctuation.separator.tuple.ocaml
+s	variable.parameter.record.ocaml
+s	entity.name.tag.record.ocaml
+s	punctuation.separator.record.field-assignment.ocaml
+s	punctuation.separator.variant-definition.ocaml
+s	storage.type.module.ocaml
+s	punctuation.definition.polymorphic-variant.ocaml
+s	punctuation.separator.algebraic-type.ocaml
+s	meta.match-option.ocaml
+s	punctuation.separator.match-option.ocaml
+s	meta.recordfield.match.ocaml
+s	punctuation.separator.record.ocaml
+s	meta.polymorphic-variant.definition.ocaml
+s	meta.paren.group
+r	
+r	\b(let)\s+(module)\s+([A-Z][a-zA-Z0-9'_]*)\s*(=)
+r	\b(let|and)\s+(open)\s+[A-Z][a-zA-Z0-9'_]*(\.[A-Z][a-zA-Z0-9'_]*)*\b
+r	\b(let|and)\s+(?!\(\*)((rec\s+)([a-z_][a-zA-Z0-9_']*)\b|([a-z_][a-zA-Z0-9_']*|\([^)]+\))(?=\s)((?=\s*=\s*(?=fun(?:ction)\b))|(?!\s*=)))
+r	\b(let|and)\s+([a-z][a-zA-Z0-9'_]*)\s*(=)\s*
+r	(\(|\s)(?=fun\s)
+r	^\s*(?=type\s)
+r	\b(with|function)(?=(\s*(?m:$)|.*->))\b|((?<!\S)(\|)(?=(\w|\s).*->))
+r	^[ \t]*(class\s+type\s+)((\[\s*('[A-Za-z][a-zA-Z0-9_']*(?:\s*,\s*'[A-Za-z][a-zA-Z0-9_']*)*)\s*\]\s+)?[a-z_][a-zA-Z0-9'_]*)
+r	^[ \t]*(class)(?:\s+(?!(?:virtual)\s+))((\[\s*('[A-Za-z][a-zA-Z0-9_']*(?:\s*,\s*'[A-Za-z][a-zA-Z0-9_']*)*)\s*\]\s+)?[a-z_][a-zA-Z0-9'_]*)
+r	^[ \t]*(class\s+virtual\s+)((\[\s*('[A-Za-z][a-zA-Z0-9_']*(?:\s*,\s*'[A-Za-z][a-zA-Z0-9_']*)*)\s*\]\s+)?[a-z_][a-zA-Z0-9'_]*)
+r	^[ \t]*(class\s+type\s+virtual)((\[\s*('[A-Za-z][a-zA-Z0-9_']*(?:\s*,\s*'[A-Za-z][a-zA-Z0-9_']*)*)\s*\]\s+)?[a-z_][a-zA-Z0-9'_]*)
+r	(\{)
+r	\b(object)\s*(?:(\()(_?[a-z]+)(\)))?\s*(?m:$)
+r	(?<=\w|\)|')(#)[a-z_][a-zA-Z0-9'_]*
+r	^[ \t]*(module)\s+([A-Z_][a-zA-Z0-9'_]*)(?:\s*(:)\s*([A-Z][a-zA-Z0-9'_]*)?)?
+r	^[ \t]*(module\s+type\s+)([A-Z][a-zA-Z0-9'_]*)
+r	\b(sig)\b
+r	\b(struct)\b
+r	\b(open)\s+([A-Z][a-zA-Z0-9'_]*)(?=(\.[A-Z][a-zA-Z0-9_]*)*)
+r	\b(exception)\s+([A-Z][a-zA-Z0-9'_]*)\b
+r	(?=(\[<)(?![^\[]+?[^>]]))
+r	(\()(?=(~[a-z][a-zA-Z0-9_]*:|("(\\"|[^"])*")|[^\(\)~"])+(?<!:)(:>|:(?![:=])))
+r	^[ \t]*#[a-zA-Z]+
+r	^[ \t]*#[0-9]*
+r	\b(mutable|ref)\b
+r	`[A-Za-z][a-zA-Z0-9'_]*\b
+r	\b[A-Z][a-zA-Z0-9'_]*\b
+r	!=|:=|>|<
+r	[*+/-]\.
+r	~-\.
+r	::
+r	;;
+r	;
+r	->
+r	[=<>@^&+\-*/$%|][|!$%&*+./:<=>?@^~-]*
+r	\bnot\b|!|[!\?~][!$%&*+./:<=>?@^~-]+
+r	~[a-z][a-z0-9'_]*(:)?
+r	\b(begin)\b
+r	\b(for)\b
+r	\b(while)\b
+r	\(
+r	\b(and|land|lor|lsl|lsr|lxor|mod|or)\b
+r	\b(downto|if|else|match|then|to|when|with|try)\b
+r	\b(as|assert|class|constraint|exception|functor|in|include|inherit|initializer|lazy|let|mod|module|mutable|new|object|open|private|rec|sig|struct|type|virtual)\b
+r	(’|‘|“|”)
+r	(?:(:)\s*([^=]+))?(?:(=)|(=)\s*(?=fun(?:ction)\b))
+r	(\))
+r	(?<=(\(|\s))(fun)\s
+r	\b(?=let|end|val)|^\s*(?m:$)
+r	\b(type|and)\s+([^=]*)(=)?
+r	(?:(->)|\b(when)\b|\s(?=\|))
+r	(=)
+r	(\})
+r	\bwith\b
+r	(\bmutable\s+)?\b([a-z_][a-zA-Z0-9_']*)\s*(:)
+r	\b(end)\b
+r	\b(method)\s+(virtual\s+)?(private\s+)?([a-z_][a-zA-Z0-9'_]*)
+r	(constraint)\s+([a-z_'][a-zA-Z0-9'_]*)\s+(=)
+r	\b([A-Z][a-zA-Z0-9'_]*)(\.)
+r	(\s|(?m:$))
+r	(\.)([A-Z][a-zA-Z0-9'_]*)
+r	(>])
+r	(?=[^\\])(")
+r	(?:\[\s*(\])|\((\))|\(\s*(\)))
+r	\b(true|false)\b
+r	'(.|\\(x[a-fA-F0-9][a-fA-F0-9]|[0-2]\d\d|[bnrt'"\\]))'
+r	((?:-|\b))(0[xX])(_*)(?:\h[\h_]*)(?:(\.)[\h_]*(?:[Pp][-+]??(_?)(?:[0-9][0-9_]*))?|(?:[Pp][-+]??(_?)(?:[0-9][0-9_]*)))
+r	((?:-|\b))(?:[0-9][0-9_]*)(?:(\.)[0-9_]*(?:[Ee][-+]??(_?)(?:[0-9][0-9_]*))?|(?:[Ee][-+]??(_?)(?:[0-9][0-9_]*)))
+r	((?:-|\b))(0[xX])(_*)(?:\h[\h_]*)*((?:[lLn]|(?!\.))\b)
+r	((?:-|\b))(0[oO])(_*)(?:[0-7][0-7_]*)*((?:[lLn]|(?!\.))\b)
+r	((?:-|\b))(0[bB])(_*)(?:[01][01_]*)*((?:[lLn]|(?!\.))\b)
+r	((?:-|\b))(?:[0-9][0-9_]*)((?:[lLn]|(?!\.))\b)
+r	(?:-|\b)\d+.*\b
+r	\(\*+(\*)\)
+r	\(\*
+r	(\[)(?!\||<|>)
+r	(\[\|)
+r	(?<!:)(:>|:(?![:=]))(.*?)(\))
+r	\b(int|char|float|string|list|array|bool|unit|exn|option|int32|int64|nativeint|format4|lazy_t)\b
+r	#[a-z_][a-zA-Z0-9_]*
+r	\b(done)\b
+r	\bdo\b
+r	\)
+r	(val)\s+([a-z_][a-zA-Z0-9_']*)\s*(:)
+r	(external)\s+([a-z_][a-zA-Z0-9_']*)\s*(:)
+r	\(\)
+r	(~)([a-z][a-zA-Z0-9'_]*)(\s*:\s*)?
+r	(\?)([a-z][a-zA-Z0-9_]*)
+r	(\?)(\()([a-z_][a-zA-Z0-9'_]*)\s*(=)
+r	(\()
+r	\b[a-z_][a-zA-Z0-9'_]*
+r	(->)
+r	(?=\b(type|and|let|end|val)\b)|(?=^\s*(?m:$))
+r	\b_\b
+r	\|(?=\s*\S)
+r	(\()(?=(?!=.*?->).*?\|)
+r	(;|(?=}))
+r	(=|:)
+r	(#[a-z_][a-zA-Z0-9'_]*)|(int|char|float|string|list|array|bool|unit|exn|option|int32|int64|nativeint|format4|lazy_t)|([a-z_][a-zA-Z0-9'_]*)\s*(?m:$)
+r	(")
+r	\\(?m:$)[ \t]*
+r	\\(x[a-fA-F0-9][a-fA-F0-9]|[0-2]\d\d|[bnrt'"\\])
+r	\\[\|\(\)1-9$^.*+?\[\]]
+r	\\(?!(x[a-fA-F0-9][a-fA-F0-9]|[0-2]\d\d|[bnrt'"\\]|[\|\(\)1-9$^.*+?\[\]]|(?m:$)[ \t]*))(?:.)
+r	\*\)
+r	"
+r	(?<!\||>)(])
+r	(\|])
+r	(?=\b(type|val|external|class|module|end)\b)|^\s*(?m:$)
+r	(\?)([a-z][a-zA-Z0-9_]*)\s*(:)
+r	([a-z][a-zA-Z0-9'_]*)\s*(:)\s*
+r	(?=\b(type|val|external|class|module|let|end)\b)|^\s*(?m:$)
+r	(~)([a-z][a-zA-Z0-9'_]*)\s*(:)\s*
+r	(?=(->|\s))
+r	(?<!:)(:>|:(?![:=]))
+r	,
+r	\b([a-z][a-zA-Z0-9'_]*)\s*(=)
+r	\|
+r	\bof\b
+r	(?<=\s|\()['a-z_][a-zA-Z0-9_]*\b
+r	\b((?:[A-Z][a-zA-Z0-9'_]*)(?:\.[A-Z][a-zA-Z0-9'_]+)*)(\.[a-zA-Z0-9'_]+)
+r	(\[(>|<)?)
+r	\s
+r	(?=\))
+r	(;)|(?=\})
+r	(\])
+r	\b[a-zA-Z0-9'_]+\b
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	5	1=1;2=2;3=3;4=4			
+m	2		1=6;2=7			
+m	3		1=8;3=8;4=9;5=9	+3		
+m	4		1=6;2=10;3=11			
+m	5		1=12	+4		
+m	6			+5		
+m	7		1=13;3=13	+6		
+m	8	17	1=14;2=15;4=16			
+m	9		1=18;2=19;4=16	+7		
+m	10		1=18;2=19;4=16	+8		
+m	11	20	1=14;2=15;4=16			
+m	12		1=21	+9		
+m	13		1=22;2=23;3=24;4=23	+10		
+m	14	26	1=25			
+m	15	30	1=2;2=27;3=28;4=29			
+m	16	32	1=31;2=29			
+m	17		1=33	+11		
+m	18		1=34	+12		
+i	13
+m	19		1=6;2=3	+14		
+m	20	36	1=6;2=35			
+m	21			+15		
+i	16
+i	17
+i	18
+i	19
+i	20
+m	22		1=37	+21		
+m	23	38				
+m	24	39				
+i	22
+m	25	40				
+m	26	41				
+m	27	42				
+m	28	43				
+m	29	44				
+m	30	45				
+m	31	46				
+m	32	47				
+m	33	48				
+m	34	49				
+m	35	50				
+m	36	51				
+m	37	53	1=52			
+m	38		1=54	+23		
+m	39		1=55	+24		
+m	40		1=56	+25		
+m	41			+26		
+m	42	57				
+m	43	58				
+m	44	6				
+i	27
+m	45	59				
+c	60					
+m	46		1=61;2=16;3=57;4=57	<		
+i	28
+c	62					
+m	47		1=12	<		
+m	48		2=8	+29		
+i	2
+c	63					
+m	49			<		
+m	50		1=64;2=16;3=65	+30		
+c	66					
+m	51		1=67;2=68	<		
+i	31
+c	69					
+m	52		1=57	<		
+i	28
+c	70					
+m	52		1=57	<		
+i	28
+c	71					
+m	53		1=21	<		
+m	54	72				
+m	55		1=40;2=0;3=21	+32		
+i	2
+c	73					
+m	56		1=74	<		
+m	57		1=75;2=75;3=76;4=77	+33		
+m	58		1=72;2=16;3=57	+34		
+i	2
+c	78					
+m	56		1=33	<		
+i	27
+i	2
+c	79					
+m	56		1=34	<		
+i	2
+c						moduleref
+m	59	80				
+c	81					
+m	60			<		
+m	61	3	1=82			
+c	83					
+m	62		1=84	<		
+i	53:2
+c						strings
+m	63		1=85	+35		
+c						constants
+m	64	88	1=86;2=87;3=86			
+m	65	89				
+m	66	90				
+m	67	95	1=91;2=92;3=93;4=94;5=93;6=93			
+m	68	96	1=91;2=94;3=93;4=93			
+m	69	98	1=91;2=92;3=93;4=97			
+m	70	99	1=91;2=92;3=93;4=97			
+m	71	100	1=91;2=92;3=93;4=97			
+m	72	101	1=91;2=97			
+m	73	93				
+c						comments
+m	74	103	1=102			
+m	75			+36		
+m	63			+37		
+c						lists
+m	76		1=104	+38		
+c						arrays
+m	77		1=105	+39		
+c	106					
+m	78		1=107;2=16;3=37	<		
+i	2
+c						storagetypes
+m	79	16				
+m	80	108				
+c	109					
+m	56		1=54	<		
+i	2
+c	110					
+m	81		1=55	<		
+m	82	111				
+i	2
+c	112					
+m	81		1=56	<		
+m	82	111				
+i	2
+c	113					
+m	83			<		
+i	2
+c						module-signature
+m	84		1=6;2=114;3=107	+40		
+m	85		1=6;2=115;3=107	+41		
+c						variables
+m	86	116				
+i	17
+i	13
+m	87		1=117;2=53;3=118	+42		
+m	88	121	1=119;2=120			
+m	89		1=119;2=119;3=120;4=122	+43		
+m	22		1=37	+44		
+i	18
+m	41			+45		
+m	90		1=123	+46		
+m	12		1=21	+47		
+i	22
+m	91	124				
+c	125					
+m	92		1=126	<		
+i	28
+c	127					
+m	93			<		
+i	48
+c						matchpatterns
+m	94	128				
+m	95	129				
+m	96		1=130	+49		
+i	13
+i	17
+i	28
+i	2
+c	131					
+m	97		1=57	<		
+i	48
+c	132					
+m	98		1=57	<		
+i	28
+c	133					
+m	99		1=134;2=16;3=16	<		
+c	135					
+m	100		1=136	<		
+m	101	137				
+m	102	138				
+m	103	139				
+m	104	140				
+c	103					
+m	105			<		
+i	18
+c	141					
+m	106			<		
+m	102	142				
+c	143					
+m	107		1=144	<		
+i	19
+i	2
+c	145					
+m	108		1=146	<		
+i	20
+i	2
+c	147					
+m	109			<		
+m	110	149	1=119;2=120;3=148			
+m	111		1=53;2=118	+50		
+i	48
+c	150					
+m	112			<		
+m	110	121	1=119;2=120;3=148			
+m	113		1=117;2=53;3=118	+51		
+i	16
+i	48
+c	151					
+m	114			<		
+i	28
+c	121					
+m	47		1=119	<		
+i	2
+c	152					
+m	47		1=37	<		
+m	115		1=107	+52		
+i	28
+c	113					
+m	83			<		
+i	28
+c	153					
+m	47		1=123	<		
+i	31
+i	28
+m	116	154				
+c	155					
+m	53		1=21	<		
+i	13
+m	117		1=156;2=157	+53		
+c						typedefs
+m	118	158				
+i	18
+m	41			+54		
+m	119	6				
+i	22
+m	120	16				
+m	121	32	1=3;2=159			
+m	122		1=160	+55		
+i	2
+m	118	161				
+c	162					
+m	47		1=130	<		
+m	118	163				
+i	31
+c	151					
+m	123			<		
+i	56
+c	151					
+m	123			<		
+i	28
+c	16					
+m	124			<		
+m	41			+57		
+c	164					
+m	125		1=165	<		
+i	31
+c	113					
+m	83			<		
+i	48
+c	166					
+m	126		1=160	<		
+i	48
+c						definite_storagetypes
+i	22
+m	127	16				
+c	167					
+m	83			<		

@@ -1,0 +1,355 @@
+s	text.xml
+s	punctuation.definition.tag.begin.xml
+s	entity.name.tag.xml
+s	invalid.illegal.bad-tag-name.xml
+s	keyword.declaration.doctype.xml
+s	punctuation.definition.comment.begin.xml
+s	keyword.declaration.cdata.xml
+s	entity.name.tag.namespace.xml
+s	punctuation.separator.namespace.xml
+s	entity.name.tag.localname.xml
+s	punctuation.definition.entity.xml
+s	punctuation.terminator.entity.xml
+s	constant.character.entity.hexadecimal.xml
+s	constant.character.entity.decimal.xml
+s	constant.character.entity.named.xml
+s	invalid.illegal.bad-ampersand.xml
+s	invalid.illegal.missing-entity.xml
+s	meta.tag.preprocessor.xml
+s	meta.tag.sgml.doctype.xml
+s	punctuation.section.brackets.begin.xml
+s	storage.type.external-content.xml
+s	variable.other.documentroot.namespace.xml
+s	variable.other.documentroot.xml
+s	variable.other.documentroot.localname.xml
+s	comment.block.xml
+s	punctuation.definition.comment.end.xml
+s	invalid.illegal.double-hyphen-within-comment.xml
+s	meta.tag.sgml.cdata.xml
+s	string.unquoted.cdata.xml
+s	punctuation.definition.tag.end.xml
+s	meta.tag.xml
+s	invalid.illegal.bad-tag-end.xml
+s	invalid.illegal.unexpected-attribute.xml
+s	invalid.illegal.missing-tag-end.xml
+s	entity.other.attribute-name.namespace.xml
+s	invalid.illegal.bad-attribute-name.xml
+s	entity.other.attribute-name.xml
+s	entity.other.attribute-name.localname.xml
+s	invalid.illegal.unexpected.xml
+s	meta.brackets.xml
+s	meta.internal-subset.xml
+s	punctuation.section.brackets.end.xml
+s	punctuation.separator.key-value.xml
+s	punctuation.definition.string.begin.xml
+s	invalid.illegal.bad-attribute-value.xml
+s	keyword.declaration.entity.xml
+s	keyword.declaration.element.xml
+s	keyword.declaration.attlist.xml
+s	keyword.declaration.notation.xml
+s	punctuation.definition.constant.xml
+s	constant.other.placeholder.xml
+s	punctuation.definition.parameter.xml
+s	punctuation.terminator.parameter.xml
+s	variable.parameter.xml
+s	string.quoted.double.xml
+s	punctuation.definition.string.end.xml
+s	string.quoted.single.xml
+s	meta.tag.sgml.entity.xml
+s	storage.type.ndata.xml
+s	variable.other.entity.xml
+s	meta.tag.sgml.element.xml
+s	constant.other.xml
+s	punctuation.definition.group.begin.xml
+s	variable.other.element.xml
+s	meta.tag.sgml.attlist.xml
+s	storage.type.attribute.xml
+s	punctuation.definition.storage.xml
+s	storage.modifier.attribute.default-value.xml
+s	meta.tag.sgml.notation.xml
+s	variable.other.notation.xml
+s	meta.tag.sgml.subset.xml
+s	variable.other.subset.xml
+s	meta.tag.sgml.unknown.xml
+s	invalid.illegal.bad-identifier.xml
+s	meta.group.xml
+s	punctuation.definition.group.end.xml
+s	keyword.operator.xml
+s	punctuation.separator.xml
+s	string.unquoted.xml
+s	meta.group.enumerated.xml
+s	punctuation.separator.logical.xml
+r	
+r	(?x)⏎(<\?) # opening <? punctuation⏎(?:⏎  # valid lowercase prolog tag name⏎  (xml(?:-[_a-z][-_a-z0-9]*)?)(?=[?<>\s])⏎  |⏎  # invalid mixed or uppercase tag name⏎  ([xX][mM][lL][^?<>\s]*)⏎)
+r	(<\?)([\p{L}:_][\p{L}\p{N}:_.-]*)\b
+r	(<!)(?:(DOCTYPE)|(?i:(DOCTYPE)))\b
+r	<!--
+r	(<!\[)(CDATA)(\[)
+r	(</)(?x)⏎(?:⏎  (?:⏎    ([\p{L}_][\p{L}\p{N}_.-]*)           # 1: valid namespace⏎    |⏎    ([^?!/<>\s][^:/<>\s]*)     # 2: invalid namespace⏎  )(:)⏎)?                             # namespace is optional⏎(?:⏎  ([\p{L}_][\p{L}\p{N}_.-]*)(?=[/<>\s])  # 3: valid localname⏎  |⏎  ([^?!/<>\s][^/<>\s]*)        # 4: invalid localname⏎)
+r	(<)(?x)⏎(?:⏎  (?:⏎    ([\p{L}_][\p{L}\p{N}_.-]*)           # 1: valid namespace⏎    |⏎    ([^?!/<>\s][^:/<>\s]*)     # 2: invalid namespace⏎  )(:)⏎)?                             # namespace is optional⏎(?:⏎  ([\p{L}_][\p{L}\p{N}_.-]*)(?=[/<>\s])  # 3: valid localname⏎  |⏎  ([^?!/<>\s][^/<>\s]*)        # 4: invalid localname⏎)
+r	(&#[xX])\h+(;)
+r	(&#)[0-9]+(;)
+r	(&)[\p{L}:_][\p{L}\p{N}:_.-]*(;)
+r	&
+r	<
+r	\[
+r	(?:PUBLIC|SYSTEM)\b
+r	(?x)⏎(?:⏎  (?:⏎    ([\p{L}_][\p{L}\p{N}_.-]*)           # 1: valid namespace⏎    |⏎    ([^?!/<>\s][^:/<>\s]*)     # 2: invalid namespace⏎  )(:)⏎)?                             # namespace is optional⏎(?:⏎  ([\p{L}_][\p{L}\p{N}_.-]*)(?=[/<>\s])  # 3: valid localname⏎  |⏎  ([^?!/<>\s][^/<>\s]*)        # 4: invalid localname⏎)
+r	-->
+r	-{2,}
+r	]]>
+r	>
+r	[/\?]>
+r	\S
+r	/?>
+r	\?>
+r	\s?(?=<)
+r	(?x)⏎(?:⏎  (?:⏎    ([\p{L}_][\p{L}\p{N}_.-]*)           # 1: valid namespace⏎    |⏎    ([^:=/<>\s]+)              # 2: invalid namespace⏎  )(:)⏎)?                             # namespace is optional⏎(?:⏎  ([\p{L}_][\p{L}\p{N}_.-]*)             # 3: valid localname⏎  |⏎  ([^=/<>\s]+?)                # 4: invalid localname⏎)(?=[=<>\s]|[/?]>)
+r	\s?(?=[<\]])
+r	\]
+r	(?=\s?\])
+r	=
+r	(?=\s?<|\S)
+r	"
+r	'
+r	[^?/<>\s]+
+r	(<!)(ENTITY)\b
+r	(<!)(ELEMENT)\b
+r	(<!)(ATTLIST)\b
+r	(<!)(NOTATION)\b
+r	<!\[
+r	(<!)([^?/<>\s]*)
+r	(#)P?CDATA
+r	(%)[\p{L}:_][\p{L}\p{N}:_.-]*(;)
+r	NDATA\b
+r	[\p{L}:_][\p{L}\p{N}:_.-]*(?=[['"\[\]()<>\s]])
+r	%
+r	\b(?:EMPTY|ANY)\b
+r	\(
+r	\b(?:CDATA|ENTITY|ENTITIES|IDREFS?|ID|NMTOKENS?|NOTATION)\b
+r	(#)(?:FIXED|IMPLIED|REQUIRED)\b
+r	\b[\p{L}:_][\p{L}\p{N}:_.-]*\b
+r	\]>
+r	[/\?]?>
+r	[^['"\[\]()<>\s]]+
+r	\)
+r	[*?+]
+r	[,|]
+r	[\p{L}:_][\p{L}\p{N}:_.-]*
+r	\|
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+c						preprocessor
+m	1		1=1;2=2;3=3	+10		
+m	2		1=1;2=2	+11		
+c						doctype
+m	3		1=1;2=4;3=3	+12,13,14,15,16		
+c						comment
+m	4	5		+17		
+c						cdata
+m	5		1=1;2=6;3=1	+18		
+c						tag
+m	6		1=1;2=7;3=3;4=2,8;5=9;6=3	+19		
+m	7		1=1;2=7;3=3;4=2,8;5=9;6=3	+20		
+c						entity
+m	8	12	1=10;2=11			
+m	9	13	1=10;2=11			
+m	10	14	1=10;2=11			
+c						should-be-entity
+m	11	15				
+m	12	16				
+c	17					
+i	21
+i	22
+i	23
+c	17					
+i	21
+c	18					doctype-meta
+i	24
+c						dtd-subset-brackets
+m	13	19		=25		
+i	26
+c						dtd-content-quoted
+i	27
+i	26
+c						dtd-content-type
+m	14	20		<		
+i	26
+c						doctype-root-name
+m	15		1=21;2=3;3=22,8;4=23;5=3	<		
+i	26
+c	24					
+m	16	25		<		
+m	17	26				
+c	27	28				
+m	18	29		<		
+c	30					
+m	19	29		<		
+i	22
+m	20	31		<		
+m	21	32				
+c	30					
+m	22	29		<		
+m	23	31		<		
+i	22
+i	23
+c						preprocessor-end
+m	23	29		<		
+c						tag-end-missing-pop
+m	24	33		<		
+c						tag-attribute
+m	25		1=34;2=35;3=36,8;4=37;5=35	+28		
+c						dtd-end
+m	19	29		<		
+m	26	33		<		
+m	20	31		<		
+m	21	38				
+c	39,40					
+m	27	41		<		
+i	29
+c						dtd-else-pop
+m	28			<		
+i	30
+c						string-quoted
+i	31
+i	32
+c						tag-attribute-separator-key-value
+m	29	42		=33		
+i	30
+c						dtd
+i	6
+i	5
+i	34
+i	35
+i	36
+i	37
+i	38
+i	39
+i	40
+i	3
+c						tag-else-pop
+m	30			<		
+c						string-double-quoted
+m	31	43		+41		
+c						string-single-quoted
+m	32	43		+42		
+c						
+i	43
+m	33	44		<		
+i	30
+c						dtd-entity
+m	34		1=1;2=45	+44,45,15,46,47		
+c						dtd-element
+m	35		1=1;2=46	+48,49,50		
+c						dtd-attlist
+m	36		1=1;2=47	+51,52,50		
+c						dtd-notation
+m	37		1=1;2=48	+53,14,15,54		
+c						dtd-subset
+m	38	1		+55,13,56		
+c						dtd-unknown
+m	39		1=1;2=3	+57		
+c						entity-parameter
+m	40	50	1=49			
+m	41	53	1=51;2=52			
+c	54					string-double-quoted-body
+m	31	55		<		
+i	22
+i	8
+i	9
+c	56					string-single-quoted-body
+m	32	55		<		
+i	22
+i	8
+i	9
+c						string-quoted-pop
+i	58
+i	59
+c	57					dtd-entity-meta
+i	24
+c						dtd-entity-content
+m	42	58		=60		
+i	14
+c						dtd-entity-name
+m	43	59		<		
+i	61
+c						dtd-entity-punctuation
+m	44	10		<		
+i	26
+c	60					dtd-element-meta
+i	24
+c						dtd-element-content
+m	45	61		<		
+m	46	62		=62		
+i	40
+i	14
+c						dtd-element-name
+m	43	63		<		
+i	61
+c	64					dtd-attlist-meta
+i	24
+c						dtd-attlist-content
+i	40
+i	63
+m	47	65				
+m	48	67	1=66			
+m	49	36				
+i	14
+c	68					dtd-notation-meta
+i	24
+c						dtd-notation-name
+m	43	69		<		
+i	61
+c	70					dtd-subset-meta
+m	50	29		<		
+m	51	31		<		
+i	22
+c						dtd-subset-name
+m	43	71		<		
+i	61
+c	72					
+i	24
+c						string-double-quoted-pop
+m	31	43		=41		
+c						string-single-quoted-pop
+m	32	43		=42		
+c						dtd-content-unquoted
+i	64
+i	26
+c						dtd-common-name
+m	41	53	1=51;2=52	<		
+m	52	73		<		
+i	26
+c	74					dtd-element-parens
+m	53	75		=65		
+m	46	62		+62		
+m	54	76				
+m	55	77				
+i	40
+i	8
+i	9
+i	64
+c						dtd-attlist-parens
+m	46	62		+66		
+c						string-unquoted
+m	56	78				
+c						
+m	54	76		<		
+i	26
+c	79					
+m	53	75		<		
+m	57	80				
+i	40
+i	8
+i	9
+i	64

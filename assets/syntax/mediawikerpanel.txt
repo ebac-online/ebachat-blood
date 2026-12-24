@@ -1,0 +1,131 @@
+s	text.html.mediawiki
+s	meta.tag.inline.any.mediawiki
+s	constant.other.namespace.image.mediawiki
+s	punctuation.definition.tag.colon.mediawiki
+s	constant.other.wiki-link.image.mediawiki
+s	meta.tag.inline.redirect.mediawiki
+s	keyword.operator.wiki-link.redirect.mediawiki
+s	constant.other.pipe.mediawiki
+s	meta.tag.inline.link.mediawiki
+s	keyword.operator.suppress-image-or-category.link.internal.mediawiki
+s	invalid.illegal.whitespace.mediawiki
+s	markup.underline.link.internal.namespace.mediawiki
+s	markup.underline.link.internal.mediawiki
+s	markup.underline.link.external.mediawiki
+s	markup.other.special.mediawiki
+s	meta.tag.validhtml.mediawiki
+s	entity.name.tag.validhtml.mediawiki
+s	meta.image.wiki.mediawiki
+s	punctuation.definition.tag.pipe.mediawiki
+s	keyword.control.image.formatting.mediawiki
+s	keyword.control.image.frame.mediawiki
+s	keyword.control.image.alignment.mediawiki
+s	keyword.control.image.alignment-vertical.mediawiki
+s	constant.numeric.image.width.mediawiki
+s	punctuation.other.unit.image.size.mediawiki
+s	constant.numeric.image.height.mediawiki
+s	keyword.control.image.size.mediawiki
+s	keyword.control.image.link.mediawiki
+s	constant.other.wiki-link.mediawiki
+s	keyword.control.image.alt.mediawiki
+s	constant.other.image.alt.mediawiki
+s	keyword.control.image.css-class.mediawiki
+s	constant.other.image.css-class.mediawiki
+s	string.other.image.caption.mediawiki
+s	string.other.title.link.wiki-link.mediawiki
+s	meta.link.wiki.redirect.mediawiki
+s	meta.tag.link.wiki.mediawiki
+s	meta.link.inline.external.mediawiki
+s	string.other.title.link.external.mediawiki
+s	markup.bold.html.mediawiki
+s	markup.italic.html.mediawiki
+s	markup.other.strikethrough.html.mediawiki
+s	markup.raw.html.mediawiki
+s	string.other.title.link.internal.mediawiki
+s	markup.bold.mediawiki
+s	markup.italic.mediawiki
+r	
+r	(?x:(\[\[)                    (?# opening brackets)⏎( [ ]*(([Ff]ile|[Ii]mage)(:)) (?# spaces, image, colon)⏎([^\[\]|]+)                   (?# anything)⏎))
+r	(?x:⏎({{)                        (?# opening brackets)⏎([Rr]edirect|subst:.*)      (?# redirect?)⏎[ ]*                        (?# spaces)⏎(\\⏎|)                          (?# pipe)⏎)
+r	(?x:⏎(\[\[)                      (?# opening brackets)⏎(:)?                        (?# colon to suppress image or category?)⏎((\s+):[^\[\]]*(?=\]\]))?   (?# a colon after spaces is invalid)⏎\s*                         (?# spaces)⏎( (([^\[\]|]+)(:))?         (?# namespace)⏎([^\[\]|]+)\s*              (?# link name)⏎)?⏎)
+r	(\[)((\w[\w\d+-\.]+://|mailto:)[-:@\w.~%+/?=&#]+)\s*(?=[^\]]*\])
+r	(\w[\w\d+-\.]+://|mailto:)[-:@\w.~%+/?=&#]+
+r	(''')
+r	('')
+r	(?i:(<(s|strike)>))
+r	(?i:(<(tt|code|kbd)>))
+r	(?x)⏎(\|)[ ]*⏎( (thumbnail|thumb|frameless|frame|border)⏎ |(right|left|center|none)⏎ |(baseline|sub|super|top|text-top|middle|bottom|text-bottom)⏎ |([0-9]+)?(x?)([0-9]+)?(px)⏎ |(link=)([^|]+)?⏎ |(alt=)([^|]+)?⏎ |(class=)([^|]+)?⏎ |([^|\]]+)⏎)[ ]*
+r	\|
+r	(?x:⏎((\|)[ ]*( [^\[\]|]+ )[ ]*)?  (?# pipe, spaces, anything, spaces)⏎(\]\])                        (?# closing brackets)⏎)
+r	(?x:⏎(([\\|}]+)(\\|)([\\|}]+))?    (?#  from | to)⏎([^}]*)                       (?# anything)⏎(}})                          (?# closing brackets)⏎)
+r	(\]\])
+r	(\])
+r	(''(?!'[^']))
+r	(</(\2)>)
+r	(?=\]\])
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						inline
+i	4
+i	5
+c						link
+m	1		1=1;4=2;5=3;6=4	+6		
+m	2		1=5;2=6;3=7	+7		
+m	3		1=8;2=9;4=10;7=11;8=3;9=12	+8		
+m	4		1=8;2=13	+9		
+m	5	13				
+c						style
+m	6		1=14	+10		
+m	7		1=14	+11		
+m	8		1=15;2=16	+12		
+m	9		1=15;2=16	+13		
+c	17					
+m	10		1=18;2=19;3=20;4=21;5=22;6=23;7=24;8=25;9=26;10=27;11=28;12=29;13=30;14=31;15=32;16=33			
+m	11	18				
+i	14
+m	12		2=18;3=34;4=1	<		
+c	35					
+m	13		2=1;3=12;4=7;6=5	<		
+i	14
+c	36					
+m	14		1=8	<		
+m	11	18		+15		
+c	37	38				
+m	15		1=8	<		
+i	14
+c		39				
+m	6		1=14	<		
+i	3
+c		40				
+m	16		1=14	<		
+i	3
+c		41			b	
+m	17		1=15;2=16	<		b
+i	3
+c		42			b	
+m	17		1=15;2=16	<		b
+i	3
+c						style_in_link
+m	6		1=14	+16		
+m	7		1=14	+17		
+m	8		1=15;2=16	+18		
+m	9		1=15;2=16	+19		
+c		43				
+m	18			<		
+i	14
+c		44				
+m	6		1=14	<		
+i	14
+c		45				
+m	7		1=14	<		
+i	14
+c		41			b	
+m	17		1=15;2=16	<		b
+i	14
+c		42			b	
+m	17		1=15;2=16	<		b
+i	14

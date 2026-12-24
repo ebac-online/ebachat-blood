@@ -1,0 +1,48 @@
+s	source.racket
+s	string.quoted.double.source.racket
+s	keyword.source.racket
+s	entity.name.variable.source.racket
+s	meta.variable.source.racket
+s	entity.name.function
+s	meta.function.source.racket
+s	entity.name.type
+s	meta.struct.source.racket
+s	meta.keywords.source.racket
+s	constant.language.source.racket
+s	constant.numeric.integer.source.racket
+s	comment.line.documentation.source.racket
+s	comment.block.source.racket
+r	
+r	[^\\](\"[^\"]*\")
+r	\((define)\s+([a-zA-Z0-9_\-?\+^]+)\s*
+r	\((define)\s+\(([a-zA-Z0-9_\-?\+^]+)\s*
+r	\((struct)\s+([a-zA-Z0-9_\-?\+^]+)\s+
+r	[\s\(](if|lambda|cond|define|type-case|let|letrec|let!|\#lang|require|test|else|first|rest|define-type|define-type-alias|define-struct|not|local|error|lang)[\s\)]
+r	[\s\(](true|false|empty|null)[\s\)]
+r	[\s\(\[\{](#t|#true|#f|#false)[\s\)\]\}]
+r	(#\\[a-zA-Z0-9_\-?\+\.\!\"]+)
+r	\b(0|([1-9][0-9_]*))\b
+r	;
+r	#\|
+r	(?m:$)\n
+r	\|#
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1			
+m	2	4	1=2;2=3			
+m	3	6	1=2;2=5			
+m	4	8	1=2;2=7			
+m	5	9	1=2			
+m	6		1=10			
+m	7		1=10			
+m	8		1=10			
+m	9	11				
+m	10			+3		
+m	11			+4		
+c	12					
+m	12			<		
+c	13					
+m	13			<		

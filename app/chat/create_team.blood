@@ -1,0 +1,226 @@
+/// Making a team: its name, then its address. Ported from `src/chat/create_team.rs`.
+namespace eb.create_team
+
+pub struct State {
+    on: bool = false
+    url_step: bool = false
+    error: str = ""
+    busy: bool = false
+}
+pub enum Msg {
+    Back
+    Next
+    Prev
+    Finish
+    /// Is the address taken? The name and the address that were asked about.
+    Exists(str, str)
+    Made
+}
+
+pub const NAME_MIN: u64 = 2
+pub const NAME_MAX: u64 = 64
+const NAME: str = "create-team-name"
+const URL: str = "create-team-url"
+const RESERVED: [str; 12] = ["signup", "login", "admin", "channel", "post", "api", "oauth", "error", "help", "plugins", "playbooks", "boards"]
+pub fn reserved(url: str) -> bool {
+    for r in RESERVED { if url.starts_with(r) { return true } }
+    false
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Back => a.s.create_team.on = false
+        .Next => {
+            if !name_ok(u) { return }
+            a.s.create_team.url_step = true
+            a.s.create_team.error = ""
+            u.field_set(gx.id(URL), url_from(u.field_text(gx.id(NAME))))
+            u.focus_on(gx.id(URL))
+        }
+        .Prev => {
+            a.s.create_team.url_step = false
+            a.s.create_team.error = ""
+            u.focus_on(gx.id(NAME))
+        }
+        .Finish => {
+            if a.s.create_team.busy { return }
+            let url = u.field_text(gx.id(URL)).trim()
+            if url_problem(url) is .Some(e) { a.s.create_team.error = words(a, e); return }
+            a.s.create_team.busy = true
+            a.s.create_team.error = ""
+            a.get_or("/teams/name/${eb.url_encode(url)}/exists", .CreateTeam(.Exists(u.field_text(gx.id(NAME)).trim(), url)))
+        }
+        .Exists(name, url) => {
+            if !r.ok { a.s.create_team.busy = false; a.s.create_team.error = r.reason(); return }
+            if r.root() is .Some(n) && eb.js.b(n, "exists") {
+                a.s.create_team.busy = false
+                a.s.create_team.error = a.tr("This URL is taken or unavailable. Please try another.").to_owned()
+                return
+            }
+            a.post_or("/teams", new_team(name, url), .CreateTeam(.Made))
+        }
+        .Made => {
+            a.s.create_team.busy = false
+            if !r.ok { a.s.create_team.error = r.reason(); return }
+            a.s.create_team.on = false
+            if r.root() is .Some(n) {
+                let t = eb.Team.read(n)
+                let id = t.id.clone()
+                a.teams.push(t)
+                a.sort_teams(mut u)
+                a.switch_team(mut u, id)
+                a.teams_changed(mut u)
+            }
+        }
+    }
+}
+/// The body of the request that makes an open team.
+pub fn new_team(name: str, url: str) -> str {
+    let w = eb.js.obj()
+    w.str("display_name", name)
+    w.str("name", url)
+    w.str("type", "O")
+    w.done()
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(NAME) && k != gx.id(URL) { return false }
+    if what == gx.F_ENTER { u.out.push(.CreateTeam(if k == gx.id(NAME) { .Next } else { .Finish })) }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// A team's address from its name: Latin letters, digits and "_" in lower case, a dash for every space or dash.
+pub fn url_from(name: str) -> str {
+    let s = ""
+    for c in name.trim().chars() {
+        if c == '-' || eb.is_space(c) { s.push("-") } else if c < 128 && (eb.alnum(c) || c == '_') { std.text.push_scalar(mut s, c) }
+    }
+    std.text.trim_matches(eb.lower(s), "-")
+}
+/// Mattermost's pattern: a letter, then letters, digits and dashes, not ending in a dash; or two words around "__".
+fn url_pattern(url: str) -> bool {
+    if url.len() < 2 || !low(url.byte(0)) { return false }
+    let last = url.byte(url.len() - 1)
+    if !low(last) && !eb.digit(last) { return false }
+    let at = url.find("__") catch { std.NotFound { .. } => url.len() }
+    for i in 0..url.len() {
+        let b = url.byte(i)
+        if at == url.len() { if !low(b) && !eb.digit(b) && b != '-' { return false } }
+        else if i < at { if !low(b) { return false } }
+        else if i >= at + 2 { if !low(b) && !eb.digit(b) { return false } }
+    }
+    true
+}
+priv fn low(b: u8) -> bool { b >= 'a' && b <= 'z' }
+fn url_problem(url: str) -> Option<str> {
+    if url.is_empty() { return .Some("This field is required") }
+    let clean = url_from(url)
+    let n = eb.channel_settings.js_len(clean)
+    if n < NAME_MIN || n > NAME_MAX { return .Some("Name must be {min} or more characters up to a maximum of {max}") }
+    if clean != url || !url_pattern(url) { return .Some("Use only lower case letters, numbers and dashes. Must start with a letter and can't end in a dash.") }
+    if reserved(clean) { return .Some("This URL <link>starts with a reserved word</link> or is unavailable. Please try another.") }
+    .None
+}
+/// An error with its limits filled in and its links taken out.
+pub fn words(a: eb.App, en: str) -> str { eb.untag(a.fmt(en, [("min", "$NAME_MIN"), ("max", "$NAME_MAX")])) }
+
+priv fn name_ok(u: gx.Ui) -> bool {
+    let n = eb.channel_settings.js_len(u.field_text(gx.id(NAME)).trim())
+    n >= NAME_MIN && n <= NAME_MAX
+}
+
+pub fn eb.App.open_create_team(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.menu = .None
+    a.close_team_pages()
+    a.s.create_team = State { on: true }
+    u.field_set(gx.id(NAME), "")
+    u.field_set(gx.id(URL), "")
+    u.focus_on(gx.id(NAME))
+    u.dirty = true
+}
+
+/// A link of the pages about teams.
+pub fn eb.App.team_link(a: eb.App, mut u: gx.Ui, text: str, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.div().text_size(14.0).text_color(a.t.link).pointer().hover_underline())
+    u.on_click(move m)
+    u.text(text)
+    u.end()
+}
+priv fn eb.App.team_note(a: eb.App, mut u: gx.Ui, text: str) needs { eb.Io } {
+    u.label(gx.div().text_size(14.0).line_height(20.0).text_color(a.t.fg(0.64)), text)
+}
+priv fn eb.App.team_label(a: eb.App, mut u: gx.Ui, text: str) needs { eb.Io } { u.label(gx.div().mb(8.0).text_size(14.0).semibold(), a.tr(text)) }
+
+pub fn eb.App.render_create_team(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.create_team
+    if !s.on { return }
+    let t = a.t
+    let fg = t.center_text
+    let about = a.prefs.cfg("CustomDescriptionText")
+    if about.is_empty() { about = a.tr("All team communication in one place, searchable and accessible anywhere").to_owned() }
+    u.el(gx.vflex().absolute().top(eb.widgets.HEADER_H).left(0.0).right(0.0).bottom(0.0).bg(t.center_bg).text_color(fg).scroll_y())
+    u.scrolls(gx.id("create-team"))
+    u.occlude()
+    u.el(gx.hflex().px(14.0).pt(6.0))
+    a.team_link(mut u, "\u{2039} ${a.tr("Back")}", .CreateTeam(.Back))
+    u.end()
+    u.el(gx.hflex().justify_center().px(15.0))
+    u.el(gx.vflex().w_full().max_w(400.0).pb(40.0))
+    u.label(gx.div().mt(20.0).mb(10.0).heading().text_size(36.0).line_height(46.8).semibold(), a.site_name())
+    u.label(gx.div().mb(27.3).heading().text_size(21.0).line_height(27.3).font_weight(300).text_color(fg.alpha(0.64)), about)
+    u.el(gx.vflex())
+    if s.url_step {
+        a.team_label(mut u, "Team URL")
+        u.el(gx.hflex().gap(8.0))
+        u.label(gx.div().px(12.0).h(38.0).flex().items_center().rounded(4.0).bg(fg.alpha(0.08)).text_size(14.0).text_color(fg.alpha(0.64)), "${a.net.base}/")
+        u.el(gx.div().w(180.0))
+        a.mm_input(mut u, gx.id(URL), "", 36.0, "", gx.FieldOpts {})
+        u.end()
+        u.end()
+    } else {
+        a.team_label(mut u, "Team Name")
+        u.el(gx.div().w(260.0))
+        a.mm_input(mut u, gx.id(NAME), "", 36.0, "", gx.FieldOpts {})
+        u.end()
+    }
+    if !s.error.is_empty() { u.label(gx.div().mt(8.0).text_size(14.0).text_color(t.error), s.error) }
+    if s.url_step {
+        u.el(gx.div().mt(16.0))
+        a.team_note(mut u, a.tr("Choose the web address of your new team:"))
+        u.end()
+        u.el(gx.vflex().mt(8.0).pl(16.0).gap(2.0))
+        for h in ["Short and memorable is best", "Use lowercase letters, numbers and dashes", "Must start with a letter and can't end in a dash"] { a.team_note(mut u, "\u{2022}  ${a.tr(h)}") }
+        u.end()
+        u.el(gx.hflex().mt(32.0))
+        a.mm_button(mut u, .Primary, if s.busy { "Creating team..." } else { "Finish" }, if s.busy { .None } else { .CreateTeam(.Finish) })
+        u.end()
+        u.el(gx.div().mt(24.0))
+        a.team_link(mut u, a.tr("Back to previous step"), .CreateTeam(.Prev))
+        u.end()
+    } else {
+        u.el(gx.div().mt(8.0))
+        a.team_note(mut u, a.tr("Name your team in any language. Your team name shows in menus and headings."))
+        u.end()
+        u.el(gx.hflex().mt(32.0))
+        a.mm_button_as(mut u, .Primary, gx.div().h(40.0).px(20.0).gap(4.0).text_size(14.0), if name_ok(u) { .CreateTeam(.Next) } else { .None })
+        u.text(a.tr("Next"))
+        u.icon("chevron-right", 16.0)
+        u.end()
+        u.end()
+    }
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+
+test "a team's address from its name" {
+    assert url_from("  My Team - 1! ") == "my-team---1"
+    assert url_from("Продажи") == "" && url_from("-a_b-") == "a_b"
+}
+test "addresses the server would refuse" {
+    assert url_problem("my-team").is_none() && url_problem("ab__c1").is_none()
+    for bad in ["", "a", "1ab", "ab-", "Ab", "a_b", "ab__", "admin-team"] { assert url_problem(bad).is_some() }
+}

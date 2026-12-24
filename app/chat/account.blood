@@ -1,0 +1,278 @@
+/// Settings > Profile and Security: a new password, email or profile picture. The checks and their words
+/// are Mattermost's. Ported from `src/chat/account.rs`.
+namespace eb.account
+
+const MAX_PASSWORD: u64 = 72
+const SYMBOLS: str = " !\"\\#$$%&'()*+,-./:;<=>?@[]^_`|~"
+const PICTURE: f32 = 128.0
+const WRONG_PICTURE: str = "Only BMP, JPG or PNG images may be used for profile pictures"
+const LARGE_PICTURE: str = "Unable to upload profile image. File is too large."
+
+pub struct State {
+    /// The picture that waits for "Save": a file, or back to the default one.
+    path: str = ""
+    name: str = ""
+    default_: bool = false
+}
+
+pub enum Msg {
+    Picked
+    /// "×" over the picture.
+    Remove
+    /// The server took a new password or picture; our user is asked for again.
+    Sent(str)
+    /// Our user after saving section `str`.
+    Me(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Picked => {
+            let path = first_path(r)
+            if path.is_empty() || a.modal != .Settings || a.s.settings.editing != "picture" { return }
+            let p = a.read_picture(path, a.max_file_size(), WRONG_PICTURE, LARGE_PICTURE)
+            if !p.error.is_empty() { a.set_pending(eb.settings.ERROR, a.tr(p.error).to_owned()) } else if !p.path.is_empty() {
+                u.pic_again("l:${p.path}")
+                a.s.account = State { path: p.path, name: p.name }
+                a.drop_pending(eb.settings.ERROR)
+            }
+        }
+        .Remove => {
+            a.s.account = State { default_: true }
+            a.drop_pending(eb.settings.ERROR)
+        }
+        .Sent(k) => if r.ok { a.get_or("/users/me", .Account(.Me(k))) } else { a.save_failed(mut u, k, r) }
+        .Me(k) => {
+            if !r.ok { a.save_failed(mut u, k, r); return }
+            a.drop_pending(eb.settings.SAVING)
+            if r.root() is .Some(n) { a.apply_me(mut u, eb.User.read(n)) }
+            if a.s.settings.editing == k { a.clear_boxes(mut u) }
+            a.close_section(mut u, k)
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Checks -------------------------------------------------------------------------------------
+
+struct Rules { min: u64 = 5, lower: bool = false, upper: bool = false, number: bool = false, symbol: bool = false }
+
+/// 0 when it is none, or one too big to be meant.
+priv fn number(s: str) -> u64 {
+    let n = std.num.parse_u64(s) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
+    if n > 1099511627776 { 0 } else { n }
+}
+priv fn eb.App.password_rules(a: eb.App) -> Rules {
+    let n = number(a.prefs.cfg("PasswordMinimumLength"))
+    Rules {
+        min: if n > 0 { n } else { 5 }
+        lower: a.config_is("PasswordRequireLowercase")
+        upper: a.config_is("PasswordRequireUppercase")
+        number: a.config_is("PasswordRequireNumber")
+        symbol: a.config_is("PasswordRequireSymbol")
+    }
+}
+/// What a password breaks, in Mattermost's words with {min} and {max} in them; "" when it is fine.
+priv fn problem(r: Rules, password: str) -> str {
+    let n = eb.channel_settings.js_len(password)
+    let lower = false
+    let upper = false
+    let number = false
+    let symbol = false
+    for c in password.chars() {
+        if c >= 'a' && c <= 'z' { lower = true }
+        if c >= 'A' && c <= 'Z' { upper = true }
+        if c >= '0' && c <= '9' { number = true }
+        for x in SYMBOLS.chars() { if x == c { symbol = true } }
+    }
+    if n >= r.min && n <= MAX_PASSWORD && (lower || !r.lower) && (upper || !r.upper) && (number || !r.number) && (symbol || !r.symbol) { return "" }
+    let kinds: u8 = (if r.lower { 8 } else { 0 }) + (if r.upper { 4 } else { 0 }) + (if r.number { 2 } else { 0 }) + (if r.symbol { 1 } else { 0 })
+    match kinds {
+        0 => "Your password must be {min}-{max} characters long."
+        1 => "Your password must be {min}-{max} characters long and include special characters."
+        2 => "Your password must be {min}-{max} characters long and include numbers."
+        3 => "Your password must be {min}-{max} characters long and include numbers and special characters."
+        4 => "Your password must be {min}-{max} characters long and include uppercase letters."
+        5 => "Your password must be {min}-{max} characters long and include uppercase letters, and special characters."
+        6 => "Your password must be {min}-{max} characters long and include uppercase letters, and numbers."
+        7 => "Your password must be {min}-{max} characters long and include uppercase letters, numbers, and special characters."
+        8 => "Your password must be {min}-{max} characters long and include lowercase letters."
+        9 => "Your password must be {min}-{max} characters long and include lowercase letters and special characters."
+        10 => "Your password must be {min}-{max} characters long and include lowercase letters and numbers."
+        11 => "Your password must be {min}-{max} characters long and include lowercase letters, numbers, and special characters."
+        12 => "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters."
+        13 => "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters, and special characters."
+        14 => "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters, and numbers."
+        _ => "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters, numbers, and special characters."
+    }
+}
+priv fn is_email(s: str) -> bool {
+    let p = s.split("@")
+    if p.len() != 2 { return false }
+    for x in p { if x.is_empty() || x.contains(" ") || x.contains(",") { return false } }
+    true
+}
+/// The error under box `ix` of a form as it is left, "" for none.
+priv fn wrong(section: str, ix: u64, v: [str; 3], r: Rules) -> str {
+    let no_password = "Please enter your current password."
+    match section {
+        "password" => match ix {
+            0 => if v[0].is_empty() { no_password } else { "" }
+            1 => problem(r, v[1])
+            _ => if v[2] != v[1] { "The new passwords you entered do not match." } else { "" }
+        }
+        "email" => match ix {
+            0 => if !is_email(v[0]) { "Please enter a valid email address." } else { "" }
+            1 => if v[1] != v[0] { "The new emails you entered do not match." } else { "" }
+            _ => if v[2].is_empty() { no_password } else { "" }
+        }
+        _ => ""
+    }
+}
+priv fn ready(section: str, v: [str; 3], r: Rules) -> bool {
+    match section {
+        "password" => !v[0].is_empty() && problem(r, v[1]).is_empty() && v[1] == v[2]
+        "email" => { let email = eb.lower(v[0].trim()); is_email(email) && email == eb.lower(v[1].trim()) && !v[2].is_empty() }
+        _ => true
+    }
+}
+/// What is wrong in input `ix` of a section, as it is left.
+pub fn eb.App.box_error(a: eb.App, section: str, ix: u64, v: [str; 3]) -> Option<str> {
+    let r = a.password_rules()
+    let s = wrong(section, ix, v, r)
+    if s.is_empty() { return .None }
+    .Some(a.fmt(s, [("min", "${r.min}"), ("max", "$MAX_PASSWORD")]))
+}
+/// The section can be saved with what is typed in its three inputs.
+pub fn eb.App.form_ready(a: eb.App, section: str, v: [str; 3]) -> bool { ready(section, v, a.password_rules()) }
+
+test "passwords keep the server's rules" {
+    let plain = Rules { min: 8 }
+    assert problem(plain, "short") == "Your password must be {min}-{max} characters long."
+    assert problem(plain, "long-enough").is_empty() && !problem(plain, "x".repeat(73)).is_empty()
+    let ebac = Rules { min: 8, number: true, symbol: true }
+    assert problem(ebac, "longenough").contains("include numbers and special characters")
+    assert problem(ebac, "long-enough-1").is_empty() && !problem(ebac, "longenough1").is_empty()
+    let all = Rules { lower: true, upper: true, number: true, symbol: true }
+    assert problem(all, "abc").contains("both lowercase and uppercase letters, numbers, and special characters")
+    assert problem(all, "aB3 x").is_empty()
+    // Cyrillic letters are no "lowercase letters" to Mattermost.
+    assert !problem(Rules { lower: true }, "пароль").is_empty()
+}
+test "the forms hold only when every box does" {
+    let r = Rules { min: 8 }
+    assert is_email("a@b") && is_email("first.last+tag@example.com") && !is_email("a@b@c") && !is_email("a b@c") && !is_email("a@") && !is_email("")
+    assert ready("password", ["old", "new-password", "new-password"], r)
+    assert !ready("password", ["", "new-password", "new-password"], r) && !ready("password", ["old", "new-password", "new-passwore"], r)
+    assert wrong("password", 2, ["old", "new-password", "x"], r) == "The new passwords you entered do not match."
+    assert ready("email", [" New@Mail.io", "new@mail.io ", "pw"], r)
+    assert !ready("email", ["new@mail.io", "new@mail.io", ""], r) && !ready("email", ["bad", "bad", "pw"], r)
+    assert wrong("email", 1, ["a@b", "a@c", ""], r) == "The new emails you entered do not match." && wrong("email", 1, ["a@b", "a@b", ""], r).is_empty()
+}
+
+// ---- Pictures -----------------------------------------------------------------------------------
+
+pub struct Picked { error: str = "", path: str = "", name: str = "" }
+
+/// Looks at a chosen picture file: `error` is `wrong` or `large`; all empty when it can't be read.
+pub fn eb.App.read_picture(a: eb.App, path: str, max: i64, wrong: str, large: str) -> eb.account.Picked needs { eb.Io } {
+    let name = file_name(path)
+    if !is_picture(name) { return Picked { error: wrong.clone() } }
+    let size = eb.native.Sys.file_size(path)
+    if size < 0 { return Picked {} }
+    if size > max { return Picked { error: large.clone() } }
+    Picked { path: path.clone(), name }
+}
+priv fn is_picture(name: str) -> bool {
+    let low = eb.lower(name)
+    for e in [".jpg", ".jpeg", ".png", ".bmp"] { if low.ends_with(e) { return true } }
+    false
+}
+/// The file chosen in the system's "Open" dialog (`a.pick_files`), "" when it was closed.
+pub fn first_path(r: eb.Reply) -> str { for l in r.headers.lines() { if !l.trim().is_empty() { return l.trim() } }; "" }
+pub fn file_name(path: str) -> str {
+    let last = ""
+    for p in path.replace("\\", "/").split("/") { last = p.clone() }
+    last
+}
+test "pictures only in Mattermost's formats" {
+    assert is_picture("me.JPG") && is_picture("a.b.png") && is_picture("scan.bmp") && !is_picture("anim.gif") && !is_picture("noext")
+    assert file_name("C:\\a b\\me.png") == "me.png" && file_name("me.png") == "me.png"
+}
+
+pub fn eb.App.max_file_size(a: eb.App) -> i64 {
+    let n = number(a.prefs.cfg("MaxFileSize"))
+    if n > 0 { n.to_i64() } else { 104857600 }
+}
+pub fn eb.App.pick_profile_picture(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.pick_files(u, false, .Account(.Picked)) }
+/// A new profile picture (or none) waits for "Save".
+pub fn eb.App.picture_chosen(a: eb.App) -> bool { a.s.account.default_ || !a.s.account.path.is_empty() }
+pub fn eb.App.forget_picture(mut a: eb.App) { a.s.account = State {} }
+/// The picture as it is or will be, and "×" to take it away.
+pub fn eb.App.render_picture_field(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.account
+    let key = if !s.path.is_empty() { "l:${s.path}" } else if s.default_ { "D:${a.me.id}" } else { "P:${a.me.id}" }
+    u.el(gx.div().relative().size(PICTURE))
+    u.el(gx.div().size(PICTURE).rounded(PICTURE / 2.0).bg(a.t.fg(0.08)))
+    let _ = u.pic(gx.div().size_full().rounded(PICTURE / 2.0), key, 2)
+    u.end()
+    if !a.picture_chosen() && a.me.last_picture_update > 0 {
+        u.el(gx.div().absolute().top(4.0).right(8.0).size(26.0).rounded(13.0).bg(gx.rgb(0)).text_color(gx.WHITE).flex().items_center().justify_center().text_size(22.0).line_height(26.0).pointer())
+        u.on_click(.Account(.Remove))
+        u.tip("Remove Profile Picture")
+        u.text("×")
+        u.end()
+    }
+    u.end()
+}
+
+// ---- Saving -------------------------------------------------------------------------------------
+
+/// Saves "password", "email" or "picture". The section closes once the server agrees.
+pub fn eb.App.save_account(mut a: eb.App, mut u: gx.Ui, key_: str, v: [str; 3]) needs { eb.Io } {
+    let w = eb.js.obj()
+    match key_ {
+        "password" => {
+            w.str("current_password", v[0])
+            w.str("new_password", v[1])
+            a.put_or("/users/${a.me.id}/password", w.done(), .Account(.Sent("password")))
+        }
+        "email" => {
+            let email = eb.lower(v[0].trim())
+            let again = eb.lower(v[1].trim())
+            if email == a.me.email && (again.is_empty() || again == email) { a.close_section(mut u, key_); return }
+            w.str("email", email)
+            w.str("password", v[2])
+            a.put_or("/users/me/patch", w.done(), .Account(.Me("email")))
+        }
+        "picture" => {
+            let path = "/users/${a.me.id}/image"
+            if a.s.account.default_ { a.del_or(path, .Account(.Sent("picture"))) } else if !a.s.account.path.is_empty() {
+                let _ = a.send_file(path, [], "image", a.s.account.name.clone(), a.s.account.path.clone(), .Account(.Sent("picture")))
+            } else { return }
+        }
+        _ => return
+    }
+    a.set_pending(eb.settings.SAVING, "true")
+    u.dirty = true
+}
+priv fn eb.App.save_failed(mut a: eb.App, mut u: gx.Ui, k: str, r: eb.Reply) needs { eb.Io } {
+    if a.s.settings.editing != k { return }
+    a.drop_pending(eb.settings.SAVING)
+    match k {
+        "password" => a.clear_boxes(mut u)
+        "picture" => a.forget_picture()
+        _ => {}
+    }
+    let wrong = k == "email" && r.id == "api.user.check_user_password.invalid.app_error"
+    a.set_pending(eb.settings.ERROR, if wrong { a.tr("Your password is incorrect.").to_owned() } else { r.reason() })
+}
+/// Empties the open section's inputs and the errors under them.
+priv fn eb.App.clear_boxes(mut a: eb.App, mut u: gx.Ui) {
+    for i in 0u64..3 {
+        a.drop_pending(eb.settings.LEFT[i])
+        u.field_set(eb.settings.box(i), "")
+    }
+}

@@ -1,0 +1,95 @@
+s	source.regexp.js
+s	keyword.control.anchor.regexp
+s	keyword.other.back-reference.regexp
+s	punctuation.definition.group.named.begin.regexp
+s	variable.other.group.regexp
+s	punctuation.definition.group.named.end.regexp
+s	keyword.operator.quantifier.regexp
+s	constant.literal.numeric.regexp
+s	punctuation.separator.comma.regexp
+s	keyword.operator.or.regexp
+s	punctuation.definition.group.begin.regexp
+s	punctuation.definition.group.assertion.regexp
+s	meta.assertion.look-ahead.regexp
+s	meta.assertion.negative-look-ahead.regexp
+s	meta.assertion.look-behind.regexp
+s	meta.assertion.negative-look-behind.regexp
+s	punctuation.definition.group.no-capture.regexp
+s	entity.name.other.group.regexp
+s	constant.other.character-class.escape.backslash.regexp
+s	constant.other.character-class.escape.unicode-property.regexp
+s	punctuation.definition.unicode-property.begin.regexp
+s	support.constant.unicode-property.regexp
+s	punctuation.separator.key-value.unicode-property.regexp
+s	punctuation.definition.unicode-property.end.regexp
+s	constant.character.escape.backslash.regexp
+s	punctuation.definition.character-class.begin.regexp
+s	keyword.operator.negation.regexp
+s	meta.group.assertion.regexp
+s	punctuation.definition.group.end.regexp
+s	meta.group.regexp
+s	constant.other.character-class.set.regexp
+s	punctuation.definition.character-class.end.regexp
+s	punctuation.definition.range.regexp
+s	constant.other.character-class.range.regexp
+r	
+r	\\[bB]|\^|\$
+r	\\[1-9][0-9]*
+r	(\\k)(<)([_$\p{L}][_$\p{L}\p{N}]*)(>)
+r	[?*+]\??
+r	\{(\d+)(?:(,)(\d+)?)?\}
+r	\{(,)(\d+)\}
+r	\|
+r	(\()((\?=)|(\?!)|(\?<=)|(\?<!))
+r	(\()(?:(\?:)|(\?)(<)([_$\p{L}][_$\p{L}\p{N}]*)(>))?
+r	\\[wWsSdD]|\.
+r	(\\[pP])(\{)([\p{L}_]+)(?:(=)([\p{L}_]+)?)?(\})
+r	\\([trnvf0\\]|c[A-Z]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|.)
+r	(\[)(\^)?
+r	\)
+r	\]
+r	(?x)⏎(?:⏎  (\\[wWsSdD]|\.)|⏎  (\\(?:[trnvf0]|c[A-Z]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|.))|⏎  .⏎)⏎(\-)⏎(?:⏎  (\\[wWsSdD]|\.)|⏎  (\\(?:[trnvf0]|c[A-Z]|x[\da-fA-F]{2}|u[\da-fA-F]{4}|.))|⏎  [^]]⏎)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+c						anchor
+m	1	1				
+c						backref
+m	2	2				
+m	3		1=2;2=3;3=4;4=5			
+c						quantifier
+m	4	6				
+m	5	6	1=7;2=8;3=7			
+m	6	6	1=8;2=7			
+c						operator
+m	7	9				
+c						group-assertion
+m	8		1=10;2=11;3=12;4=13;5=14;6=15	+11		
+c						group-definition
+m	9		1=10;2=16;3=10;4=3;5=17;6=5	+12		
+c						character-class
+m	10	18				
+m	11		1=19;2=20;3=21;4=22;5=21;6=23			
+m	12	24				
+c						character-class-definition
+m	13		1=25;2=26	+13		
+c	27					
+m	14	28		<		
+i	2
+c	29					
+m	14	28		<		
+i	2
+c	30					
+m	15	31		<		
+m	16	33	1=18;2=24;3=32;4=18;5=24			
+i	9

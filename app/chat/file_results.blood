@@ -1,0 +1,249 @@
+/// Ported from `src/chat/file_results.rs`.
+namespace eb.file_results
+
+/// The files of a list: `list` is its terms as the right side has them ("" when there is none), `terms` what is searched for.
+pub struct State {
+    list: str = ""
+    terms: str = ""
+    ids: Vec<str> = []
+    files: eb.Table<eb.FileInfo> = eb.Table<eb.FileInfo> {}
+    loading: bool = false
+    /// The next page, 0 when there is none.
+    next: u64 = 0
+}
+
+pub enum Msg {
+    None
+    /// A page of the files of a list.
+    Found(str, u64)
+    Tab(bool)
+    Filter
+    Team
+    Jump(str)
+    Download(str)
+    Open(str)
+    /// The post of a file to open: the file's id.
+    Post(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Found(list, page) => {
+            if !r.ok { a.waited_failed(mut u, r); return }
+            if a.s.file_results.list != list { return }
+            let .Some(n) = r.root() else { return }
+            let order = eb.js.strs(n, "order")
+            let had = a.s.file_results.ids.len()
+            let asked = Set.new<str>()
+            for id in order { if !a.s.file_results.files.has(id) { a.s.file_results.ids.push(id.clone()) } }
+            if eb.js.get(n, "file_infos") is .Some(v) {
+                if v.is_object() { let it = v.fields(); while it.next(v) is .Some(e) { a.s.file_results.files.put(e.key_str(), eb.FileInfo.read(e.value)) } }
+            }
+            // A file may be of a channel nobody has asked for, an archived one too.
+            for c in a.s.file_results.files.list { if eb.is_id(c.channel_id) && a.result_channel(c.channel_id).is_none() && asked.insert(c.channel_id.clone()) { a.get_or("/channels/${c.channel_id}", .Rhs(.Channel)) } }
+            a.s.file_results.loading = false
+            a.s.file_results.next = if order.len() >= eb.posts.PAGE_SIZE && a.s.file_results.ids.len() > had { page + 1 } else { 0 }
+            a.refresh_rhs(mut u)
+        }
+        .Tab(files) => if a.results_files != files {
+            a.results_files = files
+            u.list_start(eb.Scroller.Rhs.key())
+            a.refresh_rhs(mut u)
+        }
+        .Filter => { a.submenu = .None; a.menu_here(mut u, .FileFilter) }
+        .Team => { a.submenu = .None; a.menu_here(mut u, .SearchTeam) }
+        .Jump(post) => a.open_permalink(mut u, post)
+        .Download(id) => if a.s.file_results.files.get(id) is .Some(f) { let own = f.to_owned(); a.download(mut u, own) }
+        .Open(id) => if a.s.file_results.files.get(id) is .Some(f) {
+            let post = f.post_id.clone()
+            if a.posts.has(post) { a.open_preview(mut u, post, id) } else if eb.is_id(post) { a.get("/posts/$post", .FileResults(.Post(id))) }
+        }
+        .Post(id) => if r.root() is .Some(n) {
+            let p = eb.Post.read(n)
+            a.store(mut u, p)
+            a.open_preview(mut u, p.id, id)
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The list of a channel's files; its search is "channel:<id>".
+pub const CHANNEL_FILES: str = "\u{0}files"
+
+@derive(Copy, Eq)
+pub enum FileFilter { All, Documents, Spreadsheets, Presentations, Code, Images, Audio, Video }
+
+pub fn filters() -> [FileFilter; 8] { [.All, .Documents, .Spreadsheets, .Presentations, .Code, .Images, .Audio, .Video] }
+pub fn FileFilter.label(f: FileFilter) -> str {
+    match f {
+        .All => "All file types"
+        .Documents => "Documents"
+        .Spreadsheets => "Spreadsheets"
+        .Presentations => "Presentations"
+        .Code => "Code"
+        .Images => "Images"
+        .Audio => "Audio"
+        .Video => "Videos"
+    }
+}
+/// The search terms with the kind's extensions, as Mattermost's own filter adds them.
+pub fn FileFilter.apply(f: FileFilter, terms: str) -> str {
+    let ext = match f {
+        .All => ""
+        .Documents => "doc pdf docx odt rtf txt"
+        .Spreadsheets => "xls xlsx ods"
+        .Presentations => "ppt pptx odp"
+        .Code => "py go java kt c cpp h html js ts cs vb php pl r rb sql swift json"
+        .Images => "png jpg jpeg bmp tiff svg xcf"
+        .Audio => "ogg mp3 wav flac"
+        .Video => "ogm mp4 avi webm mov mkv mpeg mpg"
+    }
+    let out = terms.trim()
+    if !ext.is_empty() { for x in ext.split(" ") { out.push(" ext:$x") } }
+    out
+}
+
+/// Under this width the tabs have no room for the team.
+const TEAM_ROW_MIN: f32 = 360.0
+const FILTER_W: f32 = 120.0
+
+pub fn eb.App.can_search_files(a: eb.App) -> bool { a.prefs.cfg("EnableFileAttachments") != "false" && a.prefs.cfg("EnableFileSearch") != "false" }
+pub fn eb.App.files_filter(a: eb.App) -> FileFilter { a.files_filter }
+
+pub fn eb.App.search_files_for(mut a: eb.App, mut u: gx.Ui, list: str, terms: str) needs { eb.Io } {
+    a.s.file_results = State { list: list.clone(), terms: terms.clone(), loading: true }
+    a.ask_files(0)
+}
+priv fn eb.App.ask_files(mut a: eb.App, page: u64) needs { eb.Io } {
+    let team = a.team_searched()
+    let body = a.search_body(a.files_filter.apply(a.s.file_results.terms), false, page)
+    let list = a.s.file_results.list.clone()
+    a.post_again_or(if team.is_empty() { "/files/search" } else { "/teams/$team/files/search" }, body, .FileResults(.Found(list, page)))
+}
+pub fn eb.App.more_files(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let page = a.s.file_results.next
+    if page == 0 { return }
+    a.s.file_results.next = 0
+    a.ask_files(page)
+}
+pub fn eb.App.set_files_filter(mut a: eb.App, mut u: gx.Ui, filter: FileFilter) needs { eb.Io } {
+    a.files_filter = filter
+    if a.s.file_results.list.is_empty() { return }
+    let (list, terms) = (a.s.file_results.list.clone(), a.s.file_results.terms.clone())
+    u.list_start(eb.Scroller.Rhs.key())
+    a.search_files_for(mut u, list, terms)
+    a.refresh_rhs(mut u)
+}
+pub fn eb.App.toggle_channel_files(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.channel_files_open() { a.rhs = .None; u.dirty = true; return }
+    a.files_filter = .All
+    let title = a.tr("Channel files").to_owned()
+    a.search(mut u, title, CHANNEL_FILES)
+}
+pub fn eb.App.channel_files_open(a: eb.App) -> bool { if a.rhs is .Results { terms, .. } { terms.starts_with(CHANNEL_FILES) } else { false } }
+
+priv fn eb.App.can_choose_search_team(a: eb.App) -> bool { a.teams.len() > 1 && a.config_is("EnableCrossTeamSearch") }
+/// Searches the same in another team; `""` is all of them.
+pub fn eb.App.set_search_team(mut a: eb.App, mut u: gx.Ui, team: Option<str>) needs { eb.Io } {
+    let found: Option<(str, str)> = .None
+    if a.rhs is .Results { title, terms, .. } { found = .Some((title.clone(), terms.clone())) }
+    let .Some(x) = found else { return }
+    a.search_team = if team is .Some(t) { if t == a.team_id { .None } else { .Some(t.clone()) } } else { .None }
+    a.search(mut u, x.0, x.1)
+}
+
+// ---- What the lists show ----------------------------------------------------------------------------------
+
+/// The files at hand are of the open list.
+priv fn eb.App.files_here(a: eb.App) -> bool { if a.rhs is .Results { terms, .. } { terms == a.s.file_results.list } else { false } }
+pub fn eb.App.channel_files_listed(a: eb.App) -> bool { a.channel_files_open() && a.files_here() }
+pub fn eb.App.has_results_tabs(a: eb.App) -> bool { !a.channel_files_open() && a.files_here() }
+/// The list searched for as `terms` shows its files.
+pub fn eb.App.files_listed(a: eb.App, terms: str) -> bool { a.results_files && a.s.file_results.list == terms }
+pub fn eb.App.file_rows(a: eb.App, mut rows: Vec<eb.Row>) {
+    let s = a.s.file_results
+    if s.list.is_empty() { return }
+    if s.ids.is_empty() { rows.push(if s.loading { .Loading } else { .NoResults }); return }
+    for id in s.ids { rows.push(.FileResult(id.clone())) }
+    if s.next > 0 { rows.push(.MoreResults) }
+}
+
+priv fn chip(t: eb.Palette, on: bool) -> gx.Style {
+    let s = gx.hflex().gap(4.0).px(8.0).py(4.0).rounded(4.0).pointer().text_size(12.0).semibold().hover_bg(t.fg(0.08))
+    if on { s.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { s.text_color(t.fg(0.64)) }
+}
+priv fn eb.App.filter_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(chip(a.t, a.files_filter != .All).shrink0())
+    u.on_click(.FileResults(.Filter))
+    u.tip("File types")
+    u.icon("list-filter", 14.0)
+    u.text(a.tr(a.files_filter.label()))
+    u.end()
+}
+priv fn eb.App.team_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let id = a.team_searched()
+    let label = if id.is_empty() { a.tr("All Teams").to_owned() } else { "" }
+    for t in a.teams { if t.id == id { label = t.display_name.clone() } }
+    u.el(chip(a.t, false).min_w0())
+    u.on_click(.FileResults(.Team))
+    u.label(gx.div().min_w0().max_w(120.0).truncate(), label)
+    u.icon("chevron-down", 12.0)
+    u.end()
+}
+pub fn eb.App.channel_files_filter(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.hflex().gap(8.0))
+    a.filter_button(mut u)
+    u.end()
+}
+/// Messages | Files, over the results of a search.
+pub fn eb.App.results_tabs(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.has_results_tabs() { return }
+    let t = a.t
+    let s = a.s.file_results
+    let n: u64 = 0
+    if a.rhs is .Results { ids, .. } { n = ids.len() }
+    u.el(gx.hflex().shrink0().px(16.0).pb(8.0).gap(4.0))
+    for x in [("Messages", false, n, a.has_more_results()), ("Files", true, s.ids.len(), s.next > 0)] {
+        u.el(chip(t, a.results_files == x.1))
+        u.on_click(.FileResults(.Tab(x.1)))
+        u.text(a.tr(x.0))
+        u.label(gx.div().px(4.0).rounded(4.0).bg(t.fg(0.08)).text_color(t.fg(0.72)), if x.3 { "${x.2}+" } else { "${x.2}" })
+        u.end()
+    }
+    u.leaf_el(gx.div().flex_1().min_w0())
+    if a.results_files { a.filter_button(mut u) }
+    if a.can_choose_search_team() && a.rhs_pane_w() - (if a.results_files { FILTER_W } else { 0.0 }) >= TEAM_ROW_MIN { a.team_button(mut u) }
+    u.end()
+}
+priv fn eb.App.row_btn(a: eb.App, mut u: gx.Ui, glyph: str, tip: str, move m: Msg) needs { eb.Io } {
+    u.el(gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(a.t.fg(0.64)).hover_bg(a.t.fg(0.08)).hover_text(a.t.center_text))
+    u.on_click(.FileResults(m))
+    u.tip(tip)
+    u.icon(glyph, 16.0)
+    u.end()
+}
+pub fn eb.App.file_result_row(a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let t = a.t
+    let .Some(f) = a.s.file_results.files.get(id) else { return }
+    let channel = if a.result_channel(f.channel_id) is .Some(c) { a.chan_name(c) } else { "" }
+    u.el(gx.div().w_full().px(12.0).py(4.0))
+    u.el(gx.hflex().px(12.0).py(10.0).gap(12.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).pointer().hover_shadow(2))
+    u.on_click(.FileResults(.Open(id.clone())))
+    u.icon_in(gx.div().text_color(t.link), eb.post_view.file_glyph(eb.lower(f.extension)), 32.0)
+    u.el(gx.vflex().flex_1().min_w0())
+    u.label(gx.div().truncate().text_size(14.0).semibold().text_color(t.center_text), f.name)
+    u.label(gx.div().truncate().text_size(12.0).text_color(t.fg(0.64)), "$channel  ·  ${a.result_date(f.create_at)}  ·  ${eb.human_size(f.size)}")
+    u.end()
+    a.row_btn(mut u, "arrow-up-right", "Open in channel", .Jump(f.post_id.clone()))
+    a.row_btn(mut u, "download", "Download", .Download(id.clone()))
+    u.end()
+    u.end()
+}
+
+test "a kind of files is asked for by its extensions" {
+    assert FileFilter.Spreadsheets.apply(" report ") == "report ext:xls ext:xlsx ext:ods"
+    assert FileFilter.All.apply("report") == "report"
+}

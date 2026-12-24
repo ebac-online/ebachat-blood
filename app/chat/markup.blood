@@ -1,0 +1,1174 @@
+/// Messages as Mattermost shows them: emoji, mentions, channels, hashtags and mention words are found
+/// first and written into the markdown as links and pictures of our own, then it is read and drawn.
+/// Ported from `src/chat/markup.rs` and gpui-base's text view.
+namespace eb.markup
+
+/// What only this module keeps.
+pub struct State {}
+
+/// A text read lately and what drawing it worked out.
+struct Entry {
+    doc: eb.md.Doc
+    seen: u64 = 0
+    /// Colours of the code blocks, by block.
+    codes: Vec<(u32, Vec<eb.highlight.Piece>)> = []
+    /// Column widths of the tables, by block, and the scale they were measured at.
+    cols: Vec<(u32, Vec<f32>)> = []
+    scale: f32 = 0.0
+    /// A few emoji and nothing else: shown big.
+    jumbo: bool = false
+}
+/// Texts read lately; lives in `u.x.md`.
+pub struct Cache {
+    map: Map<u64, Entry> = Map.new<u64, Entry>()
+    swept: u64 = 0
+    /// Words that light up in the text drawn next.
+    found: Vec<str> = []
+}
+
+pub enum Msg {
+    /// A press on `code`, or on a code block's button: the text goes to the clipboard.
+    Copy(str)
+    CopyBlock(str, str)
+    Copied(str)
+    /// Names in messages nobody has told us about.
+    Names(Vec<str>)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Copy(text) => {
+            u.put_clip(text)
+            a.show_toast(mut u, a.tr("Copied").to_owned(), .None)
+        }
+        .CopyBlock(k, text) => {
+            u.put_clip(text)
+            a.link_copied = k.clone()
+            a.later(2000, .Markup(.Copied(k)))
+            u.dirty = true
+        }
+        .Copied(k) => if a.link_copied == k { a.link_copied = ""; u.dirty = true }
+        .Names(list) => a.ensure_named(list)
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// How a piece of markdown is drawn.
+@derive(Copy)
+pub struct Look {
+    /// 0 a message (14 px), 1 one line without breaks (headers, previews), 2 small.
+    kind: u8 = 0
+    size: f32 = 14.0
+    lh: f32 = 22.652475
+    /// Texts of one group can be selected together; 0: not selectable, 1: those of no list.
+    group: u64 = 1
+    /// Whose text it is, for `Ui.selected_of`.
+    owner: u64 = 0
+    /// Links and mentions answer to the pointer.
+    live: bool = true
+    /// At most so many lines, 0 all.
+    lines: u16 = 0
+    /// "@me" and the mention words light up.
+    mentions: bool = true
+    /// The hover group (`Style.group`) over which code blocks show their buttons; 0: they have none.
+    tools: u8 = 0
+}
+
+// ---- Preparing ----------------------------------------------------------------------------------
+
+/// Emoticons and the emoji they stand for, longest first where one begins another.
+const EMOTICONS: [(str, str); 34] = [
+    (":-)", "slightly_smiling_face"), (":)", "slightly_smiling_face"), (";-)", "wink"), (";)", "wink"),
+    (":-o", "scream"), (":o", "open_mouth"), (":-]", "smirk"), (":]", "smirk"), (":-d", "smile"), (":d", "smile"),
+    ("x-d", "stuck_out_tongue_closed_eyes"), (":-p", "stuck_out_tongue"), (":p", "stuck_out_tongue"),
+    (":-@", "rage"), (":@", "rage"), (":-[", "rage"), (":[", "rage"),
+    (":-(", "slightly_frowning_face"), (":(", "slightly_frowning_face"),
+    (":'-(", "cry"), (":'(", "cry"), (":`(", "cry"), (":\u{2019}(", "cry"),
+    (":-/", "confused"), (":/", "confused"), (":-s", "confounded"), (":s", "confounded"),
+    (":-|", "neutral_face"), (":|", "neutral_face"), (":-$", "flushed"), (":$", "flushed"), (":-x", "mask"),
+    ("</3", "broken_heart"), ("<3", "heart")
+]
+
+/// A line's characters and where each begins; `at` has one more, the end.
+struct Line { cs: Vec<u32>, at: Vec<u64> }
+fn line_of(s: str) -> Line {
+    let cs = Vec.with_capacity<u32>(s.len())
+    let at = Vec.with_capacity<u64>(s.len() + 1)
+    let i: u64 = 0
+    while i < s.len() {
+        let d = std.text.decode_char(s, i)
+        let c: u32 = d.c
+        cs.push(c)
+        at.push(i)
+        i += d.len
+    }
+    at.push(s.len())
+    Line { cs: move cs, at: move at }
+}
+fn Line.is_(l: Line, i: u64, c: u32) -> bool { i < l.cs.len() && l.cs[i] == c }
+/// Whether `p` stands at `i`; `any`: in any case.
+fn Line.has(l: Line, i: u64, p: str, any: bool) -> u64 {
+    let k = i
+    for c in p.chars() {
+        if k >= l.cs.len() { return 0 }
+        let x = l.cs[k]
+        if c != x && !(any && eb.low(x) == eb.low(c)) { return 0 }
+        k += 1
+    }
+    k - i
+}
+
+fn ascii_punct(b: u8) -> bool { (b >= 33 && b <= 47) || (b >= 58 && b <= 64) || (b >= 91 && b <= 96) || (b >= 123 && b <= 126) }
+fn push_escaped(mut out: std.bytes.Bytes, s: str) {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if ascii_punct(b) { out.push_byte('\\') }
+        out.push_byte(b)
+    }
+}
+/// Only the characters that would end a link's label or style it.
+fn push_label(mut out: std.bytes.Bytes, s: str) {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == '\\' || b == '[' || b == ']' || b == '*' || b == '_' || b == '`' { out.push_byte('\\') }
+        out.push_byte(b)
+    }
+}
+/// `line` without any markdown meaning.
+pub fn escape_all(line: str) -> str {
+    let out = std.bytes.Bytes.new()
+    push_escaped(mut out, line)
+    std.text.from_utf8_lossy(out.view_of())
+}
+/// The text as it is, its line breaks kept (Display > formatting off).
+fn plain(text: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(text.len() * 2)
+    let first = true
+    for line in text.split("\n") {
+        if !first { out.push_str("  \n") }
+        first = false
+        push_escaped(mut out, line)
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// An emoji at character `i`: the character after it, the bytes of what it is called, and its picture ("c:<id>", "s:<hex>").
+fn eb.App.emoji_at(a: eb.App, s: str, l: Line, i: u64) -> Option<(u64, u64, u64, str)> {
+    let c = l.cs[i]
+    if c == 58 {
+        let e = i + 1
+        while e < l.cs.len() && e < i + 65 && l.cs[e] != 58 {
+            let x = l.cs[e]
+            if !(eb.alnum(x) || x == 95 || x == 43 || x == 45) { return .None }
+            e += 1
+        }
+        if e == i + 1 || !l.is_(e, 58) || e >= i + 65 { return .None }
+        let k = a.emoji_key(s[l.at[i + 1]..l.at[e]].clone())
+        if k.is_empty() { return .None }
+        return .Some((e + 1, l.at[i + 1], l.at[e], k))
+    }
+    if c < 0x1F000 && !l.is_(i + 1, 0xFE0F) { return .None }
+    let j = std.num.min(i + 10, l.cs.len())
+    while j > i {
+        let k = a.file_of(l.cs[i..j])
+        if !k.is_empty() { return .Some((j, l.at[i], l.at[j], "s:$k")) }
+        j -= 1
+    }
+    .None
+}
+/// The picture of an emoji written as `cs`, "" when these are not one.
+fn eb.App.file_of(a: eb.App, cs: [u32]) -> str {
+    let hex = ""
+    for c in cs {
+        if !hex.is_empty() { hex.push("-") }
+        push_hex(mut hex, c)
+    }
+    if a.emojis.by_code(hex) is .Some(i) { a.emojis.list[i].unified.clone() } else { "" }
+}
+/// Four digits at least, as Mattermost's names have them ("0031-fe0f-20e3", "00a9-fe0f").
+fn push_hex(mut out: str, v: u32) {
+    let shift: u32 = 28
+    while shift > 12 && (v >> shift) == 0 { shift -= 4 }
+    loop {
+        out.push("0123456789abcdef"[(v >> shift & 15).to_u64()..(v >> shift & 15).to_u64() + 1])
+        if shift == 0 { break }
+        shift -= 4
+    }
+}
+fn emoticon_at(l: Line, i: u64) -> (u64, str) {
+    let c = l.cs[i]
+    if c != 58 && c != 59 && c != 60 && c != 88 && c != 120 || i > 0 && eb.alnum(l.cs[i - 1]) { return (0, "") }
+    for e in EMOTICONS {
+        let n = l.has(i, e.0, true)
+        if n > 0 && !(i + n < l.cs.len() && eb.alnum(l.cs[i + n])) { return (n, e.1.clone()) }
+    }
+    (0, "")
+}
+
+fn wordy(c: u32) -> bool { c == 95 || eb.alnum(c) }
+/// `[@name](mm:user/name)` and the rest of our own links in one line of a message.
+fn eb.App.inline(a: eb.App, mut out: std.bytes.Bytes, s: str, in_link: bool, mentioned: Map<str, str>) {
+    let l = line_of(s)
+    let n = l.cs.len()
+    let floor: u64 = if in_link { 1 } else { 0 }
+    let label = floor
+    let i: u64 = 0
+    while i < n {
+        let c = l.cs[i]
+        let before: u32 = if i > 0 { l.cs[i - 1] } else { 32 }
+        let starts = !wordy(before)
+        // What the author escaped starts nothing of ours; a lone `\` or `!` must not meet the `[` of a link we put after it.
+        if c == 92 && i + 1 < n {
+            if l.cs[i + 1] < 128 && ascii_punct(l.cs[i + 1].to_u8()) { out.push_str(s[l.at[i]..l.at[i + 2]]); i += 2 } else { out.push_str("\\\\"); i += 1 }
+            continue
+        }
+        if c == 33 && !l.is_(i + 1, 91) { out.push_str("\\!"); i += 1; continue }
+        if c == 93 && l.is_(i + 1, 40) {
+            label = std.num.max(if label > 0 { label - 1 } else { 0 }, floor)
+            let e = i
+            while e < n && l.cs[e] != 41 { e += 1 }
+            if e < n { e += 1 }
+            out.push_str(s[l.at[i]..l.at[e]])
+            i = e
+            continue
+        }
+        if starts && (c == 104 || c == 119) && (l.has(i, "http://", false) > 0 || l.has(i, "https://", false) > 0 || l.has(i, "www.", false) > 0) {
+            let e = i
+            while e < n && !eb.is_space(l.cs[e]) { e += 1 }
+            out.push_str(s[l.at[i]..l.at[e]])
+            i = e
+            continue
+        }
+        if c == 91 && before != 92 { label += 1 } else if c == 93 { label = std.num.max(if label > 0 { label - 1 } else { 0 }, floor) }
+        if label == 0 && starts && wordy(c) {
+            let hit: u64 = 0
+            for w in a.mention_words {
+                let k = l.has(i, w.0, !w.1)
+                if k > 0 && !(i + k < n && wordy(l.cs[i + k])) { hit = k; break }
+            }
+            if hit > 0 {
+                out.push_byte('[')
+                push_label(mut out, s[l.at[i]..l.at[i + hit]])
+                out.push_str("](mm:hl)")
+                i += hit
+                continue
+            }
+        }
+        if a.emoji_at(s, l, i) is .Some(e) {
+            out.push_str("![")
+            out.push_str(s[e.1..e.2])
+            out.push_str(if e.3.starts_with("c:") { "](mmc:" } else { "](mms:" })
+            out.push_str(e.3[2..e.3.len()])
+            out.push_byte(')')
+            i = e.0
+            continue
+        }
+        if a.prefs.render_emoticons() {
+            let (k, name) = emoticon_at(l, i)
+            if k > 0 {
+                let hex = a.emojis.hex(name)
+                if !hex.is_empty() {
+                    out.push_str("![$name](mms:$hex)")
+                    i += k
+                    continue
+                }
+            }
+        }
+        if c == 126 && label == 0 && starts {
+            let e = i + 1
+            while e < n && l.cs[e] < 128 && (eb.alnum(l.cs[e]) || l.cs[e] == 46 || l.cs[e] == 45 || l.cs[e] == 95) { e += 1 }
+            let name = eb.lower(s[l.at[i + 1]..l.at[e]].clone())
+            // The longest known name; only what is not a letter or a digit may be left over.
+            let k = name.len()
+            let shown: Option<str> = .None
+            while k > 0 {
+                shown = a.channel_names.get_cloned_str(name[0..k])
+                if shown.is_none() { shown = mentioned.get_cloned_str(name[0..k]) }
+                if shown.is_some() || eb.alnum(name.byte(k - 1).to_u32()) { break }
+                k -= 1
+            }
+            if shown is .Some(d) {
+                out.push_str("[~")
+                push_label(mut out, d)
+                out.push_str("](mm:channel/")
+                out.push_str(name[0..k])
+                out.push_byte(')')
+                i += 1 + k
+                continue
+            }
+        }
+        if c == 35 && label == 0 && !(before < 128 && wordy(before)) && i + 1 < n && eb.alnum(l.cs[i + 1]) && !(l.cs[i + 1] >= 48 && l.cs[i + 1] <= 57) {
+            let e = i + 1
+            while e < n && (wordy(l.cs[e]) || l.cs[e] == 45 || l.cs[e] == 46) { e += 1 }
+            while e > i + 1 && !eb.alnum(l.cs[e - 1]) { e -= 1 }
+            if e - i - 1 >= 3 {
+                let tag = s[l.at[i + 1]..l.at[e]].clone()
+                out.push_str("[#${tag.replace("_", "\\_")}](mm:hashtag/$tag)")
+                i = e
+                continue
+            }
+        }
+        if c == 64 && label == 0 && !(eb.alnum(before) && i > 0) && before != 95 && before != 47 && before != 91 {
+            let e = i + 1
+            while e < n && (wordy(l.cs[e]) || l.cs[e] == 46 || l.cs[e] == 45) { e += 1 }
+            while e > i + 1 && l.cs[e - 1] == 46 { e -= 1 }
+            if e > i + 1 {
+                let name = s[l.at[i + 1]..l.at[e]].clone()
+                out.push_str("[@$name](mm:user/$name)")
+                i = e
+                continue
+            }
+        }
+        out.push_str(s[l.at[i]..l.at[i + 1]])
+        i += 1
+    }
+}
+
+/// Where prose stands in the source: 0 text, 1 text inside a link, 2 HTML, 3 one of our own links written by the author.
+@derive(Copy)
+struct Prose { a: u32 = 0, b: u32 = 0, kind: u8 = 0 }
+
+/// The message ready to be read as markdown.
+pub fn eb.App.prepare(a: eb.App, text: str) -> str { a.prepare_post(text, Map.new<str, str>(), false) }
+/// The same for a post: `mentioned` are the channels it names; `own`: the text is ours and may use our own links.
+pub fn eb.App.prepare_post(a: eb.App, text: str, mentioned: Map<str, str>, own: bool) -> str {
+    if !a.prefs.formatting() { return plain(text) }
+    if eb.md.too_deep(text) { return text.clone() }
+    let src = unopened_fences(text)
+    let d = eb.md.parse(src, a.entities)
+    let spans: Vec<Prose> = []
+    for r in d.runs {
+        if r.kind == eb.md.TEXT { spans.push(Prose { a: r.a, b: r.b, kind: if r.link == eb.md.NIL { 0 } else { 1 } }) }
+        if r.kind == eb.md.TAG { spans.push(Prose { a: r.a, b: r.b, kind: 2 }) }
+    }
+    for l in d.links {
+        if eb.links.is_internal(l.url) && !(own && (l.url.starts_with("mm:expand/") || l.url.starts_with("mm:addmembers/"))) { spans.push(Prose { a: l.a, b: l.b, kind: 3 }) }
+    }
+    spans.sort_by { x, y => if x.a != y.a { x.a.cmp(y.a) } else { y.kind.cmp(x.kind) } }
+    let out = std.bytes.Bytes.with_capacity(src.len() + 16)
+    let at: u64 = 0
+    for p in spans {
+        let from = p.a.to_u64()
+        let to = p.b.to_u64()
+        if from < at || to < from || to > src.len() || !src.is_char_boundary(from) || !src.is_char_boundary(to) { continue }
+        out.push_str(src[at..from])
+        let first = true
+        let part = src[from..to].clone()
+        for line in part.split("\n") {
+            if !first { out.push_str("  \n") }
+            first = false
+            if p.kind == 3 { push_escaped(mut out, line) } else if p.kind == 2 {
+                let safe = line.replace("<", "\\<")
+                out.push_str(safe)
+            } else { a.inline(mut out, line, p.kind == 1, mentioned) }
+        }
+        at = to
+    }
+    out.push_str(src[at..src.len()])
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// A code fence at the start of `line`: its character (0 for none), its length and where the rest begins.
+fn fence_of(line: str) -> (u8, u64, u64) {
+    let e = body_end(line)
+    let i: u64 = 0
+    while i < e && line.byte(i) == ' ' { i += 1 }
+    if i > 3 || i >= e { return (0, 0, 0) }
+    let c = line.byte(i)
+    if c != '`' && c != '~' { return (0, 0, 0) }
+    let n: u64 = 0
+    while i + n < e && line.byte(i + n) == c { n += 1 }
+    if n < 3 { (0, 0, 0) } else { (c, n, i + n) }
+}
+fn body_end(line: str) -> u64 {
+    let e = line.len()
+    while e > 0 && (line.byte(e - 1) == '\n' || line.byte(e - 1) == '\r') { e -= 1 }
+    e
+}
+fn no_marks(s: str) -> bool {
+    for i in 0..s.len() { if s.byte(i) == '`' || s.byte(i) == '~' { return false } }
+    true
+}
+fn closes(line: str, c: u8, n: u64) -> bool {
+    let (k, m, rest) = fence_of(line)
+    if k != c || m < n { return false }
+    let e = body_end(line)
+    while e > rest && line.byte(e - 1) == ' ' { e -= 1 }
+    for i in rest..e { if line.byte(i) != '`' && line.byte(i) != '~' { return false } }
+    true
+}
+/// The line that closes a fence opened on line `from`, its marks stuck to the end of the code.
+fn stuck_close(lines: [str], from: u64, n: u64) -> Option<u64> {
+    for j in from + 1..lines.len {
+        let e = body_end(lines[j])
+        let i: u64 = 0
+        while i < e {
+            if lines[j].byte(i) != '`' { i += 1; continue }
+            let m: u64 = 0
+            while i + m < e && lines[j].byte(i + m) == '`' { m += 1 }
+            i += m
+            if m == n {
+                for k in i..e { if lines[j].byte(k) != ' ' { return .None } }
+                return .Some(j)
+            }
+        }
+    }
+    .None
+}
+/// Where the block of code opened right after a list's marker on line `at` ends; `at` when there is none. The original
+/// takes its closing marks for a fence that opens nothing and shows them.
+fn item_block_end(lines: [str], at: u64) -> u64 {
+    let l = lines[at].trim()
+    let i: u64 = 0
+    while i < l.len() && eb.digit(l.byte(i)) { i += 1 }
+    if i >= l.len() { return at }
+    let m = l.byte(i)
+    let mark = if i == 0 { m == '-' || m == '*' || m == '+' } else { m == '.' || m == ')' }
+    if !mark || !l[i + 1..l.len()].starts_with(" ") { return at }
+    let s = l[i + 1..l.len()].trim()
+    let (c, n, r) = fence_of(s)
+    if c == 0 || !no_marks(s[r..s.len()]) { return at }
+    for k in at + 1..lines.len { if closes(lines[k].trim(), c, n) { return k } }
+    at
+}
+/// People write code between ``` marks without the line breaks markdown wants: such fences get them, and marks
+/// that open nothing stay text.
+fn unopened_fences(text: str) -> str {
+    if !text.contains("```") && !text.contains("~~~") { return text.clone() }
+    let lines: Vec<str> = []
+    let at: u64 = 0
+    while at < text.len() {
+        let e = eb.find_byte(text, '\n', at)
+        if e < text.len() { e += 1 }
+        lines.push(text[at..e].clone())
+        at = e
+    }
+    // Line, what to do (1 leave as text, 2 a language that is code, 3 a stuck end), marks.
+    let edits: Vec<(u64, u8, u64)> = []
+    let unclosed = [std.u64.MAX, std.u64.MAX]
+    let i: u64 = 0
+    while i < lines.len() {
+        let (c, n, r) = fence_of(lines[i])
+        let rest = if c == 0 { "" } else { lines[i][r..body_end(lines[i])].clone() }
+        if c == 0 { i = item_block_end(lines, i) + 1; continue }
+        if c == '`' && rest.contains("`") { i += 1; continue }
+        let kind: u64 = if c == '~' { 1 } else { 0 }
+        let close: Option<u64> = .None
+        if n < unclosed[kind] {
+            for k in i + 1..lines.len() { if closes(lines[k], c, n) { close = .Some(k); break } }
+            if close.is_none() { unclosed[kind] = n }
+        }
+        let ends = lines[i].ends_with("\n")
+        let opens = ends && no_marks(rest)
+        if close.is_some() && opens {
+            i = (close ?? i) + 1
+            continue
+        }
+        let stuck: Option<u64> = if c == '`' && ends { stuck_close(lines, i, n) } else { .None }
+        if stuck is .Some(j) {
+            let info = rest.trim()
+            if !info.is_empty() && eb.preview.code_language(info).is_none() { edits.push((i, 2, n)) }
+            edits.push((j, 3, n))
+            i = j + 1
+        } else if opens && text.ends_with("\n") { i = lines.len() } else {
+            edits.push((i, 1, n))
+            i += 1
+        }
+    }
+    if edits.is_empty() { return text.clone() }
+    let out = std.bytes.Bytes.with_capacity(text.len() + 8 * edits.len())
+    let k: u64 = 0
+    for li in 0..lines.len() {
+        if k >= edits.len() || edits[k].0 != li { out.push_str(lines[li]); continue }
+        let (_i, what, n) = edits[k]
+        k += 1
+        if what == 1 {
+            out.push_str("\u{200B}")
+            out.push_str(lines[li])
+            continue
+        }
+        if what == 3 {
+            let e = body_end(lines[li])
+            while e > 0 && lines[li].byte(e - 1) == ' ' { e -= 1 }
+            let code = lines[li][0..e - std.num.min(n, e)].clone()
+            if !code.trim().is_empty() { out.push_str(code); out.push_byte('\n') }
+        }
+        for _q in 0..n { out.push_byte('`') }
+        out.push_byte('\n')
+        if what == 2 {
+            let (_c, _n, r) = fence_of(lines[li])
+            out.push_str(lines[li][r..body_end(lines[li])].trim())
+            out.push_byte('\n')
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// A message of emoji alone, eight at most, shows them big.
+pub fn is_jumbo(md: str) -> bool {
+    let n: u64 = 0
+    let i: u64 = 0
+    while i < md.len() {
+        if eb.is_space(md.byte(i).to_u32()) { i += 1; continue }
+        if !md[i..md.len()].starts_with("![") { return false }
+        let e = eb.find_byte(md, ')', i)
+        if e >= md.len() { return false }
+        let one = md[i..e]
+        if !one.contains("](mms:") && !one.contains("](mmc:") { return false }
+        n += 1
+        i = e + 1
+    }
+    n > 0 && n <= 8
+}
+
+/// The message without its markdown, one line.
+pub fn strip_markdown(s: str) -> str {
+    if eb.md.too_deep(s) { return s.trim() }
+    // ponytail: the entities people type; the whole table is `App.entities`.
+    let names = Map.new<str, str>()
+    for x in [("amp", "&"), ("lt", "<"), ("gt", ">"), ("quot", "\""), ("nbsp", "\u{A0}")] { names.insert(x.0.clone(), x.1.clone()) }
+    let d = eb.md.parse(unopened_fences(s), names)
+    let out = std.bytes.Bytes.new()
+    strip_block(d, 0, mut out)
+    std.text.from_utf8_lossy(out.view_of()).replace("\n", " ").trim()
+}
+fn strip_block(d: eb.md.Doc, b: u32, mut out: std.bytes.Bytes) {
+    let x = d.blocks[b.to_u64()]
+    if x.kind == eb.md.TABLE || x.kind == eb.md.RULE || x.kind == eb.md.DEF { return }
+    if x.kind == eb.md.CODE { out.push_bytes(d.text[x.t0.to_u64()..x.t1.to_u64()]) }
+    for i in x.r0.to_u64()..x.r1.to_u64() {
+        let r = d.runs[i]
+        if r.kind == eb.md.BREAK { out.push_byte(' ') } else if r.kind != eb.md.NOTE { out.push_bytes(d.text[r.t0.to_u64()..r.t1.to_u64()]) }
+    }
+    if x.kind == eb.md.PARA || x.kind == eb.md.HEADING { out.push_byte(' ') }
+    let k = x.kid
+    while k != eb.md.NIL {
+        strip_block(d, k, mut out)
+        k = d.blocks[k.to_u64()].next
+    }
+}
+
+// ---- Emoji in labels ----------------------------------------------------------------------------
+
+/// The emoji's text, ":name:" when there is none of that name.
+pub fn eb.App.emoji_char(a: eb.App, name: str) -> str { if a.emojis.find(name) is .Some(i) { a.emojis.list[i].glyph() } else { ":$name:" } }
+/// The picture's file of the emoji `s` begins with.
+pub fn eb.App.emoji_at_start(a: eb.App, s: str) -> str {
+    let l = line_of(eb.take_chars(s, 10))
+    let n = l.cs.len()
+    while n > 0 {
+        let k = a.file_of(l.cs[0..n])
+        if !k.is_empty() { return k }
+        n -= 1
+    }
+    ""
+}
+/// Text with emoji drawn as pictures and nothing else (labels, names).
+pub fn eb.App.emoji_text(a: eb.App, mut u: gx.Ui, text: str, size: f32) needs { eb.Io } {
+    let l = line_of(text)
+    u.rich_begin()
+    let i: u64 = 0
+    let from: u64 = 0
+    while i < l.cs.len() {
+        if a.emoji_at(text, l, i) is .Some(e) {
+            if l.at[i] > from { u.span(text[from..l.at[i]]) }
+            u.span_img(text[l.at[i]..l.at[e.0]], u.pic_id(e.3), size, size)
+            i = e.0
+            from = l.at[i]
+        } else { i += 1 }
+    }
+    if from < text.len() || text.is_empty() { u.span(text[from..text.len()]) }
+    u.rich_end()
+}
+
+// ---- Drawing ------------------------------------------------------------------------------------
+
+/// Draws markdown. `key` names the text for the cache and the selection.
+pub fn eb.App.md(a: eb.App, mut u: gx.Ui, key: str, text: str, look: eb.markup.Look) needs { eb.Io } {
+    let k = gx.hash_bytes(gx.id(key), text)
+    if !u.md_has(k) { a.md_put(mut u, k, a.prepare(text)) }
+    a.md_show(mut u, k, look)
+}
+
+/// Whether the text of key `k` has been read.
+pub fn gx.Ui.md_has(u: gx.Ui, k: u64) -> bool { u.x.md.map.contains(k) }
+/// Notes that the text of key `k` is a few emoji and nothing else.
+pub fn gx.Ui.md_set_jumbo(mut u: gx.Ui, k: u64, on: bool) { if u.x.md.map.remove(k) is .Some(e) { e.jumbo = on; u.x.md.map.insert(k, move e) } }
+pub fn gx.Ui.md_jumbo(u: gx.Ui, k: u64) -> bool { if u.x.md.map.get_view(k) is .Some(e) { e.jumbo } else { false } }
+/// Reads a prepared text for `md_show`.
+pub fn eb.App.md_put(a: eb.App, mut u: gx.Ui, k: u64, md: str) {
+    if u.now > u.x.md.swept + 10000000000 {
+        u.x.md.swept = u.now
+        let old: Vec<u64> = []
+        u.x.md.map.for_each { key, e => if e.seen + 60000000000 < u.now { old.push(key) } }
+        for x in old { let _ = u.x.md.map.remove(x) }
+    }
+    let doc = if eb.md.too_deep(md) { eb.md.parse(plain(md), a.entities) } else { eb.md.parse(md, a.entities) }
+    u.x.md.map.insert(k, Entry { doc: move doc, seen: u.now })
+}
+/// Forgets every text: what names, words or emoji mean has changed.
+pub fn gx.Ui.md_forget(mut u: gx.Ui) { u.x.md.map = Map.new<u64, Entry>() }
+
+/// What drawing one text carries along.
+struct Draw {
+    e: Entry
+    look: Look
+    k: u64
+    /// Texts drawn so far; with the key, a text's name in the selection.
+    n: u64 = 0
+    /// Font size and line height of the block being drawn.
+    size: f32 = 14.0
+    lh: f32 = 22.652475
+    names: Vec<str> = []
+    /// Words that light up, and their colour.
+    found: Vec<str> = []
+    lit: gx.Color = gx.UNSET
+}
+@derive(Copy)
+struct Opt {
+    first: bool = true
+    last: bool = true
+    /// The kind of the block above, 0 for none.
+    prev: u8 = 0
+    level: u8 = 0
+    depth: u32 = 0
+}
+
+/// Draws the text read under `k`.
+pub fn eb.App.md_show(a: eb.App, mut u: gx.Ui, k: u64, look: Look) needs { eb.Io } {
+    let .Some(e) = u.x.md.map.remove(k) else { return }
+    e.seen = u.now
+    if e.scale != u.scale { e.cols = []; e.scale = u.scale }
+    let d = Draw { e: move e, look, k, size: look.size, lh: look.lh, found: std.mem.take(mut u.x.md.found), lit: a.t.mention_highlight_bg }
+    let s = gx.div().w_full().min_w0().text_size(look.size).line_height(look.lh)
+    if look.lines > 0 { s = s.max_h(look.lh * look.lines.to_f32()).overflow_hidden() }
+    if look.kind == 1 { s = s.nowrap() }
+    u.el(s)
+    a.kids(mut u, mut d, 0, Opt {})
+    u.end()
+    if !d.names.is_empty() { u.out.push(.Markup(.Names(d.names.clone()))) }
+    u.x.md.map.insert(k, move d.e)
+}
+/// The blocks inside `b` under each other.
+fn eb.App.kids(a: eb.App, mut u: gx.Ui, mut d: Draw, b: u32, o: Opt) needs { eb.Io } {
+    let k = d.e.doc.blocks[b.to_u64()].kid
+    let first = o.first
+    let prev = o.prev
+    let level = o.level
+    while k != eb.md.NIL {
+        let x = d.e.doc.blocks[k.to_u64()]
+        a.block(mut u, mut d, k, Opt { first, prev, level, last: o.last && x.next == eb.md.NIL, depth: o.depth })
+        // A definition draws nothing and stands between nothing.
+        if x.kind != eb.md.DEF { first = false; prev = x.kind; level = x.level }
+        k = x.next
+    }
+}
+const GAP: f32 = 7.0
+fn eb.App.block(a: eb.App, mut u: gx.Ui, mut d: Draw, b: u32, o: Opt) needs { eb.Io } {
+    let x = d.e.doc.blocks[b.to_u64()]
+    let t = a.t
+    let gap = if o.last { 0.0 } else { GAP }
+    let body = d.look.size
+    match x.kind {
+        eb.md.HEADING => {
+            let size = heading_size(x.level)
+            let top = if !o.first && o.depth == 0 && o.prev == eb.md.RULE { std.num.max(4.0 - body * 1.6, 0.0) } else { 0.0 }
+            let s = gx.div().pt(top).pb(if o.last { 0.0 } else { 4.0 }).wrap_text().text_size(size).leading(1.5).bold().text_color(t.center_text)
+            u.el(if x.level <= 3 { s.heading() } else { s.font(gx.SANS) })
+            d.size = size
+            d.lh = size * 1.5
+            a.md_words(mut u, mut d, x.r0, x.r1)
+            d.size = body
+            d.lh = d.look.lh
+            u.end()
+        }
+        eb.md.QUOTE => {
+            u.el(gx.div().pb(gap))
+            u.el(gx.div().w_full().text_color(t.fg(0.72)).border_l(2.0).border_color(t.fg(0.2)).pl(12.0))
+            a.kids(mut u, mut d, b, Opt { depth: o.depth })
+            u.end()
+            u.end()
+        }
+        eb.md.LIST => {
+            u.el(gx.div().w_full().min_w0().pb(gap))
+            let k = x.kid
+            let n: u64 = 0
+            while k != eb.md.NIL {
+                a.item(mut u, mut d, k, x, n, o.depth)
+                n += 1
+                k = d.e.doc.blocks[k.to_u64()].next
+            }
+            u.end()
+        }
+        eb.md.CODE => a.code(mut u, mut d, b, gap)
+        eb.md.RULE => {
+            let space = body * 1.6
+            let above = if o.prev == eb.md.RULE { space } else if o.prev == eb.md.HEADING { heading_size(o.level) * 0.35 } else { GAP }
+            u.el(gx.div().pt(if o.first || o.depth > 0 { 0.0 } else { std.num.max(space - above, 0.0) }).pb(if o.last { 0.0 } else { space }))
+            u.leaf_el(gx.div().h(1.0).bg(t.fg(0.2)))
+            u.end()
+        }
+        eb.md.TABLE => a.table(mut u, mut d, b, gap)
+        eb.md.FOOT => {
+            u.el(gx.div().pb(gap))
+            u.rich_begin()
+            u.ink("[${d.e.doc.str_of(x.t0, x.t1)}]: ", gx.Ink { slant: true })
+            u.rich_end()
+            a.kids(mut u, mut d, b, Opt { depth: o.depth })
+            u.end()
+        }
+        eb.md.DEF => {}
+        _ => {
+            if x.kid != eb.md.NIL { a.kids(mut u, mut d, b, o); return }
+            u.el(gx.div().pb(gap))
+            a.md_words(mut u, mut d, x.r0, x.r1)
+            u.end()
+        }
+    }
+}
+fn heading_size(level: u8) -> f32 { match level { 1 => 28.0, 2 => 25.0, 3 => 22.0, 4 => 19.0, 5 => 15.0, _ => 14.0 } }
+
+/// "•", "1.", "A." and so on.
+fn marker(x: eb.md.Block, n: u64, depth: u32) -> str {
+    if !x.ordered { return match depth { 0 => "•", 1 => "◦", 2 => "▪", 3 => "‣", _ => "⁃" } }
+    let v = x.start.to_u64() + n
+    if depth == 0 || x.start == 0 { return "$v." }
+    let letters: Vec<u8> = []
+    while v > 0 {
+        v -= 1
+        letters.push((if depth == 1 { 65 } else { 97 }) + (v % 26).to_u8())
+        v /= 26
+    }
+    let out = ""
+    for i in 0..letters.len() { out.push(std.text.from_scalar(letters[letters.len() - 1 - i].to_u32())) }
+    "$out."
+}
+/// The item's first line: its marker or its box, and the block beside it.
+fn eb.App.item(a: eb.App, mut u: gx.Ui, mut d: Draw, b: u32, list: eb.md.Block, n: u64, depth: u32) needs { eb.Io } {
+    let t = a.t
+    let body = d.look.size
+    let indent = body * 1.4
+    let it = d.e.doc.blocks[b.to_u64()]
+    u.el(gx.div().w_full().min_w0().pt(if n > 0 { body * 0.25 } else { 0.0 }))
+    let k = it.kid
+    let ix: u64 = 0
+    let last: u8 = 0
+    while k != eb.md.NIL {
+        let x = d.e.doc.blocks[k.to_u64()]
+        let next = x.next
+        if x.kind == eb.md.DEF { k = next; ix += 1; last = x.kind; continue }
+        let row = if x.kind == eb.md.PARA { ix == 0 || last == eb.md.LIST } else { ix == 0 && x.kind != eb.md.LIST }
+        if x.kind == eb.md.LIST { u.el(gx.div().ml(indent)) } else if !row { u.el(gx.div().w_full().min_w0().pl(indent).overflow_hidden()) } else {
+            u.el(gx.div().flex().w_full().min_w0().items_start())
+            if it.check == 0 {
+                u.label(gx.div().flex_none().min_w(indent).pr(indent * 0.3).text_right().text_color(t.center_text), marker(list, n, depth))
+            } else {
+                u.el(gx.div().flex().mr(8.0).h(u.line_px()).flex_none().items_center().justify_center())
+                let done = it.check == 2
+                u.el(gx.div().flex().size(15.0).items_center().justify_center().rounded(4.0).border(1.5).border_color(if done { t.link } else { t.center_text }).bg(if done { t.link } else { gx.CLEAR }))
+                if done { let _ = u.mark(gx.div().size(12.0), CHECK.replace("INK", if t.is_dark() { "black" } else { "white" }), 12.0) }
+                u.end()
+                u.end()
+            }
+            let s = gx.div().flex_auto().min_w0().overflow_hidden()
+            u.el(if it.check == 2 { s.text_color(t.fg(0.72)) } else { s })
+        }
+        a.block(mut u, mut d, k, Opt { depth: depth + 1, first: ix == 0 })
+        u.end()
+        if row { u.end() }
+        last = x.kind
+        ix += 1
+        k = next
+    }
+    u.end()
+}
+const CHECK: str = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\"><path d=\"m3.25 8.25 3 3 6.5-7\" stroke=\"INK\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+
+fn eb.App.code(a: eb.App, mut u: gx.Ui, mut d: Draw, b: u32, gap: f32) needs { eb.Io } {
+    let t = a.t
+    let x = d.e.doc.blocks[b.to_u64()]
+    let lang = d.e.doc.str_of(x.l0, x.l1)
+    let code = d.e.doc.str_of(x.t0, x.t1)
+    let at: u64 = std.u64.MAX
+    for i in 0..d.e.codes.len() { if d.e.codes[i].0 == b { at = i } }
+    if at == std.u64.MAX {
+        at = d.e.codes.len()
+        d.e.codes.push((b, if lang.is_empty() { [] } else { u.highlight(lang, code) }))
+    }
+    u.el(gx.div().pb(gap))
+    u.el(gx.div().w_full().min_w0().p(8.5).bg(t.code_bg()).border_1().border_color(t.fg(0.2)).rounded(4.0).mono().text_size(13.0).line_height(18.0).text_color(t.code_fg()).wrap_text())
+    u.rich_begin()
+    let from: u64 = 0
+    for p in d.e.codes[at].1 {
+        let pa = p.a.to_u64()
+        let pb = p.b.to_u64()
+        if pa < from || pb > code.len() || pa >= pb || !code.is_char_boundary(pa) || !code.is_char_boundary(pb) { continue }
+        if pa > from { u.span(code[from..pa]) }
+        u.ink(code[pa..pb], gx.Ink { color: t.code_ink(p.role) })
+        from = pb
+    }
+    if from < code.len() || code.is_empty() { u.span(code[from..code.len()]) }
+    pick(mut u, mut d)
+    u.rich_end()
+    if d.look.tools != 0 { a.code_actions(mut u, d.look.tools, code, if x.m1 > x.m0 { "" } else { lang }) } else if !lang.is_empty() {
+        u.label(gx.div().absolute().top(7.0).right(12.0).font(gx.SANS).text_size(12.0).line_height(16.0).text_color(t.fg(0.72)), lang)
+    }
+    u.end()
+    u.end()
+}
+/// "Copy code" and the language over a code block, while the pointer is on the message.
+pub fn eb.App.code_actions(a: eb.App, mut u: gx.Ui, group: u8, code: str, lang: str) needs { eb.Io } {
+    let t = a.t
+    let k = "code:${gx.id(code)}"
+    let done = a.link_copied == k
+    u.el(gx.hflex().absolute().top(8.0).right(8.0).gap(4.0).rounded(6.0).bg(t.code_bg()).invisible().by_group(group).hover_show())
+    u.el(gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(if done { t.online } else { t.fg(0.75) }).hover_bg(t.fg(0.08)))
+    u.on_click(.Markup(.CopyBlock(k, code.clone())))
+    u.occlude()
+    u.tip(a.tr(if done { "Copied" } else { "Copy code" }))
+    u.icon(if done { "check" } else { "copy" }, 18.0)
+    u.end()
+    if eb.preview.code_language(lang) is .Some(name) {
+        u.label(gx.div().h(28.0).px(8.0).rounded(4.0).flex().items_center().bg(t.fg(0.75)).text_color(t.center_bg).text_size(12.0), name)
+    }
+    u.end()
+}
+
+/// The open paragraph can be selected.
+fn pick(mut u: gx.Ui, mut d: Draw) {
+    if d.look.group != 0 { u.selectable_of(d.look.group, gx.hash(d.k, d.n), d.look.owner) }
+    if !d.found.is_empty() { 
+        let text = u.written()
+        for r in eb.search_terms.highlight_ranges(text, d.found) {
+            // A hashtag found by its word is lit whole, as in Mattermost.
+            u.found(if r.0 > 0 && text.byte(r.0 - 1) == 35 { r.0 - 1 } else { r.0 }, r.1, d.lit)
+        }
+    }
+    d.n += 1
+}
+
+const R_TEXT: u8 = 0
+const R_CODE: u8 = 1
+/// A picture in the text: an emoji.
+const R_EMOJI: u8 = 2
+/// A picture of its own: linked in the message.
+const R_PIC: u8 = 3
+/// "@name", "~channel", "#tag", a folded "3 others".
+const R_NAME: u8 = 4
+const R_WORD: u8 = 5
+const R_EDITED: u8 = 6
+const R_BUTTON: u8 = 7
+const R_BREAK: u8 = 8
+const R_NONE: u8 = 9
+
+/// What a run is drawn as.
+fn eb.App.role(a: eb.App, doc: eb.md.Doc, r: eb.md.Run) -> u8 {
+    if r.kind == eb.md.BREAK { return R_BREAK }
+    if r.kind == eb.md.IMAGE {
+        if r.img == eb.md.NIL { return R_NONE }
+        let url = doc.links[r.img.to_u64()].url
+        if url.starts_with("mms:") || url.starts_with("mmc:") { return R_EMOJI }
+        return if url.starts_with("https://") || url.starts_with("http://") { R_PIC } else { R_NONE }
+    }
+    if r.link != eb.md.NIL && r.kind != eb.md.TICK {
+        let url = doc.links[r.link.to_u64()].url
+        if url.starts_with("mm:") {
+            if url.starts_with("mm:user/") {
+                let name = url[8..url.len()]
+                return if a.by_username.get_view_str(name).is_none() && a.s.users.names_unknown.contains(name) { R_TEXT } else { R_NAME }
+            }
+            if url == "mm:hl" { return R_WORD }
+            if url.starts_with("mm:channel/") || url.starts_with("mm:hashtag/") || url.starts_with("mm:expand/") { return R_NAME }
+            if url.starts_with("mm:edited/") { return R_EDITED }
+            if url.starts_with("mm:action/") { return R_BUTTON }
+        }
+    }
+    if r.kind == eb.md.TICK { R_CODE } else { R_TEXT }
+}
+
+/// One paragraph: runs `r0..r1`.
+fn eb.App.md_words(a: eb.App, mut u: gx.Ui, mut d: Draw, r0: u32, r1: u32) needs { eb.Io } {
+    let flow = false
+    let text = false
+    let emoji = false
+    for i in r0.to_u64()..r1.to_u64() {
+        let k = a.role(d.e.doc, d.e.doc.runs[i])
+        if k == R_EMOJI || k == R_NONE { emoji = true } else if k == R_TEXT || k == R_BREAK { text = true } else { flow = true }
+    }
+    if !flow && !text {
+        // Pictures alone stand under each other, as big as they are.
+        for i in r0.to_u64()..r1.to_u64() {
+            let r = d.e.doc.runs[i]
+            if r.img == eb.md.NIL { continue }
+            let k = pic_key(d.e.doc.links[r.img.to_u64()].url)
+            let (w, h) = u.pic_size(k) ?? NO_SIZE
+            let _ = u.pic_id(k)
+            if w <= 0.0 { continue }
+            u.el(gx.div().w(w).max_w_full())
+            let _ = u.pic(gx.div().w_full().aspect(w / h), k, 1)
+            u.end()
+        }
+        return
+    }
+    u.rich_begin()
+    if flow || emoji { u.flow() }
+    for i in r0.to_u64()..r1.to_u64() { a.run(mut u, mut d, d.e.doc.runs[i]) }
+    pick(mut u, mut d)
+    u.rich_end()
+}
+const NO_SIZE: (f32, f32) = (0.0, 0.0)
+/// "mms:1f600" to the key of its picture, "s:1f600".
+fn pic_key(url: str) -> str { if url.starts_with("mms:") { "s:${url[4..url.len()]}" } else if url.starts_with("mmc:") { "c:${url[4..url.len()]}" } else { "" } }
+
+fn eb.App.run(a: eb.App, mut u: gx.Ui, mut d: Draw, r: eb.md.Run) needs { eb.Io } {
+    let t = a.t
+    let role = a.role(d.e.doc, r)
+    let live = d.look.live
+    let k = gx.Ink { weight: if r.marks & eb.md.BOLD != 0 { 700 } else { 0 }, slant: r.marks & eb.md.ITALIC != 0, strike: r.marks & eb.md.STRIKE != 0 }
+    let url = if r.link != eb.md.NIL { d.e.doc.links[r.link.to_u64()].url.clone() } else { "" }
+    let ta = r.t0.to_u64()
+    let tb = r.t1.to_u64()
+    if role == R_BREAK { u.span("\n"); return }
+    if role == R_TEXT || role == R_NONE && r.kind != eb.md.IMAGE {
+        if ta == tb { return }
+        if r.kind == eb.md.NOTE { u.ink("[${d.e.doc.str_of(r.t0, r.t1)}]", gx.Ink { slant: true, ..k }); return }
+        if url.is_empty() || url.starts_with("mm:user/") { u.bytes_span(d.e.doc.text[ta..tb], k); return }
+        u.bytes_span(d.e.doc.text[ta..tb], gx.Ink { color: t.link, hover_line: true, link: link_id(url), ..k })
+        if live { u.link_span(url) }
+        return
+    }
+    if role == R_CODE {
+        let s = d.size * 0.875
+        let ink = gx.Ink { color: if url.is_empty() { t.center_text } else { t.link }, bg: t.fg(0.1), size: s, family: gx.MONO, boxed: 2, pl: 4.0, pr: 4.0, solid: true, ..k }
+        if ta == tb { return }
+        u.bytes_span(d.e.doc.text[ta..tb], ink)
+        if !live { return }
+        if url.is_empty() { u.span_click(.Markup(.Copy(d.e.doc.str_of(r.t0, r.t1)))) } else { u.link_span(url) }
+        return
+    }
+    if role == R_EMOJI {
+        let key = pic_key(d.e.doc.links[r.img.to_u64()].url)
+        let id = u.pic_id(key)
+        let (w, h) = u.pic_size(key) ?? NO_SIZE
+        let tall = u.line_px() * 0.75
+        // Copied, it is what was typed.
+        let alt = d.e.doc.str_of(r.t0, r.t1)
+        let typed = if alt.is_empty() { "\u{FFFC}" } else if a.emojis.find(alt).is_some() || key.starts_with("c:") { ":$alt:" } else { alt }
+        u.span_pic(typed, id, if h > 0.0 { tall * w / h } else { tall }, tall, 0.0, false, k)
+        if live && !url.is_empty() { u.link_span(url) }
+        return
+    }
+    if role == R_PIC {
+        let l = d.e.doc.links[r.img.to_u64()].clone()
+        let key = "m:${l.url}"
+        let id = u.pic_id(key)
+        let (w, h) = title_size(l.title)
+        if w == 0.0 { let z = u.pic_size(key) ?? NO_SIZE; w = z.0; h = z.1 } else if h > 350.0 { w = w * 350.0 / h; h = 350.0 }
+        if w <= 0.0 { return }
+        let alt = d.e.doc.str_of(r.t0, r.t1)
+        u.span_pic(if alt.is_empty() { "\u{FFFC}" } else { alt }, id, w, h, 0.0 - 1.0, false, gx.Ink {})
+        if live {
+            u.span_click(.Links(.Open("mm:image/${l.url}")))
+            u.span_right(.Links(.Open("mm:imagemenu/${l.url}")))
+        }
+        return
+    }
+    if role == R_EDITED {
+        let f = url.split("/")
+        if f.len() < 4 { return }
+        let at = std.num.parse_i64(f[2]) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
+        let own = f[3] == "1"
+        let tip = eb.widgets.tip_lines("${a.tr("Edited")} ${a.lang.date_at(a.local(at), a.today(), a.prefs.military(), true)}", if own { a.tr("Click to view history").to_owned() } else { "" })
+        let ink = gx.Ink { color: t.fg(0.75), size: 11.0, link: link_id(url), obj: true }
+        for part in 0..2 {
+            if part == 0 { u.span_pic("\u{200B}", u.icon_id("pencil", 11.0), 11.0, 11.0, 10.0, true, gx.Ink { pl: 4.0, pr: 2.0, ..ink }) } else { u.ink(a.tr("Edited"), gx.Ink { slant: true, solid: true, ..ink }) }
+            if live && own { u.span_click(.Links(.Open("mm:edited/${f[1]}"))) }
+            if live { u.span_tip(tip) }
+        }
+        return
+    }
+    if role == R_BUTTON {
+        let (busy, error) = a.inline_state(url)
+        let hot = !busy && (u.span_msg is .Links(.Open(x)) && x == url)
+        let ink = gx.Ink { size: 12.0, weight: 600, color: if busy { t.fg(0.7) } else if hot { t.button_bg } else { t.center_text }, bg: if hot { t.button_bg.alpha(0.08) } else { t.fg(0.04) }, edge: t.fg(0.16), boxed: 3, pl: 9.0, pr: 9.0, solid: true, obj: true }
+        if busy { u.ink(a.tr("Executing..."), ink) } else {
+            u.bytes_span(d.e.doc.text[ta..tb], ink)
+            if live { u.span_click(.Links(.Open(url))) }
+        }
+        if !error.is_empty() { u.ink(error, gx.Ink { size: 12.0, color: t.error, pl: 4.0, solid: true, obj: true }) }
+        return
+    }
+    // Names and mention words.
+    let lit = role == R_WORD
+    let label = d.e.doc.str_of(r.t0, r.t1)
+    if url.starts_with("mm:user/") {
+        let name = url[8..url.len()].clone()
+        lit = name == a.me.username || a.at_keys.contains(eb.lower(name))
+        if a.by_username.get_cloned_str(name) is .Some(id) {
+            if a.users.get(id) is .Some(x) { label = "@${one_line(a.user_name(x))}" }
+        } else if name != "all" && name != "channel" && name != "here" && !a.s.users.names_pending.contains(name) && !d.names.contains(name) { d.names.push(name) }
+    }
+    if label.is_empty() { return }
+    if !d.look.mentions { lit = false }
+    let ink = gx.Ink { color: if lit { t.mention_highlight_link } else { t.link }, solid: true, obj: true, ..k }
+    if lit { ink = gx.Ink { bg: t.mention_highlight_bg, boxed: 1, pl: 1.0, pr: 1.0, ..ink } }
+    if role == R_WORD { u.ink(label, ink); return }
+    u.ink(label, gx.Ink { hover_line: true, ..ink })
+    if live { u.span_click(.Links(.Open(url))) }
+}
+fn link_id(url: str) -> u32 { (gx.id(url) & 0x7fffffff).to_u32() | 1 }
+fn one_line(s: str) -> str { s.replace("\n", " ").replace("\t", " ") }
+/// "640x480", written after a picture's address by `with_image_sizes`.
+fn title_size(title: str) -> (f32, f32) {
+    let x = eb.find_byte(title, 'x', 0)
+    if x >= title.len() { return NO_SIZE }
+    let w = (std.num.parse_f64(title[0..x]) catch { std.Malformed { .. } => 0.0 }).to_f32()
+    let h = (std.num.parse_f64(title[x + 1..title.len()]) catch { std.Malformed { .. } => 0.0 }).to_f32()
+    if w >= 1.0 && w <= 100000.0 && h >= 1.0 && h <= 100000.0 { (w, h) } else { NO_SIZE }
+}
+
+// ---- Tables -------------------------------------------------------------------------------------
+
+@derive(Copy)
+struct Col { min: f32 = 0.0, max: f32 = 0.0, line: f32 = 0.0 }
+
+fn eb.App.table(a: eb.App, mut u: gx.Ui, mut d: Draw, b: u32, gap: f32) needs { eb.Io } {
+    let t = a.t
+    let size = d.look.size
+    d.size = size * 14.0 / 15.0
+    d.lh = d.look.lh * 14.0 / 15.0
+    let x = d.e.doc.blocks[b.to_u64()]
+    let widths = a.columns(mut u, mut d, b)
+    let n = widths.len()
+    let cols: Vec<Col> = []
+    let sum_min: f32 = 2.0
+    let sum_max: f32 = 2.0
+    let total: f32 = 0.0
+    let k = u.scale
+    for i in 0..n {
+        let line: f32 = if i + 1 < n { 1.0 } else { 0.0 }
+        // GPUI counts 24 px of padding; ours is 26, or more once each side is rounded to whole pixels.
+        let w = std.num.max(widths[i] + 24.0 + line, 48.0) + std.num.max(2.0, 2.0 * (13.0 * k).round() / k - 24.0)
+        let max = ((w - line) * k).ceil() / k
+        let min = std.num.min(((std.num.min(std.num.clamp(w / 2.0, 160.0, 480.0), w) - line) * k).ceil() / k, max)
+        cols.push(Col { min, max, line })
+        sum_min += min + line
+        sum_max += max + line
+        total += max
+    }
+    let key = gx.hash(d.k, b.to_u64() + 1000)
+    u.el(gx.div().pb(gap).w_full())
+    u.el(gx.div().w_full().max_w(sum_max).pb(10.0))
+    // The wheel goes by the message's lines, not the table's. On a post under the pointer it stays white.
+    u.el(gx.div().scroll_x().w_full().text_size(d.look.size).line_height(d.look.lh).border_1().border_color(t.fg(0.2)).bg(t.center_bg))
+    u.scrolls_kept(key)
+    u.el(gx.div().min_w_full().w(sum_min).text_size(d.size).line_height(d.lh))
+    let row = x.kid
+    let ri: u64 = 0
+    while row != eb.md.NIL {
+        let r = d.e.doc.blocks[row.to_u64()]
+        let s = gx.div().flex().w_full().border_color(t.fg(0.2)).border_b(if r.next != eb.md.NIL { 1.0 } else { 0.0 })
+        if ri > 0 && ri % 2 == 0 { s = s.bg(t.fg(0.07)) }
+        u.el(if ri == 0 { s.text_color(t.center_text).bold() } else { s })
+        let cell = r.kid
+        for i in 0..n {
+            let c = cols[i]
+            let al: u8 = if x.t0.to_u64() + i < x.t1.to_u64() { d.e.doc.text[x.t0.to_u64() + i] } else { '-' }
+            let grow = c.max / std.num.max(total, 1.0)
+            let lead = if al == 'r' { grow } else if al == 'c' { grow / 2.0 } else { 0.0 }
+            let trail = grow - lead
+            if lead > 0.0 { u.leaf_el(slack(lead)) }
+            let cs = gx.div().basis(0.0).min_w(c.min).max_w(c.max).overflow_hidden().px(13.0).py(6.0)
+            cs = gx.Style { grow: 1000000.0, ..cs }
+            u.el(if al == 'c' { cs.text_center() } else if al == 'r' { cs.text_right() } else { cs })
+            if cell != eb.md.NIL {
+                let z = d.e.doc.blocks[cell.to_u64()]
+                a.md_words(mut u, mut d, z.r0, z.r1)
+                cell = z.next
+            }
+            u.end()
+            if trail > 0.0 || i + 1 < n { u.leaf_el(slack(trail).border_color(t.fg(0.2)).border_r(c.line)) }
+        }
+        u.end()
+        ri += 1
+        row = r.next
+    }
+    u.end()
+    u.end()
+    u.el(gx.div().absolute().left(0.0).right(0.0).bottom(0.0).h(10.0))
+    a.side_bar(mut u, key)
+    u.end()
+    u.end()
+    u.end()
+    d.size = size
+    d.lh = d.look.lh
+}
+fn slack(grow: f32) -> gx.Style { gx.Style { grow, shrink: 0.0, ..gx.div().basis(0.0) } }
+
+/// The width each column's longest cell takes on one line, measured once.
+fn eb.App.columns(a: eb.App, mut u: gx.Ui, mut d: Draw, b: u32) -> Vec<f32> needs { eb.Io } {
+    for c in d.e.cols { if c.0 == b { return c.1.clone() } }
+    let out: Vec<f32> = []
+    let keep = true
+    let n = d.n
+    u.el(gx.div().hidden().text_size(d.size).line_height(d.lh))
+    let row = d.e.doc.blocks[b.to_u64()].kid
+    let head = true
+    while row != eb.md.NIL {
+        let r = d.e.doc.blocks[row.to_u64()]
+        let cell = r.kid
+        let i: u64 = 0
+        u.el(if head { gx.div().bold() } else { gx.div() })
+        while cell != eb.md.NIL {
+            let z = d.e.doc.blocks[cell.to_u64()]
+            if out.len() <= i { out.push(0.0) }
+            for q in z.r0.to_u64()..z.r1.to_u64() { if d.e.doc.runs[q].img != eb.md.NIL { keep = false } }
+            let was = u.texts.len()
+            a.md_words(mut u, mut d, z.r0, z.r1)
+            if u.texts.len() > was { out[i] = std.num.max(out[i], u.texts[was].natural / u.scale) }
+            i += 1
+            cell = z.next
+        }
+        u.end()
+        head = false
+        row = r.next
+    }
+    u.end()
+    d.n = n
+    // Pictures come later and change their cell's width.
+    if keep { d.e.cols.push((b, out.clone())) }
+    out
+}
+
+test "fences without line breaks" {
+    assert unopened_fences("a\n```\ncode\n```\nb") == "a\n```\ncode\n```\nb"
+    assert unopened_fences("```let x = 1;\nlet y = 2;```") == "```\nlet x = 1;\nlet y = 2;\n```\n"
+    assert unopened_fences("```\nx```") == "```\nx\n```\n"
+    assert unopened_fences("say ``` now") == "say ``` now"
+    for s in ["- ```\n  in list\n  ```", "1. ```js\n   a\n   ```\nafter", "é ok\n-"] { assert unopened_fences(s) == s }
+    assert unopened_fences("``` now") == "\u{200B}``` now"
+}
+test "names, tags, words and emoji become links" {
+    let a = eb.App {}
+    a.emojis.list.push(eb.Emoji { unified: "1f604" })
+    a.emojis.by_name.insert("smile", 0)
+    a.emojis.by_unified.insert("1f604", 0)
+    a.channel_names.insert("town-square", "Town Square")
+    a.mention_words = [("deploy", false)]
+    assert a.prepare("hi @bob.") == "hi [@bob](mm:user/bob)."
+    assert a.prepare("a@b.c x") == "a@b.c x"
+    assert a.prepare("see ~town-square.") == "see [~Town Square](mm:channel/town-square)."
+    assert a.prepare("#tag_a. #1 #ab") == "[#tag\\_a](mm:hashtag/tag_a). #1 #ab"
+    assert a.prepare(":smile: :D \u{1F604} :nope:") == "![smile](mms:1f604) ![smile](mms:1f604) ![\u{1F604}](mms:1f604) :nope:"
+    assert a.prepare("Hi!@bob C:\\deploy \\@bob") == "Hi\\![@bob](mm:user/bob) C:\\\\[deploy](mm:hl) \\@bob"
+    assert a.prepare("Deploy it, redeploy") == "[Deploy](mm:hl) it, redeploy"
+    assert a.prepare("`@bob` https://x.y/@bob a\nb") == "`@bob` https://x.y/@bob a  \nb"
+    assert a.prepare("[x](mm:action/1)") == "\\[x\\]\\(mm\\:action\\/1\\)"
+    assert is_jumbo(a.prepare(":smile: :smile:")) && !is_jumbo(a.prepare(":smile: a"))
+}
+test "text without markdown" {
+    assert strip_markdown("# A\n\n**b** `c`\nd") == "A b c d"
+}

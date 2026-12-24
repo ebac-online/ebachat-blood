@@ -1,0 +1,288 @@
+/// Slack-style attachments (`props.attachments`) under a message, as Mattermost 12 draws them: a card
+/// with an accent stripe, author, title, text, fields, pictures, footer and buttons.
+/// Ported from `src/chat/attachment.rs`.
+namespace eb.attachment
+
+/// More than this in one post is noise, or an attack.
+const MAX_ATTACHMENTS: u64 = 20
+const MAX_FIELDS: u64 = 40
+pub const SUCCESS: u32 = 0x3db887
+pub const WARNING: u32 = 0xcc8f00
+pub const DANGER: u32 = 0xd24b4e
+
+pub struct State {}
+pub enum Msg { None }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+struct Field { title: str = "", value: str = "", short: bool = false }
+struct Attachment {
+    /// Its place in the post's list, which its buttons are asked by.
+    index: u64 = 0
+    color: str = ""
+    pretext: str = ""
+    author: str = ""
+    author_link: str = ""
+    author_icon: str = ""
+    title: str = ""
+    title_link: str = ""
+    text: str = ""
+    image: str = ""
+    thumb: str = ""
+    fields: Vec<Field> = []
+    footer: str = ""
+    footer_icon: str = ""
+    actions: bool = false
+}
+/// Whether there is more to it than the text over the card.
+fn Attachment.has_card(x: Attachment) -> bool {
+    x.actions || !x.fields.is_empty() || !(x.author.is_empty() && x.title.is_empty() && x.text.is_empty() && x.image.is_empty() && x.thumb.is_empty() && x.footer.is_empty())
+}
+
+fn read_fields(n: std.json.DocNode) -> Vec<Field> {
+    let out: Vec<Field> = []
+    let .Some(v) = eb.js.get(n, "fields") else { return out }
+    if !v.is_array() { return out }
+    let it = v.elems()
+    let k: u64 = 0
+    while it.next(v) is .Some(f) {
+        k += 1
+        if k > MAX_FIELDS { break }
+        // A number or a list is shown as it is written; a field without a value is not shown.
+        let raw = eb.js.raw(f, "value")
+        let value = if raw.starts_with("\"") { eb.js.s(f, "value") } else if raw == "null" { "" } else { raw }
+        if !value.is_empty() { out.push(Field { title: eb.js.s(f, "title"), value, short: eb.js.b(f, "short") }) }
+    }
+    out
+}
+fn has_actions(n: std.json.DocNode) -> bool {
+    let .Some(v) = eb.js.get(n, "actions") else { return false }
+    if !v.is_array() { return false }
+    let it = v.elems()
+    it.next(v) is .Some(_)
+}
+/// The attachments of a post that show anything.
+pub fn parse(props: str) -> Vec<Attachment> {
+    let out: Vec<Attachment> = []
+    if !props.contains("\"attachments\"") { return out }
+    let d = eb.js.doc(props)
+    let .Some(root) = eb.js.root(d) else { return out }
+    let .Some(list) = eb.js.get(root, "attachments") else { return out }
+    if !list.is_array() { return out }
+    let it = list.elems()
+    let n: u64 = 0
+    while it.next(list) is .Some(v) {
+        n += 1
+        if n > MAX_ATTACHMENTS { break }
+        if !v.is_object() { continue }
+        let x = Attachment {
+            index: n - 1
+            color: eb.js.s(v, "color")
+            pretext: eb.js.s(v, "pretext")
+            author: eb.js.s(v, "author_name")
+            author_link: eb.js.s(v, "author_link")
+            author_icon: eb.js.s(v, "author_icon")
+            title: eb.js.s(v, "title")
+            title_link: eb.js.s(v, "title_link")
+            text: eb.js.s(v, "text")
+            image: eb.js.s(v, "image_url")
+            thumb: eb.js.s(v, "thumb_url")
+            fields: read_fields(v)
+            footer: eb.js.s(v, "footer")
+            footer_icon: eb.js.s(v, "footer_icon")
+            actions: has_actions(v)
+        }
+        if !x.pretext.is_empty() || x.has_card() { out.push(move x) }
+    }
+    out
+}
+
+/// The rows of the fields: two short ones that follow each other stand side by side.
+fn field_rows(fields: [Field]) -> Vec<(u64, bool)> {
+    let rows: Vec<(u64, bool)> = []
+    let i: u64 = 0
+    while i < fields.len() {
+        let pair = fields[i].short && i + 1 < fields.len() && fields[i + 1].short
+        rows.push((i, pair))
+        i += if pair { 2 } else { 1 }
+    }
+    rows
+}
+fn field_md(f: Field) -> str { if f.title.is_empty() { f.value.clone() } else { "**${f.title}:**  \n${f.value}" } }
+
+/// The stripe's colour: Slack's names, or CSS as far as a hex colour goes.
+pub fn accent(color: str, t: eb.Palette) -> Option<gx.Color> {
+    let c = color.trim()
+    match c {
+        "" => .None
+        "good" => .Some(gx.rgb(SUCCESS))
+        "warning" => .Some(gx.rgb(WARNING))
+        "danger" => .Some(gx.rgb(DANGER))
+        "primary" => .Some(t.button_bg)
+        "default" => .Some(t.button_bg.alpha(0.32))
+        _ => .Some(if c.starts_with("#") { eb.hex_color(c) ?? t.center_text } else { t.center_text })
+    }
+}
+/// Shrinks a picture into a box, never grows it.
+fn fit(w: f32, h: f32, max_w: f32, max_h: f32) -> (f32, f32) {
+    let k = std.num.min(std.num.min(max_w / w, max_h / h), 1.0)
+    (w * k, h * k)
+}
+fn is_web(url: str) -> bool { url.starts_with("https://") || url.starts_with("http://") }
+/// What the server says of a picture's size.
+fn size_in(images: [eb.ImageSize], url: str) -> Option<(f32, f32)> {
+    for z in images { if z.url == url && z.width > 0 && z.height > 0 { return .Some((z.width.to_f32(), z.height.to_f32())) } }
+    .None
+}
+
+pub fn eb.App.render_attachments(a: eb.App, mut u: gx.Ui, p: eb.Post, pane: eb.Pane, row: str) needs { eb.Io } {
+    let atts = parse(p.props)
+    if atts.is_empty() { return }
+    let t = a.t
+    let look = eb.markup.Look { group: eb.post_view.list_key(pane), owner: gx.id(p.id) }
+    u.el(gx.vflex().w_full().max_w(700.0).mb(8.0).gap(12.0).text_size(14.0).text_color(t.center_text))
+    for x in atts {
+        let k = "att-$row-${x.index}"
+        if !x.pretext.is_empty() { a.md(mut u, "$k-pretext", x.pretext, look) }
+        if !x.has_card() { continue }
+        let edge = t.fg(0.12)
+        let s = gx.vflex().flex_1().min_w0().p(16.0).gap(12.0).bg(t.center_bg).border_color(edge)
+        u.el(gx.Style { shadow: gx.LIFT + 1, ..gx.div().w_full().rounded(4.0) })
+        let striped = accent(x.color, t)
+        if striped is .Some(c) {
+            u.el(gx.div().flex().w_full())
+            u.leaf_el(gx.div().w(4.0).shrink0().rounded_l(4.0).bg(c))
+            u.el(s.border_t(1.0).border_r(1.0).border_b(1.0).rounded_r(4.0))
+        } else { u.el(s.border_1().rounded(4.0)) }
+
+        if !x.author.is_empty() {
+            u.el(gx.hflex().items_start().gap(8.0))
+            a.attachment_icon(mut u, x.author_icon, p, 20.0)
+            let name = gx.div().flex_1().min_w0()
+            if x.author_link.is_empty() { u.label(name.text_color(t.center_text), x.author) } else {
+                u.el(name.text_color(t.link).pointer())
+                u.stop_press()
+                if !eb.links.is_internal(x.author_link) { u.on_click(.Links(.Open(x.author_link.clone()))) }
+                u.text(x.author)
+                u.end()
+            }
+            u.end()
+        }
+        if !x.title.is_empty() { a.md(mut u, "$k-title", if x.title_link.is_empty() { "**${x.title}**" } else { "**[${x.title}](${x.title_link})**" }, look) }
+
+        let thumb = a.picture_there(mut u, x.thumb, p)
+        if thumb {
+            u.el(gx.hflex().w_full().items_start().gap(12.0))
+            u.el(gx.vflex().flex_1().min_w0().gap(12.0))
+        }
+        if !x.text.is_empty() { a.md(mut u, "$k-text", x.text, look) }
+        a.attachment_picture(mut u, x.image, p, 320.0, 184.0)
+        if !x.fields.is_empty() {
+            u.el(gx.vflex().w_full().gap(12.0))
+            for f in field_rows(x.fields) {
+                if !f.1 { a.md(mut u, "$k-f${f.0}", field_md(x.fields[f.0]), look); continue }
+                u.el(gx.hflex().items_start().gap(12.0))
+                for i in f.0..f.0 + 2 {
+                    u.el(gx.div().flex_1().min_w0())
+                    a.md(mut u, "$k-f$i", field_md(x.fields[i]), look)
+                    u.end()
+                }
+                u.end()
+            }
+            u.end()
+        }
+        if !x.footer.is_empty() {
+            u.el(gx.hflex().items_start().gap(8.0))
+            a.attachment_icon(mut u, x.footer_icon, p, 16.0)
+            u.label(gx.div().flex_1().min_w0().text_size(12.0).line_height(16.0).text_color(t.fg(0.75)), x.footer)
+            u.end()
+        }
+        if thumb {
+            u.end()
+            u.el(gx.div().shrink0())
+            a.attachment_picture(mut u, x.thumb, p, 204.0, 120.0)
+            u.end()
+            u.end()
+        }
+        if x.actions { a.attachment_actions(mut u, p.id, x.index) }
+        u.end()
+        if striped.is_some() { u.end() }
+        u.end()
+    }
+    u.end()
+}
+
+/// A small picture beside the author or the footer; its place is kept while it loads.
+priv fn eb.App.attachment_icon(a: eb.App, mut u: gx.Ui, url: str, p: eb.Post, max: f32) needs { eb.Io } {
+    if !is_web(url) { return }
+    let z = if size_in(p.images, url) is .Some(z) { fit(z.0, z.1, max, max) } else { (max, max) }
+    u.el(gx.div().w(z.0).h(z.1).shrink0())
+    let _ = u.pic(gx.div().size_full(), "w:$url", 1)
+    u.end()
+}
+/// Whether `attachment_picture` draws anything: a picture of unknown size waits until it has come.
+priv fn eb.App.picture_there(a: eb.App, mut u: gx.Ui, url: str, p: eb.Post) -> bool { is_web(url) && (size_in(p.images, url).is_some() || u.has_pic("e:$url")) }
+/// A picture that opens large.
+priv fn eb.App.attachment_picture(a: eb.App, mut u: gx.Ui, url: str, p: eb.Post, max_w: f32, max_h: f32) needs { eb.Io } {
+    if !a.picture_there(mut u, url, p) { return }
+    let k = "e:$url"
+    u.el(gx.div().max_w_full().pointer())
+    u.stop_press()
+    u.on_click(.Links(.Open("mm:image/$url")))
+    u.on_right(.Links(.Open("mm:imagemenu/$url")))
+    if size_in(p.images, url) is .Some(z) {
+        u.el(gx.div().w(fit(z.0, z.1, max_w, max_h).0).max_w_full())
+        u.el(gx.div().w_full().aspect(z.0 / z.1))
+        let _ = u.pic(gx.div().size_full(), k, 0)
+        u.end()
+        u.end()
+    } else {
+        let z = u.pic_size(k) ?? (0.0, 0.0)
+        let _ = u.pic(gx.div().w(std.num.min(z.0, max_w)).h(std.num.min(z.1, max_h)), k, 1)
+    }
+    u.end()
+}
+
+test "reads what there is and keeps the index" {
+    let l = parse("""
+        {"attachments":[{"pretext":"p","author_name":"a","title":5,"image_url":"https://x/i.png","fields":[{"title":"Empty","value":""},{"title":"Null","value":null},{"title":"Num","value":42,"short":true},{"value":"untitled","short":"yes"},"not a field"]},"not an attachment",{},{"color":"#abc","footer":"f","actions":[]},{"actions":[{"id":"x"}]}]}
+        """)
+    assert l.len() == 3
+    assert l[0].index == 0 && l[0].pretext == "p" && l[0].author == "a" && l[0].title.is_empty()
+    let f = l[0].fields
+    assert f.len() == 2 && f[0].title == "Num" && f[0].value == "42" && f[0].short
+    assert f[1].title.is_empty() && f[1].value == "untitled" && !f[1].short
+    // Its buttons are still those of the fourth.
+    assert l[1].index == 3 && l[1].color == "#abc" && l[1].footer == "f" && !l[1].actions
+    assert l[2].index == 4 && l[2].actions && l[2].has_card()
+    for x in ["{\"attachments\":{\"a\":1}}", "null", "", "{\"attachments\":[", "[\"attachments\"]"] { assert parse(x).is_empty() }
+}
+fn rows_of(short: [bool]) -> str {
+    let f: Vec<Field> = []
+    for s in short { f.push(Field { title: "t", value: "v", short: s }) }
+    let out = ""
+    for r in field_rows(f) { out.push("${r.0}${if r.1 { "+" } else { "" }} ") }
+    out
+}
+test "short fields pair up in order" {
+    // Mattermost 12: S S L S S S -> [S S] [L] [S S] [S].
+    assert rows_of([true, true, false, true, true, true]) == "0+ 2 3+ 5 "
+    assert rows_of([true, false, true]) == "0 1 2 " && rows_of([]) == ""
+    assert field_md(Field { title: "Env", value: "**prod**" }) == "**Env:**  \n**prod**" && field_md(Field { value: "x" }) == "x"
+}
+fn colour(c: str, t: eb.Palette) -> str { if accent(c, t) is .Some(x) { eb.color_hex(x) } else { "" } }
+test "accent colours" {
+    let t = eb.Palette { button_bg: gx.rgb(0x1c58d9), center_text: gx.rgb(0x3f4350) }
+    assert colour("", t) == "" && colour("good", t) == eb.color_hex(gx.rgb(SUCCESS)) && colour(" danger ", t) == eb.color_hex(gx.rgb(DANGER))
+    assert colour("primary", t) == eb.color_hex(t.button_bg) && colour("#abc", t) == eb.color_hex(gx.rgb(0xaabbcc))
+    // What CSS can't read leaves the text's colour; a hex colour needs its "#".
+    for x in ["foo", "abc", "#ab\u{e9}cd"] { assert colour(x, t) == eb.color_hex(t.center_text) }
+}
+test "pictures shrink to fit, never grow" {
+    // Mattermost 12: a 2732×1456 picture in 320×184, a 16 px icon in 20.
+    let z = fit(2732.0, 1456.0, 320.0, 184.0)
+    assert (z.0 - 320.0).abs() < 0.01 && (z.1 - 170.54).abs() < 0.01
+    assert fit(16.0, 16.0, 20.0, 20.0).0 == 16.0 && fit(120.0, 240.0, 204.0, 120.0).0 == 60.0
+}

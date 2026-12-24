@@ -1,0 +1,113 @@
+/// The user's preferences and the server's configuration.
+namespace eb
+
+pub struct Prefs {
+    /// By "category\nname".
+    map: Map<str, str> = Map.new<str, str>()
+    server: Map<str, str> = Map.new<str, str>()
+}
+pub fn pref_key(cat: str, name: str) -> str { "$cat\n$name" }
+
+pub fn Prefs.get(p: Prefs, cat: str, name: str) -> Option<str> { p.map.get_cloned_str(pref_key(cat, name)) }
+/// A value of the server's configuration, "" when it has none.
+pub fn Prefs.cfg(p: Prefs, k: str) -> str { p.server.get_cloned_str(k) ?? "" }
+pub fn Prefs.is_(p: Prefs, cat: str, name: str, v: str) -> bool { p.map.get_view_str(pref_key(cat, name)) is .Some(x) && x == v }
+pub fn Prefs.synced_drafts_allowed(p: Prefs) -> bool { p.cfg("AllowSyncedDrafts") != "false" }
+pub fn Prefs.sync_drafts(p: Prefs) -> bool { p.synced_drafts_allowed() && !p.is_("advanced_settings", "sync_drafts", "false") }
+pub fn Prefs.email_enabled(p: Prefs) -> bool { p.cfg("SendEmailNotifications") != "false" }
+pub fn Prefs.military(p: Prefs) -> bool { p.is_("display_settings", "use_military_time", "true") }
+pub fn Prefs.name_format(p: Prefs) -> str {
+    if p.get("display_settings", "name_format") is .Some(v) { return v }
+    let v = p.cfg("TeammateNameDisplay")
+    if v.is_empty() { "username" } else { v }
+}
+pub fn Prefs.click_to_reply(p: Prefs) -> bool { !p.is_("display_settings", "click_to_reply", "false") }
+pub fn Prefs.compact(p: Prefs) -> bool { p.is_("display_settings", "message_display", "compact") }
+pub fn Prefs.colorize(p: Prefs) -> bool { !p.is_("display_settings", "colorize_usernames", "false") }
+/// When Ctrl+Enter is what sends: "all", "code" (inside code blocks) or "off".
+pub fn Prefs.ctrl_enter_mode(p: Prefs) -> str {
+    if p.is_("advanced_settings", "send_on_ctrl_enter", "true") { return "all" }
+    if p.is_("advanced_settings", "code_block_ctrl_enter", "false") { return "off" }
+    "code"
+}
+pub fn Prefs.availability(p: Prefs) -> bool { !p.is_("display_settings", "availability_status_on_posts", "false") }
+pub fn Prefs.link_previews(p: Prefs) -> bool { !p.is_("display_settings", "link_previews", "false") }
+pub fn Prefs.collapse_previews(p: Prefs) -> bool { p.is_("display_settings", "collapse_previews", "true") }
+pub fn Prefs.centered(p: Prefs) -> bool { p.is_("display_settings", "channel_display_mode", "centered") }
+pub fn Prefs.quick_reactions(p: Prefs) -> bool { !p.is_("display_settings", "one_click_reactions_enabled", "false") }
+pub fn Prefs.render_emoticons(p: Prefs) -> bool { !p.is_("display_settings", "render_emoticons_as_emoji", "false") }
+pub fn Prefs.emoji_by_word(p: Prefs) -> str {
+    let v = p.get("display_settings", "emoji_word_suggestions") ?? ""
+    if v == "any" || v == "off" { v } else { "first" }
+}
+pub fn Prefs.new_windows(p: Prefs) -> bool { !p.is_("display_settings", "open_in_new_window", "false") }
+pub fn Prefs.formatting(p: Prefs) -> bool { !p.is_("advanced_settings", "formatting", "false") }
+pub fn Prefs.unread_scroll(p: Prefs) -> str { p.get("advanced_settings", "unread_scroll_position") ?? "start_from_left_off" }
+pub fn Prefs.join_leave(p: Prefs) -> bool {
+    if p.get("advanced_settings", "join_leave") is .Some(v) { return v != "false" }
+    p.cfg("EnableJoinLeaveMessageByDefault") != "false"
+}
+pub fn Prefs.unread_section(p: Prefs) -> bool { p.is_("sidebar_settings", "show_unread_section", "true") }
+pub fn Prefs.dm_limit(p: Prefs) -> u64 {
+    if p.get("sidebar_settings", "limit_visible_dms_gms") is .Some(v) { return std.num.parse_u64(v) catch { std.Malformed { .. } => 40, std.Overflow { .. } => 40 } }
+    40
+}
+pub fn Prefs.saved(p: Prefs, post: str) -> bool { p.is_("flagged_post", post, "true") }
+pub fn Prefs.theme(p: Prefs, team: str) -> Option<str> {
+    if p.get("theme", team) is .Some(v) { return .Some(v) }
+    p.get("theme", "")
+}
+pub fn Prefs.default_theme(p: Prefs) -> str {
+    let named = lower(p.cfg("DefaultTheme"))
+    for n in THEME_NAMES { if lower(n) == named { return n.clone() } }
+    THEME_NAMES[0].clone()
+}
+pub fn Prefs.theme_selection(p: Prefs) -> bool { p.cfg("EnableThemeSelection") != "false" }
+pub fn Prefs.custom_themes(p: Prefs) -> bool { p.cfg("AllowCustomThemes") != "false" }
+pub fn Prefs.allowed_themes(p: Prefs) -> Vec<str> {
+    let allowed: Vec<str> = []
+    for a in p.cfg("AllowedThemes").split(",") { if !a.trim().is_empty() { allowed.push(lower(a.trim())) } }
+    let out: Vec<str> = []
+    for n in THEME_NAMES { if allowed.is_empty() || allowed.contains(lower(n)) { out.push(n.clone()) } }
+    out
+}
+/// The languages the server lets people choose, as (code, name).
+pub fn Prefs.languages(p: Prefs) -> Vec<(str, str)> {
+    let only: Vec<str> = []
+    for a in p.cfg("AvailableLocales").split(",") { if !a.trim().is_empty() { only.push(a.trim()) } }
+    let out: Vec<(str, str)> = []
+    for l in LANGUAGES { if only.is_empty() || only.contains(l.0) { out.push((l.0.clone(), l.1.clone())) } }
+    out
+}
+
+pub const LANGUAGES: [(str, str); 29] = [
+    ("de", "Deutsch"),
+    ("en", "English (US)"),
+    ("en-AU", "English (Australia)"),
+    ("es", "Español (Alpha)"),
+    ("fr", "Français (Alpha)"),
+    ("it", "Italiano (Alpha)"),
+    ("hu", "Magyar (Alpha)"),
+    ("nl", "Nederlands"),
+    ("pl", "Polski"),
+    ("pt-BR", "Português (Brasil) (Alpha)"),
+    ("ro", "Română (Alpha)"),
+    ("sv", "Svenska"),
+    ("vi", "Tiếng Việt (Beta)"),
+    ("tr", "Türkçe"),
+    ("bg", "Български (Alpha)"),
+    ("ru", "Pусский"),
+    ("uk", "Yкраїнська"),
+    ("fa", "فارسی (Alpha)"),
+    ("ko", "한국어"),
+    ("zh-CN", "中文 (简体) (Beta)"),
+    ("zh-TW", "中文 (繁體) (Beta)"),
+    ("ja", "日本語"),
+    ("da", "Dansk"),
+    ("cs", "Čeština (Experimental)"),
+    ("hr", "Hrvatski (Experimental)"),
+    ("lt", "Lietuvių (Experimental)"),
+    ("nb-NO", "Norsk bokmål (Experimental)"),
+    ("pt", "Português (Portugal) (Experimental)"),
+    ("fi", "Suomi (Experimental)")
+]

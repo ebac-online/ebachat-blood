@@ -1,0 +1,651 @@
+/// Channel Settings, "Rename Channel", archiving; and the window, the panel and the switch such settings share.
+/// Ported from `src/chat/channel_settings.rs`.
+namespace eb.channel_settings
+
+const NAME: str = "cs-name"
+const URL: str = "cs-url"
+const PURPOSE: str = "cs-purpose"
+const HEADER: str = "cs-header"
+const HEADER_MAX: u64 = 1024
+/// How long the panel says "You have unsaved changes" in red, and "Settings saved", ms.
+pub const BLOCKED_FOR: u64 = 3000
+pub const SAVED_FOR: u64 = 1200
+
+@derive(Copy, Eq)
+pub enum Tab { Info, Configuration, Archive }
+@derive(Copy, Eq)
+pub enum Panel { None, Saved, Error }
+@derive(Copy, Eq)
+pub enum Ask { None, Private, Archive }
+
+pub struct State {
+    channel: str = ""
+    tab: Tab = .Info
+    url: str = ""
+    url_editing: bool = false
+    /// Errors are ready to show, "" for none.
+    url_error: str = ""
+    name_error: str = ""
+    error: str = ""
+    touched: bool = false
+    private: bool = false
+    discoverable: bool = false
+    join_leave: bool = false
+    /// The purpose and the header as they will look.
+    preview: [bool; 2] = [false, false]
+    panel: Panel = .None
+    /// Until when (`a.now`) the panel is red: leaving with unsaved changes was refused.
+    blocked: u64 = 0
+    warned: bool = false
+    saving: bool = false
+    ask: Ask = .None
+    /// The window is only "Rename Channel".
+    rename: bool = false
+}
+
+pub enum Msg {
+    Close
+    Switch(Tab)
+    /// The rights changed: the tab is gone.
+    Retab
+    EditUrl
+    Kind(bool)
+    Discoverable
+    JoinLeave
+    Preview(u64)
+    Ask
+    No
+    Yes
+    Reset
+    Save
+    Dismiss
+    /// It is private now: the rest of the changes follow.
+    Private(str, str)
+    Saved
+    /// "Settings saved" or the red panel has stood long enough.
+    Fade
+    Wake
+    Archive(str)
+    Unarchive(str)
+    Archived(str, bool)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Close => a.cs_close(mut u)
+        .Switch(tab) => {
+            a.cs_switch(u, tab)
+            if a.s.channel_settings.tab == tab { u.focus_on(0) }
+        }
+        .Retab => {
+            if a.modal != .ChannelSettings { return }
+            let tabs = a.settings_tabs(a.s.channel_settings.channel)
+            if tabs.is_empty() { a.modal = .None } else if !tabs.contains(a.s.channel_settings.tab) { a.s.channel_settings.tab = tabs[0] }
+        }
+        .EditUrl => {
+            if !a.s.channel_settings.url_error.is_empty() { return }
+            a.s.channel_settings.url_editing = !a.s.channel_settings.url_editing
+            if a.s.channel_settings.url_editing {
+                u.field_set(gx.id(URL), a.s.channel_settings.url)
+                u.focus_on(gx.id(URL))
+            }
+        }
+        .Kind(private) => { a.s.channel_settings.private = private; a.cs_changed() }
+        .Discoverable => { a.s.channel_settings.discoverable = !a.s.channel_settings.discoverable; a.cs_changed() }
+        .JoinLeave => { a.s.channel_settings.join_leave = !a.s.channel_settings.join_leave; a.cs_changed() }
+        .Preview(i) => {
+            if i < 2 { a.s.channel_settings.preview[i] = !a.s.channel_settings.preview[i] }
+            u.focus_on(0)
+        }
+        .Ask => a.s.channel_settings.ask = .Archive
+        .No => a.s.channel_settings.ask = .None
+        .Yes => {
+            if a.s.channel_settings.ask == .Private { a.cs_save(mut u, true); return }
+            a.modal = .None
+            let ch = a.s.channel_settings.channel.clone()
+            a.archive_channel(mut u, ch)
+        }
+        .Reset => a.cs_reset(mut u)
+        .Save => a.cs_save(mut u, false)
+        .Dismiss => a.s.channel_settings.panel = .None
+        .Private(ch, patch) => {
+            if r.ok && !patch.is_empty() { a.put_or("/channels/$ch/patch", patch, .ChannelSettings(.Saved)) } else { a.cs_saved(mut u, r) }
+        }
+        .Saved => a.cs_saved(mut u, r)
+        .Fade => if a.s.channel_settings.panel == .Saved { a.s.channel_settings.panel = .None }
+        .Wake => {}
+        .Archive(ch) => a.archive_channel(mut u, ch)
+        .Unarchive(ch) => a.unarchive_channel(mut u, ch)
+        .Archived(ch, on) => {
+            let at = if on { a.now_ms } else { 0 }
+            a.channel_archived(mut u, ch, at)
+            // The server writes "unarchived the channel" and often tells nobody: the original misses it.
+            if !on { a.load_posts(mut u, ch, false) }
+        }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k == eb.category_field.key_of() && a.modal == .ChannelSettings { u.dirty = true; return false }
+    let area = k == gx.id(PURPOSE) || k == gx.id(HEADER)
+    if !area && k != gx.id(NAME) && k != gx.id(URL) { return false }
+    if a.modal != .ChannelSettings { return true }
+    u.dirty = true
+    if area && what == gx.F_ENTER { u.field_newline(k) }
+    if what == gx.F_CHANGE || (area && what == gx.F_ENTER) { a.cs_changed() }
+    let text = u.field_text(k)
+    if k == gx.id(NAME) {
+        if what == gx.F_BLUR { a.s.channel_settings.touched = true }
+        if (what == gx.F_CHANGE || what == gx.F_BLUR) && a.s.channel_settings.touched { a.s.channel_settings.name_error = a.told(eb.new_channel.name_problem(text)) }
+        if what == gx.F_CHANGE && !text.trim().is_empty() { a.s.channel_settings.touched = true }
+    }
+    if k == gx.id(URL) {
+        if what == gx.F_CHANGE {
+            a.s.channel_settings.url = eb.new_channel.typed_url(text)
+            a.s.channel_settings.url_error = a.told(eb.new_channel.url_problem(a.s.channel_settings.url))
+        }
+        if what == gx.F_BLUR { a.s.channel_settings.url_editing = !a.s.channel_settings.url_error.is_empty() }
+    }
+    true
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The length as JavaScript counts it, in UTF-16 units.
+pub fn js_len(s: str) -> u64 {
+    let n: u64 = 0
+    for c in s.chars() { n += if c > 0xffff { 2 } else { 1 } }
+    n
+}
+/// The server's words are about the URL.
+fn about_url(message: str) -> bool {
+    let m = eb.lower(message)
+    m.contains("url") || m.contains("name") || m.contains("already exists")
+}
+pub fn eb.App.has_perm(a: eb.App, c: eb.Channel, perm: str) -> bool { a.may_in(c.id, perm) }
+
+// ---- Opening, changing, saving ------------------------------------------------------------------
+
+/// The tabs our rights open.
+priv fn eb.App.settings_tabs(a: eb.App, ch: str) -> Vec<Tab> {
+    let tabs: Vec<Tab> = []
+    let .Some(c) = a.channels.get(ch) else { return tabs }
+    if (c.kind != "O" && c.kind != "P") || c.delete_at != 0 { return tabs }
+    let private = c.kind == "P"
+    let props = a.has_perm(c, if private { "manage_private_channel_properties" } else { "manage_public_channel_properties" })
+    if props { tabs.push(.Info) }
+    if props && c.disable_join_leave >= 0 { tabs.push(.Configuration) }
+    if c.name != "town-square" && a.has_perm(c, if private { "delete_private_channel" } else { "delete_public_channel" }) { tabs.push(.Archive) }
+    tabs
+}
+pub fn eb.App.may_open_channel_settings(a: eb.App, c: eb.Channel) -> bool { !a.settings_tabs(c.id).is_empty() }
+pub fn eb.App.open_channel_settings(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let tabs = a.settings_tabs(ch)
+    if tabs.is_empty() { return }
+    a.s.channel_settings = State { channel: ch.clone(), tab: tabs[0] }
+    a.cs_reset(mut u)
+    a.menu = .None
+    a.modal = .ChannelSettings
+    u.focus_on(if tabs[0] == .Info { gx.id(NAME) } else { 0 })
+}
+pub fn eb.App.open_rename_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    a.open_channel_settings(mut u, ch)
+    if a.modal != .ChannelSettings { return }
+    if a.s.channel_settings.tab == .Info { a.s.channel_settings.rename = true } else { a.modal = .None }
+}
+/// Everything as the channel has it.
+priv fn eb.App.cs_reset(mut a: eb.App, mut u: gx.Ui) {
+    let ch = a.s.channel_settings.channel.clone()
+    let .Some(c) = a.channels.get(ch) else { return }
+    u.field_set(gx.id(NAME), c.display_name)
+    u.field_set(gx.id(PURPOSE), c.purpose)
+    u.field_set(gx.id(HEADER), c.header)
+    let category = c.default_category_name.clone()
+    let old = a.s.channel_settings.clone()
+    a.s.channel_settings = State { channel: ch, tab: old.tab, url: c.name.clone(), private: c.kind == "P", discoverable: c.discoverable, join_leave: c.disable_join_leave != 1, touched: old.touched, preview: old.preview, saving: old.saving }
+    a.open_category_field(mut u, category)
+    u.dirty = true
+}
+priv fn eb.App.cs_changed(mut a: eb.App) {
+    a.s.channel_settings.error = ""
+    a.s.channel_settings.panel = .None
+}
+priv fn eb.App.cs_unsaved(a: eb.App, u: gx.Ui) -> bool {
+    let d = a.s.channel_settings
+    let .Some(c) = a.channels.get(d.channel) else { return false }
+    match d.tab {
+        .Info => u.field_text(gx.id(NAME)) != c.display_name || d.url != c.name || u.field_text(gx.id(PURPOSE)) != c.purpose
+            || u.field_text(gx.id(HEADER)) != c.header || d.private != (c.kind == "P")
+            || (a.category_sorting() && u.field_text(eb.category_field.key_of()).trim() != c.default_category_name)
+            || (a.cs_discoverable_shown(c) && d.discoverable != c.discoverable)
+        .Configuration => d.join_leave == (c.disable_join_leave == 1)
+        .Archive => false
+    }
+}
+priv fn eb.App.cs_discoverable_shown(a: eb.App, c: eb.Channel) -> bool { a.discoverable_enabled() && a.s.channel_settings.private && c.delete_at == 0 }
+priv fn eb.App.cs_form_errors(a: eb.App, u: gx.Ui) -> bool {
+    let d = a.s.channel_settings
+    d.tab == .Info && (!d.name_error.is_empty() || !d.url_error.is_empty() || js_len(u.field_text(gx.id(PURPOSE))) > eb.new_channel.MAX_PURPOSE || js_len(u.field_text(gx.id(HEADER))) > HEADER_MAX)
+}
+/// Unsaved changes hold us here: the panel turns red for a while.
+priv fn eb.App.cs_block(mut a: eb.App) needs { eb.Io } {
+    a.s.channel_settings.blocked = a.now + BLOCKED_FOR * 1000000
+    a.later(BLOCKED_FOR + 20, .ChannelSettings(.Wake))
+}
+priv fn eb.App.cs_switch(mut a: eb.App, u: gx.Ui, tab: Tab) needs { eb.Io } {
+    if a.s.channel_settings.tab == tab { return }
+    if a.cs_unsaved(u) { a.cs_block(); return }
+    a.s.channel_settings.tab = tab
+    a.cs_changed()
+}
+pub fn eb.App.cs_close(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.dirty = true
+    let d = a.s.channel_settings
+    if d.ask != .None { a.s.channel_settings.ask = .None; return }
+    if !d.warned && !d.rename && a.cs_unsaved(u) {
+        a.s.channel_settings.warned = true
+        a.cs_block()
+        return
+    }
+    a.modal = .None
+    u.focus_on(eb.Pane.Center.box())
+}
+priv fn eb.App.cs_save(mut a: eb.App, mut u: gx.Ui, confirmed: bool) needs { eb.Io } {
+    if a.modal != .ChannelSettings || a.s.channel_settings.saving || a.cs_form_errors(u) { return }
+    let d = a.s.channel_settings.clone()
+    let .Some(c) = a.channels.get(d.channel) else { return }
+    let w = eb.js.obj()
+    let some = false
+    let to_private = false
+    if d.tab == .Info {
+        let name = u.field_text(gx.id(NAME))
+        if name.trim().is_empty() {
+            a.s.channel_settings.error = a.tr("Channel name is required").to_owned()
+            a.s.channel_settings.panel = .Error
+            return
+        }
+        to_private = c.kind == "O" && d.private
+        if to_private && !confirmed { a.s.channel_settings.ask = .Private; return }
+        let purpose = u.field_text(gx.id(PURPOSE))
+        let header = u.field_text(gx.id(HEADER))
+        let category = u.field_text(eb.category_field.key_of())
+        if name != c.display_name { w.str("display_name", name.trim()); some = true }
+        if d.url != c.name { w.str("name", d.url.trim()); some = true }
+        if purpose != c.purpose { w.str("purpose", purpose.trim()); some = true }
+        if header != c.header { w.str("header", header.trim()); some = true }
+        if a.cs_discoverable_shown(c) && d.discoverable != c.discoverable { w.bool("discoverable", d.discoverable); some = true }
+        if a.category_sorting() && category.trim() != c.default_category_name { w.str("default_category_name", category.trim()); some = true }
+    } else if d.tab == .Configuration {
+        w.bool("disable_join_leave_messages", !d.join_leave)
+        some = true
+    } else { return }
+    let patch = w.done()
+    a.s.channel_settings.saving = true
+    a.s.channel_settings.ask = .None
+    if to_private { a.put_or("/channels/${d.channel}/privacy", "{\"privacy\":\"P\"}", .ChannelSettings(.Private(d.channel.clone(), if some { patch } else { "" }))) }
+    else if some { a.put_or("/channels/${d.channel}/patch", patch, .ChannelSettings(.Saved)) }
+    else { a.cs_settled(mut u) }
+}
+priv fn eb.App.cs_saved(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    if r.ok {
+        if r.root() is .Some(n) { a.cs_apply(mut u, eb.Channel.read(n)) }
+        a.cs_settled(mut u)
+        return
+    }
+    if a.modal != .ChannelSettings { return }
+    let message = if r.status > 0 && !r.message.is_empty() { r.message.clone() } else { a.tr("Something went wrong.").to_owned() }
+    a.s.channel_settings.saving = false
+    a.s.channel_settings.panel = .Error
+    if a.s.channel_settings.tab == .Info && about_url(message) {
+        a.s.channel_settings.url_error = message.clone()
+        a.s.channel_settings.url_editing = true
+    }
+    a.s.channel_settings.error = message
+}
+priv fn eb.App.cs_settled(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .ChannelSettings { return }
+    if a.s.channel_settings.rename {
+        a.modal = .None
+        u.focus_on(eb.Pane.Center.box())
+        return
+    }
+    a.s.channel_settings.saving = false
+    a.s.channel_settings.panel = .Saved
+    a.s.channel_settings.warned = false
+    a.later(SAVED_FOR, .ChannelSettings(.Fade))
+}
+priv fn eb.App.cs_apply(mut a: eb.App, mut u: gx.Ui, s: eb.Channel) needs { eb.Io } {
+    if a.channels.find(s.id) is .Some(i) {
+        a.channels.list[i].display_name = s.display_name.clone()
+        a.channels.list[i].name = s.name.clone()
+        a.channels.list[i].purpose = s.purpose.clone()
+        a.channels.list[i].header = s.header.clone()
+        a.channels.list[i].kind = s.kind.clone()
+        a.channels.list[i].disable_join_leave = s.disable_join_leave
+        a.channels.list[i].default_category_name = s.default_category_name.clone()
+        a.channels.list[i].discoverable = s.discoverable
+    }
+    a.refresh_center(mut u)
+}
+pub fn eb.App.archive_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } { a.del("/channels/$ch", .ChannelSettings(.Archived(ch.clone(), true))) }
+pub fn eb.App.unarchive_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } { a.post("/channels/$ch/restore", "{}", .ChannelSettings(.Archived(ch.clone(), false))) }
+pub fn eb.App.ask_archive_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let name = if a.channels.get(ch) is .Some(c) { c.display_name.clone() } else { return }
+    let body = "${a.tr("This will archive the channel from the team. Channel contents will still be accessible by channel members.")}\n\n${a.fmt("Are you sure you wish to archive the <strong>{display_name}</strong> channel?", [("display_name", name)])}"
+    a.confirm(mut u, "Confirm ARCHIVE Channel", body, "Archive", .ChannelSettings(.Archive(ch.clone())))
+    a.confirm_as_alert()
+}
+pub fn eb.App.ask_unarchive_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let name = if a.channels.get(ch) is .Some(c) { c.display_name.clone() } else { return }
+    let body = a.fmt("Are you sure you wish to unarchive the <b>{display_name}</b> channel?", [("display_name", name)])
+    a.confirm(mut u, "Confirm UNARCHIVE Channel", body, "Unarchive", .ChannelSettings(.Unarchive(ch.clone())))
+    a.confirm_as_alert()
+}
+
+// ---- What such settings share -------------------------------------------------------------------
+
+/// The switch: a press sends `m`; `.None` makes it dead and pale.
+pub fn eb.App.cs_toggle(a: eb.App, mut u: gx.Ui, on: bool, move m: eb.Msg) needs { eb.Io } {
+    let s = gx.div().relative().flex_none().w(44.0).h(22.0).rounded(11.0).bg(if on { a.t.button_bg } else { a.t.fg(0.32) })
+    let dead = m is .None
+    u.el(if dead { s.opacity(0.48) } else { s.pointer() })
+    if !dead { u.on_click(move m) }
+    u.leaf_el(gx.div().absolute().top(3.0).left(if on { 26.0 } else { 4.0 }).size(16.0).rounded_full().bg(gx.WHITE))
+    u.end()
+}
+/// "Discoverable (Users can request to join)" and its switch; `may` not: it is dead, with a word on why.
+pub fn eb.App.discoverable_switch(a: eb.App, mut u: gx.Ui, on: bool, may: bool, move toggle: eb.Msg) needs { eb.Io } {
+    u.el(gx.vflex())
+    u.el(gx.hflex().gap(16.0))
+    u.el(gx.vflex().flex_1().min_w0())
+    u.label(gx.div().text_size(14.0).line_height(20.0).semibold(), a.tr("Discoverable (Users can request to join)"))
+    u.label(gx.div().text_size(12.0).line_height(16.0).text_color(a.t.fg(0.64)), a.tr("Non-members can see this channel in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join."))
+    u.end()
+    a.cs_toggle(mut u, on, if may { move toggle } else { .None })
+    u.end()
+    if !may { u.label(gx.div().mt(8.0).text_size(12.0).text_color(a.t.fg(0.64)), a.tr("Only channel admins can change this.")) }
+    u.end()
+}
+/// A settings window's tab at its left.
+pub fn eb.App.settings_tab_item(a: eb.App, mut u: gx.Ui, label: str, glyph: str, on: bool, move m: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().h(32.0).mb(8.0).px(12.0).gap(8.0).rounded(4.0).pointer().text_size(14.0).line_height(20.0).semibold()
+    u.el(if on { s.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { s.text_color(t.fg(0.75)).hover_bg(t.fg(0.08)) })
+    u.on_click(move m)
+    u.icon_in(gx.div().flex_none().text_color(if on { t.button_bg } else { t.fg(0.64) }), glyph, 16.0)
+    u.text(a.tr(label))
+    u.end()
+}
+/// Opens a settings window `w` wide (`h` high, 0: as its content) up to its tabs, which the caller draws.
+/// Then `settings_window_body`, the content, `settings_window_end`. `close`: the cross and the backdrop.
+pub fn eb.App.settings_window(a: eb.App, mut u: gx.Ui, title: str, w: f32, h: f32, move close: eb.Msg) needs { eb.Io } {
+    let fg = a.t.center_text
+    u.el(gx.div().absolute().inset0().bg(gx.BLACK.alpha(0.64)).flex().justify_center().items_start())
+    u.set_id(gx.id("settings-backdrop"))
+    let t = u.anim(gx.id("settings-fade-$title"), 160)
+    if t < 1.0 { u.styles[u.styles.len() - 1].alpha = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t) * (1.0 - t) * (1.0 - t) }
+    u.occlude()
+    u.on_click(close.clone())
+    let s = gx.vflex().relative().w(w).mt(45.0).rounded(12.0).bg(a.t.center_bg).text_color(fg).text_size(14.0).border_1().border_color(fg.alpha(0.12)).shadow_lg()
+    u.el(gx.Style { max_w: gx.pct(0.95), max_h: gx.pct(0.9), ..if h > 0.0 { s.h(h) } else { s } })
+    u.on_down(.Modals(.Held))
+    u.el(gx.hflex().shrink0().h(76.0).pl(32.0).pr(18.0).border_b(1.0).border_color(fg.alpha(0.08)))
+    u.label(gx.div().flex_1().heading().text_size(22.0).line_height(28.0).semibold(), a.tr(title))
+    a.x_button(mut u, gx.div(), move close)
+    u.end()
+    u.el(gx.div().flex().flex_1().min_h0())
+    u.el(gx.vflex().w(232.0).flex_none().p(16.0).bg(fg.alpha(0.04)).border_r(1.0).border_color(fg.alpha(0.08)))
+}
+pub fn eb.App.settings_window_body(a: eb.App, mut u: gx.Ui, key: str) {
+    u.end()
+    u.el(gx.div().flex_1().min_w0().px(30.0).py(20.0).scroll_y())
+    u.scrolls(gx.id("settings-body-$key"))
+}
+/// Ends the content: the save panel may follow, then `settings_window_end`.
+pub fn eb.App.settings_window_foot(a: eb.App, mut u: gx.Ui) {
+    u.end()
+    u.end()
+    u.el(gx.div().absolute().bottom(20.0).left(232.0).right(0.0).flex().justify_center())
+}
+pub fn eb.App.settings_window_end(a: eb.App, mut u: gx.Ui) {
+    u.end()
+    u.end()
+    u.end()
+}
+
+/// What the panel over unsaved settings shows.
+pub struct PanelLook {
+    error: bool = false
+    /// Red only because leaving was refused.
+    blocked: bool = false
+    /// The error's own words, "" for the usual ones.
+    message: str = ""
+    saved: bool = false
+    saving: bool = false
+    undo: str = "Reset"
+    w: f32 = 644.0
+}
+pub fn eb.App.save_panel(a: eb.App, mut u: gx.Ui, look: PanelLook, move reset: eb.Msg, move save: eb.Msg, move dismiss: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    let bad = look.error
+    let saved = !bad && look.saved
+    let own = bad && !look.blocked && !look.message.is_empty()
+    let words = if bad && !look.blocked { "There are errors in the form above" } else if saved { "Settings saved" } else { "You have unsaved changes" }
+    let bg = if bad { t.dnd } else if saved { t.online } else { t.center_bg }
+    let lit = bad || saved
+    u.el(gx.Style { shadow: gx.LIFT + 3, ..gx.hflex().w(look.w).p(12.0).rounded(4.0).border_1().border_color(if lit { bg } else { t.fg(0.16) }).bg(bg) })
+    u.el(gx.hflex().flex_1().min_w0().gap(10.0).text_size(14.0).line_height(20.0).semibold().text_color(if lit { t.button_text } else { t.center_text }))
+    u.icon_in(gx.div().flex_none().text_color(if lit { t.button_text } else { t.fg(0.56) }), "circle-alert", 18.0)
+    u.label(gx.div().flex_1().min_w0().truncate(), if own { look.message.clone() } else { a.tr(words).to_owned() })
+    u.end()
+    if saved {
+        u.el(gx.div().flex_none().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.button_text.alpha(0.64)))
+        u.on_click(move dismiss)
+        u.icon("x", 16.0)
+        u.end()
+    } else {
+        u.el(gx.hflex().flex_none().gap(8.0))
+        a.panel_button(mut u, look.undo, false, bad, look.saving, move reset)
+        a.panel_button(mut u, if look.saving { "Saving..." } else { "Save" }, true, bad, look.saving || bad, if look.saving || bad { .None } else { move save })
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.panel_button(a: eb.App, mut u: gx.Ui, label: str, main: bool, bad: bool, off: bool, move m: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    let (bg, fg, over) = if main && off { if bad { (t.button_text.alpha(0.16), t.button_text.alpha(0.32), gx.UNSET) } else { (t.fg(0.08), t.fg(0.32), gx.UNSET) } }
+        else if bad { (t.button_text.alpha(0.12), t.button_text, t.button_text.alpha(0.16)) }
+        else if main { (t.button_bg, t.button_text, eb.darker(t.button_bg, 0.1)) }
+        else { (t.button_bg.alpha(0.08), t.button_bg, t.button_bg.alpha(0.12)) }
+    let s = gx.hflex().h(32.0).px(16.0).rounded(4.0).justify_center().bg(bg).text_color(fg).text_size(12.0).line_height(18.0).semibold()
+    u.el(if off { s } else { s.pointer().hover_bg(over) })
+    if !(m is .None) { u.on_click(move m) }
+    u.text(a.tr(label))
+    u.end()
+}
+
+// ---- The window ---------------------------------------------------------------------------------
+
+/// The URL under the name: `fixed` for the default channel, whose URL can't change.
+priv fn eb.App.cs_url_line(a: eb.App, mut u: gx.Ui, fixed: bool) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.channel_settings
+    let bad = !d.url_error.is_empty()
+    let editing = !fixed && (d.url_editing || bad)
+    let base = "${a.session.server}/${a.team_name()}/channels/"
+    u.el(gx.vflex())
+    u.el(gx.hflex().flex_wrap().min_h(36.0).text_size(12.0))
+    u.label(gx.div().mr(4.0).line_height(17.0).text_color(t.fg(0.75)), "${a.tr("URL: ")}${eb.new_channel.shorten_url(if editing { base } else { "$base${d.url}" })}")
+    if editing { a.url_input(mut u, gx.id(URL), bad, 170.0) }
+    if !fixed { a.url_edit(mut u, d.url_editing, bad, .ChannelSettings(.EditUrl)) }
+    u.end()
+    if bad { a.field_error(mut u, d.url_error, false) }
+    if fixed { u.label(gx.div().text_size(12.0).line_height(16.0).text_color(t.fg(0.64)), a.tr("The URL of the default channel cannot be changed.")) }
+    u.end()
+}
+/// The purpose (0) or the header (1): a box with an eye that shows how the text will look.
+priv fn eb.App.cs_textbox(a: eb.App, mut u: gx.Ui, which: u64) needs { eb.Io } {
+    let t = a.t
+    let (k, label, hint, max) = if which == 0 { (gx.id(PURPOSE), "Channel Purpose", "Enter a purpose for this channel (optional)", eb.new_channel.MAX_PURPOSE) } else { (gx.id(HEADER), "Channel Header", "Enter a header for this channel", HEADER_MAX) }
+    let text = u.field_text(k)
+    let shown = a.s.channel_settings.preview[which]
+    let on = u.focus == k
+    let len = js_len(text)
+    let over = len > max
+    let edge = if over { t.error } else if on { t.button_bg } else { t.fg(0.16) }
+    u.el(gx.vflex().mt(24.0))
+    u.el(gx.div().relative())
+    let s = gx.div().relative().h(80.0).rounded(4.0).border_1().border_color(edge)
+    u.el(if on || over { s } else { s.hover_border(t.fg(0.48)) })
+    if shown {
+        u.el(gx.div().size_full().px(15.0).py(12.0).scroll_y())
+        u.scrolls(gx.id2("cs-preview", which))
+        a.md(mut u, "cs-preview-md-$which", text, eb.markup.Look {})
+        u.end()
+    } else {
+        u.el(gx.div().pl(15.0).pr(40.0).pt(13.0).text_size(14.0).line_height(20.0).cursor_text())
+        a.area(mut u, gx.div().w_full().h(60.0), k, a.tr(hint), gx.FieldOpts { hint: t.fg(0.64) }, [])
+        u.end()
+    }
+    if !text.trim().is_empty() {
+        let e = gx.div().absolute().top(5.0).right(5.0).size(32.0).rounded(4.0).flex().items_center().justify_center().pointer()
+        u.el(if shown { e.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { e.text_color(t.fg(0.56)).hover_bg(t.fg(0.08)).hover_text(t.fg(0.72)) })
+        u.on_click(.ChannelSettings(.Preview(which)))
+        u.icon("eye", 18.0)
+        u.end()
+    }
+    u.end()
+    if on || !text.is_empty() {
+        u.label(gx.div().absolute().top(-7.0).left(12.0).px(4.0).bg(t.center_bg).text_size(10.0).line_height(14.0).text_color(if over || on { edge } else { t.fg(0.75) }), a.tr(label))
+    }
+    u.end()
+    if over {
+        let words = if which == 0 { "The text entered exceeds the character limit. The channel purpose is limited to {maxLength} characters." } else { "The text entered exceeds the character limit. The channel header is limited to {maxLength} characters." }
+        u.el(gx.div().flex().items_start())
+        u.el(gx.div().flex_1())
+        a.field_error(mut u, a.fmt(words, [("maxLength", "$max")]), true)
+        u.end()
+        u.label(gx.div().mt(5.0).text_size(12.0).line_height(16.0).text_color(t.error), "$len/$max")
+        u.end()
+    } else {
+        let words = if which == 0 { "Describe how this channel should be used." } else { "This is the text that will appear in the header of the channel beside the channel name. You can use markdown to include links by typing [Link Title](http://example.com)." }
+        u.label(gx.div().mt(4.0).text_size(12.0).line_height(16.0).text_color(t.fg(0.64)), a.tr(words))
+    }
+    u.end()
+}
+priv fn eb.App.cs_info(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let d = a.s.channel_settings
+    u.el(gx.vflex().pb(80.0))
+    u.label(gx.div().mb(4.0).heading().text_size(16.0).line_height(20.0).semibold(), a.tr("Channel Info"))
+    u.el(gx.div().mt(24.0))
+    a.name_input(mut u, gx.id(NAME), "Enter a name for your channel", d.name_error)
+    u.end()
+    a.cs_url_line(mut u, c.name == "town-square")
+    u.el(gx.div().mt(16.0))
+    let off = [c.kind == "P" || !a.has_perm(c, "convert_private_channel_to_public"), !a.has_perm(c, "convert_public_channel_to_private")]
+    a.kind_cards(mut u, d.private, off, eb.new_channel.KINDS, [.ChannelSettings(.Kind(false)), .ChannelSettings(.Kind(true))])
+    u.end()
+    if a.cs_discoverable_shown(c) {
+        u.el(gx.div().mt(24.0))
+        a.discoverable_switch(mut u, d.discoverable, a.has_perm(c, "manage_private_channel_discoverability"), .ChannelSettings(.Discoverable))
+        u.end()
+    }
+    if a.category_sorting() {
+        u.el(gx.div().mt(24.0))
+        a.render_category_field(mut u)
+        u.end()
+    }
+    a.cs_textbox(mut u, 0)
+    a.cs_textbox(mut u, 1)
+    u.end()
+}
+pub fn eb.App.render_rename_channel(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let d = a.s.channel_settings
+    let .Some(c) = a.channels.get(d.channel) else { return }
+    a.modal_begin(mut u, "Rename Channel", 600.0, .ChannelSettings(.Close))
+    u.el(gx.vflex().pt(8.0).mb(-28.0).text_size(14.0))
+    a.name_input(mut u, gx.id(NAME), "Enter a name for your channel", d.name_error)
+    a.cs_url_line(mut u, c.name == "town-square")
+    if !d.error.is_empty() && d.url_error.is_empty() { a.field_error(mut u, d.error, false) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .ChannelSettings(.Close))
+    a.mm_button(mut u, .Primary, "Save", if d.saving { .None } else { .ChannelSettings(.Save) })
+    u.end()
+    a.modal_end(mut u)
+}
+pub fn eb.App.render_channel_settings(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let d = a.s.channel_settings
+    if d.rename { a.render_rename_channel(mut u); return }
+    let tabs = a.settings_tabs(d.channel)
+    if !tabs.contains(d.tab) { u.out.push(.ChannelSettings(.Retab)); return }
+    let .Some(c) = a.channels.get(d.channel) else { return }
+    a.settings_window(mut u, "Channel Settings", 920.0, 804.0, .ChannelSettings(.Close))
+    for tab in tabs {
+        let (label, glyph) = match tab { .Info => ("Info", "info"), .Configuration => ("Configuration", "settings"), .Archive => ("Archive Channel", "archive-outline") }
+        a.settings_tab_item(mut u, label, glyph, tab == d.tab, .ChannelSettings(.Switch(tab)))
+    }
+    a.settings_window_body(mut u, "channel")
+    match d.tab {
+        .Info => a.cs_info(mut u, c)
+        .Configuration => {
+            u.el(gx.div().flex().items_start().gap(24.0))
+            u.el(gx.vflex().flex_1().min_w0().gap(8.0))
+            u.label(gx.div().text_size(14.0).line_height(20.0).bold(), a.tr("Join/Leave System Messages"))
+            u.label(gx.div().text_size(12.0).line_height(17.0).text_color(a.t.fg(0.75)), a.tr("When enabled, join and leave system messages are shown in this channel for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on."))
+            u.end()
+            a.cs_toggle(mut u, d.join_leave, .ChannelSettings(.JoinLeave))
+            u.end()
+        }
+        .Archive => {
+            u.el(gx.vflex().gap(16.0).text_size(14.0).line_height(20.0))
+            u.label(gx.div(), a.tr("Archiving a channel removes it from the user interface, but doesn't permanently delete the channel. New messages can't be posted to archived channels."))
+            u.el(gx.hflex())
+            a.mm_button(mut u, .Danger, "Archive this channel", .ChannelSettings(.Ask))
+            u.end()
+            u.end()
+        }
+    }
+    a.settings_window_foot(mut u)
+    if d.panel == .Saved || a.cs_unsaved(u) {
+        let blocked = a.now < d.blocked
+        let bad = blocked || a.cs_form_errors(u) || d.panel == .Error
+        let look = PanelLook { error: bad, blocked, message: if d.tab == .Configuration { d.error.clone() } else { "" }, saved: d.panel == .Saved, saving: d.saving }
+        a.save_panel(mut u, look, .ChannelSettings(.Reset), .ChannelSettings(.Save), .ChannelSettings(.Dismiss))
+    }
+    a.settings_window_end(mut u)
+    a.cs_question(mut u, c)
+}
+priv fn eb.App.cs_question(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let ask = a.s.channel_settings.ask
+    if ask == .None { return }
+    let private = ask == .Private
+    let name = c.display_name.clone()
+    let bold = "<b>$name</b>"
+    let title = if private { a.fmt("Convert {displayName} to a private channel?", [("displayName", name.clone())]) } else { a.tr("Archive channel?").to_owned() }
+    let first = if private { a.fmt("When you convert {displayName} to a private channel, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private channel is by invitation only.", [("displayName", bold.clone())]) }
+        else { a.tr("This will archive the channel from the team. Channel contents will still be accessible by channel members.").to_owned() }
+    let second = if private { a.fmt("Are you sure you want to convert {displayName} to a private channel?", [("displayName", bold)]) }
+        else { a.fmt("Are you sure you wish to archive the <strong>{display_name}</strong> channel?", [("display_name", name)]).replace("<strong>", "<b>").replace("</strong>", "</b>") }
+    a.second_begin(mut u, title, !private, .ChannelSettings(.No))
+    u.el(gx.vflex().px(32.0).pt(8.0).gap(10.0).text_size(14.0).line_height(20.0))
+    for p in [first, second] {
+        u.el(if private { gx.div() } else { gx.div().text_center() })
+        u.bold_runs(p, 600)
+        u.end()
+    }
+    u.end()
+    let s = gx.hflex().px(32.0).py(32.0).gap(8.0)
+    u.el(if private { s.justify_end() } else { s.justify_center() })
+    a.mm_button(mut u, .Tertiary, if private { "No, cancel" } else { "Cancel" }, .ChannelSettings(.No))
+    a.mm_button(mut u, if private { .Primary } else { .Danger }, if private { "Yes, convert to private channel" } else { "Confirm" }, .ChannelSettings(.Yes))
+    u.end()
+    a.second_end(mut u)
+}
+
+test "lengths and what an error is about" {
+    assert js_len("a😀я") == 4
+    assert about_url("A channel with that URL already exists") && !about_url("Something went wrong.")
+}

@@ -1,0 +1,231 @@
+s	source.clojure
+s	invalid.illegal.clojure
+s	punctuation.section.parens.begin.clojure
+s	punctuation.section.brackets.begin.clojure
+s	punctuation.section.braces.begin.clojure
+s	punctuation.definition.string.begin.clojure
+s	keyword.operator.macro.clojure
+s	constant.character.clojure
+s	constant.language.clojure
+s	punctuation.definition.keyword.clojure
+s	constant.other.keyword.clojure
+s	invalid.deprecated.clojure
+s	punctuation.definition.numeric.sign.clojure
+s	storage.type.numeric.clojure
+s	constant.numeric.integer.decimal.clojure
+s	punctuation.definition.numeric.base.clojure
+s	constant.numeric.integer.hexadecimal.clojure
+s	constant.numeric.integer.other.clojure
+s	punctuation.separator.rational.clojure
+s	constant.numeric.rational.decimal.clojure
+s	punctuation.separator.decimal.clojure
+s	constant.numeric.float.decimal.clojure
+s	punctuation.definition.comment
+s	comment.line.clojure
+s	punctuation.comma.clojure
+s	comment.punctuation.comma.clojure
+s	storage.type.clojure
+s	storage.modifier.def.clojure
+s	variable.function.clojure
+s	storage.modifier.fn.clojure
+s	storage.modifier.declare.clojure
+s	punctuation.section.brackets.end.clojure
+s	punctuation.section.braces.end.clojure
+s	string.quoted.double.clojure
+s	constant.character.escape.clojure
+s	punctuation.definition.string.end.clojure
+s	entity.name.type.clojure
+s	entity.name.function.fn.clojure
+s	entity.name.function.clojure
+s	punctuation.section.parens.end.clojure
+s	entity.name.function.forward-decl.clojure
+s	constant.other.symbolic.clojure
+s	string.regexp.clojure
+s	entity.other.inherited-class.clojure
+r	
+r	[)\]}]
+r	\(
+r	\[
+r	#?{
+r	"
+r	#
+r	'|`|~|@
+r	\\\S[^\s,;\(\)\[\]{}\"`~@\^\\#']*
+r	(?:nil|true|false)(?=[\s,;\(\)\[\]{}\"`~@\^\\])
+r	(:):?[^:\s,;\(\)\[\]{}\"`~@\^\\][^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	[-+]?0\d+N?(?=[\s,;\(\)\[\]{}\"`~@\^\\])
+r	([-+]?)\d+(N?)(?=[\s,;\(\)\[\]{}\"`~@\^\\#'])
+r	([-+]?)(0[Xx])\h+(N?)(?=[\s,;\(\)\[\]{}\"`~@\^\\#'])
+r	([-+]?)((?:[2-9]|[1-9]\d+)[Rr])[0-9A-Za-z]+(?=[\s,;\(\)\[\]{}\"`~@\^\\#'])
+r	([-+]?)\d+(/)\d+(?=[\s,;\(\)\[\]{}\"`~@\^\\#'])
+r	([-+]?)\d+(?:(?:(\.)\d+(?:[eE][-+]?\d+)?|(?:[eE][-+]?\d+))(M)?|(M))(?=[\s,;\(\)\[\]{}\"`~@\^\\#'])
+r	[^\s,;\(\)\[\]{}\"`~@\^\\]+
+r	(;+|#!)(.|\s)*
+r	,
+r	\^
+r	defprotocol[^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	definterface[^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	(?:deftype|defrecord)[^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	defmethod[^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	def[^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	(?:reify|proxy|extend-protocol|extend-type)[^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	fn\*?(?=[\s,;\(\)\[\]{}\"`~@\^\\])
+r	declare[^\s,;\(\)\[\]{}\"`~@\^\\]*
+r	(?=\S)
+r	\]
+r	}
+r	\\.
+r	(?=\s)
+r	_
+r	'
+r	(?=[\^:])
+r	(?:/|[^\s,;\(\)\[\]{}\"`~@\^\\\d#':][^\s,;\(\)\[\]{}\"`~@\^\\]*)
+r	\)
+r	(?=")
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						match-expr
+i	4
+m	1	1				
+m	2	2		+5		
+m	3	3		+6		
+m	4	4		+7		
+m	5	5		+8		
+m	6	6		+9		
+m	7	6		+10		
+m	8	7				
+m	9	8				
+m	10	10	1=9			
+m	11	11				
+m	12	14	1=12;2=13			
+m	13	16	1=12;2=15;3=13			
+m	14	17	1=12;2=15			
+m	15	19	1=12;2=18			
+m	16	21	1=12;2=20;3=13;4=13			
+m	17					
+c						match-noise
+m	18	23	1=22			
+m	19	24,25				
+m	20	6		+10		
+c						pop-list-head
+i	4
+m	21	26		=11		
+m	22	26		=12		
+m	23	26		=13		
+m	24	27		=14		
+m	25	27		=15		
+m	26	28		=16		
+m	27	29		=14		
+m	28	30		=17		
+m	29			=18		
+c						
+m	30	31		<		
+i	3
+c						
+m	31	32		<		
+i	3
+c	33					pop-string-tail
+m	32	34				
+m	5	35		<		
+c						pop-dispatch-expr
+m	33			=19		
+m	34	6		=10		
+m	6	6		=20		
+m	35	6		<		
+m	5	5		=21		
+m	36			<		
+m	29			=19		
+c						pop-expr
+i	4
+m	1	1		<		
+m	2	2		=5		
+m	3	3		=22		
+m	4	4		=23		
+m	5	5		=8		
+m	6	6		=9		
+m	7	6		=10		
+m	8	7		<		
+m	9	8		<		
+m	10	10	1=9	<		
+m	11	11		<		
+m	12	14	1=12;2=13	<		
+m	13	16	1=12;2=15;3=13	<		
+m	14	17	1=12;2=15	<		
+m	15	19	1=12;2=18	<		
+m	16	21	1=12;2=20;3=13;4=13	<		
+m	17			<		
+c						pop-declare-protocol-list-tail
+i	24
+m	37	36		=25		
+i	26
+c						pop-declare-interface-list-tail
+i	24
+m	37	36		=27		
+i	26
+c						pop-declare-type-list-tail
+i	24
+m	37	36		=16		
+i	26
+c						pop-fn-list-tail
+i	24
+m	37	37		=28		
+i	26
+c						pop-declare-def-list-tail
+i	24
+m	37	38		=28		
+i	26
+c						pop-type-list-tail
+m	38	39		<		
+m	2	2		+14		
+i	29
+i	3
+c						pop-declare-list-tail
+i	24
+m	37	40		=28		
+i	26
+c						pop-invoke-list-tail
+i	24
+m	37	28		=28		
+i	26
+c						pop-dispatch-tag-expr
+i	4
+m	37	6		<		
+m	29			=10		
+c						pop-symbolic-value
+i	4
+m	17	41		<		
+m	29			=10		
+c	42					pop-regexp-tail
+m	5	35		<		
+m	0			+71:4	30	
+c						
+m	30	31		<		
+i	3
+c						
+m	31	32		<		
+i	3
+c						match-constant-set-normal-list-tail
+i	4
+m	9	8		=28		
+c						pop-protocol-list-tail
+m	38	39		<		
+m	2	2		+15		
+i	3
+c						set-normal-list-tail
+m	29			=28		
+c						pop-interface-list-tail
+m	38	39		<		
+m	2	2		+14		
+i	3
+c						pop-list-tail
+m	38	39		<		
+i	3
+c						match-symbol-implemented-or-extended
+m	9	8				
+m	37	43				
+c						
+m	39			<		

@@ -1,0 +1,66 @@
+s	source.pascal
+s	keyword.control.pascal
+s	storage.type.prototype.pascal
+s	entity.name.function.prototype.pascal
+s	meta.function.prototype.pascal
+s	storage.type.function.pascal
+s	entity.name.function.pascal
+s	meta.function.pascal
+s	constant.numeric.pascal
+s	punctuation.whitespace.comment.leading.pascal
+s	punctuation.definition.comment.pascal
+s	punctuation.definition.string.begin.pascal
+s	comment.line.double-dash.pascal.one
+s	comment.line.double-slash.pascal.two
+s	comment.block.pascal.one
+s	comment.block.pascal.two
+s	string.quoted.double.pascal
+s	punctuation.definition.string.end.pascal
+s	constant.character.escape.pascal
+s	string.quoted.single.pascal
+s	constant.character.escape.apostrophe.pascal
+r	
+r	\b(?i:(absolute|abstract|all|and|and_then|array|as|asm|attribute|begin|bindable|case|class|const|constructor|destructor|div|do|do|else|end|except|export|exports|external|far|file|finalization|finally|for|forward|goto|if|implementation|import|in|inherited|initialization|interface|interrupt|is|label|library|mod|module|name|near|nil|not|object|of|only|operator|or|or_else|otherwise|packed|pow|private|program|property|protected|public|published|qualified|record|repeat|resident|restricted|segment|set|shl|shr|then|to|try|type|unit|until|uses|value|var|view|virtual|while|with|xor))\b
+r	\b(?i:(function|procedure))\b\s+(\w+(\.\w+)?)(\(.*?\))?;\s*(?=(?i:attribute|forward|external))
+r	\b(?i:(function|procedure))\b\s+(\w+(\.\w+)?)
+r	\b((0(x|X)[0-9a-fA-F]*)|(([0-9]+\.?[0-9]*)|(\.[0-9]+))((e|E)(\+|-)?[0-9]+)?)(L|l|UL|ul|u|U|F|f|ll|LL|ull|ULL)?\b
+r	(^[ \t]+)?(--)
+r	(^[ \t]+)?(//)
+r	\(\*
+r	\{
+r	"
+r	'
+r	\n
+r	\*\)
+r	\}
+r	\\.
+r	''
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	4	1=2;2=3			
+m	3	7	1=5;2=6			
+m	4	8				
+m	5		1=9;2=10	+3		
+m	6		1=9;2=10	+4		
+m	7		0=10	+5		
+m	8		0=10	+6		
+m	9		0=11	+7		
+m	10		0=11	+8		
+c	12					
+m	11			<		
+c	13					
+m	11			<		
+c	14					
+m	12		0=10	<		
+c	15					
+m	13		0=10	<		
+c	16					
+m	9		0=17	<		
+m	14	18				
+c	19					
+m	15	20				
+m	10		0=17	<		

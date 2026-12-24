@@ -1,0 +1,440 @@
+/// Answers to a message and quotes inside one. An answer ends with a permalink on a line of its own, a quote is
+/// a blockquote whose last line is `> — [name](permalink)`: other clients show both as they are, this one draws
+/// a card. Ported from `src/chat/reply_ref.rs`.
+namespace eb.reply_ref
+
+const CARD_GROUP: u8 = 53
+
+pub struct State {
+    /// What was selected in a post when its tools or its menu came up: a press on them clears the selection.
+    pick: Option<(str, eb.Pane, str)> = .None
+}
+
+pub enum Msg {
+    /// A press on a quote: to the message it is from.
+    Jump(str, eb.Pane)
+    /// Takes the quote off the box.
+    Remove(eb.Pane)
+    /// The message shown has been lit long enough.
+    Dim(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Jump(post, pane) => {
+            let k = u.scale
+            if is_plain_click((u.mx - u.press_x) / k, (u.my - u.press_y) / k, !u.selected().trim().is_empty()) { a.jump_to_quoted(mut u, post, pane) }
+        }
+        .Remove(pane) => if pane != .Edit { let _ = a.reply_refs.remove(a.composer_key[pane.ix()]) }
+        .Dim(post) => if a.highlight == post { a.highlight = "" }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- The texts ------------------------------------------------------------------------------------
+
+/// `text` as an answer to the message at `link`.
+pub fn with_reference(text: str, link: str) -> str {
+    let t = text.trim_end()
+    if t.is_empty() { link.clone() } else { "$t\n$link" }
+}
+/// The body of an answer and the message it answers.
+pub fn split_reply(message: str, base: str) -> Option<(str, str)> {
+    if !message.contains("/pl/") { return .None }
+    let m = message.trim_end()
+    let from = m.len()
+    while from > 0 && m.byte(from - 1) != '\n' { from -= 1 }
+    let .Some(id) = permalink_id(m[from..m.len()].trim(), base) else { return .None }
+    .Some((m[0..from].trim_end(), id))
+}
+/// The post of `base/team/pl/id`.
+fn permalink_id(link: str, base_: str) -> Option<str> {
+    let n = base_.len()
+    while n > 0 && base_.byte(n - 1) == '/' { n -= 1 }
+    if n == 0 || link.len() < n || !link.is_char_boundary(n) || eb.lower(link[0..n].clone()) != eb.lower(base_[0..n].clone()) { return .None }
+    let rest = link[n..link.len()].clone()
+    if !rest.starts_with("/") { return .None }
+    let cut = rest.find("/pl/") catch { std.NotFound { .. } => { return .None } }
+    if cut < 2 || rest.len() != cut + 30 { return .None }
+    for i in 1..rest.len() {
+        let c = rest.byte(i)
+        let word = c >= 'a' && c <= 'z' || c >= '0' && c <= '9'
+        if i >= cut && i < cut + 4 || word || i < cut && (c == '-' || c == '_') { continue }
+        return .None
+    }
+    .Some(rest[cut + 4..rest.len()].clone())
+}
+
+/// A piece of a message: its own text, or a quote (`text` is what was quoted) of `post` by `name`.
+pub struct Segment { quote: bool = false, text: str = "", post: str = "", link: str = "", name: str = "" }
+
+pub fn split_quotes(message: str, base: str) -> Vec<Segment> {
+    let out: Vec<Segment> = []
+    if !message.contains("/pl/") {
+        push_text(mut out, message)
+        return out
+    }
+    let none = message.len() + 1
+    let text_from: u64 = 0
+    let quote_from = none
+    let fence: u8 = 0
+    let at: u64 = 0
+    while at < message.len() {
+        let start = at
+        while at < message.len() && message.byte(at) != '\n' { at += 1 }
+        if at < message.len() { at += 1 }
+        let i = start
+        while i < at && message.byte(i) == ' ' { i += 1 }
+        let near = i - start < 4
+        let lead = message[i..at]
+        let opens: u8 = if lead.starts_with("```") { '`' } else if lead.starts_with("~~~") { '~' } else { 0 }
+        if fence != 0 || near && opens != 0 {
+            if fence == 0 { fence = opens } else if near && opens == fence { fence = 0 }
+            quote_from = none
+            continue
+        }
+        if !near || !lead.starts_with(">") { quote_from = none; continue }
+        if quote_from == none { quote_from = start }
+        if attribution(message[i + 1..at], base) is .Some(x) {
+            push_text(mut out, message[text_from..quote_from])
+            out.push(Segment { quote: true, text: fragment_of(message[quote_from..start]), name: x.0, link: x.1, post: x.2 })
+            text_from = at
+            quote_from = none
+        }
+    }
+    push_text(mut out, message[text_from..message.len()])
+    out
+}
+/// The text without empty lines around it.
+fn push_text(mut out: Vec<Segment>, s_: str) {
+    let s = s_.trim_end()
+    let from: u64 = 0
+    for i in 0..s.len() {
+        if !eb.is_space(s.byte(i).to_u32()) { break }
+        if s.byte(i) == '\n' { from = i + 1 }
+    }
+    if from < s.len() { out.push(Segment { text: s[from..s.len()].clone() }) }
+}
+fn fragment_of(lines: str) -> str {
+    let out: str = ""
+    let n: u64 = 0
+    for l in lines.lines() {
+        let t = l.trim_start()
+        if t.starts_with(">") { t = t[1..t.len()].clone() }
+        if t.starts_with(" ") { t = t[1..t.len()].clone() }
+        if n > 0 { out.push("\n") }
+        out.push(t.trim_end())
+        n += 1
+    }
+    let a: u64 = 0
+    let b = out.len()
+    while a < b && out.byte(a) == '\n' { a += 1 }
+    while b > a && out.byte(b - 1) == '\n' { b -= 1 }
+    out[a..b].clone()
+}
+/// `— [name](link)`: the name as written, the link, its post.
+fn attribution(rest: str, base: str) -> Option<(str, str, str)> {
+    let s = rest.trim()
+    let d: u64 = if s.starts_with("—") || s.starts_with("–") { 3 } else if s.starts_with("-") { 1 } else { return .None }
+    s = s[d..s.len()].trim_start()
+    if !s.starts_with("[") { return .None }
+    let i: u64 = 1
+    while i < s.len() && s.byte(i) != ']' { i += if s.byte(i) == '\\' { 2 } else { 1 } }
+    if i + 2 >= s.len() || s.byte(i + 1) != '(' || !s.ends_with(")") { return .None }
+    let link = s[i + 2..s.len() - 1].trim()
+    let .Some(id) = permalink_id(link, base) else { return .None }
+    .Some((s[1..i].clone(), link, id))
+}
+fn escape_name(name: str) -> str { name.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]").replace("\n", " ").replace("\r", " ") }
+pub fn unescape_name(name: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0
+    while i < name.len() {
+        if name.byte(i) == '\\' && i + 1 < name.len() { i += 1 }
+        out.push_byte(name.byte(i))
+        i += 1
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+/// The lines of a quote as they are sent, without empty ones at its ends.
+pub fn quote_block(fragment: str, name: str, link: str) -> str {
+    let out: str = ""
+    let blank = false
+    for l in fragment.lines() {
+        let t = l.trim()
+        if t.is_empty() { blank = !out.is_empty(); continue }
+        if blank { out.push(">\n") }
+        blank = false
+        out.push("> $t\n")
+    }
+    out.push("> — [${escape_name(name)}]($link)\n\n")
+    out
+}
+/// What goes between `before` and a quote, so that it starts a block.
+pub fn quote_lead(before: str) -> str {
+    let n = before.len()
+    while n > 0 && (before.byte(n - 1) == ' ' || before.byte(n - 1) == '\t') { n -= 1 }
+    let b = before[0..n]
+    if b.is_empty() || b.ends_with("\n\n") || b.ends_with("\n\r\n") { "" } else if b.ends_with("\n") { "\n" } else { "\n\n" }
+}
+
+/// The post of a permalink embed.
+pub fn embed_post_id(e: str) -> Option<str> {
+    let d = eb.js.doc(std.bytes.of_str(e))
+    let .Some(n) = eb.js.root(d) else { return .None }
+    let .Some(x) = eb.js.get(n, "data") else { return .None }
+    let id = eb.js.s(x, "post_id")
+    if id.is_empty() { if eb.js.get(x, "post") is .Some(p) { id = eb.js.s(p, "id") } }
+    if id.is_empty() { .None } else { .Some(id) }
+}
+/// The copy of post `id` that `p` carries.
+fn embedded(p: eb.Post, id: str) -> Option<eb.Post> {
+    for e in p.embeds {
+        if !e.contains(id) || !e.contains("permalink") { continue }
+        let d = eb.js.doc(std.bytes.of_str(e))
+        let .Some(n) = eb.js.root(d) else { continue }
+        let .Some(x) = eb.js.get(n, "data") else { continue }
+        if eb.js.get(x, "post") is .Some(q) { if eb.js.s(q, "id") == id { return .Some(eb.Post.read(q)) } }
+    }
+    .None
+}
+/// A message in a line or two: its words, or those of its first attachment.
+pub fn quote_summary(message: str, props: str) -> str {
+    let more = ""
+    if props.contains("\"attachments\"") {
+        let d = eb.js.doc(std.bytes.of_str(props))
+        if eb.js.root(d) is .Some(n) {
+            if eb.js.get(n, "attachments") is .Some(list) {
+                if list.is_array() {
+                    let it = list.elems()
+                    if it.next(n) is .Some(x) {
+                        more = eb.js.s(x, "fallback").trim()
+                        if more.is_empty() {
+                            for k in ["pretext", "title", "text"] {
+                                let v = eb.js.s(x, k).trim()
+                                if v.is_empty() { continue }
+                                if !more.is_empty() { more.push("\n\n") }
+                                more.push(v)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let own = eb.markup.strip_markdown(message)
+    let rest = eb.markup.strip_markdown(more)
+    if own.is_empty() { rest } else if rest.is_empty() { own } else { "$own — $rest" }
+}
+/// `text` as markdown that shows it letter for letter.
+pub fn plain_markdown(text: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let start: u64 = 0
+    let digits = true
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        let first = i == start
+        if first && (c == '-' || c == '+' || c == '=') || !first && digits && (c == '.' || c == ')') || special(c) { out.push_byte('\\') }
+        out.push_byte(c)
+        if c == '\n' { start = i + 1; digits = true } else if !eb.digit(c) { digits = false }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+fn special(c: u8) -> bool {
+    match c { '\\' | '`' | '*' | '[' | ']' | '<' | '>' | '~' | '|' | '#' | '!' => true, _ => false }
+}
+/// A press that neither moved nor selected anything.
+pub fn is_plain_click(dx: f32, dy: f32, selected: bool) -> bool { !selected && dx * dx + dy * dy <= 16.0 }
+
+// ---- A message's own ------------------------------------------------------------------------------
+
+/// The body and the answered post when `p` is an answer.
+pub fn eb.App.reply_split(a: eb.App, p: eb.Post) -> Option<(str, str)> { if p.is_system() { .None } else { split_reply(p.message, a.net.base) } }
+/// The pieces of a message that has quotes in it.
+pub fn eb.App.quote_split(a: eb.App, p: eb.Post) -> Option<Vec<Segment>> {
+    if p.is_system() || !p.message.contains("/pl/") { return .None }
+    let text = if a.reply_split(p) is .Some(x) { x.0.clone() } else { p.message.clone() }
+    let out = split_quotes(text, a.net.base)
+    for s in out { if s.quote { return .Some(out) } }
+    .None
+}
+/// What a message says without the messages it quotes.
+pub fn eb.App.own_words(a: eb.App, p: eb.Post, between: str) -> str {
+    if a.quote_split(p) is .Some(list) {
+        let out: Vec<str> = []
+        for s in list { if !s.quote { out.push(s.text.clone()) } }
+        return std.text.join(out, between)
+    }
+    if a.reply_split(p) is .Some(x) { x.0.clone() } else { p.message.clone() }
+}
+priv fn eb.App.quote_text(a: eb.App, p: eb.Post) -> str {
+    let t = quote_summary(a.own_words(p, "\n\n"), p.props)
+    if t.is_empty() && !p.files.is_empty() { p.files[0].name.clone() } else { t }
+}
+/// Text to quote as markdown; a lone emoji stays small.
+pub fn eb.App.quoted_md(a: eb.App, text: str) -> str {
+    let m = plain_markdown(text)
+    let md = a.prepare(m)
+    if eb.markup.is_jumbo(md) { a.prepare("$m\u{200B}") } else { md }
+}
+
+/// The post the box of a pane answers.
+pub fn eb.App.reply_ref(a: eb.App, pane: eb.Pane) -> Option<str> { if pane == .Edit { .None } else { a.reply_refs.get_cloned_str(a.composer_key[pane.ix()]) } }
+
+// ---- Quoting ----------------------------------------------------------------------------------------
+
+/// "Reply with quote": what is selected in the post, or all of it.
+pub fn eb.App.quote_post(mut a: eb.App, mut u: gx.Ui, post: str, pane: eb.Pane) needs { eb.Io } {
+    let p = eb.Post {}
+    if a.post_of(post) is .Some(x) { p = x.to_owned() } else { return }
+    let ch = p.channel_id.clone()
+    let thread = pane == .Rhs && a.rhs is .Thread(_)
+    let target: eb.Pane = if thread { .Rhs } else { .Center }
+    let k = eb.draft_key(ch, "")
+    if thread { let t = a.pane_target(.Rhs); k = eb.draft_key(t.0, t.1) }
+    let words = a.quoted_selection(mut u, post, pane).trim()
+    let placed = false
+    if words.is_empty() { a.reply_refs.insert(k, post.clone()) } else {
+        let q = eb.quote_box.Quoted { post: post.clone(), link: a.post_link(post), name: a.display_name(p), fragment: words }
+        if a.composer_key[target.ix()] == k { placed = a.split_for_quote(mut u, target, q) } else {
+            let d = eb.Draft { channel_id: eb.key_channel(k), root_id: eb.key_root(k) }
+            if a.drafts.get(k) is .Some(x) { d = x.to_owned() }
+            d.message = "${d.message}${quote_lead(d.message)}${quote_block(q.fragment, q.name, q.link)}"
+            d.update_at = a.now_ms
+            a.drafts.put(k, d)
+        }
+    }
+    if !thread && (a.channel_id != ch || a.view != .Channel) {
+        if a.channels.has(ch) { a.open_channel(mut u, ch) } else { a.open_permalink(mut u, post) }
+    }
+    if !placed { u.focus_on(target.box()) }
+    u.dirty = true
+}
+/// Keeps what is selected in a post for a quote.
+pub fn eb.App.note_quote_pick(mut a: eb.App, mut u: gx.Ui, post: str, pane: eb.Pane) needs { eb.Io } {
+    let t = u.selected_of(gx.id(post))
+    a.s.reply_ref.pick = if t.trim().is_empty() { .None } else { .Some((post.clone(), pane, t)) }
+}
+priv fn eb.App.quoted_selection(mut a: eb.App, mut u: gx.Ui, post: str, pane: eb.Pane) -> str needs { eb.Io } {
+    let now = u.selected_of(gx.id(post))
+    let kept = ""
+    if a.s.reply_ref.pick is .Some(x) { if x.0 == post && x.1 == pane { kept = x.2.clone() } }
+    a.s.reply_ref.pick = .None
+    if now.trim().is_empty() { return kept }
+    u.unselect()
+    now
+}
+
+/// Shows the message a quote is from, lit for four seconds.
+pub fn eb.App.jump_to_quoted(mut a: eb.App, mut u: gx.Ui, post: str, pane: eb.Pane) needs { eb.Io } {
+    if pane == .Rhs && a.rhs is .Thread(_) && has_row(a.rhs_rows, post) {
+        u.list_reveal(eb.Scroller.Rhs.key(), gx.id("post-$post"))
+        a.flash(mut u, post)
+        return
+    }
+    let here = if a.post_of(post) is .Some(p) { a.view == .Channel && p.channel_id == a.channel_id } else { false }
+    if here && has_row(a.rows, post) {
+        u.list_reveal(eb.Scroller.Center.key(), gx.id("post-$post"))
+        a.flash(mut u, post)
+        return
+    }
+    a.open_permalink(mut u, post)
+}
+fn has_row(rows: [eb.Row], post: str) -> bool {
+    for r in rows { if r is .Post { id, .. } { if id == post { return true } } }
+    false
+}
+priv fn eb.App.flash(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    a.highlight = post.clone()
+    u.dirty = true
+    a.later(4000, .ReplyRef(.Dim(post.clone())))
+}
+
+// ---- Drawing ----------------------------------------------------------------------------------------
+
+/// Asks for a user that something on the screen shows and nobody knows.
+pub fn eb.App.need_user(a: eb.App, mut u: gx.Ui, uid: str) { if !uid.is_empty() && a.users.get(uid) is .None { u.out.push(.Users(.Want(uid.clone()))) } }
+
+/// The author and the words of a quoted post. `frag`: the words are the text read under this key, by `name`.
+pub fn eb.App.quote_content(a: eb.App, mut u: gx.Ui, post: str, copy: Option<eb.Post>, lines: u16, frag: u64, name: str, place: str, group: u64) needs { eb.Io } {
+    let t = a.t
+    let known = true
+    let rev: u64 = 0
+    let p = if a.posts.find(post) is .Some(i) { rev = a.posts.list[i].rev.to_u64(); a.posts.list[i].p.clone() } else if copy is .Some(x) { x.clone() } else { known = false; eb.Post {} }
+    let bold = gx.div().min_w0().truncate().text_size(13.0).bold().text_color(t.center_text)
+    u.el(gx.div().relative().w_full().min_w0().pl(16.0))
+    u.leaf_el(gx.div().absolute().left(0.0).top(0.0).bottom(0.0).w(4.0).rounded(2.0).bg(t.button_bg))
+    u.el(gx.vflex().w_full().min_w0().gap(4.0))
+    if known {
+        a.need_user(mut u, p.user_id)
+        u.el(gx.hflex().gap(6.0).min_w0())
+        if p.is_webhook() { a.webhook_avatar(mut u, p, 20.0) } else { a.avatar(mut u, p.user_id, 20.0, gx.UNSET) }
+        u.label(bold, a.display_name(p))
+        u.label(gx.div().shrink0().text_size(12.0).text_color(t.fg(0.64)), a.relative_time(p.create_at))
+        u.end()
+    } else if frag != 0 {
+        u.el(gx.hflex().min_w0())
+        u.label(bold, name)
+        u.end()
+    }
+    let look = eb.markup.Look { lines, live: false, group }
+    if frag != 0 || known && p.delete_at == 0 {
+        let k = if frag != 0 { frag } else { gx.hash(gx.hash_bytes(gx.id(place), p.id), rev) }
+        if !u.md_has(k) { a.md_put(mut u, k, a.quoted_md(a.quote_text(p))) }
+        a.md_show(mut u, k, look)
+    } else {
+        u.label(gx.div().text_size(14.0).text_color(t.fg(0.64)), a.tr("(message deleted)"))
+    }
+    u.end()
+    u.end()
+}
+/// A quote inside a message: `row` names its place, `host` is the message.
+pub fn eb.App.render_reply_quote(a: eb.App, mut u: gx.Ui, post: str, host: eb.Post, frag: u64, name: str, pane: eb.Pane, row: str) needs { eb.Io } {
+    let place = "reply-quote-${pane.ix()}-$row"
+    u.el(gx.div().w_full().min_w0().mt(2.0).mb(4.0).py(2.0).pr(8.0).rounded(4.0).hover_bg(a.t.fg(0.04)).pointer())
+    u.set_id(gx.id(place))
+    u.on_click(.ReplyRef(.Jump(post.clone(), pane)))
+    a.quote_content(mut u, post, embedded(host, post), if frag != 0 { 6 } else { 3 }, frag, name, place, eb.post_view.list_key(pane))
+    u.end()
+}
+/// The card over the text of the box: the message being answered.
+pub fn eb.App.render_reply_ref(a: eb.App, mut u: gx.Ui, pane: eb.Pane, eye: bool) needs { eb.Io } {
+    let .Some(post) = a.reply_ref(pane) else { return }
+    let t = a.t
+    let place = "quote-card-${pane.ix()}"
+    u.el(gx.div().relative().ml(12.0).mr(if eye { 42.0 } else { 12.0 }).mt(12.0).py(8.0).pl(10.0).pr(32.0).rounded(eb.widgets.CARD_R).border_1().border_color(t.fg(0.16)).hover_bg(t.fg(0.04)).pointer().group(CARD_GROUP))
+    u.set_id(gx.id(place))
+    u.on_click(.ReplyRef(.Jump(post.clone(), pane)))
+    a.quote_content(mut u, post, .None, 2, 0, "", place, gx.id(place))
+    // Shown over the card: its own hover needs an element inside.
+    u.el(gx.div().absolute().top(4.0).right(4.0).invisible().by_group(CARD_GROUP).hover_show())
+    u.icon_btn("x", 24.0, t.fg(0.64), t.fg(0.08))
+    u.tip(a.tr("Remove quote"))
+    u.on_click(.ReplyRef(.Remove(pane)))
+    u.end()
+    u.end()
+    u.end()
+}
+
+test "answers and quotes" {
+    let base = "https://mm.test/"
+    let id = "abcdefghijklmnopqrstuvwxy1"
+    let link = "https://mm.test/team-1/pl/$id"
+    assert split_reply("yes\n\n$link \n", base) == .Some(("yes", id.clone()))
+    assert split_reply(link, base) == .Some(("", id.clone()))
+    assert split_reply("yes $link", base) == .None
+    assert split_reply("yes\nhttps://other.test/team-1/pl/$id", base) == .None
+    let block = quote_block("one\n\n\ntwo\n", "A [b]", link)
+    assert block == "> one\n>\n> two\n> — [A \\[b\\]]($link)\n\n"
+    let s = split_quotes("before\n\n${block}after", base)
+    assert s.len() == 3
+    assert s[0].text == "before" && !s[0].quote
+    assert s[1].quote && s[1].text == "one\n\ntwo" && s[1].post == id && unescape_name(s[1].name) == "A [b]"
+    assert s[2].text == "after"
+    assert split_quotes("```\n$block```", base).len() == 1
+    assert plain_markdown("1. a*b\n- c") == "1\\. a\\*b\n\\- c"
+    assert quote_lead("a") == "\n\n" && quote_lead("a\n") == "\n" && quote_lead("a\n\n") == ""
+    assert with_reference("hi ", link) == "hi\n$link"
+}

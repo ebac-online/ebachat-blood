@@ -1,0 +1,94 @@
+s	source.jsonnet
+s	constant.numeric.jsonnet
+s	support.function.jsonnet
+s	variable.language.jsonnet
+s	entity.name.function.jsonnet
+s	storage.type.jsonnet
+s	keyword.other.jsonnet
+s	keyword.control.jsonnet
+s	constant.language.jsonnet
+s	comment.line.jsonnet
+s	comment.block.jsonnet
+s	string.unquoted.block.jsonnet
+s	string.double.jsonnet
+s	constant.character.escape.jsonnet
+s	invalid.illegal.jsonnet
+r	
+r	\b(\d+([Ee][+-]?\d+)?)\b
+r	\b\d+[.]\d*([Ee][+-]?\d+)?\b
+r	\b[.]\d+([Ee][+-]?\d+)?\b
+r	\bstd[.](abs|acos|asciiLower|asciiUpper|asin|assertEqual|atan|base64|base64Decode|base64DecodeBytes)\b
+r	\bstd[.](ceil|char|codepoint|cos|count|endsWith)\b
+r	\bstd[.](escapeStringBash|escapeStringDollars|escapeStringJson|escapeStringPython)\b
+r	\bstd[.](exp|exponent|extVar|filter|filterMap|flattenArrays|floor|foldl|foldr|format)\b
+r	\bstd[.](isArray|isBoolean|isFunction|isNumber|isObject|isString|join|length|lines|log|makeArray)\b
+r	\bstd[.](manifestIni|manifestJsonEx|manifestPython|manifestPythonVars|manifestXmlJsonml|manifestYamlDoc|manifestYamlStream)\b
+r	\bstd[.](mantissa|map|mapWithIndex|mapWithKey|max|md5|mergePatch|min|mod)\b
+r	\bstd[.](objectFields|objectFieldsAll|objectHas|objectHasAll|objectHasEx|parseHex|parseInt|parseJson|parseOctal|pow|prune|range)\b
+r	\bstd[.](set|setDiff|setInter|setMember|setUnion|sign|sin|sort|split|splitLimit|sqrt)\b
+r	\bstd[.](startsWith|stringChars|strReplace|substr|tan|toString|type|uniq)\b
+r	\bstd[.](native|thisFile|decodeUTF8|deepJoin|encodeUTF8|find|nativeExt|trace)\b
+r	\b[$]\b
+r	\b[a-zA-Z_][a-z0-9A-Z_]*\s*(\([^)]*\))?\s*\+?::?:?
+r	\b(import|importstr)\b
+r	\b(function)\b
+r	\b(self|super)\b
+r	\b(if|then|else|for|in)\b
+r	\b(local|tailstrict)\b
+r	\b(true|false|null)\b
+r	\b(error|assert)\b
+r	//.*(?m:$)
+r	#.*(?m:$)
+r	/\*
+r	\|\|\|
+r	"
+r	'
+r	\*/
+r	\\(["\\/bfnrt]|(u[0-9a-fA-F]{4}))
+r	\\[^"\\/bfnrtu]
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	1				
+m	3	1				
+m	4	2				
+m	5	2				
+m	6	2				
+m	7	2				
+m	8	2				
+m	9	2				
+m	10	2				
+m	11	2				
+m	12	2				
+m	13	2				
+m	14	2				
+m	15	3				
+m	16	4				
+m	17	5				
+m	18	6				
+m	19	3				
+m	20	7				
+m	21	6				
+m	22	8				
+m	23	7				
+m	24	9				
+m	25	10				
+m	26			+3		
+m	27			+4		
+m	28			+5		
+m	29			+6		
+c	10					comment
+m	30			<		
+c	11					unquoted
+m	27			<		
+c	12					string
+m	28			<		
+m	31	13				
+m	32	14				
+c	12					single_string
+m	29			<		
+m	31	13				
+m	32	14				

@@ -1,0 +1,248 @@
+/// Discoverable private channels: asking to join one, and the requests its admins review. Ported from `src/chat/join_requests.rs`.
+namespace eb.join_requests
+
+struct Request { id: str = "", user: str = "", at: i64 = 0 }
+
+pub struct State {
+    /// Channels we have asked to join.
+    mine: Set<str> = Set.new<str>()
+    /// The requests of the channel whose members are shown.
+    queue_of: str = ""
+    queue: Vec<Request> = []
+    counts: Map<str, i64> = Map.new<str, i64>()
+    /// The request being answered, one at a time.
+    reviewing: str = ""
+    review_error: str = ""
+    /// The channel the open dialog asks for (it is not in the store: we are no member), and the window it covers.
+    ask: eb.Channel = eb.Channel {}
+    under: eb.Modal = .None
+    sending: bool = false
+    error: str = ""
+}
+
+pub enum Msg {
+    Mine
+    Send
+    Sent(str)
+    Close
+    Withdrawn(str)
+    Queue(str)
+    Count(str)
+    /// Deny (after a question) or approve: channel, request.
+    AskDeny(str, str, str)
+    Deny(str, str)
+    Approve(str, str)
+    Reviewed(str, bool)
+}
+
+const NOT_PENDING: str = "api.channel.discoverable_join_request.not_pending.app_error"
+const NOT_FOUND: str = "app.channel.join_request.not_found.app_error"
+
+/// The web app's words for the refusals it knows, else the server's own.
+priv fn eb.App.request_error(a: eb.App, r: eb.Reply) -> str {
+    let known = match r.id {
+        "api.channel.discoverable_join_request.guest.app_error" => "Guests cannot request to join channels."
+        "api.channel.discoverable_join_request.duplicate.app_error" => "You already have a pending request for this channel."
+        "api.channel.discoverable_join_request.policy_denied.app_error" => "You don't match this channel's Membership Policy."
+        "api.channel.discoverable_join_request.already_member.app_error" => "You're already a member of this channel."
+        _ => ""
+    }
+    a.error_words(r, known)
+}
+priv fn eb.App.review_error(a: eb.App, r: eb.Reply) -> str {
+    let known = if r.id == NOT_PENDING { "This request is no longer pending." }
+        else if r.id == NOT_FOUND { "This request could not be found. The list has been refreshed." }
+        else if r.id == "api.channel.discoverable_join_request.feature_disabled.app_error" { "Discoverable channels are not enabled on this server." }
+        else { "" }
+    a.error_words(r, known)
+}
+priv fn eb.App.error_words(a: eb.App, r: eb.Reply, known: str) -> str {
+    if r.status == 0 { a.tr("Something went wrong. Please try again.").to_owned() } else if !known.is_empty() { a.tr(known).to_owned() } else { r.message.clone() }
+}
+/// `{"requests": [...]}`; the list is null when there are none.
+fn read_requests(d: std.json.Doc) -> Vec<(str, Request)> {
+    let out: Vec<(str, Request)> = []
+    let .Some(n) = eb.js.root(d) else { return out }
+    let .Some(list) = eb.js.get(n, "requests") else { return out }
+    if !list.is_array() { return out }
+    let it = list.elems()
+    while it.next(list) is .Some(e) { out.push((eb.js.s(e, "channel_id"), Request { id: eb.js.s(e, "id"), user: eb.js.s(e, "user_id"), at: eb.js.i(e, "create_at") })) }
+    out
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Mine => {
+            if !r.ok { return }
+            a.s.join_requests.mine = Set.new<str>()
+            for x in read_requests(r.doc) { let _ = a.s.join_requests.mine.insert(x.0.clone()) }
+        }
+        .Send => {
+            if a.modal != .RequestJoin || a.s.join_requests.sending { return }
+            a.s.join_requests.sending = true
+            a.s.join_requests.error = ""
+            let id = a.s.join_requests.ask.id.clone()
+            a.post_or("/channels/$id/join_request", "{\"message\":\"\"}", .JoinRequests(.Sent(id)))
+        }
+        .Sent(ch) => {
+            let here = a.modal == .RequestJoin && a.s.join_requests.ask.id == ch
+            if r.ok {
+                if here { a.close_request_join(mut u) }
+                a.load_my_join_requests(mut u)
+            } else if here {
+                a.s.join_requests.sending = false
+                a.s.join_requests.error = a.request_error(r)
+            }
+        }
+        .Close => a.close_request_join(mut u)
+        .Withdrawn(ch) => { let _ = a.s.join_requests.mine.remove(ch) }
+        .Queue(ch) => {
+            if !r.ok { return }
+            let list: Vec<Request> = []
+            let ids: Vec<str> = []
+            for x in read_requests(r.doc) { ids.push(x.1.user.clone()); list.push(x.1.clone()) }
+            a.ensure_users(ids)
+            a.s.join_requests.counts.insert(ch.clone(), list.len().to_i64())
+            // An answer for a channel left meanwhile must not hide the queue of the one shown.
+            if a.s.members_rhs.channel != ch { return }
+            a.s.join_requests.queue_of = ch
+            a.s.join_requests.queue = list
+        }
+        .Count(ch) => if r.ok { if r.root() is .Some(n) { a.s.join_requests.counts.insert(ch, eb.js.i(n, "count")) } }
+        .AskDeny(ch, id, who) => {
+            let name = if a.channels.get(ch) is .Some(c) { c.display_name.clone() } else { "" }
+            let body = a.fmt("{requester} won't be added to {channel}. They can send another request anytime.", [("requester", "<b>$who</b>"), ("channel", "<b>$name</b>")])
+            a.confirm(mut u, "Deny join request", body, "Deny request", .JoinRequests(.Deny(ch, id)))
+        }
+        .Deny(ch, id) => a.review_join_request(ch, id, false)
+        .Approve(ch, id) => a.review_join_request(ch, id, true)
+        .Reviewed(ch, approve) => {
+            a.s.join_requests.reviewing = ""
+            if r.ok {
+                a.load_join_queue(mut u, ch)
+                if approve { a.roster_changed(mut u, ch) }
+                return
+            }
+            a.s.join_requests.review_error = a.review_error(r)
+            if r.id == NOT_PENDING || r.id == NOT_FOUND { a.load_join_queue(mut u, ch) }
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn eb.App.discoverable_enabled(a: eb.App) -> bool { a.config_is("FeatureFlagDiscoverableChannels") }
+/// A private channel we are not in and may ask to join.
+pub fn eb.App.requestable(a: eb.App, c: eb.Channel) -> bool { a.discoverable(c) && a.members.get(c.id).is_none() }
+priv fn eb.App.discoverable(a: eb.App, c: eb.Channel) -> bool { a.discoverable_enabled() && c.kind == "P" && c.discoverable && c.delete_at == 0 }
+/// We have asked to join this channel.
+pub fn eb.App.join_requested(a: eb.App, ch: str) -> bool { a.s.join_requests.mine.contains(ch) }
+pub fn eb.App.load_my_join_requests(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { if a.discoverable_enabled() { a.get_or("/users/me/channel_join_requests?status=pending&per_page=200", .JoinRequests(.Mine)) } }
+/// The dialog; the window it opens over comes back after it.
+pub fn eb.App.open_request_join(mut a: eb.App, mut u: gx.Ui, channel: eb.Channel) needs { eb.Io } {
+    if a.modal == .RequestJoin { return }
+    a.menu = .None
+    a.s.join_requests.under = a.modal
+    a.s.join_requests.ask = channel.clone()
+    a.s.join_requests.sending = false
+    a.s.join_requests.error = ""
+    a.modal = .RequestJoin
+    u.dirty = true
+}
+pub fn eb.App.close_request_join(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .RequestJoin { return }
+    a.modal = a.s.join_requests.under
+    u.dirty = true
+}
+pub fn eb.App.withdraw_join_request(mut a: eb.App, mut u: gx.Ui, channel: str) needs { eb.Io } { a.del("/channels/$channel/join_request", .JoinRequests(.Withdrawn(channel.clone()))) }
+pub fn eb.App.render_request_join(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.join_requests
+    let t = a.t
+    a.modal_head(mut u, 512.0)
+    u.el(gx.hflex().gap(8.0))
+    u.text(a.tr("Request to join channel"))
+    u.leaf_el(gx.div().w(1.0).h(20.0).bg(t.fg(0.16)))
+    u.label(gx.div().min_w0().truncate().text_size(14.0).normal().text_color(t.fg(0.64)), s.ask.display_name)
+    u.end()
+    a.modal_body(mut u, .JoinRequests(.Close))
+    u.el(gx.vflex().text_size(14.0).line_height(20.0))
+    u.label(gx.div(), a.tr("A channel admin will review your request. Track updates in Browse Channels under My pending requests. You can withdraw your request at any time."))
+    if !s.error.is_empty() { u.label(gx.div().mt(16.0).text_color(t.error), s.error) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .JoinRequests(.Close))
+    a.mm_button(mut u, .Primary, "Send Request", if s.sending { .None } else { .JoinRequests(.Send) })
+    u.end()
+    a.modal_end(mut u)
+}
+/// Do we review the requests of this channel?
+pub fn eb.App.reviews_join_requests(a: eb.App, c: eb.Channel) -> bool { a.discoverable(c) && a.has_perm(c, "manage_channel_join_requests") }
+/// The same while the rights are not known yet: the server has the last word.
+priv fn eb.App.may_review_join_requests(a: eb.App, c: eb.Channel) -> bool { a.discoverable(c) && (!a.channel_perms_known(c.id) || a.has_perm(c, "manage_channel_join_requests")) }
+pub fn eb.App.load_join_queue(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    a.load_rights(mut u, ch)
+    if a.s.join_requests.queue_of != ch { a.s.join_requests.review_error = "" }
+    let .Some(c) = a.channels.get(ch) else { return }
+    if a.may_review_join_requests(c) { a.get_or("/channels/$ch/join_requests?status=pending&per_page=200", .JoinRequests(.Queue(ch.clone()))) } else {
+        a.s.join_requests.queue_of = ""
+        a.s.join_requests.queue = []
+    }
+}
+priv fn eb.App.review_join_request(mut a: eb.App, ch: str, id: str, approve: bool) needs { eb.Io } {
+    if !a.s.join_requests.reviewing.is_empty() { return }
+    a.s.join_requests.reviewing = id.clone()
+    a.s.join_requests.review_error = ""
+    a.patch_or("/channels/$ch/join_requests/${eb.url_encode(id)}", if approve { "{\"status\":\"approved\"}" } else { "{\"status\":\"denied\"}" }, .JoinRequests(.Reviewed(ch.clone(), approve)))
+}
+/// The requests above the members of a channel.
+pub fn eb.App.render_join_queue(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.join_requests
+    let t = a.t
+    if s.queue.is_empty() || s.queue_of != a.s.members_rhs.channel { return }
+    let busy = !s.reviewing.is_empty()
+    u.el(gx.vflex().shrink0().mb(16.0))
+    u.label(gx.div().px(12.0).text_size(12.0).semibold().line_height(28.0).text_color(t.fg(0.75)), a.fmt("Pending join requests ({count})", [("count", "${s.queue.len()}")]))
+    for x in s.queue {
+        let shown = ""
+        let username = ""
+        if a.users.get(x.user) is .Some(p) {
+            shown = a.user_name(p)
+            if p.username != shown { username = p.username.clone() }
+        }
+        u.el(gx.hflex().px(12.0).py(8.0).gap(12.0).rounded(4.0))
+        a.avatar(mut u, x.user, 32.0, gx.UNSET)
+        u.el(gx.vflex().flex_1().min_w0())
+        u.el(gx.hflex().gap(6.0).text_size(14.0))
+        u.label(gx.div().truncate().semibold(), shown)
+        if !username.is_empty() { u.label(gx.div().truncate().text_color(t.fg(0.64)), "@$username") }
+        u.end()
+        u.label(gx.div().text_size(12.0).text_color(t.fg(0.64)), a.relative_time(x.at))
+        u.end()
+        a.mm_small(mut u, .Tertiary, "Deny", if busy { .None } else { .JoinRequests(.AskDeny(s.queue_of.clone(), x.id.clone(), shown)) })
+        a.mm_small(mut u, .Primary, "Approve", if busy { .None } else { .JoinRequests(.Approve(s.queue_of.clone(), x.id.clone())) })
+        u.end()
+    }
+    if !s.review_error.is_empty() { u.label(gx.div().px(12.0).pb(8.0).text_size(12.0).text_color(t.error), s.review_error) }
+    u.end()
+}
+/// A request was made or answered somewhere.
+pub fn eb.App.join_request_event(mut a: eb.App, mut u: gx.Ui, ch: Option<str>) needs { eb.Io } {
+    a.load_my_join_requests(mut u)
+    if a.rhs is .Members { let of = a.s.members_rhs.channel.clone(); a.load_join_queue(mut u, of) }
+    if ch is .Some(ch) { a.load_join_count(mut u, ch) }
+}
+pub fn eb.App.load_join_count(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    a.load_rights(mut u, ch)
+    let .Some(c) = a.channels.get(ch) else { return }
+    if a.may_review_join_requests(c) { a.get_or("/channels/$ch/join_requests/count", .JoinRequests(.Count(ch.clone()))) }
+}
+/// Somebody waits for an answer of ours in this channel.
+pub fn eb.App.join_requests_waiting(a: eb.App, c: eb.Channel) -> bool { (a.s.join_requests.counts.get(c.id) ?? 0) > 0 && a.reviews_join_requests(c) }
+
+test "requests as Mattermost 12 answers them" {
+    assert read_requests(eb.js.doc(std.bytes.of_str("{\"requests\":null,\"total_count\":0}"))).is_empty()
+    let one = read_requests(eb.js.doc(std.bytes.of_str("{\"requests\":[{\"id\":\"r\",\"channel_id\":\"c\",\"user_id\":\"u\",\"create_at\":5}]}")))
+    assert one.len() == 1 && one[0].0 == "c" && one[0].1.user == "u" && one[0].1.at == 5
+}

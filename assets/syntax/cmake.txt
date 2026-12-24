@@ -1,0 +1,531 @@
+s	source.cmake
+s	keyword.control.if.cmake
+s	keyword.control.foreach.cmake
+s	keyword.control.while.cmake
+s	support.function.set.cmake
+s	support.function.function.cmake
+s	support.function.macro.cmake
+s	keyword.control.import.cmake
+s	invalid.illegal.stray.endif.cmake
+s	invalid.illegal.stray.else.cmake
+s	invalid.illegal.stray.elseif.cmake
+s	invalid.illegal.stray.endforeach.cmake
+s	invalid.illegal.stray.endwhile.cmake
+s	invalid.illegal.stray.break.cmake
+s	invalid.illegal.stray.endfunction.cmake
+s	invalid.illegal.stray.endmacro.cmake
+s	variable.function.generic.cmake
+s	punctuation.definition.comment.begin.cmake
+s	punctuation.definition.comment.cmake
+s	punctuation.definition.variable.substitution.cmake
+s	keyword.operator.word.cmake
+s	punctuation.section.braces.begin.cmake
+s	punctuation.definition.variable.generator-expression.cmake
+s	punctuation.section.block.begin.cmake
+s	meta.function-call.cmake
+s	meta.function-call.generic.cmake
+s	comment.block.cmake
+s	punctuation.definition.comment.end.cmake
+s	comment.line.cmake
+s	meta.text-substitution.cmake
+s	punctuation.section.braces.end.cmake
+s	variable.other.readwrite.cmake
+s	meta.generator-expression.cmake
+s	punctuation.separator.generator-expression.cmake
+s	invalid.illegal.expected-opening-brace.cmake
+s	punctuation.section.parens.begin.cmake
+s	punctuation.section.block.end.cmake
+s	meta.group.if.cmake
+s	meta.function-call.arguments.cmake
+s	meta.group.foreach.cmake
+s	variable.parameter.foreach.IN.cmake
+s	variable.parameter.foreach.LISTS.cmake
+s	variable.parameter.foreach.ITEMS.cmake
+s	variable.parameter.foreach.RANGE.cmake
+s	meta.group.while.cmake
+s	variable.parameter.foreach.FORCE.cmake
+s	variable.parameter.foreach.PARENT_SCOPE.cmake
+s	variable.parameter.foreach.CACHE.cmake
+s	variable.other.readwrite.assignment.cmake
+s	meta.group.function.cmake
+s	entity.name.function.cmake
+s	variable.parameter.include.OPTIONAL.cmake
+s	variable.parameter.include.NO_POLICY_SCOPE.cmake
+s	variable.parameter.include.RESULT_VARIABLE.cmake
+s	meta.function-call.arguments.generic.cmake
+s	punctuation.section.parens.end.cmake
+s	invalid.illegal.stray.parenthesis.cmake
+s	keyword.control.else.cmake
+s	keyword.control.elseif.cmake
+s	keyword.control.endif.cmake
+s	keyword.control.break.cmake
+s	variable.parameter.if.DEFINED.cmake
+s	variable.parameter.if.STREQUAL.cmake
+s	keyword.operator.logical.NOT.cmake
+s	keyword.operator.logical.AND.cmake
+s	keyword.operator.logical.OR.cmake
+s	variable.parameter.if.COMMAND.cmake
+s	variable.parameter.if.POLICY.cmake
+s	variable.parameter.if.TARGET.cmake
+s	variable.parameter.if.TEST.cmake
+s	variable.parameter.if.EXISTS.cmake
+s	variable.parameter.if.IS_NEWER_THAN.cmake
+s	variable.parameter.if.IS_DIRECTORY.cmake
+s	variable.parameter.if.IS_SYMLINK.cmake
+s	variable.parameter.if.IS_ABSOLUTE.cmake
+s	variable.parameter.if.LESS.cmake
+s	variable.parameter.if.GREATER.cmake
+s	variable.parameter.if.EQUAL.cmake
+s	variable.parameter.if.LESS_EQUAL.cmake
+s	variable.parameter.if.GREATER_EQUAL.cmake
+s	variable.parameter.if.MATCHES.cmake
+s	keyword.control.continue.cmake
+s	keyword.control.endforeach.cmake
+s	keyword.control.endwhile.cmake
+s	storage.type.FILEPATH.cmake
+s	storage.type.PATH.cmake
+s	storage.type.STRING.cmake
+s	storage.type.BOOL.cmake
+s	storage.type.INTERNAL.cmake
+s	invalid.illegal.expected-type.cmake
+s	support.function.endfunction.cmake
+s	variable.parameter.cmake
+s	support.function.endmacro.cmake
+s	variable.parameter.generic.cmake
+s	punctuation.definition.string.begin.cmake
+s	meta.string.unquoted.cmake
+s	constant.character.escape.cmake
+s	invalid.illegal.character.escape.cmake
+s	string.quoted.double.cmake
+s	punctuation.definition.string.end.cmake
+s	string.regexp.cmake
+s	punctuation.separator.cmake
+s	string.raw.cmake
+s	meta.group.else.cmake
+s	meta.group.elseif.cmake
+r	
+r	(?i)\bif\b
+r	(?i)\bforeach\b
+r	(?i)\bwhile\b
+r	(?i)\bset\b
+r	(?i)\bfunction\b
+r	(?i)\bmacro\b
+r	(?i)\binclude\b
+r	(?i)\bendif\b
+r	(?i)\belse\b
+r	(?i)\belseif\b
+r	(?i)\bendforeach\b
+r	(?i)\bendwhile\b
+r	(?i)\bbreak\b
+r	(?i)\bendfunction\b
+r	(?i)\bendmacro\b
+r	\b\b[\p{L}_][\p{L}\p{N}_]*\b\b
+r	\#\[(=*)\[
+r	\#
+r	(\$)(ENV)?(\{)
+r	(\$)(<)
+r	(?=\()
+r	\]\1\]
+r	(?m:$)
+r	\}
+r	\b[\p{L}_][\p{L}\p{N}_]*\b
+r	:
+r	\s+
+r	\n
+r	.+
+r	\(
+r	>
+r	\bIN\b
+r	\bLISTS\b
+r	\bITEMS\b
+r	\bRANGE\b
+r	\bFORCE\b
+r	\bPARENT_SCOPE\b
+r	\bCACHE\b
+r	\bOPTIONAL\b
+r	\bNO_POLICY_SCOPE\b
+r	\bRESULT_VARIABLE\b
+r	\)
+r	(?=\b@?[A-Z_][A-Z0-9_]*(?=[^\w\-<>=\$]))
+r	(?i)\b\belse\b
+r	\bDEFINED\b
+r	\bSTREQUAL\b
+r	\bNOT\b
+r	\bAND\b
+r	\bOR\b
+r	\bCOMMAND\b
+r	\bPOLICY\b
+r	\bTARGET\b
+r	\bTEST\b
+r	\bEXISTS\b
+r	\bIS_NEWER_THAN\b
+r	\bIS_DIRECTORY\b
+r	\bIS_SYMLINK\b
+r	\bIS_ABSOLUTE\b
+r	\b(VERSION_|STR)?LESS\b
+r	\b(VERSION_|STR)?GREATER\b
+r	\b(VERSION_|STR)?EQUAL\b
+r	\b(VERSION_|STR)?LESS_EQUAL\b
+r	\b(VERSION_|STR)?GREATER_EQUAL\b
+r	\bMATCHES\b
+r	(?i)\bcontinue\b
+r	\s*(FILEPATH)
+r	\s*(PATH)
+r	\s*(STRING)
+r	\s*(BOOL)
+r	\s*(INTERNAL)
+r	\s*([^\s]*)
+r	(?=\t| |\(|\)|\#|\"|\\)
+r	(?=[^ 	()#"\']+)
+r	"
+r	\[(=*)\[
+r	\\[; ()#"\\]
+r	\\.
+r	(?=\t| |\(|\)|\#|\"|\\|\n)
+r	(?=\s*(?m:$))
+r	(?=\s*#)
+r	\s*(?m:$)
+r	;
+r	\\[()#" \\$@^trn;]
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	100:2
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+c						prototype
+i	13
+i	14
+i	15
+i	16
+c				3		if
+m	1	1		+17		
+c				3		foreach
+m	2	2		+18		
+c				3		while
+m	3	3		+19		
+c				3		set
+m	4	4		+20		
+c				3		function
+m	5	5		+21		
+c				3		macro
+m	6	6		+22		
+c				3		include
+m	7	7		+23		
+c				3		illegal-command
+m	8	8				
+m	9	9				
+m	10	10				
+m	11	11				
+m	12	12				
+m	13	13				
+m	14	14				
+m	15	15				
+c				3		generic-command
+m	16	16		+24		
+c						comment-block
+m	17	17		+25		
+c						comment-line
+m	18	18		+26		
+c						variable-substitution
+m	19		1=19;2=20;3=21	+27		
+c						generator-expression
+m	20		1=22;2=23	+28		
+c	24			3		
+m	21			=30		
+i	29
+c	24			3		
+m	21			=31		
+i	29
+c	24			3		
+m	21			=32		
+i	29
+c	24			3		
+m	21			=33		
+c	24			3		
+m	21			=34		
+i	29
+c	24			3		
+m	21			=35		
+i	29
+c	24			3		
+m	21			=36		
+i	29
+c	25			3		
+m	21			=37		
+c	26				b	
+m	22	27		<		b
+c	28					
+m	23			<		
+c	29					
+m	24	30		<		
+m	25	31				
+i	3
+c	32					
+i	38
+m	26	33		=39		
+i	3
+c				3		args-illegal-boilerplate
+m	27					
+m	28					
+m	29	34		<		
+c				3		
+m	30	35		=40,41		
+c				3		
+m	30	35		=42,43		
+c				3		
+m	30	35		=44,41		
+c				3		
+m	30	35		=45,46		
+c				3		
+m	30	35		=47,48		
+c				3		
+m	30	35		=49,50		
+c				3		
+m	30	35		=51		
+c				3		
+m	30	35		=52		
+c						generator-expression-common
+m	31	36		<		
+m	25	31				
+c		32				
+i	38
+i	3
+c	37			3		if-body
+i	54
+i	55
+i	56
+i	57
+i	2
+c	38			3		if-args
+i	58
+i	53
+c	39			3		foreach-body
+i	57
+i	59
+i	60
+i	2
+c	38			3		foreach-args
+m	32	40				
+m	33	41				
+m	34	42				
+m	35	43				
+i	53
+c	44			3		while-body
+i	57
+i	59
+i	61
+i	2
+c	38			3		set-args-rest
+m	36	45				
+m	37	46				
+m	38	47		+62		
+i	53
+c				3		set-args-first
+m	25	48		<		
+i	15
+m	27					
+m	0			<		
+c	49			3		function-body
+i	63
+i	2
+c	38			3		function-args-first
+m	25	50		=64		
+i	15
+m	27					
+m	0			=64		
+c	49			3		macro-body
+i	65
+i	2
+c	38			3		macro-args-first
+m	25	50		=66		
+i	15
+m	27					
+m	0			=66		
+c	38			3		include-args
+m	39	51				
+m	40	52				
+m	41	53		+67		
+i	53
+c	54			3		generic-args
+m	42	55		<		
+i	58
+m	43			+68		
+i	69
+i	70
+c				3		args-common
+m	42	55		<		
+m	30	56				
+i	71
+c				3		else
+m	44	57		=72		
+c				3		elseif
+m	10	58		=73		
+c				3		endif
+m	8	59		=74		
+c				3		break
+m	13	60		+75		
+c				3		if-args-inline
+m	30	35		+41		
+m	45	61				
+m	46	62				
+m	47	63				
+m	48	64				
+m	49	65				
+m	50	66				
+m	51	67				
+m	52	68				
+m	53	69				
+m	54	70				
+m	55	71				
+m	56	72				
+m	57	73				
+m	58	74				
+m	59	75				
+m	60	76				
+m	61	77				
+m	62	78				
+m	63	79				
+m	64	80		+76		
+c				3		continue
+m	65	81		+77		
+c				3		endforeach
+m	11	82		=78		
+c				3		endwhile
+m	12	83		=79		
+c				3		
+m	66		1=84	<		
+m	67		1=85	<		
+m	68		1=86	<		
+m	69		1=87	<		
+m	70		1=88	<		
+m	71		1=89	<		
+c				3		endfunction
+m	14	90		=80		
+c	38			3		function-args-rest
+i	53
+m	25	91				
+c				3		endmacro
+m	15	92		=81		
+c	38			3		macro-args-rest
+i	53
+m	25	91				
+c				3		
+m	16	31		<		
+m	27					
+m	28					
+m	0			<		
+c	93			3		unquoted-argument-or-keyword
+m	72			<		
+c				3		string-unquoted
+m	73			+82		
+c				3		string-quoted-double
+m	74	94		+83		
+c				3		string
+i	84
+i	70
+i	69
+c	24			3		
+m	21			=85		
+i	29
+c	24			3		
+m	21			=86		
+i	29
+c	24			3		
+m	21			=87		
+i	29
+c	24			3		
+m	21			=88		
+i	29
+c				3		
+m	75		1=94	+89		
+m	27					
+m	28					
+m	0			<		
+c	24			3		
+m	21			=90		
+i	29
+c	24			3		
+m	21			=91		
+i	29
+c	24			3		
+m	21			=92		
+i	29
+c	24			3		
+m	21			=93		
+i	29
+c	24			3		
+m	21			=94		
+i	29
+c	95					
+i	15
+i	16
+m	76	96				
+m	77	97				
+m	78			<		
+m	79			=95		
+m	80			=3		
+i	96
+c	98					
+m	74	99		<		
+i	97
+i	96
+i	15
+i	16
+c				3		string-raw
+m	75	94		+98		
+c				3		
+m	30	35		=99,41		
+c				3		
+m	30	35		=100,41		
+c				3		
+m	30	35		=41		
+c				3		
+m	30	35		=101		
+c	100				b	
+m	22	99		<		b
+i	71:5
+c				3		
+m	30	35		=102		
+c				3		
+m	30	35		=43		
+c				3		
+m	30	35		=41		
+c				3		
+m	30	35		=52		
+c				3		
+m	30	35		=52		
+c				3		
+m	81			<		
+c				3		highlight-semicolon
+m	82	101				
+c				3		escape-sequences
+m	83	96				
+m	77	97				
+c	102				b	
+m	22	99		<		b
+c	103			3		else-body
+i	56
+i	57
+i	2
+m	9	9				
+m	10	10				
+c	104			3		elseif-body
+i	55
+i	54
+i	56
+i	57
+i	2
+c	38			3		break-args
+i	53
+c	38			3		continue-args
+i	53

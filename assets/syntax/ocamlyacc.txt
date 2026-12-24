@@ -1,0 +1,156 @@
+s	source.ocamlyacc
+s	punctuation.section.header.begin.ocamlyacc
+s	punctuation.section.rules.begin.ocamlyacc
+s	invalid.illegal.unrecognized-character.ocaml
+s	meta.header.ocamlyacc
+s	punctuation.section.header.end.ocamlyacc
+s	meta.declarations.ocamlyacc
+s	meta.rules.ocamlyacc
+s	punctuation.section.rules.end.ocamlyacc
+s	keyword.other.decorator.token.ocamlyacc
+s	keyword.other.token.ocamlyacc
+s	keyword.other.decorator.token.associativity.ocamlyacc
+s	keyword.other.token.associativity.ocamlyacc
+s	keyword.other.decorator.start-symbol.ocamlyacc
+s	keyword.other.start-symbol.ocamlyacc
+s	keyword.other.decorator.symbol-type.ocamlyacc
+s	keyword.other.symbol-type.ocamlyacc
+s	entity.name.function.non-terminal.ocamlyacc
+s	comment.block.ocamlyacc
+s	comment.block.string.quoted.double.ocamlyacc
+s	comment.block.string.constant.character.escape.ocamlyacc
+s	meta.token.declaration.ocamlyacc
+s	entity.name.type.token.ocamlyacc
+s	meta.token.associativity.ocamlyacc
+s	entity.name.function.non-terminal.reference.ocamlyacc
+s	meta.start-symbol.ocamlyacc
+s	meta.symbol-type.ocamlyacc
+s	entity.name.type.token.reference.ocamlyacc
+s	meta.non-terminal.ocamlyacc
+s	punctuation.separator.rule.ocamlyacc
+s	punctuation.definition.type-declaration.begin.ocamlyacc
+s	meta.token.type-declaration.ocamlyacc
+s	punctuation.definition.type-declaration.end.ocamlyacc
+s	meta.rule-match.ocaml
+s	keyword.other.decorator.precedence.ocamlyacc
+s	keyword.other.precedence.ocamlyacc
+s	meta.precedence.declaration
+s	punctuation.definition.action.semantic.ocamlyacc
+s	meta.action.semantic.ocamlyacc
+r	
+r	(%{)\s*(?m:$)
+r	(?<=%})\s*(?m:$)
+r	(%%)\s*(?m:$)
+r	(’|‘|“|”)
+r	^\s*(%})
+r	(?:^)(?=%%)
+r	^\s*(%%)
+r	/\*
+r	(?=[^\\])(")
+r	(%)(token)
+r	(%)(left|right|nonassoc)
+r	(%)(start)
+r	(%)(type)
+r	[a-z][a-zA-Z_]*
+r	\*/
+r	"
+r	\\(x[a-fA-F0-9][a-fA-F0-9]|[0-2]\d\d|[bnrt'"\\])
+r	^\s*((?m:$)|(^\s*(?=%)))
+r	[A-Z][A-Za-z0-9_]*
+r	(^\s*(?m:$))|(^\s*(?=%))
+r	[a-z][A-Za-z0-9_]*
+r	(?m:$)\s*(?!%)
+r	;
+r	<
+r	((?<!\||:)(\||:)(?!\||:))
+r	>
+r	\s*(?=\||;)
+r	(%)(prec)\s+(([a-z][a-zA-Z0-9_]*)|(([A-Z][a-zA-Z0-9_]*)))
+r	[^\']({)
+r	[a-z][a-zA-Z0-9_]*
+r	[A-Z][a-zA-Z0-9_]*
+r	(})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1	+3		
+m	2			+4		
+m	3		1=2	+5		
+i	50:2
+i	6
+m	4	3				
+c	4					
+m	5		1=5	<		
+i	50:2
+c	6					
+m	6			<		
+i	6
+i	7
+c	7					
+m	7		1=8	<		
+i	6
+i	8
+c						comments
+m	8			+9		
+m	9			+10		
+c						declaration-matches
+m	10		1=9;2=10	+11		
+m	11		1=11;2=12	+12		
+m	12		1=13;2=14	+13		
+m	13		1=15;2=16	+14		
+c						rules
+m	14		0=17	+15		
+c	18					
+m	15			<		
+i	6
+c	19					
+m	16			<		
+m	17	20				
+c	21					
+m	18			<		
+i	16
+m	19	22				
+i	6
+c	23					
+m	20			<		
+m	19	22				
+m	21	24				
+i	6
+c	25					
+m	20			<		
+m	21	24				
+i	6
+c	26					
+m	22			<		
+i	16
+m	19	27				
+m	21	24				
+i	6
+c	28					
+m	23		0=29	<		
+i	17
+c						symbol-types
+m	24		0=30	+18		
+c						rule-patterns
+m	25		0=29	+19		
+c	31					
+m	26		0=32	<		
+i	50:2
+c	33					
+m	27			<		
+i	20
+i	21
+i	22
+i	6
+c						precs
+m	28	36	1=34;2=35;4=24;5=27			
+c						semantic-actions
+m	29		1=37	+23		
+c						references
+m	30	24				
+m	31	27				
+c	38					
+m	32		1=37	<		
+i	50:2

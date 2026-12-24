@@ -1,0 +1,47 @@
+s	text.html.asp
+s	punctuation.section.embedded.begin.asp
+s	constant.language.processing-directive.asp
+s	punctuation.section.embedded.end.asp
+s	source.asp.embedded.html
+s	punctuation.separator.key-value.asp
+r	
+r	<%
+r	@
+r	=
+r	(?=\S)
+r	@?\s*\b((?i:ENABLESESSIONSTATE|LANGUAGE|LCID|TRANSACTION))\b
+r	%>
+r	(?=%>)
+r	\s*(=)\s*
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						html
+m	0			=4	5	
+c						
+i	29:2
+c						
+i	6
+c						asp_punctuation_begin
+m	1	1		+7		
+c						
+m	2			=8		
+m	3	1		=9,10		
+m	4			=9,11		
+c						asp_directive
+m	5		1=2	+12		
+m	6	3		<		
+c						close_embedded_asp
+m	6	3		<		
+c		4				begin_embedded_asp_expression
+m	7			<		
+i	1:12
+c		4				begin_embedded_asp
+m	7			<		
+i	1:2
+c						
+m	8	5		<		
+m	7			<		

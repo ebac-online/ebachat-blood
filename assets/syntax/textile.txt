@@ -1,0 +1,107 @@
+s	text.html.textile
+s	entity.name.tag.heading.textile
+s	entity.name.type.textile
+s	entity.name.tag.blockquote.textile
+s	entity.name.tag.footnote.textile
+s	markup.heading.textile
+s	markup.quote.textile
+s	markup.other.footnote.textile
+s	markup.other.table.textile
+s	meta.paragraph.textile
+s	entity.name.tag.paragraph.textile
+s	entity.name.section.paragraph.textile
+s	markup.list.unnumbered.textile
+s	markup.list.numbered.textile
+s	string.other.link.title.textile
+s	string.other.link.description.title.textile
+s	constant.other.reference.link.textile
+s	meta.link.reference.textile
+s	markup.underline.link.textile
+s	meta.link.inline.textile
+s	markup.underline.link.image.textile
+s	string.other.link.description.textile
+s	meta.image.inline.textile
+s	markup.other.table.cell.textile
+s	markup.bold.textile
+s	markup.deleted.textile
+s	markup.inserted.textile
+s	markup.italic.textile
+s	markup.italic.phrasemodifiers.textile
+s	entity.name.tag.textile
+r	
+r	(^h[1-6]([<>=()]+)?)(\([^)]*\)|\{[^}]*\})*(\.)
+r	(^bq([<>=()]+)?)(\([^)]*\)|\{[^}]*\})*(\.)
+r	(^fn[0-9]+([<>=()]+)?)(\([^)]*\)|\{[^}]*\})*(\.)
+r	(^table([<>=()]+)?)(\([^)]*\)|\{[^}]*\})*(\.)
+r	^(?=\S)
+r	^(?m:$)
+r	(^p([<>=()]+)?)(\([^)]*\)|\{[^}]*\})*(\.)
+r	&(?![A-Za-z0-9]+;)
+r	^\*+(\([^)]*\)|\{[^}]*\})*(\s+|(?m:$))
+r	^#+(\([^)]*\)|\{[^}]*\})*\s+
+r	(?x)⏎			"								# Start name, etc⏎				(?:							# Attributes⏎					# I swear, this is how the language is defined,⏎					# couldnt make it up if I tried.⏎					(?:\([^)]+\))?(?:\{[^}]+\})?(?:\[[^\]]+\])?⏎						# Class, Style, Lang⏎				  | (?:\{[^}]+\})?(?:\[[^\]]+\])?(?:\([^)]+\))?⏎						# Style, Lang, Class⏎				  | (?:\[[^\]]+\])?(?:\{[^}]+\})?(?:\([^)]+\))?⏎						# Lang, Style, Class⏎				)?⏎				([^"]+?)					# Link name⏎				\s?							# Optional whitespace⏎				(?:\(([^)]+?)\))?⏎			":								# End name⏎			(\w[-\w_]*)						# Linkref⏎			(?=[^\w\/;]*?(<|\s|(?m:$)))			# Catch closing punctuation⏎											#  and end of meta.link
+r	(?x)⏎			"								# Start name, etc⏎				(?:							# Attributes⏎					# I swear, this is how the language is defined,⏎					# couldnt make it up if I tried.⏎					(?:\([^)]+\))?(?:\{[^}]+\})?(?:\[[^\]]+\])?⏎						# Class, Style, Lang⏎				  | (?:\{[^}]+\})?(?:\[[^\]]+\])?(?:\([^)]+\))?⏎						# Style, Lang, Class⏎				  | (?:\[[^\]]+\])?(?:\{[^}]+\})?(?:\([^)]+\))?⏎						# Lang, Style, Class⏎				)?⏎				([^"]+?)					# Link name⏎				\s?							# Optional whitespace⏎				(?:\(([^)]+?)\))?⏎			":								# End Name⏎			(\S*?(?:\w|\/|;))				# URL⏎			(?=[^\w\/;]*?(<|\s|(?m:$)))			# Catch closing punctuation⏎											#  and end of meta.link
+r	(?x)⏎			\!										# Open image⏎			(\<|\=|\>)?								# Optional alignment⏎			(?:										# Attributes⏎				# I swear, this is how the language is defined,⏎				# couldnt make it up if I tried.⏎				(?:\([^)]+\))?(?:\{[^}]+\})?(?:\[[^\]]+\])?⏎					# Class, Style, Lang⏎			  | (?:\{[^}]+\})?(?:\[[^\]]+\])?(?:\([^)]+\))?⏎					# Style, Lang, Class⏎			  | (?:\[[^\]]+\])?(?:\{[^}]+\})?(?:\([^)]+\))?⏎					# Lang, Style, Class⏎			)?⏎			(?:\.[ ])?            					# Optional⏎			([^\s(!]+?)         					# Image URL⏎			\s?                						# Optional space⏎			(?:\(((?:[^\(\)]|\([^\)]+\))+?)\))?   	# Optional title⏎			\!										# Close image⏎			(?:⏎				:⏎				(\S*?(?:\w|\/|;))					# URL⏎				(?=[^\w\/;]*?(<|\s|(?m:$)))				# Catch closing punctuation⏎			)?
+r	\|(\([^)]*\)|\{[^}]*\})*(\\\||.)+\|
+r	\B(\*\*)((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)\*\*\B
+r	\B(\*)((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)\*\B
+r	\B-((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)-\B
+r	\B\+((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)\+\B
+r	(?:\b|\s)_((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)_(?:\b|\s)
+r	\B(\?\?)((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)\?\?
+r	\B(@)((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)@
+r	\B(\^)((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)\^
+r	\B(~)((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)~
+r	\B(%)((\([^)]*\)|\{[^}]*\}|\[[^]]+\]){0,3})(\S.*?\S|\S)%
+r	\[[0-9+]\]
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;3=2;4=1	+3		
+m	2		1=3;3=2;4=3	+4		
+m	3		1=4;3=2;4=4	+5		
+m	4		1=4;3=2;4=4	+6		
+m	5			+7		
+i	29:2
+c	5					
+m	6			<		
+i	8
+i	29:2
+c	6					
+m	6			<		
+i	8
+i	29:2
+c	7					
+m	6			<		
+i	8
+i	29:2
+c	8					
+m	6			<		
+i	8
+i	29:2
+c	9					
+m	6			<		
+m	7	11	1=10;3=2;4=10			
+i	8
+i	29:2
+c						inline
+m	8	0				
+m	9	12	1=2			
+m	10	13	1=2			
+m	11	17	1=14;2=15;3=16			
+m	12	19	1=14;2=15;3=18			
+m	13	22	2=20;3=21;4=18			
+m	14	23	1=2			
+m	15	24	3=2			
+m	16	24	3=2			
+m	17	25	2=2			
+m	18	26	2=2			
+m	19	27	2=2			
+m	20	28	3=2			
+m	21	28	3=2			
+m	22	28	3=2			
+m	23	28	3=2			
+m	24	28	3=2			
+m	25	29				

@@ -1,0 +1,128 @@
+/// Where a picture's bytes come from, by its key. Ported from `src/chat/images.rs`.
+namespace eb
+
+/// What a key ("u:<user>", "f:<file>"…) stands for: the address, the box it is scaled into, how long
+/// the copy on the disk is good (hours, 0 for ever) and whether it lies outside our server.
+struct Source { path: str = "", w: f32 = 0.0, h: f32 = 0.0, ttl: i32 = 0, outside: bool = false, fill: bool = false, turns: i32 = 0 }
+
+pub fn App.pic_source(a: App, key: str) -> Option<Source> {
+    let c = key.find(":") catch { std.NotFound { .. } => { return .None } }
+    let kind = key[0..c]
+    let id = key[c + 1..key.len()].clone()
+    if id.is_empty() { return .None }
+    let s = Source {}
+    match kind {
+        "u" => s = Source { path: "/users/$id/image", w: 40.0, h: 40.0, ttl: 6 }
+        "U" => s = Source { path: "/users/$id/image", w: 120.0, h: 120.0, ttl: 6 }
+        "P" => s = Source { path: "/users/$id/image", w: 128.0, h: 128.0 }
+        "D" => s = Source { path: "/users/$id/image/default", w: 128.0, h: 128.0 }
+        "s" => s = Source { path: "/static/emoji/$id.png", w: 32.0, h: 32.0 }
+        "S" => s = Source { path: "/static/emoji/$id.png", w: 48.0, h: 48.0 }
+        "c" => s = Source { path: "/emoji/$id/image", w: 32.0, h: 32.0 }
+        "C" => s = Source { path: "/emoji/$id/image", w: 48.0, h: 48.0 }
+        "t" => s = Source { path: "/teams/$id/image", w: 40.0, h: 40.0, ttl: 6 }
+        "ti" => s = Source { path: "/teams/$id/image", w: 120.0, h: 120.0, ttl: 6 }
+        "e" => s = Source { path: id, w: 448.0, h: 260.0, ttl: 168, outside: true }
+        "w" => s = Source { path: id, w: 40.0, h: 40.0, ttl: 6, outside: true }
+        "m" => s = Source { path: id, w: 1000.0, h: 350.0, outside: true }
+        "brand" => s = Source { path: "/brand/image", w: 640.0, h: 320.0 }
+        "T" => s = Source { path: "/files/$id/thumbnail", w: 40.0, h: 40.0, fill: true }
+        "f" => s = Source { path: "/files/$id/preview", w: 480.0, h: 350.0 }
+        "F" => {
+            if id.starts_with("@") { s = Source { path: id[1..id.len()].clone(), outside: true } }
+            else if id.starts_with("=") { s = Source { path: "/files/${id[1..id.len()]}" } }
+            else { s = Source { path: "/files/$id/preview" } }
+        }
+        // The same, turned: "R:<quarter turns>:<file>".
+        "R" => {
+            let at = id.find(":") catch { std.NotFound { .. } => { return .None } }
+            let turns = match id[0..at] { "1" => 1, "2" => 2, "3" => 3, _ => 0 }
+            let .Some(full) = a.pic_source("F:${id[at + 1..id.len()]}") else { return .None }
+            s = full
+            s.turns = turns
+        }
+        // Made from the video itself (`video_poster.blood`), and only looked for on the disk here.
+        "v" => s = Source { path: "/files/$id", w: 324.0, h: 216.0 }
+        _ => return .None
+    }
+    if s.outside && a.config_is("HasImageProxy") {
+        s.path = "/image?url=${url_encode(s.path)}"
+        s.outside = false
+    }
+    .Some(s)
+}
+
+/// Asks the loader for the pictures the last drawing missed.
+pub fn App.ask_pics(mut a: App, mut u: gx.Ui) needs { Io } {
+    for key in std.mem.take(mut u.x.old) {
+        if a.pic_source(key) is .Some(s) { eb.native.Sys.file_remove(a.pic_file(key, s, u.scale)) }
+    }
+    for s in std.mem.take(mut u.x.emoji_ask) {
+        if u.x.emoji.len() >= 4096 { u.x.emoji = Map.new<str, str>() }
+        let file = a.emoji_at_start(s)
+        u.x.emoji.insert(s.clone(), if file.is_empty() { "" } else { "s:$file" })
+        u.dirty = true
+    }
+    if u.x.want.is_empty() { return }
+    let want = std.mem.take(mut u.x.want)
+    // Pictures inside messages first.
+    for pass in 0..2 {
+        for i in want {
+            let key = u.x.list[i].key.clone()
+            let inside = key.starts_with("s:") || key.starts_with("c:") || key.starts_with("m:") || key.starts_with("f:") || key.starts_with("e:")
+            if inside != (pass == 0) { continue }
+            // A picture of the app's own: "a:onboarding/tour-customize.png".
+            if key.starts_with("a:") {
+                u.x.list[i].state = P_LOADING
+                eb.native.Sys.pic_mem(PIC_BASE + i.to_i64(), asset(key[2..key.len()].clone()), 4096, 4096, 0)
+                continue
+            }
+            // A file on this computer, chosen to be sent: "l:C:\\x.png".
+            if key.starts_with("l:") {
+                let path = key[2..key.len()].clone()
+                let small = eb.native.Sys.file_size(path) <= 104857600
+                u.x.list[i].state = if small { P_LOADING } else { P_FAILED }
+                if small { eb.native.Sys.pic_mem(PIC_BASE + i.to_i64(), read_file(path), 512, 512, 0) }
+                continue
+            }
+            // The picture itself, a small one the server sent as base64: "b:iVBOR…".
+            if key.starts_with("b:") {
+                u.x.list[i].state = P_LOADING
+                eb.native.Sys.pic_mem(PIC_BASE + i.to_i64(), eb.security.base64(key[2..key.len()]), 512, 512, 0)
+                continue
+            }
+            let .Some(s) = a.pic_source(key) else { u.x.list[i].state = P_FAILED; continue }
+            let own = !s.outside
+            let url = if key.starts_with("v:") { "" } else if own { a.net.url(s.path) } else { s.path.clone() }
+            let head = if own { a.net.auth() } else { "" }
+            let flags = s.ttl * 256 + (if own { 0 } else { 2 }) + (if s.fill { 4 } else { 0 }) + (if u.x.still { 1 } else { 0 }) + s.turns * 16
+            u.x.list[i].state = P_LOADING
+            let (w, h) = s.box_px(u.scale)
+            eb.native.Sys.pic(PIC_BASE + i.to_i64(), url, head, a.pic_file(key, s, u.scale), w, h, flags)
+        }
+    }
+}
+fn Source.box_px(s: Source, scale: f32) -> (u32, u32) { (std.f32.ceil(s.w * scale).to_u32(), std.f32.ceil(s.h * scale).to_u32()) }
+/// By SHA-256: for a shorter sum another address could be found that puts its picture in a face's place.
+fn hex_sha(s: str) -> str {
+    let d = std.crypto.sha256(std.bytes.of_str(s))
+    let out: Vec<u8> = []
+    for i in 0u64..16 {
+        out.push("0123456789abcdef".byte((d[i] >> 4).to_u64()))
+        out.push("0123456789abcdef".byte((d[i] & 15).to_u64()))
+    }
+    std.text.from_utf8_lossy(out)
+}
+fn hex64(v: u64) -> str {
+    let out: Vec<u8> = []
+    for i in 0u64..16 { out.push("0123456789abcdef".byte((v >> (60 - i * 4)) & 15)) }
+    std.text.from_utf8_lossy(out)
+}
+/// Where the pictures of a server are kept; whole ones in its `full`.
+pub fn images_dir(base: str) -> str needs { Io } { "${cache_root()}\\images\\${hex64(gx.id(base))}" }
+/// Its copy on the disk: as the server sent it, whatever the zoom; only a video's poster is made for the screen.
+fn App.pic_file(a: App, key: str, s: Source, scale: f32) -> str needs { Io } {
+    let k: f32 = if key.starts_with("v:") { scale } else { 1.0 }
+    let whole = if key.starts_with("F:") || key.starts_with("R:") { "\\full" } else { "" }
+    "${images_dir(a.net.base)}$whole\\${hex_sha("${s.path} ${s.w * k} ${s.h * k}")}"
+}

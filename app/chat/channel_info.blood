@@ -1,0 +1,249 @@
+/// Info in the right side: buttons, about the channel, its lists. Ported from `src/chat/channel_info.rs`.
+namespace eb.channel_info
+
+/// The number of files is asked for again after this.
+const FILES_FRESH_NS: u64 = 60000000000
+const ADD_HEADER: u8 = 43
+const HEADER: u8 = 44
+
+/// A channel's files: their number, -1 while not known, and when it was asked for.
+@derive(Copy)
+struct Files { count: i64 = -1, at: u64 = 0 }
+
+pub struct State {
+    copied: str = ""
+    files: Map<str, Files> = Map.new<str, Files>()
+    /// The list opened from here, "" for none: it has a way back.
+    back: str = ""
+}
+
+pub enum Msg {
+    None
+    /// Is it time to count the files?
+    Count(str)
+    Counted(str)
+    Favorite(str)
+    Mute(str)
+    AddPeople(str)
+    Copy(str)
+    Copied(str)
+    Header(str)
+    Settings(str)
+    Notify(str)
+    Members
+    Pinned
+    Files
+    Profile(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Count(ch) => {
+            let old = a.s.channel_info.files.lookup(ch) ?? Files {}
+            a.s.channel_info.files.insert(ch.clone(), Files { count: old.count, at: a.now })
+            a.get_or("/channels/$ch/stats?exclude_files_count=false", .ChannelInfo(.Counted(ch)))
+        }
+        .Counted(ch) => if r.ok {
+            if r.root() is .Some(n) { a.s.channel_info.files.insert(ch, Files { count: std.num.max(eb.js.i(n, "files_count"), 0), at: a.now }) }
+        } else { a.fail(mut u, r) }
+        .Favorite(ch) => a.toggle_favorite(mut u, ch)
+        .Mute(ch) => a.toggle_mute(mut u, ch)
+        .AddPeople(ch) => {
+            let people: Option<Vec<str>> = .None
+            if a.channels.get(ch) is .Some(c) { if c.kind == "G" { people = .Some(a.gm_people(c)) } }
+            if people is .Some(p) { a.open_dm_dialog_with(mut u, p) } else { a.open_channel_invite(mut u, ch) }
+        }
+        .Copy(ch) => {
+            u.put_clip(a.channel_link(ch))
+            a.s.channel_info.copied = ch.clone()
+            a.later(1000, .ChannelInfo(.Copied(ch)))
+        }
+        .Copied(ch) => if a.s.channel_info.copied == ch { a.s.channel_info.copied = "" }
+        .Header(ch) => a.open_edit_header(mut u, ch)
+        .Settings(ch) => a.open_channel_settings(mut u, ch)
+        .Notify(ch) => a.open_channel_notify(mut u, ch)
+        .Members => a.open_members(mut u, true)
+        .Pinned => a.info_open_list(mut u, "Pinned messages", "\u{0}pinned")
+        .Files => { a.files_filter = .All; a.info_open_list(mut u, "Channel files", eb.file_results.CHANNEL_FILES) }
+        .Profile(uid) => a.open_profile(mut u, uid, (u.mx / u.scale, u.my / u.scale))
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+priv fn eb.App.info_open_list(mut a: eb.App, mut u: gx.Ui, title: str, terms: str) needs { eb.Io } {
+    let name = a.tr(title).to_owned()
+    a.search(mut u, name, terms)
+    a.s.channel_info.back = terms.clone()
+}
+pub fn eb.App.info_back_shown(a: eb.App) -> bool {
+    let b = a.s.channel_info.back
+    if a.rhs is .Results { terms, .. } { !b.is_empty() && terms.starts_with(b) } else { false }
+}
+pub fn eb.App.back_to_info(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.channel_info.back = ""
+    a.rhs = .Info
+    u.dirty = true
+}
+
+pub fn eb.App.render_info(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(c) = a.channels.get(a.channel_id) else { return }
+    let t = a.t
+    u.el(gx.div().flex().flex_col().flex_1().min_h0().scroll_y().text_size(14.0).line_height(20.0).text_color(t.center_text))
+    u.scrolls(gx.id2("info", gx.id(c.id)))
+    a.render_info_archived(mut u, c)
+    a.info_buttons(mut u, c)
+    u.el(gx.div().px(24.0).pt(24.0).pb(12.0))
+    if c.kind == "D" { a.info_about_dm(mut u, c) } else if c.kind == "G" { a.info_about_gm(mut u, c) } else { a.render_info_about(mut u, c) }
+    u.end()
+    u.el(gx.hflex().shrink0().justify_center())
+    u.leaf_el(gx.div().w_len(gx.pct(0.88)).h(2.0).bg(t.fg(0.04)))
+    u.end()
+    a.info_menu(mut u, c)
+    u.end()
+}
+/// `look`: 0 plain, 1 on, 2 done.
+priv fn eb.App.info_button(a: eb.App, mut u: gx.Ui, glyph: str, label: str, tip: str, look: u8, move m: Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.vflex().flex_1().mx(6.0).pt(12.0).pb(11.0).items_center().rounded(4.0).pointer()
+    let k = gx.id("info-$tip")
+    let over = u.is_over(k)
+    u.el(if look == 2 { s.bg(t.online).text_color(t.button_text) } else if look == 1 { s.bg(t.button_bg.alpha(0.08)).text_color(t.button_bg) } else if over { s.bg(t.fg(0.08)).text_color(t.fg(0.8)) } else { s.bg(t.fg(0.04)).text_color(t.fg(0.75)) })
+    u.set_id(k)
+    u.on_click(.ChannelInfo(m))
+    u.tip(tip)
+    u.icon_in(gx.div().text_color(if look == 2 { t.button_text } else if look == 1 { t.button_bg } else { t.fg(if over { 0.72 } else { 0.64 }) }), glyph, 24.0)
+    u.label(gx.div().mt(5.0).text_size(10.0).line_height(16.0).semibold(), a.tr(label))
+    u.end()
+}
+priv fn eb.App.info_buttons(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let fav = a.is_favorite(c.id)
+    let mute = a.is_muted(c.id)
+    let channel = c.kind == "O" || c.kind == "P"
+    let copied = a.s.channel_info.copied == c.id
+    u.el(gx.hflex().shrink0().mt(24.0).px(18.0))
+    a.info_button(mut u, if fav { "star-fill" } else { "star" }, if fav { "Favorited" } else { "Favorite" }, "Add this channel to favorites", if fav { 1 } else { 0 }, .Favorite(c.id.clone()))
+    a.info_button(mut u, if mute { "bell-off" } else { "bell" }, if mute { "Muted" } else { "Mute" }, "Mute notifications for this channel", if mute { 1 } else { 0 }, .Mute(c.id.clone()))
+    if c.delete_at == 0 && (c.kind == "G" || (channel && a.may_in(c.id, if c.kind == "P" { "manage_private_channel_members" } else { "manage_public_channel_members" }))) {
+        a.info_button(mut u, "user-plus", "Add People", "Add team members to this channel", 0, .AddPeople(c.id.clone()))
+    }
+    if channel { a.info_button(mut u, if copied { "check" } else { "link" }, if copied { "Copied" } else { "Copy Link" }, "Copy link to this channel", if copied { 2 } else { 0 }, .Copy(c.id.clone())) }
+    u.end()
+}
+/// A group message's people but us: its name lists their usernames.
+priv fn eb.App.gm_people(a: eb.App, c: eb.Channel) -> Vec<str> {
+    let v: Vec<str> = []
+    for n in c.display_name.split(",") {
+        let name = n.trim()
+        if name != a.me.username { if a.user_named(name) is .Some(x) { v.push(x.id.clone()) } }
+    }
+    v
+}
+priv fn eb.App.info_about_dm(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let t = a.t
+    let who = a.dm_user(c) ?? ""
+    let .Some(x) = a.users.get(who) else { a.info_id(mut u, c); return }
+    u.el(gx.vflex())
+    u.el(gx.hflex().mb(12.0))
+    u.el(gx.div().pointer())
+    u.on_down(.ChannelInfo(.Profile(who.clone())))
+    a.avatar(mut u, who, 50.0, if x.is_bot { gx.UNSET } else { t.center_bg })
+    u.end()
+    u.el(gx.vflex().ml(12.0).min_w0())
+    u.el(gx.hflex().gap(8.0))
+    u.label(gx.div().heading().text_size(18.0).line_height(24.0).semibold(), a.user_name(x))
+    if x.is_bot { u.label(gx.div().shrink0().px(4.0).rounded(2.0).bg(t.fg(0.08)).text_size(10.0).line_height(16.0).bold().text_color(t.fg(0.64)), a.tr("BOT")) }
+    u.end()
+    let line = if x.is_bot { x.bot_description } else { x.position }
+    if !line.is_empty() { u.label(gx.div(), line) }
+    u.end()
+    u.end()
+    if !x.is_bot { a.info_header(mut u, c) }
+    a.info_id(mut u, c)
+    u.end()
+}
+priv fn eb.App.info_about_gm(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let people = a.gm_people(c)
+    u.el(gx.vflex())
+    u.el(gx.vflex().mb(12.0))
+    u.el(gx.hflex().mb(12.0))
+    for i in 0..people.len() {
+        // The faces lie over each other, each in a ring of the background.
+        u.el(gx.div().shrink0().ml(if i > 0 { -15.0 } else { 0.0 }).p(2.0).rounded(eb.widgets.avatar_radius(50.0)).bg(a.t.center_bg))
+        a.avatar(mut u, people[i], 46.0, gx.UNSET)
+        u.end()
+    }
+    u.end()
+    u.el(gx.hflex().flex_wrap().heading().text_size(18.0).line_height(24.0).semibold())
+    for i in 0..people.len() {
+        u.el(gx.div().pointer())
+        u.on_down(.ChannelInfo(.Profile(people[i].clone())))
+        u.text("${a.name_of(people[i])}${if i + 1 < people.len() { ", " } else { "" }}")
+        u.end()
+    }
+    u.end()
+    u.end()
+    a.info_header(mut u, c)
+    a.info_id(mut u, c)
+    u.end()
+}
+/// The header of a direct or group message, with a pencil; or the offer to add one.
+priv fn eb.App.info_header(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let t = a.t
+    if c.header.trim().is_empty() {
+        u.el(gx.hflex().group(ADD_HEADER).mb(12.0).pointer().text_color(t.fg(0.75)))
+        u.on_click(.ChannelInfo(.Header(c.id.clone())))
+        u.text(a.tr("Add a channel header"))
+        u.el(gx.div().ml(4.0).invisible().by_group(ADD_HEADER).hover_show())
+        u.icon("pencil", 14.0)
+        u.end()
+        u.end()
+        return
+    }
+    u.el(gx.hflex().group(HEADER).mb(12.0).items_start())
+    u.el(gx.div().flex_1().min_w0())
+    a.md(mut u, "info-header-${c.id}", c.header, eb.markup.Look { lh: 20.0 })
+    u.end()
+    u.el(gx.div().shrink0().size(24.0).mt(-2.0).flex().items_center().justify_center().rounded(4.0).pointer().text_color(t.fg(0.64)).invisible().by_group(HEADER).hover_show())
+    u.on_click(.ChannelInfo(.Header(c.id.clone())))
+    u.tip("Edit channel header")
+    u.el(gx.div().size_full().rounded(4.0).flex().items_center().justify_center().hover_bg(t.fg(0.08)).hover_text(t.fg(0.75)))
+    u.icon("pencil", 14.4)
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn eb.App.info_id(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    u.label(gx.div().mb(12.0).text_size(11.0).line_height(16.0).text_color(a.t.fg(0.75)), "${a.tr("ID:")} ${c.id}")
+}
+/// A line of the list; `count`: -2 for a line without one, -1 for one not known yet.
+priv fn eb.App.info_item(a: eb.App, mut u: gx.Ui, glyph: str, label: str, count: i64, move m: Msg) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().w_full().h(40.0).px(16.0).py(8.0).pointer().hover_bg(t.fg(0.08)))
+    u.on_click(.ChannelInfo(m))
+    u.icon_in(gx.div().shrink0().text_color(t.fg(0.64)), glyph, 18.0)
+    u.label(gx.div().flex_1().pl(8.0), a.tr(label))
+    if count > -2 {
+        u.el(gx.hflex().text_color(t.fg(0.75)))
+        u.el(gx.hflex().w(20.0).justify_center().text_size(12.0).line_height(18.0))
+        u.text(if count < 0 { "…" } else { "$count" })
+        u.end()
+        u.icon_in(gx.div().text_color(t.fg(0.64)), "chevron-right", 18.0)
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.info_menu(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let live = c.delete_at == 0
+    let f = a.s.channel_info.files.lookup(c.id) ?? Files {}
+    if eb.is_id(c.id) && (f.at == 0 || a.now > f.at + FILES_FRESH_NS) { u.out.push(.ChannelInfo(.Count(c.id.clone()))) }
+    u.el(gx.vflex().shrink0().py(16.0))
+    if live && (c.kind == "O" || c.kind == "P") && a.may_open_channel_settings(c) { a.info_item(mut u, "settings", "Channel Settings", -2, .Settings(c.id.clone())) }
+    if live && c.kind != "D" { a.info_item(mut u, "bell", "Notification Preferences", -2, .Notify(c.id.clone())) }
+    if c.kind != "D" { a.info_item(mut u, "user", "Members", a.member_counts.lookup(c.id) ?? -1, .Members) }
+    a.info_item(mut u, "pin", "Pinned messages", a.s.header.pinned.lookup(c.id) ?? -1, .Pinned)
+    a.info_item(mut u, "file-text", "Files", f.count, .Files)
+    u.end()
+}

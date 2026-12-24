@@ -1,0 +1,150 @@
+/// Windows of their own: a channel, or what the right-hand side shows. Each is this program started
+/// again with `--popout`; it shares the session's file and token with the main one, and the two talk
+/// in short words ("channel:<id>") through the system. Ported from `src/chat/rhs_popout.rs`.
+namespace eb.rhs_popout
+
+pub struct State {
+    /// The process of the main window, in a pop-out; the pop-outs' processes, in the main one.
+    main: i64 = 0
+    kids: Vec<i64> = []
+    /// The zoom all windows have been told.
+    zoom: u32 = 0
+    /// What the pop-out in front shows, "<its process> <channel or thread>…": known to the main window,
+    /// which tells of messages, and in a pop-out what it said last.
+    seen: str = ""
+}
+
+pub enum Msg { Open }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Open => a.open_rhs_popout(mut u)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Opening ------------------------------------------------------------------------------------
+
+/// What the right-hand side shows now, in a window of its own; the main window keeps it.
+pub fn eb.App.open_rhs_popout(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.start_popout("rhs", eb.restore.rhs_key(a.rhs)) }
+/// A thread alone in a window of its own.
+pub fn eb.App.open_thread_popout(mut a: eb.App, mut u: gx.Ui, root: str) needs { eb.Io } { a.start_popout("rhs", "thread:$root") }
+/// A channel in a window of its own.
+pub fn eb.App.start_popout(mut a: eb.App, kind: str, what: str) needs { eb.Io } {
+    if what.is_empty() { return }
+    // The other process reads the session from its file.
+    a.save_session()
+    let main = if a.popout { a.s.rhs_popout.main } else { eb.native.Sys.pid().to_i64() }
+    let ch = if kind == "channel" { what.clone() } else { a.channel_id.clone() }
+    let pid = eb.native.Sys.spawn("--popout $kind --show ${eb.url_encode(what)} --team ${eb.url_encode(a.team_id)} --channel ${eb.url_encode(ch)} --main $main")
+    if pid == 0 { a.error = .Some("could not open the window"); return }
+    if a.popout { let _ = eb.native.Sys.tell(main, "kid:$pid") } else { a.s.rhs_popout.kids.push(pid) }
+}
+/// Started as a pop-out: takes what to show from the command line.
+pub fn eb.App.read_popout_args(mut a: eb.App) needs { eb.Io, std.sys.Env } {
+    let kind = eb.arg("--popout")
+    if kind.is_empty() { return }
+    a.popout = true
+    a.rhs_window = kind == "rhs"
+    a.session.view = ""
+    a.session.rhs_expanded = false
+    a.session.rhs = if a.rhs_window { eb.url_decode(eb.arg("--show")) } else { "" }
+    a.session.team_id = eb.url_decode(eb.arg("--team"))
+    a.session.channel_id = eb.url_decode(eb.arg("--channel"))
+    let pid: i64 = 0
+    for b in std.bytes.of_str(eb.arg("--main")) { if b >= 48 && b < 58 && pid < 4294967296 { pid = pid * 10 + (b - 48).to_i64() } }
+    a.s.rhs_popout.main = pid
+    let _ = eb.native.Sys.close_after(pid)
+}
+
+/// The header's "Open in new window".
+pub fn eb.App.rhs_popout_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.icon_btn("app-window", 32.0, a.t.center_text.alpha(0.64), a.t.center_text.alpha(0.08))
+    u.on_click(.RhsPopout(.Open))
+    u.tip(a.tr("Open in new window"))
+    u.end()
+}
+
+// ---- Between the windows ------------------------------------------------------------------------
+
+/// In a window of its own: has the main window do `what` ("channel:<id>", "permalink:<post>") and answers true.
+/// With that one gone it is for the caller to do here.
+pub fn eb.App.to_main_window(mut a: eb.App, mut u: gx.Ui, what: str) -> bool needs { eb.Io } {
+    a.rhs_window && a.restored && eb.native.Sys.tell(a.s.rhs_popout.main, what) != 0
+}
+/// Another window of the app says something. Any program could: nothing here does harm.
+pub fn eb.App.window_told(mut a: eb.App, mut u: gx.Ui, what: str) needs { eb.Io } {
+    let c = what.find(":") catch { std.NotFound { .. } => what.len() }
+    let rest = if c < what.len() { what[c + 1..what.len()].clone() } else { "" }
+    u.dirty = true
+    match what[0..c] {
+        "quit" => if a.popout { a.close_window(mut u) }
+        "kid" => {
+            let pid: i64 = 0
+            for b in std.bytes.of_str(rest) { if b >= 48 && b < 58 && pid < 4294967296 { pid = pid * 10 + (b - 48).to_i64() } }
+            if !a.popout && pid > 0 { a.s.rhs_popout.kids.push(pid) }
+        }
+        "zoom" => {
+            let z: u32 = 0
+            for b in std.bytes.of_str(rest) { if b >= 48 && b < 58 && z < 1000 { z = z * 10 + (b - 48).to_u32() } }
+            if z < 50 || z > 200 || z == a.session.zoom { return }
+            // The main window saves it and passes it on (`popouts_tick`); a pop-out only follows.
+            if a.popout { a.s.rhs_popout.zoom = z }
+            a.set_zoom(mut u, z)
+        }
+        // A pop-out behind another one has nothing to take back.
+        "sees" => if shown_by(rest).1 != "" || shown_by(rest).0 == shown_by(a.s.rhs_popout.seen).0 { a.s.rhs_popout.seen = rest }
+        "channel" => if a.signed_in && !rest.is_empty() { a.show_window(u); a.open_channel(mut u, rest) }
+        "permalink" => if a.signed_in && !rest.is_empty() { a.show_window(u); a.open_permalink(mut u, rest) }
+        _ => {}
+    }
+}
+/// The process and what it shows of `seen`.
+fn shown_by(s: str) -> (str, str) {
+    let i = eb.find_byte(s, ' ', 0)
+    if i == s.len() { (s.clone(), "") } else { (s[0..i].clone(), s[i + 1..s.len()].clone()) }
+}
+/// Is this channel or thread on the screen in the window in front, be it a pop-out: then nobody needs telling.
+pub fn eb.App.seen_in_popout(a: eb.App, id: str) -> bool needs { eb.Io } {
+    let (pid, ids) = shown_by(a.s.rhs_popout.seen)
+    if id.is_empty() || !ids.contains(id) { return false }
+    // One that was killed took nothing back.
+    for k in a.s.rhs_popout.kids { if "$k" == pid { return eb.native.Sys.tell(k, "") != 0 } }
+    false
+}
+/// Tells the main window what is seen here, and every window has the same zoom: tells the others when it changed here.
+pub fn eb.App.popouts_tick(mut a: eb.App) needs { eb.Io } {
+    if a.popout {
+        let ids = if !a.active { "" } else if a.rhs is .Thread(root) { root.clone() } else { "" }
+        if a.active && a.shows_channel(a.channel_id) { ids = "${a.channel_id} $ids" }
+        let seen = "${eb.native.Sys.pid()} $ids"
+        if seen != a.s.rhs_popout.seen { let _ = eb.native.Sys.tell(a.s.rhs_popout.main, "sees:$seen"); a.s.rhs_popout.seen = seen }
+    }
+    let z = a.session.zoom
+    if a.s.rhs_popout.zoom == z { return }
+    let first = a.s.rhs_popout.zoom == 0
+    a.s.rhs_popout.zoom = z
+    if first { return }
+    if a.popout { let _ = eb.native.Sys.tell(a.s.rhs_popout.main, "zoom:$z") } else { a.tell_popouts("zoom:$z") }
+}
+pub fn eb.App.tell_popouts(mut a: eb.App, what: str) needs { eb.Io } {
+    let left: Vec<i64> = []
+    for k in a.s.rhs_popout.kids { if eb.native.Sys.tell(k, what) != 0 { left.push(k) } }
+    a.s.rhs_popout.kids = left
+}
+
+/// The window's title: "Thread - <channel>", or the list's.
+pub fn eb.App.rhs_window_title(a: eb.App) -> str {
+    match a.rhs {
+        .Thread(root) => {
+            let ch = if a.post_of(root) is .Some(p) { a.chan_name_of(p.channel_id) } else { "" }
+            if ch.is_empty() { a.tr("Thread").to_owned() } else { "${a.tr("Thread")} - $ch" }
+        }
+        .Results { title, .. } => title.clone()
+        _ => ""
+    }
+}
+test "what a pop-out shows" {
+    assert shown_by("12 abc def") == ("12", "abc def") && shown_by("12 ") == ("12", "") && shown_by("") == ("", "")
+}

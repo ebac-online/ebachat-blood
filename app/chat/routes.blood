@@ -1,0 +1,129 @@
+/// A link to our own server opens in the app: a post, a channel, a talk with someone, in its team
+/// (joined when it is an open one). Ported from `src/chat/routes.rs`.
+namespace eb.routes
+
+@derive(Eq)
+pub enum Route { Channel(str), Post(str), Messages(str) }
+
+pub struct State {}
+pub enum Msg {
+    /// The team of a link was looked up, then joined.
+    Team(Route)
+    Joined(Route, eb.Team)
+    /// The channel of a link by its id, then whether we are in it.
+    Channel(str)
+    Member(eb.Channel)
+    /// The people `/users/ids`, or one of `/users/username/…`.
+    Users
+    User
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Team(to) => {
+            let t = if r.ok { if r.root() is .Some(n) { eb.Team.read(n) } else { eb.Team {} } } else { eb.Team {} }
+            if t.id.is_empty() || t.delete_at != 0 { a.show_error_page(mut u, .Team); return }
+            a.post_or("/teams/${t.id}/members", "{\"team_id\":\"${t.id}\",\"user_id\":\"${a.me.id}\"}", .Routes(.Joined(to, t.clone())))
+        }
+        .Joined(to, t) => {
+            if !r.ok { a.show_error_page(mut u, .Team); return }
+            let id = t.id.clone()
+            let have = false
+            for x in a.teams { if x.id == id { have = true } }
+            if !have { a.teams.push(t.clone()); a.sort_teams(mut u) }
+            a.switch_team(mut u, id)
+            a.follow(mut u, to)
+        }
+        .Channel(name) => {
+            if r.status == 404 { a.open_channel_by_name(mut u, name); return }
+            if !r.ok { return }
+            let ch = if r.root() is .Some(n) { eb.Channel.read(n) } else { return }
+            a.get_or("/channels/${ch.id}/members/${a.me.id}", .Routes(.Member(ch.clone())))
+        }
+        .Member(ch) => {
+            if ch.kind == "D" { for id in ch.name.split("__") { if id != a.me.id { a.message_user(mut u, id); return } }; return }
+            if r.ok { a.show_channel(mut u, ch) } else if ch.kind != "G" { a.enter_channel(mut u, ch, .None) }
+        }
+        .User => if r.ok { if r.root() is .Some(n) { a.message_found(mut u, eb.User.read(n)) } }
+        .Users => if r.ok { if r.root() is .Some(n) { let it = n.elems(); if it.next(n) is .Some(e) { a.message_found(mut u, eb.User.read(e)) } } }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The team and the place `path` names, or None for a page the app doesn't have.
+fn route(path: str) -> Option<(str, Route)> {
+    let from: u64 = 0
+    let to = path.len()
+    while from < to && path.byte(from) == '/' { from += 1 }
+    while to > from && path.byte(to - 1) == '/' { to -= 1 }
+    let inner = path[from..to].clone()
+    let p = inner.split("/")
+    if p.len() < 3 || p.len() > 4 || p[0].is_empty() { return .None }
+    let team = eb.lower(p[0])
+    let places = p[1] == "channels" || p[1] == "messages"
+    if p.len() == 4 { return if places && eb.is_id(p[3]) { .Some((team, .Post(p[3].clone()))) } else { .None } }
+    if p[1] == "pl" { return if eb.is_id(p[2]) { .Some((team, .Post(p[2].clone()))) } else { .None } }
+    if !places || p[2].is_empty() { return .None }
+    .Some((team, if p[1] == "channels" { .Channel(eb.lower(p[2])) } else { .Messages(p[2].clone()) }))
+}
+
+/// Opens `path` of our server in the app; false when it is none of the app's places.
+pub fn eb.App.follow_server_link(mut a: eb.App, mut u: gx.Ui, path: str) -> bool needs { eb.Io } {
+    let .Some(x) = route(path) else { return false }
+    if x.0 != a.team_name() {
+        let id: str = ""
+        for t in a.teams { if t.name == x.0 { id = t.id.clone(); break } }
+        if id.is_empty() { a.get_or("/teams/name/${eb.url_encode(x.0)}", .Routes(.Team(x.1.clone()))); return true }
+        a.switch_team(mut u, id)
+    }
+    a.follow(mut u, x.1)
+    true
+}
+priv fn eb.App.follow(mut a: eb.App, mut u: gx.Ui, to: Route) needs { eb.Io } {
+    match to {
+        .Post(id) => a.open_permalink(mut u, id)
+        .Channel(name) => a.open_channel_link(mut u, name)
+        .Messages(who) => a.open_messages_link(mut u, who)
+    }
+}
+priv fn eb.App.open_channel_link(mut a: eb.App, mut u: gx.Ui, name: str) needs { eb.Io } {
+    for c in a.channels.list { if c.name == name { let id = c.id.clone(); a.open_channel(mut u, id); return } }
+    let two = name.split("__")
+    if two.len() == 2 { if eb.is_id(two[0]) && eb.is_id(two[1]) { a.message_user(mut u, if two[0] == a.me.id { two[1] } else { two[0] }); return } }
+    // A group talk's name; one we are not in can't be opened.
+    if name.len() == 40 { return }
+    if eb.is_id(name) { a.get_or("/channels/$name", .Routes(.Channel(name.clone()))) } else { a.open_channel_by_name(mut u, name) }
+}
+/// `@name`, an address, a user's id, or a group talk's name.
+priv fn eb.App.open_messages_link(mut a: eb.App, mut u: gx.Ui, who: str) needs { eb.Io } {
+    if who.len() == 40 && !who.contains("@") {
+        for c in a.channels.list { if c.kind == "G" && c.name == who { let id = c.id.clone(); a.open_channel(mut u, id); return } }
+        return
+    }
+    if who.starts_with("@") {
+        let name = eb.lower(who[1..who.len()].clone())
+        for x in a.users.list { if x.username == name { let id = x.id.clone(); a.message_user(mut u, id); return } }
+        a.get_or("/users/username/${eb.url_encode(name)}", .Routes(.User))
+    } else if who.contains("@") {
+        a.get_or("/users/email/${eb.url_encode(who)}", .Routes(.User))
+    } else if eb.is_id(who) {
+        a.post_or("/users/ids", "[\"$who\"]", .Routes(.Users))
+    }
+}
+priv fn eb.App.message_found(mut a: eb.App, mut u: gx.Ui, x: eb.User) needs { eb.Io } {
+    if x.id.is_empty() { return }
+    a.by_username.insert(x.username.clone(), x.id.clone())
+    a.users.put(x.id, x.clone())
+    a.message_user(mut u, x.id)
+}
+
+const ID: str = "abcdefghijklmnopqrstuvwxy1"
+fn goes(path: str, team: str, want: Route) -> bool { route(path) is .Some(x) && x.0 == team && x.1 == want }
+test "server links are read as Mattermost reads them" {
+    assert goes("/Team/pl/$ID", "team", .Post(ID))
+    assert goes("/team/channels/Town-Square/", "team", .Channel("town-square"))
+    assert goes("/team/messages/@Bob", "team", .Messages("@Bob"))
+    assert goes("/team/channels/x/$ID", "team", .Post(ID))
+    for x in ["/team/pl/short", "/team", "/", "", "/team/channels/", "/api/v4/files", "/a/b/c/d/e", "/team/boards/x"] { assert route(x).is_none() }
+}

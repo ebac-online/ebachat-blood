@@ -1,0 +1,321 @@
+s	source.proto
+s	storage.modifier.proto
+s	storage.type.message.proto
+s	entity.name.class.proto
+s	meta.parsed.message.proto
+s	storage.type.proto
+s	invalid.deprecated.group.proto
+s	variable.other.field.proto
+s	constant.numeric.proto
+s	meta.group.proto
+s	keyword.other.syntax.proto
+s	keyword.operator.assignment.proto
+s	keyword.other.namespace.proto
+s	keyword.other.import.proto
+s	storage.type.annotation.proto
+s	storage.type.enum.proto
+s	entity.name.enum.proto
+s	storage.modifier.extend.proto
+s	storage.type.service.proto
+s	punctuation.definition.comment.begin.proto
+s	punctuation.definition.comment.proto
+s	variable.namespace.proto
+s	punctuation.separator.namespace.proto
+s	entity.name.namespace.proto
+s	punctuation.terminator.option.proto
+s	meta.enum.proto
+s	punctuation.definition.block.enum.begin.proto
+s	meta.class.proto
+s	punctuation.definition.block.message.begin.proto
+s	punctuation.definition.block.extend.begin.proto
+s	support.type.proto
+s	punctuation.accessor.proto
+s	variable.type.proto
+s	meta.service.proto
+s	punctuation.definition.block.service.begin.proto
+s	punctuation.definition.block.message.end.proto
+s	comment.line.proto
+s	comment.block.proto
+s	punctuation.definition.string.begin.proto
+s	punctuation.terminator.proto
+s	variable.annotation.proto
+s	punctuation.definition.block.enum.end.proto
+s	constant.other.enum.proto
+s	meta.extend.body.proto
+s	punctuation.definition.block.extend.end.proto
+s	punctuation.definition.block.service.end.proto
+s	storage.modifier.oneof.proto
+s	entity.name.member.proto
+s	support.type.map.proto
+s	punctuation.definition.map.begin.proto
+s	string.quoted.double.proto
+s	constant.character.escape.proto
+s	punctuation.definition.string.end.proto
+s	punctuation.definition.name.option.begin.proto
+s	punctuation.definition.block.option.begin.proto
+s	punctuation.definition.attributes.begin.proto
+s	storage.type.rpc.proto
+s	entity.name.function.rpc.proto
+s	meta.oneof.proto
+s	punctuation.definition.block.oneof.begin.proto
+s	constant.language.proto
+s	punctuation.separator.proto
+s	keyword.other.to.proto
+s	punctuation.separator.map.proto
+s	punctuation.definition.map.end.proto
+s	punctuation.definition.name.option.end.proto
+s	meta.embedded.prototxt
+s	punctuation.definition.block.option.end.proto
+s	meta.field.attributes.proto
+s	support.function.proto
+s	punctuation.separator.option.proto
+s	punctuation.definition.attributes.end.proto
+s	punctuation.definition.block.rpc.begin.proto
+s	punctuation.definition.parameter.rpc.begin.proto
+s	keyword.other.returns.proto
+s	punctuation.definition.block.oneof.end.proto
+s	meta.rpc.body.proto
+s	punctuation.definition.block.rpc.end.proto
+s	punctuation.definition.parameter.rpc.end.proto
+r	
+r	\b(parsed)?\s*(class)\s+\b([A-Za-z][A-Za-z0-9_]*)\b\s+{
+r	\b(group)\s+\b([A-Za-z][A-Za-z0-9_]*)\b\s+=\s+(\d+)\s+{
+r	^\s*(syntax)\s*(=)
+r	\b(package)\b
+r	\b(import)\b\s*(weak|public)?\b
+r	\b(option)\b
+r	\b(enum)\b\s*\b([A-Za-z][A-Za-z0-9_]*)\b
+r	\b(message)\b\s*\b([A-Za-z][A-Za-z0-9_]*)\b
+r	\b(extend)\b
+r	\b(service)\b\s*\b([A-Za-z][A-Za-z0-9_]*)\b
+r	}
+r	//
+r	/\*
+r	\b([A-Za-z][A-Za-z0-9_]*)\b(\.)
+r	\b([A-Za-z][A-Za-z0-9_]*)\b
+r	;
+r	{
+r	(double|float|bool|string|bytes)
+r	(u|s)?int(32|64)
+r	s?fixed(32|64)
+r	(?m:$)\n?
+r	\*/
+r	"
+r	(?m:$)
+r	=
+r	(?=\S)
+r	\b(oneof)\b\s*\b([A-Za-z][A-Za-z0-9_]*)\b
+r	\b(reserved)\b
+r	\b(extensions)\b
+r	\b(optional|required|repeated)\b
+r	\b(map)\b\s*\b(<)
+r	(?=\b([A-Za-z][A-Za-z0-9_]*)\b)
+r	\\"
+r	(?=(?m:$))
+r	\(
+r	\[
+r	\d+
+r	\b(rpc)\b\s*\b([A-Za-z][A-Za-z0-9_]*)\b
+r	max
+r	,
+r	to
+r	>
+r	(\))(?:(\.)\b([A-Za-z][A-Za-z0-9_]*)\b)?
+r	\b(default|deprecated|packed)\b
+r	\,
+r	\]
+r	returns
+r	\)
+r	\bstream\b
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+m	1	4	1=1;2=2;3=3	+12		
+m	2	9	1=5,6;2=7;3=8	+13		
+c						prototype
+i	14
+c				3		syntax
+m	3		1=10;2=11	+15		
+c				3		package
+m	4	12		+16		
+c				3		import
+m	5		1=13;2=1	+17		
+c				3		option
+m	6	14		+18		
+c				3		enum
+m	7		1=15;2=16	+19		
+c				3		message
+m	8		1=2;2=3	+20		
+c				3		extend
+m	9	17		+21,22		
+c				3		service
+m	10		1=18;2=3	+23		
+c				3		
+m	11			<		
+i	24
+c				3		
+m	11			<		
+i	24
+c						comments
+m	12	19		+25		
+m	13	20		+26		
+c				3		
+i	27
+i	28
+c				3		
+m	14		1=21;2=22			
+m	15	23				
+i	28
+c				3		
+i	27
+i	28
+c				3		
+m	16	24		<		
+i	29
+i	30
+c	25			3		
+m	17	26		=31		
+i	30
+c	27			3		
+m	17	28		=24		
+i	30
+c				3		extend_body_or_pop
+m	17	29		=32		
+i	30
+c				3		message_type_or_pop
+m	18	30		<		
+m	19	30		<		
+m	20	30		<		
+m	14		1=21;2=31			
+m	15	5,32		<		
+c	33			3		
+m	17	34		=33		
+i	30
+c	27			3		message_body
+m	11	35		<		
+i	7
+i	9
+i	10
+i	34
+i	8
+i	35
+i	36
+c	36					
+m	21			<		
+c	37					
+m	22	20		<		
+c				3		string
+m	23	38		+37		
+c				3		one_liner
+m	16	39		<		
+m	24			<		
+c				3		option_inline
+m	15	40				
+i	38
+m	25	11		+39		
+c				3		or_pop
+m	26			<		
+c	25			3		enum_body
+m	11	41		<		
+i	7
+m	15	42		+40,41,42,43		
+c	43			3		
+m	11	44		<		
+i	24
+c	33			3		
+m	11	45		<		
+i	7
+i	44
+c				3		oneof
+m	27		1=46;2=47	+45		
+c				3		reserved
+m	28	1		+46		
+m	29	1		+47		
+c				3		field
+m	30		1=1	+48,49,22		
+m	31		1=48;2=49	+48,49,50		
+m	32			+48,49,22		
+c	50					
+m	33	51				
+m	23	52		<		
+m	34			<		
+c				3		full_option_name
+m	35	53		+51		
+c				3		option_value
+m	17	54		+52		
+i	156:10
+c				3		semicolon_or_pop
+m	16		0=39	<		
+i	30
+c				3		field_attributes_or_pop
+m	36	55		=53		
+i	30
+c				3		number_or_pop
+m	37	8		<		
+i	30
+c				3		assignment_or_pop
+m	25	11		<		
+i	30
+c				3		rpc
+m	38		1=56;2=57	+54,55,56,55		
+c	58			3		
+m	17	59		=57		
+i	30
+c				3		
+i	47
+i	27
+c				3		numeric_range
+m	37	8				
+m	39	60				
+m	40	61				
+m	41	62				
+m	16	39		<		
+c				3		field_end_or_pop
+m	0			=40,41,42,43		
+c				3		field_name_or_pop
+m	15	7		<		
+i	30
+c				3		map_type
+m	40	63				
+m	42	64		<		
+m	32			+22		
+c				3		
+m	43		1=65;2=31;3=40	<		
+m	14		1=21;2=31			
+m	15	40				
+c	66			3		
+m	11	67		<		
+i	156:2
+c	68			3		
+m	44	69				
+m	45	70				
+m	46	71		<		
+i	29
+c				3		rpc_body
+m	17	72		=58		
+m	16	39		<		
+i	30
+c				3		rpc_param
+m	35	73		=59		
+c				3		rpc_returns
+m	47	74		<		
+c				3		oneof_body
+m	11	75		<		
+m	26			+48,49,22		
+c	76			3		
+m	11	77		<		
+i	7
+c				3		
+m	48	78		<		
+m	49	1				
+m	26			+22		

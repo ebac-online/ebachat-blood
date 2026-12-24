@@ -1,0 +1,488 @@
+/// GPUI's element styles for Blood: `gx.div().flex().px(12.0).bg(c)`. Lengths are logical pixels.
+namespace gx
+
+/// Straight sRGB, 0..1. `a < 0` stands for "not set".
+@derive(Copy, Eq)
+pub struct Color {
+    r: f32 = 0.0
+    g: f32 = 0.0
+    b: f32 = 0.0
+    a: f32 = 0.0
+}
+
+pub const UNSET: Color = Color { r: 0.0, g: 0.0, b: 0.0, a: -1.0 }
+pub const CLEAR: Color = Color { r: 0.0, g: 0.0, b: 0.0, a: 0.0 }
+pub const WHITE: Color = Color { r: 1.0, g: 1.0, b: 1.0, a: 1.0 }
+pub const BLACK: Color = Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }
+
+pub fn rgb(hex: u32) -> Color {
+    Color {
+        r: ((hex >> 16) & 255).to_f32() / 255.0
+        g: ((hex >> 8) & 255).to_f32() / 255.0
+        b: (hex & 255).to_f32() / 255.0
+        a: 1.0
+    }
+}
+
+pub fn rgba(hex: u32) -> Color {
+    Color { a: (hex & 255).to_f32() / 255.0, ..rgb(hex >> 8) }
+}
+
+/// The colour with its alpha multiplied, as `Hsla::opacity`.
+@inline
+pub fn Color.opacity(c: Color, k: f32) -> Color { Color { a: c.a * k, ..c } }
+
+/// The colour with this alpha.
+@inline
+pub fn Color.alpha(c: Color, a: f32) -> Color { Color { a, ..c } }
+
+@inline
+pub fn Color.is_set(c: Color) -> bool { c.a >= 0.0 }
+
+/// `top` drawn over `c`.
+pub fn Color.blend(c: Color, top: Color) -> Color {
+    if top.a >= 1.0 { return top }
+    if top.a <= 0.0 { return c }
+    let a = top.a + c.a * (1.0 - top.a)
+    if a <= 0.0 { return CLEAR }
+    let k = c.a * (1.0 - top.a)
+    Color {
+        r: (top.r * top.a + c.r * k) / a
+        g: (top.g * top.a + c.g * k) / a
+        b: (top.b * top.a + c.b * k) / a
+        a
+    }
+}
+
+pub const AUTO: u8 = 0
+pub const PX: u8 = 1
+pub const PCT: u8 = 2
+
+@derive(Copy)
+pub struct Len {
+    v: f32 = 0.0
+    k: u8 = 0
+}
+
+pub const NO_INSET: Len = Len { v: 0.0, k: 0 }
+
+/// An auto margin.
+pub const MAUTO: f32 = 1.0e30
+
+pub const A_NONE: u8 = 0
+pub const A_START: u8 = 1
+pub const A_CENTER: u8 = 2
+pub const A_END: u8 = 3
+pub const A_BETWEEN: u8 = 4
+pub const A_AROUND: u8 = 5
+pub const A_BASELINE: u8 = 6
+pub const A_STRETCH: u8 = 7
+
+pub const VISIBLE: u8 = 0
+pub const HIDDEN: u8 = 1
+pub const SCROLL: u8 = 2
+
+pub const CUR_NONE: u8 = 0
+pub const CUR_ARROW: u8 = 1
+pub const CUR_HAND: u8 = 2
+pub const CUR_TEXT: u8 = 3
+pub const CUR_EW: u8 = 4
+pub const CUR_NS: u8 = 5
+
+pub const SANS: u8 = 1
+pub const HEAD: u8 = 2
+pub const MONO: u8 = 3
+
+/// What a hovered (or group-hovered) element changes.
+@derive(Copy)
+pub struct Hover {
+    on: bool = false
+    /// 0 the element itself, else the group whose hover counts.
+    group: u8 = 0
+    bg: Color = UNSET
+    color: Color = UNSET
+    border: Color = UNSET
+    opacity: f32 = -1.0
+    underline: bool = false
+    show: bool = false
+    shadow: u8 = 0
+}
+
+@derive(Copy)
+pub struct Style {
+    // Layout.
+    flex: bool = false
+    col: bool = false
+    wraps: bool = false
+    absolute: bool = false
+    none: bool = false
+    justify: u8 = 0
+    items: u8 = 0
+    selfa: u8 = 0
+    content: u8 = 0
+    w: Len = NO_INSET
+    h: Len = NO_INSET
+    min_w: Len = NO_INSET
+    min_h: Len = NO_INSET
+    max_w: Len = NO_INSET
+    max_h: Len = NO_INSET
+    basis: Len = NO_INSET
+    grow: f32 = 0.0
+    shrink: f32 = 1.0
+    gap_x: f32 = 0.0
+    gap_y: f32 = 0.0
+    pt: f32 = 0.0
+    pr: f32 = 0.0
+    pb: f32 = 0.0
+    pl: f32 = 0.0
+    mt: f32 = 0.0
+    mr: f32 = 0.0
+    mb: f32 = 0.0
+    ml: f32 = 0.0
+    bt: f32 = 0.0
+    br: f32 = 0.0
+    bb: f32 = 0.0
+    bl: f32 = 0.0
+    top: Len = NO_INSET
+    right: Len = NO_INSET
+    bottom: Len = NO_INSET
+    left: Len = NO_INSET
+    ratio: f32 = 0.0
+    ox: u8 = 0
+    oy: u8 = 0
+    // Paint.
+    fill: Color = UNSET
+    /// A second stop makes `fill` a gradient along (`gx`, `gy`).
+    fill2: Color = UNSET
+    gx: f32 = 0.0
+    gy: f32 = 0.0
+    border: Color = UNSET
+    rtl: f32 = 0.0
+    rtr: f32 = 0.0
+    rbr: f32 = 0.0
+    rbl: f32 = 0.0
+    shadow: u8 = 0
+    alpha: f32 = 1.0
+    invis: bool = false
+    /// Shows only while the element around it cuts off a part of what is in it.
+    cut: bool = false
+    cursor: u8 = 0
+    hover_: Hover = Hover {}
+    group_: u8 = 0
+    // Text, inherited by what is inside.
+    color: Color = UNSET
+    size: f32 = 0.0
+    /// Line height: 0 inherits, > 0 is pixels, < 0 a multiple of the size.
+    lh: f32 = 0.0
+    weight: u16 = 0
+    family: u8 = 0
+    slant: u8 = 0
+    nowrap: u8 = 0
+    talign: u8 = 0
+    ellipsis: bool = false
+    clamp: u16 = 0
+    line: bool = false
+    strike: bool = false
+}
+
+@inline
+pub fn div() -> Style { Style {} }
+/// A flex row whose children sit centred, GPUI component's `h_flex`.
+@inline
+pub fn hflex() -> Style { Style { flex: true, items: A_CENTER } }
+@inline
+pub fn vflex() -> Style { Style { flex: true, col: true } }
+
+@inline(always)
+pub fn px(v: f32) -> Len { Len { v, k: PX } }
+@inline(always)
+pub fn pct(v: f32) -> Len { Len { v, k: PCT } }
+
+@inline
+pub fn Style.flex(s: Style) -> Style { Style { flex: true, ..s } }
+@inline
+pub fn Style.flex_col(s: Style) -> Style { Style { flex: true, col: true, ..s } }
+@inline
+pub fn Style.flex_row(s: Style) -> Style { Style { flex: true, col: false, ..s } }
+@inline
+pub fn Style.block(s: Style) -> Style { Style { flex: false, ..s } }
+@inline
+pub fn Style.flex_wrap(s: Style) -> Style { Style { wraps: true, ..s } }
+@inline
+pub fn Style.flex_1(s: Style) -> Style { Style { grow: 1.0, shrink: 1.0, basis: pct(0.0), ..s } }
+@inline
+pub fn Style.flex_auto(s: Style) -> Style { Style { grow: 1.0, shrink: 1.0, basis: NO_INSET, ..s } }
+@inline
+pub fn Style.flex_none(s: Style) -> Style { Style { grow: 0.0, shrink: 0.0, ..s } }
+@inline
+pub fn Style.flex_grow(s: Style) -> Style { Style { grow: 1.0, ..s } }
+@inline
+pub fn Style.shrink0(s: Style) -> Style { Style { shrink: 0.0, ..s } }
+@inline
+pub fn Style.basis(s: Style, v: f32) -> Style { Style { basis: px(v), ..s } }
+@inline
+pub fn Style.items_start(s: Style) -> Style { Style { items: A_START, ..s } }
+@inline
+pub fn Style.items_center(s: Style) -> Style { Style { items: A_CENTER, ..s } }
+@inline
+pub fn Style.items_end(s: Style) -> Style { Style { items: A_END, ..s } }
+@inline
+pub fn Style.items_baseline(s: Style) -> Style { Style { items: A_BASELINE, ..s } }
+@inline
+pub fn Style.self_start(s: Style) -> Style { Style { selfa: A_START, ..s } }
+@inline
+pub fn Style.self_center(s: Style) -> Style { Style { selfa: A_CENTER, ..s } }
+@inline
+pub fn Style.self_end(s: Style) -> Style { Style { selfa: A_END, ..s } }
+@inline
+pub fn Style.self_stretch(s: Style) -> Style { Style { selfa: A_STRETCH, ..s } }
+@inline
+pub fn Style.justify_center(s: Style) -> Style { Style { justify: A_CENTER, ..s } }
+@inline
+pub fn Style.justify_end(s: Style) -> Style { Style { justify: A_END, ..s } }
+@inline
+pub fn Style.justify_between(s: Style) -> Style { Style { justify: A_BETWEEN, ..s } }
+@inline
+pub fn Style.justify_around(s: Style) -> Style { Style { justify: A_AROUND, ..s } }
+
+@inline
+pub fn Style.w(s: Style, v: f32) -> Style { Style { w: px(v), ..s } }
+@inline
+pub fn Style.h(s: Style, v: f32) -> Style { Style { h: px(v), ..s } }
+@inline
+pub fn Style.size(s: Style, v: f32) -> Style { Style { w: px(v), h: px(v), ..s } }
+@inline
+pub fn Style.w_len(s: Style, v: Len) -> Style { Style { w: v, ..s } }
+@inline
+pub fn Style.h_len(s: Style, v: Len) -> Style { Style { h: v, ..s } }
+@inline
+pub fn Style.w_full(s: Style) -> Style { Style { w: pct(1.0), ..s } }
+@inline
+pub fn Style.h_full(s: Style) -> Style { Style { h: pct(1.0), ..s } }
+@inline
+pub fn Style.size_full(s: Style) -> Style { Style { w: pct(1.0), h: pct(1.0), ..s } }
+@inline
+pub fn Style.min_w(s: Style, v: f32) -> Style { Style { min_w: px(v), ..s } }
+@inline
+pub fn Style.min_h(s: Style, v: f32) -> Style { Style { min_h: px(v), ..s } }
+@inline
+pub fn Style.max_w(s: Style, v: f32) -> Style { Style { max_w: px(v), ..s } }
+@inline
+pub fn Style.max_h(s: Style, v: f32) -> Style { Style { max_h: px(v), ..s } }
+@inline
+pub fn Style.max_w_full(s: Style) -> Style { Style { max_w: pct(1.0), ..s } }
+@inline
+pub fn Style.max_h_full(s: Style) -> Style { Style { max_h: pct(1.0), ..s } }
+@inline
+pub fn Style.min_w_full(s: Style) -> Style { Style { min_w: pct(1.0), ..s } }
+@inline
+pub fn Style.min_w0(s: Style) -> Style { Style { min_w: px(0.0), ..s } }
+@inline
+pub fn Style.min_h0(s: Style) -> Style { Style { min_h: px(0.0), ..s } }
+@inline
+pub fn Style.aspect(s: Style, r: f32) -> Style { Style { ratio: r, ..s } }
+
+@inline
+pub fn Style.gap(s: Style, v: f32) -> Style { Style { gap_x: v, gap_y: v, ..s } }
+@inline
+pub fn Style.gap_x(s: Style, v: f32) -> Style { Style { gap_x: v, ..s } }
+@inline
+pub fn Style.gap_y(s: Style, v: f32) -> Style { Style { gap_y: v, ..s } }
+@inline
+pub fn Style.p(s: Style, v: f32) -> Style { Style { pt: v, pr: v, pb: v, pl: v, ..s } }
+@inline
+pub fn Style.px(s: Style, v: f32) -> Style { Style { pr: v, pl: v, ..s } }
+@inline
+pub fn Style.py(s: Style, v: f32) -> Style { Style { pt: v, pb: v, ..s } }
+@inline
+pub fn Style.pt(s: Style, v: f32) -> Style { Style { pt: v, ..s } }
+@inline
+pub fn Style.pr(s: Style, v: f32) -> Style { Style { pr: v, ..s } }
+@inline
+pub fn Style.pb(s: Style, v: f32) -> Style { Style { pb: v, ..s } }
+@inline
+pub fn Style.pl(s: Style, v: f32) -> Style { Style { pl: v, ..s } }
+@inline
+pub fn Style.m(s: Style, v: f32) -> Style { Style { mt: v, mr: v, mb: v, ml: v, ..s } }
+@inline
+pub fn Style.mx(s: Style, v: f32) -> Style { Style { mr: v, ml: v, ..s } }
+@inline
+pub fn Style.my(s: Style, v: f32) -> Style { Style { mt: v, mb: v, ..s } }
+@inline
+pub fn Style.mt(s: Style, v: f32) -> Style { Style { mt: v, ..s } }
+@inline
+pub fn Style.mr(s: Style, v: f32) -> Style { Style { mr: v, ..s } }
+@inline
+pub fn Style.mb(s: Style, v: f32) -> Style { Style { mb: v, ..s } }
+@inline
+pub fn Style.ml(s: Style, v: f32) -> Style { Style { ml: v, ..s } }
+@inline
+pub fn Style.mx_auto(s: Style) -> Style { Style { mr: MAUTO, ml: MAUTO, ..s } }
+@inline
+pub fn Style.ml_auto(s: Style) -> Style { Style { ml: MAUTO, ..s } }
+@inline
+pub fn Style.mr_auto(s: Style) -> Style { Style { mr: MAUTO, ..s } }
+@inline
+pub fn Style.mt_auto(s: Style) -> Style { Style { mt: MAUTO, ..s } }
+@inline
+pub fn Style.my_auto(s: Style) -> Style { Style { mt: MAUTO, mb: MAUTO, ..s } }
+
+@inline
+pub fn Style.border(s: Style, w: f32) -> Style { Style { bt: w, br: w, bb: w, bl: w, ..s } }
+@inline
+pub fn Style.border_1(s: Style) -> Style { s.border(1.0) }
+@inline
+pub fn Style.border_2(s: Style) -> Style { s.border(2.0) }
+@inline
+pub fn Style.border_t(s: Style, w: f32) -> Style { Style { bt: w, ..s } }
+@inline
+pub fn Style.border_r(s: Style, w: f32) -> Style { Style { br: w, ..s } }
+@inline
+pub fn Style.border_b(s: Style, w: f32) -> Style { Style { bb: w, ..s } }
+@inline
+pub fn Style.border_l(s: Style, w: f32) -> Style { Style { bl: w, ..s } }
+@inline
+pub fn Style.border_color(s: Style, c: Color) -> Style { Style { border: c, ..s } }
+@inline
+pub fn Style.rounded(s: Style, r: f32) -> Style { Style { rtl: r, rtr: r, rbr: r, rbl: r, ..s } }
+@inline
+pub fn Style.rounded_full(s: Style) -> Style { s.rounded(9999.0) }
+@inline
+pub fn Style.rounded_t(s: Style, r: f32) -> Style { Style { rtl: r, rtr: r, ..s } }
+@inline
+pub fn Style.rounded_b(s: Style, r: f32) -> Style { Style { rbr: r, rbl: r, ..s } }
+@inline
+pub fn Style.rounded_l(s: Style, r: f32) -> Style { Style { rtl: r, rbl: r, ..s } }
+@inline
+pub fn Style.rounded_r(s: Style, r: f32) -> Style { Style { rtr: r, rbr: r, ..s } }
+@inline
+pub fn Style.bg(s: Style, c: Color) -> Style { Style { fill: c, fill2: UNSET, ..s } }
+/// A gradient from `a` to `b`; (0, 1) runs down, (1, 0) runs right.
+@inline
+pub fn Style.gradient(s: Style, a: Color, b: Color, x: f32, y: f32) -> Style { Style { fill: a, fill2: b, gx: x, gy: y, ..s } }
+@inline
+pub fn Style.shadow_xs(s: Style) -> Style { Style { shadow: 1, ..s } }
+@inline
+pub fn Style.shadow_sm(s: Style) -> Style { Style { shadow: 2, ..s } }
+@inline
+pub fn Style.shadow_md(s: Style) -> Style { Style { shadow: 3, ..s } }
+@inline
+pub fn Style.shadow_lg(s: Style) -> Style { Style { shadow: 4, ..s } }
+@inline
+pub fn Style.shadow_xl(s: Style) -> Style { Style { shadow: 5, ..s } }
+@inline
+pub fn Style.shadow_2xl(s: Style) -> Style { Style { shadow: 6, ..s } }
+/// One more pixel of the border's colour around the box: gpui's shadow of spread 1 without blur.
+@inline
+pub fn Style.ring(s: Style) -> Style { Style { shadow: RING, ..s } }
+@inline
+pub fn Style.opacity(s: Style, a: f32) -> Style { Style { alpha: a, ..s } }
+@inline
+pub fn Style.invisible(s: Style) -> Style { Style { invis: true, ..s } }
+/// Shows only while the element around it is too low for what else is in it: "Show more".
+@inline
+pub fn Style.when_cut(s: Style) -> Style { Style { cut: true, ..s } }
+@inline
+pub fn Style.hidden(s: Style) -> Style { Style { none: true, ..s } }
+
+@inline
+/// Every box is what its `absolute` children are placed in; this only says that it is meant.
+pub fn Style.relative(s: Style) -> Style { s }
+pub fn Style.absolute(s: Style) -> Style { Style { absolute: true, ..s } }
+@inline
+pub fn Style.top(s: Style, v: f32) -> Style { Style { top: px(v), ..s } }
+@inline
+pub fn Style.right(s: Style, v: f32) -> Style { Style { right: px(v), ..s } }
+@inline
+pub fn Style.bottom(s: Style, v: f32) -> Style { Style { bottom: px(v), ..s } }
+@inline
+pub fn Style.left(s: Style, v: f32) -> Style { Style { left: px(v), ..s } }
+@inline
+pub fn Style.inset0(s: Style) -> Style { Style { top: px(0.0), right: px(0.0), bottom: px(0.0), left: px(0.0), ..s } }
+
+@inline
+pub fn Style.overflow_hidden(s: Style) -> Style { Style { ox: HIDDEN, oy: HIDDEN, ..s } }
+@inline
+pub fn Style.overflow_x_hidden(s: Style) -> Style { Style { ox: HIDDEN, ..s } }
+@inline
+pub fn Style.overflow_y_hidden(s: Style) -> Style { Style { oy: HIDDEN, ..s } }
+@inline
+pub fn Style.scroll_y(s: Style) -> Style { Style { oy: SCROLL, ..s } }
+@inline
+pub fn Style.scroll_x(s: Style) -> Style { Style { ox: SCROLL, ..s } }
+
+@inline
+pub fn Style.pointer(s: Style) -> Style { Style { cursor: CUR_HAND, ..s } }
+@inline
+pub fn Style.cursor_default(s: Style) -> Style { Style { cursor: CUR_ARROW, ..s } }
+@inline
+pub fn Style.cursor_text(s: Style) -> Style { Style { cursor: CUR_TEXT, ..s } }
+@inline
+pub fn Style.cursor_ew(s: Style) -> Style { Style { cursor: CUR_EW, ..s } }
+@inline
+pub fn Style.cursor_ns(s: Style) -> Style { Style { cursor: CUR_NS, ..s } }
+
+@inline
+pub fn Style.text_color(s: Style, c: Color) -> Style { Style { color: c, ..s } }
+@inline
+pub fn Style.text_size(s: Style, v: f32) -> Style { Style { size: v, ..s } }
+@inline
+pub fn Style.line_height(s: Style, v: f32) -> Style { Style { lh: v, ..s } }
+/// A line height relative to the font size.
+@inline
+pub fn Style.leading(s: Style, k: f32) -> Style { Style { lh: 0.0 - k, ..s } }
+@inline
+pub fn Style.semibold(s: Style) -> Style { Style { weight: 600, ..s } }
+@inline
+pub fn Style.bold(s: Style) -> Style { Style { weight: 700, ..s } }
+@inline
+pub fn Style.normal(s: Style) -> Style { Style { weight: 400, ..s } }
+@inline
+pub fn Style.font_weight(s: Style, w: u16) -> Style { Style { weight: w, ..s } }
+@inline
+pub fn Style.font(s: Style, f: u8) -> Style { Style { family: f, ..s } }
+@inline
+pub fn Style.mono(s: Style) -> Style { Style { family: MONO, ..s } }
+@inline
+pub fn Style.heading(s: Style) -> Style { Style { family: HEAD, ..s } }
+@inline
+pub fn Style.italic(s: Style) -> Style { Style { slant: 1, ..s } }
+@inline
+pub fn Style.underline(s: Style) -> Style { Style { line: true, ..s } }
+@inline
+pub fn Style.line_through(s: Style) -> Style { Style { strike: true, ..s } }
+@inline
+pub fn Style.nowrap(s: Style) -> Style { Style { nowrap: 1, ..s } }
+@inline
+pub fn Style.wrap_text(s: Style) -> Style { Style { nowrap: 2, ..s } }
+@inline
+pub fn Style.text_center(s: Style) -> Style { Style { talign: A_CENTER, ..s } }
+@inline
+pub fn Style.text_right(s: Style) -> Style { Style { talign: A_END, ..s } }
+/// One line that ends in "…" when it does not fit.
+@inline
+pub fn Style.truncate(s: Style) -> Style { Style { ox: HIDDEN, oy: HIDDEN, nowrap: 1, ellipsis: true, ..s } }
+@inline
+pub fn Style.line_clamp(s: Style, n: u16) -> Style { Style { ox: HIDDEN, oy: HIDDEN, clamp: n, ..s } }
+
+@inline
+pub fn Style.hover_bg(s: Style, c: Color) -> Style { Style { hover_: Hover { on: true, bg: c, ..s.hover_ }, ..s } }
+@inline
+pub fn Style.hover_text(s: Style, c: Color) -> Style { Style { hover_: Hover { on: true, color: c, ..s.hover_ }, ..s } }
+@inline
+pub fn Style.hover_border(s: Style, c: Color) -> Style { Style { hover_: Hover { on: true, border: c, ..s.hover_ }, ..s } }
+@inline
+pub fn Style.hover_opacity(s: Style, a: f32) -> Style { Style { hover_: Hover { on: true, opacity: a, ..s.hover_ }, ..s } }
+@inline
+pub fn Style.hover_underline(s: Style) -> Style { Style { hover_: Hover { on: true, underline: true, ..s.hover_ }, ..s } }
+@inline
+pub fn Style.hover_shadow(s: Style, n: u8) -> Style { Style { hover_: Hover { on: true, shadow: n, ..s.hover_ }, ..s } }
+/// Names the element so that what is inside can follow its hover (`by_group`).
+@inline
+pub fn Style.group(s: Style, id: u8) -> Style { Style { group_: id, ..s } }
+/// The hover styles follow the nearest group `id` around the element, not the element itself.
+@inline
+pub fn Style.by_group(s: Style, id: u8) -> Style { Style { hover_: Hover { on: true, group: id, ..s.hover_ }, ..s } }
+/// `invisible` until its hover condition holds.
+@inline
+pub fn Style.hover_show(s: Style) -> Style { Style { hover_: Hover { on: true, show: true, ..s.hover_ }, ..s } }

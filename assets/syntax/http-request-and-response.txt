@@ -1,0 +1,235 @@
+s	text.http-request-response
+s	meta.http-verb.http-request-response
+s	keyword.operator.word.http-request-response
+s	meta.url
+s	punctuation.separator.path.directory.http-request-response
+s	punctuation.separator.sequence.querystring.http-request-response
+s	meta.url.http-request-response
+s	punctuation.definition.comment.http-request-response
+s	constant.language.protocol-version.http-request-response
+s	punctuation.definition.escape.html
+s	constant.character.escape.url.html
+s	meta.querystring.http-request-response
+s	variable.parameter.http-request-response
+s	keyword.operator.querystring.and.http-request-response
+s	keyword.operator.querystring.equals.http-request-response
+s	meta.headers.http-request-response
+s	keyword.other.http-header.key.http-request-response
+s	punctuation.separator.key-value.http-request-response
+s	meta.number.integer.decimal.http-request-response
+s	constant.numeric.value.http-request-response
+s	comment.line.syntax-test.http-request-response
+s	markup.info.log
+s	meta.http-status-code.http-request-response
+s	meta.http-response-status-text.http-request-response
+s	string.unquoted.http-request-response
+s	markup.warning.log
+s	markup.error.log
+s	string.unquoted.value.http-request-response
+s	string.unquoted.http-header.value.http-request-response
+s	punctuation.separator.mapping.key-value.http-request-response
+s	keyword.operator.assignment.http-request-response
+s	meta.body.http-request-response
+s	punctuation.separator.mapping.http-request-response
+r	
+r	^(?:GET|HEAD|POST|PUT|DELETE|CONNECT|OPTIONS|TRACE|PATCH)
+r	(?=^(?:\bHTTP/\d(?:\.\d)?\b)[ ]\d{3})
+r	/
+r	\?
+r	[^&\s?/]+
+r	(?m:$)
+r	^##
+r	(?=[123])
+r	(?=4)
+r	(?=5)
+r	(?:\bHTTP/\d(?:\.\d)?\b)
+r	(%)\h{2}
+r	[^&\s=]+
+r	\&
+r	=
+r	(?i)^(Content-Type)(:)\s*
+r	([^:]+)(:)\s*(\d+)(?m:$)
+r	([^:]+)(:)\s*
+r	(?:^\r?(?m:$)\n)
+r	(?m:$)\n?
+r	\d+(\.\d+)?
+r	\S.*(?m:$)
+r	[^&\s%]+
+r	(application/json|text/json|(?:[\w.-]+/[\w.-]+)\+json)(?=;|\r?(?m:$))
+r	(application/xhtml\+xml|text/html)(?=;|\r?(?m:$))
+r	(application/xml|text/xml|(?:[\w.-]+/[\w.-]+)\+xml)(?=;|\r?(?m:$))
+r	(application/x-www-form-urlencoded)(?=;|\r?(?m:$))
+r	(multipart/form-data)(?=;|\r?(?m:$))
+r	(application/javascript)(?=;|\r?(?m:$))
+r	(text/css)(?=;|\r?(?m:$))
+r	(?=\S.*(?=;|\r?(?m:$)))
+r	[;,]
+r	\b([-\w]+)(=)
+r	^
+r	\b\d+(?!\.)\b
+r	(?=(?=^(?:\bHTTP/\d(?:\.\d)?\b)[ ]\d{3}))
+r	(?=(?=(?=^(?:\bHTTP/\d(?:\.\d)?\b)[ ]\d{3})))
+r	(?:^---+.*(?m:$))
+r	(?=(?:^---+.*(?m:$)))|(?=^(?:\bHTTP/\d(?:\.\d)?\b)[ ]\d{3})
+r	(?=(?=(?:^---+.*(?m:$)))|(?=^(?:\bHTTP/\d(?:\.\d)?\b)[ ]\d{3}))
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1	1,2				
+m	2			+4		
+i	5
+i	6
+m	3	3,4				
+m	4	5		+7		
+m	5	6				
+m	6			=8		
+c						prototype
+m	7	7		+9		
+c				3		response_begin
+i	5
+m	6			<		
+m	8			=10,11		
+m	9			=12,11		
+m	10			=13,11		
+i	11
+c				3		http-protocol-version
+m	11	8				
+c				3		url_escape_char
+m	12	3,10	1=9			
+c		11		3		querystring
+m	13	12				
+m	14	13				
+m	15	14		+14		
+m	0			<		
+c		15		3		http-headers
+m	16		1=16;2=17	=15		
+m	17		1=16;2=17;3=18,19			
+m	18		1=16;2=17	+16		
+m	19			=17,18		
+c	20					
+m	20			=19		
+c	21			3		info
+m	0			<		
+c				3		response_code
+m	21	22,18,19				
+m	22	23,24		<		
+m	6			<		
+c	25			3		warning
+m	0			<		
+c	26			3		error
+m	0			<		
+c				3		
+m	23	27				
+i	6
+m	0			<		
+c		15		3		content-type
+m	24			=20,16		
+m	25			=21,16		
+m	26			=22,16		
+m	27			=23,16		
+m	28			=24,16		
+m	29			=25,16		
+m	30			=26,16		
+m	31			=27,16		
+c	28			3		header-value
+m	32	29				
+m	33		1=12;2=30	+28		
+m	6			<		
+c		31		3		body
+m	2			=2		
+c				3		embed_plain
+i	29
+m	0			+30,0:2	31	
+c						
+m	34			<		
+c		15		3		content-type-json
+m	19			=17,32		
+i	8
+c		15		3		content-type-html
+m	19			=17,33		
+i	8
+c		15		3		content-type-xml
+m	19			=17,34		
+i	8
+c		15		3		content-type-querystring
+m	19			=17,35		
+i	8
+c		15		3		content-type-multipart-form-data
+m	19			=17,36		
+i	8
+c		15		3		content-type-js
+m	19			=17,37		
+i	8
+c		15		3		content-type-css
+m	19			=17,38		
+i	8
+c		15		3		content-type-plaintext
+m	19			=17,18		
+i	8
+c				3		possible-number
+m	35	18,19		<		
+m	0			<		
+c				3		end_embed
+m	2			<		
+c						
+m	2			<		
+c						
+m	36			<		
+c				3		embed_json
+i	29
+m	0			+39,32:2	40	
+c				3		embed_html
+i	29
+m	0			+41,29:2	42	
+c				3		embed_xml
+i	29
+m	0			+43,84:2	44	
+c				3		embed_querystring
+i	29
+m	0			+45,7	46	
+c				3		embed_multipart-form-data
+i	29
+i	47
+m	0			+48,49	50	
+c				3		embed_js
+i	29
+m	0			+51,133:2	52	
+c				3		embed_css
+i	29
+m	0			+53,10:2	54	
+c						
+m	2			<		
+c						
+m	36			<		
+c						
+m	36			<		
+c						
+m	37			<		
+c						
+m	2			<		
+c						
+m	36			<		
+c						
+m	2			<		
+c						
+m	36			<		
+c				3		multipart-form-data-boundary
+m	38	32				
+i	8
+c						
+m	39			<		
+c				3		multipart-form-data
+i	47
+i	8
+c						
+m	40			<		
+c						
+m	2			<		
+c						
+m	36			<		
+c						
+m	2			<		
+c						
+m	36			<		

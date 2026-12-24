@@ -1,0 +1,129 @@
+/// Pictures and videos of a post as a grid of tiles. Ported from `src/chat/media_gallery.rs`.
+namespace eb.media_gallery
+
+const ROW_H: f32 = 216.0
+const COMPACT_ROW_H: f32 = 144.0
+const MIN_W: f32 = 50.0
+const MAX_W: f32 = 500.0
+const GROUP: u8 = 41
+
+pub struct State {}
+/// `Toggle` a post's tiles, `Open` a file of a post, `Menu` of a picture: its file's id and name.
+pub enum Msg { Toggle(str), Open(str, str), Menu(str, str), DownloadAll(Vec<eb.FileInfo>) }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Toggle(post) => if !a.toggled_previews.remove(post) { let _ = a.toggled_previews.insert(post) }
+        .Open(post, file) => a.open_preview(mut u, post, file)
+        .Menu(file, name) => a.open_image_menu(mut u, "f:$file", file, name, u.mx / u.scale, u.my / u.scale)
+        .DownloadAll(files) => a.download_all(mut u, files)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+fn is_image(f: eb.FileInfo) -> bool {
+    match eb.lower(f.extension) { "jpg" | "gif" | "bmp" | "png" | "jpeg" | "tiff" | "tif" | "webp" => true, _ => false }
+}
+pub fn is_video(f: eb.FileInfo) -> bool {
+    match eb.lower(f.extension) { "mp4" | "avi" | "webm" | "mkv" | "wmv" | "mpg" | "mov" | "flv" => true, _ => false }
+}
+/// Two or more files, all pictures and videos, or one video; one picture is shown by itself.
+pub fn wants_gallery(files: [eb.FileInfo]) -> bool {
+    for f in files { if !is_image(f) && !is_video(f) { return false } }
+    files.len > 1 || (files.len == 1 && is_video(files[0]))
+}
+/// The row's height by the picture's proportions, never wider than the picture.
+pub fn tile_width(w: i64, h: i64, row_h: f32) -> f32 {
+    let known = w > 0 && h > 0
+    let width = (if known { w.to_f32() / h.to_f32() } else { 1.5 }) * row_h
+    if known { width = std.num.min(width, w.to_f32()) }
+    std.num.max(MIN_W, std.num.min(width, MAX_W))
+}
+
+pub fn eb.App.render_gallery(a: eb.App, mut u: gx.Ui, files: Vec<eb.FileInfo>, post: str, group: u8) needs { eb.Io } {
+    let fg = a.t.center_text
+    let muted = fg.alpha(0.75)
+    let shown = a.prefs.collapse_previews() == a.toggled_previews.contains(post)
+    let row_h = if a.prefs.compact() { COMPACT_ROW_H } else { ROW_H }
+    u.el(gx.vflex().w_full().max_w(960.0).mt(4.0).mb(8.0))
+    if files.len() != 1 || !shown {
+        u.el(gx.hflex().h(24.0).mb(4.0).text_size(12.0).line_height(16.0).semibold().text_color(muted))
+        u.el(gx.hflex().h(24.0).pl(2.0).pr(6.0).rounded(4.0).pointer().hover_bg(fg.alpha(0.08)))
+        u.on_down(.None)
+        u.on_click(.MediaGallery(.Toggle(post.clone())))
+        u.caret(shown, muted, 18.0)
+        u.text(a.fmt("{count, plural, one {# item} other {# items}}", [("count", "${files.len()}")]))
+        u.end()
+        u.el(gx.hflex().h(24.0).ml(8.0).px(6.0).gap(4.0).rounded(4.0).pointer().invisible().by_group(group).hover_show())
+        // The pill's own hover, inside: an element has one hover, and this one's shows it.
+        u.on_down(.None)
+        u.on_click(.MediaGallery(.DownloadAll(files.clone())))
+        let k = u.cur_id()
+        u.leaf_el(gx.div().absolute().inset0().rounded(4.0).bg(if u.is_over(k) { fg.alpha(0.08) } else { gx.CLEAR }))
+        u.icon("download", 14.0)
+        u.text(a.tr("Download all"))
+        u.end()
+        u.end()
+    }
+    if shown {
+        u.el(gx.hflex().flex_wrap().items_start().gap(8.0))
+        for f in files { a.gallery_tile(mut u, f, post, row_h) }
+        u.end()
+    }
+    u.end()
+}
+
+priv fn eb.App.gallery_tile(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, post: str, row_h: f32) needs { eb.Io } {
+    let t = a.t
+    let fg = t.center_text
+    let width = tile_width(f.width, f.height, row_h)
+    u.el(gx.div().relative().flex_none().w(width).max_w_full().h(row_h).rounded(8.0).overflow_hidden().border(1.0).border_color(fg.alpha(0.16)).bg(fg.alpha(0.04))
+        .flex().items_center().justify_center().group(GROUP))
+    u.key(gx.id(f.id))
+    if is_video(f) {
+        let k = "v:${f.id}"
+        u.el(gx.div().relative().size_full().rounded(7.0).flex().items_center().justify_center().gradient(fg.alpha(0.12), fg.alpha(0.04), 1.0, row_h / width * row_h / width).text_color(fg.alpha(0.56)).pointer())
+        u.on_down(.None)
+        u.on_click(.MediaGallery(.Open(post.clone(), f.id.clone())))
+        if u.pic_failed(k) { u.icon("play", 32.0) }
+        let _ = u.pic(gx.div().absolute().inset0().rounded(7.0), k, 2)
+        u.el(gx.div().absolute().inset0().flex().items_center().justify_center())
+        u.el(gx.div().size(48.0).rounded_full().bg(t.button_bg.alpha(0.88)).flex().items_center().justify_center().text_color(t.button_text))
+        u.icon("play", 24.0)
+        u.end()
+        u.end()
+        if a.s.video_poster.secs.get_view(f.id) is .Some(s) {
+            u.label(gx.div().absolute().right(8.0).bottom(8.0).px(6.0).py(2.0).rounded(4.0).bg(gx.BLACK.alpha(0.65)).text_color(gx.WHITE).text_size(11.0).line_height(14.0).semibold(), eb.video_poster.duration_label(s))
+        }
+    } else {
+        // A small picture stands in the middle at its own size.
+        let known = f.width > 0 && f.height > 0
+        let w = if known { std.num.min(f.width.to_f32(), width) } else { width }
+        let h = if known { std.num.min(f.height.to_f32(), row_h) } else { row_h }
+        u.el(gx.div().w(w).h(h).overflow_hidden().pointer())
+        u.on_down(.None)
+        u.on_right(.MediaGallery(.Menu(f.id.clone(), f.name.clone())))
+        u.on_click(.MediaGallery(.Open(post.clone(), f.id.clone())))
+        let _ = u.pic(gx.div().size_full().rounded(if w >= width && h >= row_h { 7.0 } else { 0.0 }), "f:${f.id}", 2)
+    }
+    u.end()
+    u.el(gx.div().absolute().top(8.0).right(8.0))
+    a.image_tools(mut u, f, GROUP)
+    u.end()
+    u.end()
+}
+
+test "tiles" {
+    assert tile_width(1600, 900, 216.0) == 384.0
+    assert tile_width(100, 100, 216.0) == 100.0
+    assert tile_width(10, 1000, 216.0) == 50.0
+    assert tile_width(9000, 100, 216.0) == 500.0
+    assert tile_width(0, 0, 216.0) == 324.0
+    let png = eb.FileInfo { extension: "PNG" }
+    let mp4 = eb.FileInfo { extension: "mp4" }
+    let doc = eb.FileInfo { extension: "pdf" }
+    assert !wants_gallery([png.clone()]) && wants_gallery([mp4.clone()]) && wants_gallery([png.clone(), mp4])
+    assert !wants_gallery([png, doc]) && !wants_gallery([])
+}

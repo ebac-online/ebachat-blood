@@ -1,0 +1,429 @@
+/// Statuses with an emoji and words: whose is on, and the "Set a status" dialog.
+/// Ported from `src/chat/custom_status.rs`.
+namespace eb.custom_status
+
+const MAX_TEXT: u64 = 100
+const MAX_RECENT: u64 = 5
+const TEXT: str = "status-text"
+const DAY_MS: i64 = 86400000
+
+/// When a status ends. `Choose` is a date just chosen in the menu, `DateAndTime` one the status already has.
+@derive(Copy, Eq)
+pub enum Clear { Never, HalfHour, Hour, FourHours, Today, Week, DateAndTime, Choose }
+const MENU: [Clear; 7] = [.Never, .HalfHour, .Hour, .FourHours, .Today, .Week, .Choose]
+/// As the server names it: "Don't clear" is an empty duration, it refuses "dont_clear" without a date.
+fn Clear.key(c: Clear) -> str {
+    match c { .Never => "", .HalfHour => "thirty_minutes", .Hour => "one_hour", .FourHours => "four_hours", .Today => "today", .Week => "this_week", .DateAndTime | .Choose => "date_and_time" }
+}
+fn clear_of(key: str) -> Option<Clear> {
+    match key {
+        "" | "dont_clear" => .Some(.Never)
+        "thirty_minutes" => .Some(.HalfHour)
+        "one_hour" => .Some(.Hour)
+        "four_hours" => .Some(.FourHours)
+        "today" => .Some(.Today)
+        "this_week" => .Some(.Week)
+        "date_and_time" | "custom_date_time" => .Some(.DateAndTime)
+        _ => .None
+    }
+}
+fn Clear.label(c: Clear) -> str {
+    match c { .Never => "Don't clear", .HalfHour => "30 minutes", .Hour => "1 hour", .FourHours => "4 hours", .Today => "Today", .Week => "This week", .DateAndTime | .Choose => "Custom Date and Time" }
+}
+
+/// `expires` is in milliseconds since 1970, 0 for no date.
+@derive(Eq)
+pub struct CustomStatus { emoji: str = "", text: str = "", clear: Clear = .Never, expires: i64 = 0 }
+
+/// What the dialog holds; its words are in the input `TEXT`, its date and time in `date_time`.
+pub struct State {
+    emoji: str = ""
+    clear: Clear = .Today
+    /// The date the current status has, kept until another is picked.
+    picked_at: i64 = 0
+    menu: bool = false
+}
+
+pub enum Msg {
+    Emoji
+    Empty
+    Menu(bool)
+    Clear(Clear)
+    /// A line of the lists.
+    Take(str, str, Clear)
+    Forget(u64)
+    Set
+    Unset
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Emoji => a.open_emoji(mut u, .Status, (u.mx / u.scale, u.my / u.scale))
+        .Empty => {
+            u.field_set(gx.id(TEXT), "")
+            a.s.custom_status.emoji = ""
+            a.s.custom_status.clear = .Today
+        }
+        .Menu(on) => a.s.custom_status.menu = on
+        .Clear(c) => {
+            a.s.custom_status.clear = c
+            a.s.custom_status.menu = false
+        }
+        .Take(emoji, text, c) => {
+            u.field_set(gx.id(TEXT), text)
+            a.s.custom_status.emoji = emoji
+            a.s.custom_status.clear = c
+        }
+        // The server drops it from the preference and sends the new list back.
+        .Forget(i) => if a.recent_statuses().get_cloned(i) is .Some(s) { a.post("/users/me/status/custom/recent/delete", to_json(s), .None) }
+        .Set => a.set_my_status(mut u)
+        .Unset => {
+            a.close_modal(mut u)
+            a.clear_my_status(mut u)
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(TEXT) { return false }
+    if what == gx.F_ENTER { a.set_my_status(mut u) }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Statuses -----------------------------------------------------------------------------------
+
+priv fn read_status(n: std.json.DocNode) -> Option<CustomStatus> {
+    let at = std.time.parse_rfc3339(eb.js.s(n, "expires_at")) catch { std.Malformed { .. } => std.time.Timestamp { ns: 0 } }
+    // The server writes the year 1 for no date.
+    let expires = std.num.max(at.ns / 1000000, 0)
+    let known: Option<Clear> = if eb.js.has(n, "duration") { clear_of(eb.js.s(n, "duration")) } else { .None }
+    let s = CustomStatus { emoji: eb.js.s(n, "emoji"), text: eb.js.s(n, "text"), clear: known ?? (if expires > 0 { .DateAndTime } else { .Never }), expires }
+    if s.emoji.is_empty() && s.text.is_empty() { .None } else { .Some(s) }
+}
+priv fn parse(raw: str) -> Option<CustomStatus> {
+    let d = eb.js.doc(raw)
+    if eb.js.root(d) is .Some(n) { read_status(n) } else { .None }
+}
+/// "Don't clear" never runs out, whatever date is with it.
+fn live(s: CustomStatus, now_ms: i64) -> bool { s.clear == .Never || s.expires == 0 || now_ms < s.expires }
+fn to_json(s: CustomStatus) -> str {
+    let w = eb.js.obj()
+    w.str("emoji", s.emoji)
+    w.str("text", s.text)
+    w.str("duration", s.clear.key())
+    if s.expires > 0 {
+        let t = eb.Time.at(s.expires, 0)
+        let ms = (s.expires % 1000).to_u32()
+        w.str("expires_at", "${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)}T${eb.pad2(t.hour)}:${eb.pad2(t.min)}:${eb.pad2(t.sec)}.${if ms < 100 { "0" } else { "" }}${eb.pad2(ms)}Z")
+    }
+    w.done()
+}
+/// Those of the preference, newest first; run out ones too.
+priv fn recents(raw: str) -> Vec<CustomStatus> {
+    let out: Vec<CustomStatus> = []
+    let d = eb.js.doc(raw)
+    let .Some(n) = eb.js.root(d) else { return out }
+    if !n.is_array() { return out }
+    let it = n.elems()
+    while it.next(n) is .Some(e) { if out.len() < MAX_RECENT { if read_status(e) is .Some(s) { out.push(s) } } }
+    out
+}
+priv fn eb.App.recent_statuses(a: eb.App) -> Vec<CustomStatus> { recents(a.prefs.get("custom_status", "recent_custom_statuses") ?? "") }
+
+/// Whose status is set and has not run out.
+/// ponytail: parsed at each call, about a hundred bytes; keep them by user if a profile shows it.
+pub fn eb.App.status_of(a: eb.App, uid: str) -> Option<eb.custom_status.CustomStatus> {
+    let .Some(x) = a.users.get(uid) else { return .None }
+    let .Some(raw) = x.props.get_view_str("customStatus") else { return .None }
+    if raw.is_empty() { return .None }
+    if parse(raw) is .Some(s) { if live(s, a.now_ms) { return .Some(s) } }
+    .None
+}
+/// (emoji, text) of the status.
+pub fn eb.App.custom_status(a: eb.App, uid: str) -> Option<(str, str)> { if a.status_of(uid) is .Some(s) { .Some((s.emoji.clone(), s.text.clone())) } else { .None } }
+
+/// When a status ends, both on the wall clock in milliseconds.
+fn ends(l: eb.Lang, at: i64, now: i64, h24: bool) -> str {
+    let t = eb.Time.at(at, 0)
+    let today = eb.Time.at(now, 0)
+    let last = (today.day + 1) * DAY_MS - 1
+    if at < last { return l.time_hm(t, h24) }
+    if at == last { return l.tr("Today").to_owned() }
+    if at <= last + DAY_MS { return l.fmt("{relativeOrDate} at {time}", [("relativeOrDate", l.tr("Tomorrow").to_owned()), ("time", l.time_hm(t, h24))]) }
+    if at < now + 6 * DAY_MS { return l.weekday(t) }
+    l.short_month_day(t, t.year > today.year)
+}
+priv fn eb.App.ends_label(a: eb.App, ms: i64) -> str needs { eb.Io } { ends(a.lang, ms + a.utc_offset(ms) * 1000, a.now_ms + a.utc_offset(a.now_ms) * 1000, a.prefs.military()) }
+/// "Until 8:05 PM"; none for one that stays.
+pub fn eb.App.status_until(a: eb.App, s: eb.custom_status.CustomStatus) -> Option<str> needs { eb.Io } {
+    if s.expires == 0 || s.clear == .Never { return .None }
+    .Some(a.fmt("Until {time}", [("time", a.ends_label(s.expires))]))
+}
+/// The emoji of someone's status with its words in a tooltip; nothing without one.
+pub fn eb.App.status_emoji(a: eb.App, mut u: gx.Ui, uid: str, size: f32, id: str) needs { eb.Io } {
+    let .Some(s) = a.status_of(uid) else { return }
+    if s.emoji.is_empty() { return }
+    u.el(gx.div().flex_none())
+    u.set_id(gx.id(id))
+    u.tip(eb.widgets.emoji_tip(s.emoji, s.text, a.status_until(s) ?? ""))
+    a.emoji_el(mut u, s.emoji, size)
+    u.end()
+}
+
+/// The moment (ms) a status set now ends, 0 for one without.
+priv fn eb.App.expiry(a: eb.App, c: Clear) -> i64 needs { eb.Io } {
+    let wall = a.wall_now()
+    match c {
+        .Never | .DateAndTime | .Choose => 0
+        .HalfHour => whole_minute(a.now_ms, 30)
+        .Hour => whole_minute(a.now_ms, 60)
+        .FourHours => whole_minute(a.now_ms, 240)
+        .Today => a.instant(day_end(wall, false) + 1) * 1000
+        .Week => a.instant(day_end(wall, true)) * 1000 + 999
+    }
+}
+fn whole_minute(now_ms: i64, more: i64) -> i64 { eb.floor_div(now_ms, 60000) * 60000 + more * 60000 }
+/// The last second of the day, or of the week's Saturday, on the wall clock.
+fn day_end(wall: i64, week: bool) -> i64 {
+    let t = eb.Time.at(wall * 1000, 0)
+    (t.day + 1 + (if week { 6 - t.wday.to_i64() } else { 0 })) * 86400 - 1
+}
+
+pub fn eb.App.clear_my_status(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.users.find(a.me.id) is .Some(i) { let _ = a.users.list[i].props.remove("customStatus") }
+    a.del("/users/me/status/custom", .None)
+    u.dirty = true
+}
+
+// ---- The dialog ---------------------------------------------------------------------------------
+
+pub fn eb.App.open_custom_status(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.custom_status_tutorial() { a.set_pref(mut u, "custom_status", "custom_status_tutorial_state", "{\"custom_status_modal_viewed\":true}") }
+    let now = a.status_of(a.me.id)
+    let s = now ?? CustomStatus { clear: .Today }
+    u.field_set(gx.id(TEXT), s.text)
+    u.focus_on(gx.id(TEXT))
+    a.menu = .None
+    let at = if s.clear == .DateAndTime { s.expires } else { 0 }
+    a.s.custom_status = State { emoji: s.emoji.clone(), clear: s.clear, picked_at: at }
+    a.date_time_start(eb.date_time.rounded(a.wall(if at > 0 { at } else { a.now_ms })))
+    a.modal = .CustomStatus
+    u.dirty = true
+}
+/// Nothing is entered, or it is what is already set.
+priv fn eb.App.status_as_is(a: eb.App, text: str) -> bool {
+    let d = a.s.custom_status
+    if d.emoji.is_empty() && text.is_empty() { return true }
+    if a.status_of(a.me.id) is .Some(c) { c.emoji == d.emoji && c.text == text && c.clear == d.clear } else { false }
+}
+/// Are the date and time inputs there?
+priv fn eb.App.picks_date(a: eb.App, text: str) -> bool { (a.s.custom_status.clear == .DateAndTime || a.s.custom_status.clear == .Choose) && !a.status_as_is(text) }
+priv fn eb.App.set_my_status(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .CustomStatus { return }
+    let text = u.field_text(gx.id(TEXT))
+    let d = a.s.custom_status
+    if (d.emoji.is_empty() && text.is_empty()) || eb.count(text) > MAX_TEXT || a.date_time_open() { return }
+    let dated = d.clear == .DateAndTime || d.clear == .Choose
+    let expires = if a.picks_date(text) { a.instant(a.s.date_time.at) * 1000 } else if dated { d.picked_at } else { a.expiry(d.clear) }
+    let s = CustomStatus { emoji: if d.emoji.is_empty() { "speech_balloon" } else { d.emoji.clone() }, text: text.trim(), clear: if dated { .DateAndTime } else { d.clear }, expires }
+    let body = to_json(s)
+    a.close_modal(mut u)
+    if a.users.find(a.me.id) is .Some(i) { a.users.list[i].props.insert("customStatus", body.clone()) }
+    a.put("/users/me/status/custom", body, .None)
+}
+
+pub fn eb.App.render_custom_status(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.custom_status
+    let k = gx.id(TEXT)
+    let text = u.field_text(k)
+    let current = a.status_of(a.me.id)
+    let set = !d.emoji.is_empty() || !text.is_empty()
+    let as_is = a.status_as_is(text)
+    let dated = a.picks_date(text)
+    a.modal_begin(mut u, "Set a status", 600.0, .Modals(.Close))
+    u.el(gx.vflex().pt(16.0).text_size(14.0))
+    let on = u.focus == k
+    let edge = if on { t.button_bg } else { t.fg(0.16) }
+    u.el(gx.hflex().relative().h(48.0).rounded(4.0).border_1().border_color(edge).px(38.0).line_height(20.0))
+    u.el(gx.hflex().flex_1().min_w0().h(32.0).px(10.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), k, a.tr("Set a status"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    u.end()
+    u.el(gx.hflex().absolute().left(7.0).top(5.0).size(36.0).rounded(4.0).justify_center().pointer().hover_bg(t.fg(0.08)))
+    u.on_click(.CustomStatus(.Emoji))
+    if set { a.emoji_el(mut u, if d.emoji.is_empty() { "speech_balloon" } else { d.emoji }, 20.0) } else { u.icon_in(gx.div().text_color(t.fg(0.64)), "emoticon-happy-outline", 20.0) }
+    u.end()
+    if set {
+        u.el(gx.div().absolute().right(12.0).top(13.0).pointer().text_color(t.fg(0.64)).hover_text(t.fg(0.8)))
+        u.on_click(.CustomStatus(.Empty))
+        u.icon("close-circle", 20.0)
+        u.end()
+    }
+    u.end()
+    if set {
+        let value = a.tr(d.clear.label()).to_owned()
+        if as_is && d.clear != .Never { if current is .Some(c) { if c.expires > 0 { value = a.ends_label(c.expires) } } }
+        a.clear_after(mut u, value)
+    }
+    if dated { a.render_date_time(mut u, gx.div().mt(24.0)) }
+    if as_is { a.suggestions(mut u, set) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).pt(if dated { 4.0 } else { 20.0 }).pb(24.0).gap(8.0).justify_end())
+    if current.is_some() { a.mm_button(mut u, .Tertiary, "Clear Status", .CustomStatus(.Unset)) }
+    a.mm_button(mut u, .Primary, "Set Status", if set && eb.count(text) <= MAX_TEXT { .CustomStatus(.Set) } else { .None })
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.clear_after(a: eb.App, mut u: gx.Ui, value: str) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.div().relative().mt(12.0))
+    u.el(gx.hflex().h(20.0).pointer())
+    u.on_click(.CustomStatus(.Menu(true)))
+    u.text("${a.tr("Clear after")}: ")
+    u.label(gx.div().mr(4.0).semibold(), value)
+    u.icon("chevron-down", 14.0)
+    u.end()
+    if a.s.custom_status.menu {
+        u.layer(gx.Place { dy: 26.0, margin: 8.0, prio: 1 })
+        u.el(gx.Style { min_w: gx.px(225.0), shadow: gx.LIFT + 4, ..gx.vflex().py(8.0).rounded(4.0).bg(t.center_bg).border_1().border_color(t.fg(0.2)) })
+        u.occlude()
+        u.on_out(.CustomStatus(.Menu(false)))
+        for c in MENU {
+            u.el(gx.hflex().h(34.0).px(16.0).pointer().hover_bg(t.fg(0.08)))
+            u.on_click(.CustomStatus(.Clear(c)))
+            u.text(a.tr(if c == .Choose { "Choose date and time" } else { c.label() }))
+            u.end()
+        }
+        u.end()
+        u.end()
+    }
+    u.end()
+}
+const RECENT_GROUP: u8 = 42
+priv fn eb.App.suggestions(a: eb.App, mut u: gx.Ui, set: bool) needs { eb.Io } {
+    let recent = a.recent_statuses()
+    let presets: [(str, str, Clear); 5] = [("calendar", "In a meeting", .Hour), ("hamburger", "Out for lunch", .HalfHour), ("sneezing_face", "Out sick", .Today), ("house", "Working from home", .Today), ("palm_tree", "On a vacation", .Week)]
+    u.el(gx.vflex().mt(if set { 44.0 } else { 8.0 }).min_h(232.0).max_h(264.0).scroll_y())
+    u.scrolls(gx.id("status-suggestions"))
+    if !recent.is_empty() { a.status_title(mut u, "RECENT") }
+    for i in 0..recent.len() {
+        a.status_line(mut u, recent[i], true)
+        u.el(gx.div().ml_auto().mt(3.0).pl(8.0).invisible().hover_show().by_group(RECENT_GROUP))
+        u.tip(a.tr("Clear"))
+        u.on_click(.CustomStatus(.Forget(i)))
+        u.icon("close-circle", 18.0)
+        u.end()
+        u.end()
+    }
+    let first = true
+    for p in presets {
+        let s = CustomStatus { emoji: p.0.clone(), text: a.tr(p.1).to_owned(), clear: p.2 }
+        let known = false
+        for x in recent { if x.text == s.text { known = true } }
+        if known { continue }
+        if first { a.status_title(mut u, "SUGGESTIONS"); first = false }
+        a.status_line(mut u, s, false)
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.status_title(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } { u.label(gx.div().flex_none().mt(8.0).h(24.0).text_size(12.0).semibold().text_color(a.t.fg(0.56)), a.tr(s)) }
+/// Opens a line; the caller ends it.
+priv fn eb.App.status_line(a: eb.App, mut u: gx.Ui, s: CustomStatus, recent: bool) needs { eb.Io } {
+    let t = a.t
+    let row = gx.hflex().flex_none().h(40.0).pl(18.0).pr(10.0).rounded(4.0).pointer().hover_bg(t.fg(0.08))
+    u.el(if recent { row.group(RECENT_GROUP) } else { row })
+    u.on_click(.CustomStatus(.Take(s.emoji.clone(), s.text.clone(), s.clear)))
+    u.el(gx.div().mr(15.0))
+    a.emoji_el(mut u, s.emoji, 20.0)
+    u.end()
+    u.label(gx.div().min_w0().truncate().semibold(), s.text)
+    if s.clear != .Never && s.clear != .DateAndTime { u.label(gx.div().ml(8.0).flex_none().text_color(t.fg(0.75)), a.tr(s.clear.label())) }
+}
+
+// ---- The dot of the tutorial --------------------------------------------------------------------
+
+/// CSS `ease`: cubic-bezier(.25, .1, .25, 1).
+fn ease(t: f32) -> f32 {
+    let lo: f32 = 0.0
+    let hi: f32 = 1.0
+    for _ in 0..16 {
+        let s = (lo + hi) / 2.0
+        // x(s) with both x control points at .25.
+        if ((s * 1.0 - 0.75) * s + 0.75) * s < t { lo = s } else { hi = s }
+    }
+    let s = (lo + hi) / 2.0
+    ((0.0 - 1.7 * s + 2.4) * s + 0.3) * s
+}
+/// A dot two rings grow out of, every two seconds.
+pub fn pulsating_dot(mut u: gx.Ui, color: gx.Color, id: str) needs { eb.Io } {
+    let dot = gx.div().size(12.0).rounded_full().bg(color)
+    u.el(dot.relative().flex_none())
+    if !u.reduce_motion {
+        let t = (u.now % 2000000000).to_f32() / 2.0e9
+        let parts: [f32; 2] = [std.num.min(t / 0.8, 1.0), std.num.max((t - 0.3) / 0.7, 0.0)]
+        for p in parts {
+            let grown = ease(p)
+            let size = 12.0 * (1.0 + 1.5 * grown)
+            u.leaf_el(gx.div().absolute().size(size).left((12.0 - size) / 2.0).top((12.0 - size) / 2.0).rounded_full().bg(color).opacity(1.0 - grown))
+        }
+        u.wake_in(33)
+    }
+    u.end()
+}
+
+// ---- Tests --------------------------------------------------------------------------------------
+
+priv fn wall(y: i64, m: u32, d: u32, h: i64, min: i64, s: i64) -> i64 { eb.day_of(y, m, d) * 86400 + h * 3600 + min * 60 + s }
+test "custom_status: ends as Mattermost reckons" {
+    let now = wall(2026, 11, 11, 13, 7, 30) * 1000 + 250
+    assert whole_minute(now, 30) == wall(2026, 11, 11, 13, 37, 0) * 1000
+    // A Wednesday, a Saturday.
+    assert day_end(wall(2026, 11, 11, 19, 7, 30), false) + 1 == wall(2026, 11, 12, 0, 0, 0)
+    assert day_end(wall(2026, 11, 11, 19, 7, 30), true) == wall(2026, 11, 14, 23, 59, 59)
+    assert day_end(wall(2026, 11, 14, 10, 0, 0), true) == wall(2026, 11, 14, 23, 59, 59)
+}
+test "custom_status: goes out and comes back" {
+    let s = CustomStatus { emoji: "palm_tree", text: "Away", clear: .DateAndTime, expires: wall(2026, 11, 20, 6, 30, 0) * 1000 }
+    let raw = to_json(s)
+    assert raw == "{\"emoji\":\"palm_tree\",\"text\":\"Away\",\"duration\":\"date_and_time\",\"expires_at\":\"2026-11-20T06:30:00.000Z\"}"
+    assert parse(raw) is .Some(x) && x == s
+    assert to_json(CustomStatus { emoji: "x", text: "t" }) == "{\"emoji\":\"x\",\"text\":\"t\",\"duration\":\"\"}"
+    assert to_json(CustomStatus { emoji: "x", clear: .Week, expires: wall(2026, 11, 14, 17, 59, 59) * 1000 + 999 }).contains("17:59:59.999Z")
+}
+test "custom_status: runs out" {
+    let now = wall(2026, 11, 11, 13, 0, 0) * 1000
+    let hour = parse("{\"emoji\":\"calendar\",\"text\":\"In a meeting\",\"duration\":\"one_hour\",\"expires_at\":\"2026-11-11T14:05:00Z\"}") ?? CustomStatus {}
+    assert hour.clear == .Hour && live(hour, now) && !live(hour, now + 3 * 3600000)
+    // An empty duration and the year 1: "Don't clear".
+    let never = parse("{\"emoji\":\"x\",\"duration\":\"\",\"expires_at\":\"0001-01-01T00:00:00Z\"}") ?? CustomStatus { clear: .Today }
+    assert never.clear == .Never && never.expires == 0
+    let odd = parse("{\"emoji\":\"x\",\"duration\":\"dont_clear\",\"expires_at\":\"2026-01-01T00:00:00Z\"}") ?? CustomStatus { clear: .Today }
+    assert live(odd, now)
+    let old = parse("{\"text\":\"old\"}") ?? CustomStatus { clear: .Today }
+    assert old.clear == .Never
+    assert parse("{\"emoji\":\"\",\"text\":\"\"}").is_none() && parse("not json").is_none()
+}
+test "custom_status: when it ends in words" {
+    let l = eb.Lang {}
+    l.lists.insert("@ampm", ["AM", "PM"])
+    l.lists.insert("@wdays", ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"])
+    l.lists.insert("@smonths", ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+    let now = wall(2026, 11, 11, 19, 7, 0) * 1000
+    assert ends(l, wall(2026, 11, 11, 20, 5, 0) * 1000, now, false) == "8:05 PM"
+    assert ends(l, wall(2026, 11, 12, 0, 0, 0) * 1000, now, false) == "Tomorrow at 12:00 AM"
+    assert ends(l, wall(2026, 11, 14, 23, 59, 59) * 1000 + 999, now, false) == "Saturday"
+    assert ends(l, wall(2026, 11, 20, 10, 0, 0) * 1000, now, false) == "Nov 20"
+    assert ends(l, wall(2027, 1, 3, 10, 0, 0) * 1000, now, true) == "Jan 3, 2027"
+}
+test "custom_status: recent ones as the preference holds them" {
+    let one = "{\"emoji\":\"guitar\",\"text\":\"Jamming\",\"duration\":\"today\",\"expires_at\":\"2026-11-12T00:00:00Z\"}"
+    let v = recents("[$one,{\"emoji\":\"house\",\"text\":\"Home\"}]")
+    assert v.len() == 2 && v[0].text == "Jamming" && v[0].clear == .Today && v[1].clear == .Never
+    assert recents("").is_empty() && recents("{}").is_empty() && recents("[{\"emoji\":\"\"},{\"text\":null},3]").is_empty()
+    assert recents("[$one,$one,$one,$one,$one,$one,$one]").len() == 5
+}
+test "custom_status: the ease of its dot" { assert ease(0.0) < 0.001 && ease(1.0) > 0.999 && ease(0.5) > 0.79 && ease(0.5) < 0.81 }

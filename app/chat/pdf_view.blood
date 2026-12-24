@@ -1,0 +1,197 @@
+/// A PDF in the preview, drawn by Windows' own reader off the UI thread. Ported from `src/chat/pdf_view.rs`.
+namespace eb.pdf_view
+
+const SCALE_DEFAULT: f32 = 1.75
+pub const SCALE_MIN: f32 = 0.25
+pub const SCALE_MAX: f32 = 3.0
+const SCALE_STEP: f32 = 0.25
+const GAP: f32 = 5.0
+const PDF_MAX: i64 = 67108864
+/// Pages kept drawn above and below the ones on the screen.
+const KEEP: u64 = 2
+const MAX_PIXELS: f32 = 16777216.0
+const MAX_SIDE: f32 = 65535.0
+
+pub const NONE: u8 = 0
+pub const LOADING: u8 = 1
+pub const READY: u8 = 2
+pub const FAILED: u8 = 3
+
+@derive(Copy)
+struct Page { img: u32 = 0, w: u32 = 0, h: u32 = 0 }
+@derive(Copy, Eq)
+struct Seen { from: u64 = 0, to: u64 = 0, scale: f32 = 0.0, density: f32 = 0.0 }
+pub struct State {
+    state: u8 = 0
+    /// The download, 0 when the file was on the disk; the open document.
+    ask: i64 = 0
+    id: i64 = 0
+    file: str = ""
+    sizes: Vec<(f32, f32)> = []
+    fit: f32 = 1.75
+    scale: f32 = 1.75
+    /// One per page: its picture and the size asked for last.
+    pages: Vec<Page> = []
+    asked: Vec<(u32, u32)> = []
+    /// What the last drawing showed: first and last page, scale, pixels per point.
+    seen: Seen = Seen {}
+}
+pub enum Msg { Fetched, See(u64, u64, f32), Zoom(i64) }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Fetched => {
+            if a.s.pdf_view.state != LOADING || r.ask != a.s.pdf_view.ask { return }
+            a.s.pdf_view.ask = 0
+            if r.ok { a.read_pdf() } else { a.s.pdf_view.state = FAILED }
+        }
+        .See(from, to, density) => a.draw_pages(mut u, from, to, density)
+        .Zoom(by) => a.s.pdf_view.scale = if by == 0 { a.s.pdf_view.fit } else { stepped(a.s.pdf_view.scale, by) }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn is_pdf(f: eb.FileInfo) -> bool { !f.id.starts_with("@") && eb.lower(f.extension) == "pdf" && f.size <= PDF_MAX }
+pub fn stepped(scale: f32, steps: i64) -> f32 {
+    std.f32.round(std.num.max(SCALE_MIN, std.num.min(scale + steps.to_f32() * SCALE_STEP, SCALE_MAX)) / SCALE_STEP) * SCALE_STEP
+}
+fn fit_scale(widest: f32, room: f32) -> f32 {
+    if !(widest > 0.0 && room > 0.0) { return SCALE_DEFAULT }
+    std.num.max(SCALE_MIN, std.num.min(room / widest, SCALE_DEFAULT))
+}
+/// The pages `from..to` to have drawn while `top..bottom` of the column shows.
+fn in_view(sizes: [(f32, f32)], scale: f32, top: f32, bottom: f32) -> (u64, u64) {
+    let y: f32 = 0.0
+    let (first, last) = (sizes.len, 0u64)
+    for i in 0..sizes.len {
+        let end = y + sizes[i].1 * scale
+        if end >= top && y <= bottom {
+            if first == sizes.len { first = i }
+            last = i
+        }
+        y = end + GAP
+    }
+    if first == sizes.len { return (0, 0) }
+    (std.num.max(first, KEEP) - KEEP, std.num.min(last + KEEP + 1, sizes.len))
+}
+/// A page's size in pixels, smaller when it would be too big a picture.
+fn device_size(w: f32, h: f32) -> Option<(u32, u32)> {
+    if !(w >= 1.0 && h >= 1.0 && w < 1000000000.0 && h < 1000000000.0) { return .None }
+    let over = std.num.max(std.num.max(std.f32.sqrt(w * h / MAX_PIXELS), 1.0), std.num.max(w, h) / MAX_SIDE)
+    .Some((std.num.max((w / over).to_u32(), 1), std.num.max((h / over).to_u32(), 1)))
+}
+
+pub fn eb.App.open_pdf(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } {
+    a.close_pdf(u)
+    a.s.pdf_view = State { state: LOADING, file: a.full_file("pdf ${f.id}") }
+    u.scroll_to(gx.id("pdf"), 0.0)
+    if eb.native.Sys.file_size(a.s.pdf_view.file) > 0 { a.read_pdf() }
+    else { a.s.pdf_view.ask = a.fetch_file("/files/${f.id}", a.s.pdf_view.file, .PdfView(.Fetched)) }
+}
+priv fn eb.App.read_pdf(mut a: eb.App) needs { eb.Io } {
+    a.s.pdf_view.id = a.net.next
+    a.net.next += 1
+    eb.native.Sys.pdf_open(a.s.pdf_view.id, a.s.pdf_view.file)
+}
+pub fn eb.App.close_pdf(mut a: eb.App, u: gx.Ui) needs { eb.Io } {
+    if a.s.pdf_view.ask != 0 { a.cancel(a.s.pdf_view.ask) }
+    if a.s.pdf_view.id != 0 { eb.native.Sys.pdf_close(a.s.pdf_view.id) }
+    for p in a.s.pdf_view.pages { if p.img != 0 { let _ = ui.WindowHost.release_image(u.host, p.img.to_u64()) } }
+    a.s.pdf_view = State {}
+}
+/// The document's page sizes, or a page.
+pub fn eb.App.pdf_came(mut a: eb.App, mut u: gx.Ui, e: eb.native.Event) needs { eb.Io } {
+    if e.f[1] != a.s.pdf_view.id || a.s.pdf_view.id == 0 { return }
+    u.dirty = true
+    if e.f[2] == 1 {
+        let n = std.num.min(std.num.max(e.f[3], 0).to_u64(), e.data.len() / 8)
+        if n == 0 { a.s.pdf_view.state = FAILED; return }
+        let widest: f32 = 0.0
+        for i in 0..n {
+            let (w, h) = (f32_at(e.data, i * 8), f32_at(e.data, i * 8 + 4))
+            if !(w > 0.0 && w < 1000000.0 && h > 0.0 && h < 1000000.0) { w = 612.0; h = 792.0 }
+            widest = std.num.max(widest, w)
+            a.s.pdf_view.sizes.push((w, h))
+            a.s.pdf_view.pages.push(Page {})
+            a.s.pdf_view.asked.push((0, 0))
+        }
+        a.s.pdf_view.fit = fit_scale(widest, u.width - 96.0)
+        a.s.pdf_view.scale = a.s.pdf_view.fit
+        a.s.pdf_view.state = READY
+        return
+    }
+    let i = std.num.max(e.f[3], 0).to_u64()
+    let (w, h) = ((e.f[4] & 0xffffffff).to_u32(), (e.f[4] >> 32).to_u32())
+    let size = w.to_u64() * h.to_u64() * 4
+    // Asked for at another size since, or gone from the screen.
+    if i >= a.s.pdf_view.pages.len() || a.s.pdf_view.asked[i] != (w, h) || size == 0 || e.data.len() < size { return }
+    let old = a.s.pdf_view.pages[i].img
+    let img = ui.WindowHost.image(u.host, 0, e.data[0..size], w.to_u64(), h.to_u64()).to_u32()
+    if img == 0 { return }
+    if old != 0 { let _ = ui.WindowHost.release_image(u.host, old.to_u64()) }
+    a.s.pdf_view.pages[i] = Page { img, w, h }
+}
+fn f32_at(b: [u8], at: u64) -> f32 { std.f32.from_bits(b[at].to_u32() | (b[at + 1].to_u32() << 8) | (b[at + 2].to_u32() << 16) | (b[at + 3].to_u32() << 24)) }
+
+/// Asks for the pages `from..to` and lets go of the others.
+priv fn eb.App.draw_pages(mut a: eb.App, mut u: gx.Ui, from: u64, to: u64, density: f32) needs { eb.Io } {
+    if a.s.pdf_view.state != READY { return }
+    let scale = a.s.pdf_view.scale
+    a.s.pdf_view.seen = Seen { from, to, scale, density }
+    for i in 0..a.s.pdf_view.pages.len() {
+        if i < from || i >= to {
+            if a.s.pdf_view.pages[i].img != 0 { let _ = ui.WindowHost.release_image(u.host, a.s.pdf_view.pages[i].img.to_u64()) }
+            a.s.pdf_view.pages[i] = Page {}
+            a.s.pdf_view.asked[i] = (0, 0)
+            continue
+        }
+        let (w, h) = a.s.pdf_view.sizes[i]
+        let .Some(px) = device_size(w * scale * density, h * scale * density) else { continue }
+        if a.s.pdf_view.asked[i] == px { continue }
+        a.s.pdf_view.asked[i] = px
+        eb.native.Sys.pdf_page(a.s.pdf_view.id, i.to_u32(), px.0, px.1)
+    }
+}
+
+pub fn eb.App.render_pdf(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.pdf_view
+    let k = gx.id("pdf")
+    let at = u.scroll_at(k)
+    let top = at.y / u.scale
+    let (from, to) = in_view(s.sizes, s.scale, top, top + (if at.vh > 0.0 { at.vh / u.scale } else { u.height }))
+    if s.seen != (Seen { from, to, scale: s.scale, density: u.scale }) { u.out.push(.PdfView(.See(from, to, u.scale))) }
+    let widest: f32 = 0.0
+    for z in s.sizes { widest = std.num.max(widest, z.0 * s.scale) }
+    u.el(gx.div().size_full().scroll_x().scroll_y())
+    u.scrolls(k)
+    u.el(gx.vflex().w(std.num.max(widest, u.width - 96.0)).items_center())
+    for i in 0..s.sizes.len() {
+        u.el(gx.div().flex_none().w(s.sizes[i].0 * s.scale).h(s.sizes[i].1 * s.scale).mt(if i > 0 { GAP } else { 0.0 }).bg(gx.WHITE))
+        u.on_click(.None)
+        let p = s.pages[i]
+        if p.img != 0 { u.img(gx.div().size_full(), gx.Fixed { img: p.img, iw: p.w.to_f32(), ih: p.h.to_f32() }) }
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+
+test "scales" {
+    assert stepped(1.75, 1) == 2.0 && stepped(3.0, 1) == 3.0 && stepped(0.25, -1) == 0.25 && stepped(1.1, 1) == 1.25
+    assert fit_scale(600.0, 600.0) == 1.0 && fit_scale(600.0, 6000.0) == 1.75 && fit_scale(6000.0, 60.0) == 0.25 && fit_scale(0.0, 100.0) == 1.75
+}
+test "pages in view" {
+    let pages = [(50.0f32, 100.0f32), (50.0, 100.0), (50.0, 100.0), (50.0, 100.0), (50.0, 100.0), (50.0, 100.0), (50.0, 100.0), (50.0, 100.0)]
+    assert in_view(pages, 1.0, 0.0, 90.0) == (0, 3)
+    assert in_view(pages, 1.0, 430.0, 440.0) == (2, 7)
+    assert in_view(pages, 1.0, 5000.0, 6000.0) == (0, 0) && in_view(pages[0..0], 1.0, 0.0, 100.0) == (0, 0)
+}
+test "pixels of a page" {
+    let none = (0u32, 0u32)
+    assert (device_size(100.5, 200.0) ?? none) == (100, 200)
+    let (w, h) = device_size(100000.0, 100000.0) ?? none
+    assert w.to_u64() * h.to_u64() <= 16777216 && w > 4000
+    assert device_size(0.5, 10.0).is_none()
+}

@@ -1,0 +1,1073 @@
+/// The emoji and GIF picker, and the quick switcher ("Find Channels"). Ported from `src/chat/pickers.rs`.
+namespace eb.pickers
+
+/// Mattermost's picker: 9 emoji a row, 36 px rows, a 290 px list.
+const PER_ROW: u64 = 9
+const ROW_H: f32 = 36.0
+const LIST_H: f32 = 290.0
+pub const PICKER_W: f32 = 350.0
+const GIF_COL: f32 = 159.0
+const QUERY: str = "emoji-query"
+const LIST: str = "emoji-rows"
+const GIFS: str = "gif-items"
+const FIND: str = "switcher-query"
+const FOUND: str = "switcher-list"
+const NONE: u64 = std.u64.MAX
+
+/// Key, label, icon.
+const CATEGORY_INFO: [(str, str, str); 12] = [
+    ("recent", "Recently Used", "clock-outline"),
+    ("searchResults", "Search Results", ""),
+    ("smileys-emotion", "Smileys & Emotion", "emoticon-happy-outline"),
+    ("people-body", "People & Body", "account-outline"),
+    ("animals-nature", "Animals & Nature", "leaf-outline"),
+    ("food-drink", "Food & Drink", "food-apple"),
+    ("travel-places", "Travel & Places", "airplane-variant"),
+    ("activities", "Activities", "basketball"),
+    ("objects", "Objects", "lightbulb-outline"),
+    ("symbols", "Symbols", "heart-outline"),
+    ("flags", "Flags", "flag-outline"),
+    ("custom", "Custom", "emoticon-custom-outline")
+]
+priv fn category_ix(key: str) -> u64 {
+    for i in 0..CATEGORY_INFO.len { if CATEGORY_INFO[i].0 == key { return i } }
+    1
+}
+/// The skin tones in Mattermost's order, each shown as the splayed hand in that tone.
+const TONES: [(str, str); 6] = [
+    ("1F3FF", "raised_hand_with_fingers_splayed_dark_skin_tone"),
+    ("1F3FE", "raised_hand_with_fingers_splayed_medium_dark_skin_tone"),
+    ("1F3FD", "raised_hand_with_fingers_splayed_medium_skin_tone"),
+    ("1F3FC", "raised_hand_with_fingers_splayed_medium_light_skin_tone"),
+    ("1F3FB", "raised_hand_with_fingers_splayed_light_skin_tone"),
+    ("default", "raised_hand_with_fingers_splayed")
+]
+
+/// An emoji on offer: a standard one by its place in the table, or a custom one by its name.
+pub struct Pick { std: u64 = NONE, custom: str = "" }
+/// A category's title (`head`), or `n` emoji from `first` on.
+struct Row { head: str = "", first: u64 = 0, n: u64 = 0 }
+pub struct Gif { title: str = "", url: str = "", thumb: str = "", w: f64 = 0.0, h: f64 = 0.0 }
+
+pub enum SwitchRow {
+    Threads
+    /// `member`: we are in it.
+    Channel(str, bool)
+    Person(str)
+}
+
+pub struct State {
+    target: eb.EmojiTarget = .Status
+    x: f32 = 0.0
+    y: f32 = 0.0
+    picks: Vec<Pick> = []
+    /// The row each pick is in.
+    row_of: Vec<u64> = []
+    rows: Vec<Row> = []
+    /// The categories of the bar with their title rows.
+    cats: Vec<(str, u64)> = []
+    /// The emoji under the pointer or the arrows, shown at the bottom; NONE for none.
+    cursor: u64 = NONE
+    tones: bool = false
+    gif_tab: bool = false
+    gifs: Vec<Gif> = []
+    gif_more: bool = true
+    gif_loading: bool = false
+    gif_no: u64 = 0
+
+    /// The switcher: what was typed, the chosen row, the rows, how many of them are unread.
+    term: str = ""
+    sel: u64 = 0
+    list: Vec<SwitchRow> = []
+    unread: u64 = 0
+    /// What the server found, used once both answers are here.
+    find_no: u64 = 0
+    left: u8 = 0
+    channels: eb.Table<eb.Channel> = eb.Table<eb.Channel> {}
+    people: Vec<str> = []
+}
+
+pub enum Msg {
+    Point(u64)
+    Pick(u64)
+    Category(u64)
+    Tones
+    Tone(str)
+    Tab(bool)
+    Gifs(u64)
+    MoreGifs
+    GifsCame(u64)
+    Gif(u64)
+    Custom
+    CloseSwitcher
+    Over(u64)
+    Go(u64)
+    Channels(u64)
+    People(u64)
+    Joined(eb.Channel)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Point(i) => a.s.pickers.cursor = i
+        .Pick(i) => a.pick_emoji(mut u, i)
+        .Category(i) => {
+            if i >= a.s.pickers.cats.len() { return }
+            let row = a.s.pickers.cats[i].1
+            u.scroll_to(gx.id(LIST), row.to_f32() * ROW_H)
+            a.s.pickers.cursor = if row + 1 < a.s.pickers.rows.len() { a.s.pickers.rows[row + 1].first } else { NONE }
+        }
+        .Tones => a.s.pickers.tones = true
+        .Tone(t) => {
+            a.s.pickers.tones = false
+            if t != a.skin_tone() {
+                a.set_pref(mut u, "emoji", "emoji_skintone", t)
+                a.build_emoji_rows(mut u)
+            }
+        }
+        .Tab(gif) => {
+            if a.s.pickers.gif_tab != gif {
+                a.s.pickers.gif_tab = gif
+                u.focus_on(gx.id(QUERY))
+                if gif { a.search_gifs(mut u) }
+            }
+        }
+        .Gifs(no) => if a.emoji_on && no == a.s.pickers.gif_no { a.more_gifs(mut u) }
+        .MoreGifs => a.more_gifs(mut u)
+        .GifsCame(no) => {
+            if !a.emoji_on || no != a.s.pickers.gif_no { return }
+            let found = read_gifs(r)
+            a.s.pickers.gif_loading = false
+            a.s.pickers.gif_more = found.len() >= 10
+            for g in found { a.s.pickers.gifs.push(g.clone()) }
+        }
+        .Gif(i) => {
+            if i >= a.s.pickers.gifs.len() { return }
+            let text = "![${a.s.pickers.gifs[i].title}](${a.s.pickers.gifs[i].url})"
+            a.emoji_on = false
+            a.insert_at_caret(mut u, if a.s.pickers.target is .Compose(p) { p } else { .Center }, text)
+        }
+        .Custom => { a.emoji_on = false; a.open_custom_emoji(mut u) }
+        .CloseSwitcher => a.switcher_on = false
+        .Over(i) => a.s.pickers.sel = i
+        .Go(i) => a.switcher_pick(mut u, i)
+        .Channels(no) => {
+            if no != a.s.pickers.find_no { return }
+            if r.root() is .Some(n) {
+                if r.ok && n.is_array() {
+                    let it = n.elems()
+                    while it.next(n) is .Some(e) {
+                        let c = eb.Channel.read(e)
+                        let ours = false
+                        for t in a.teams { ours = ours || t.id == c.team_id }
+                        if ours { let id = c.id.clone(); a.s.pickers.channels.put(id, c) }
+                    }
+                }
+            }
+            a.found_step()
+        }
+        .People(no) => {
+            let ids: Vec<str> = []
+            if r.ok { for x in eb.users.read_users(r) { ids.push(x.id.clone()); a.put_user(mut u, x) } }
+            if no != a.s.pickers.find_no { return }
+            a.s.pickers.people = ids
+            a.found_step()
+        }
+        .Joined(c) => a.open_team_channel(mut u, c)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k == gx.id(QUERY) {
+        if what == gx.F_CHANGE && a.emoji_on {
+            a.build_emoji_rows(mut u)
+            u.scroll_to(gx.id(LIST), 0.0)
+            if a.s.pickers.gif_tab { a.search_gifs(mut u) }
+        }
+        return true
+    }
+    if k == gx.id(FIND) {
+        if what == gx.F_CHANGE { a.switcher_typed(mut u) }
+        if what == gx.F_ENTER && a.switcher_on { a.switcher_pick(mut u, a.s.pickers.sel) }
+        return true
+    }
+    false
+}
+/// The arrows and Enter in the picker and the switcher.
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if a.emoji_on && !a.s.pickers.gif_tab && u.focus == gx.id(QUERY) {
+        if code == gx.KEY_ENTER {
+            if a.s.pickers.cursor != NONE { a.pick_emoji(mut u, a.s.pickers.cursor) }
+            return true
+        }
+        let (now, row) = a.s.pickers.step(code)
+        if now == STAY { return false }
+        a.s.pickers.cursor = now
+        if now != NONE {
+            let s = u.scroll_at(gx.id(LIST))
+            let top = row.to_f32() * ROW_H
+            let y = s.y / u.scale
+            let seen = s.vh / u.scale
+            if top < y { u.scroll_to(gx.id(LIST), top) } else if top + ROW_H > y + seen { u.scroll_to(gx.id(LIST), top + ROW_H - seen) }
+        }
+        return true
+    }
+    if a.switcher_on && u.focus == gx.id(FIND) && (code == gx.KEY_DOWN || code == gx.KEY_UP) {
+        let n = a.s.pickers.list.len()
+        let s = a.s.pickers.sel
+        if code == gx.KEY_DOWN { if s + 1 < n { s += 1 } } else if s > 0 { s -= 1 }
+        a.s.pickers.sel = s
+        u.reveal(gx.id(FOUND), gx.id2("switch", s))
+        return true
+    }
+    false
+}
+
+// ---- What was used before -----------------------------------------------------------------------
+
+/// The names between colons in a text (":smile: :+1:").
+pub fn emoji_names_in(text: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let i: u64 = 0
+    while i < text.len() {
+        if text.byte(i) != ':' { i += 1; continue }
+        let j = i + 1
+        while j < text.len() && (eb.letter(text.byte(j)) || eb.digit(text.byte(j)) || text.byte(j) == '_' || text.byte(j) == '+' || text.byte(j) == '-') { j += 1 }
+        if j > i + 1 && j < text.len() && text.byte(j) == ':' {
+            out.push(text[i + 1..j].clone())
+            i = j + 1
+        } else { i += 1 }
+    }
+    out
+}
+/// "default" or "1F3FB".."1F3FF".
+pub fn eb.App.skin_tone(a: eb.App) -> str { a.prefs.get("emoji", "emoji_skintone") ?? "default" }
+
+/// (name, uses), the least used first, standard emoji in the user's tone (Mattermost's `recent_emojis`).
+pub fn eb.App.recent_emojis(a: eb.App) -> Vec<(str, u64)> {
+    let list: Vec<(str, u64)> = []
+    let d = eb.js.doc(a.prefs.get("recent_emojis", a.me.id) ?? "")
+    if eb.js.root(d) is .Some(n) {
+        if n.is_array() {
+            let it = n.elems()
+            while it.next(n) is .Some(e) { list.push((eb.js.s(e, "name"), std.num.clamp(eb.js.i(e, "usageCount"), 0, 1000000000).to_u64())) }
+        }
+    }
+    normalize_recent(a.emojis, list, a.skin_tone())
+}
+fn normalize_recent(t: eb.EmojiTable, list: [(str, u64)], tone: str) -> Vec<(str, u64)> {
+    let out: Vec<(str, u64)> = []
+    for x in list {
+        let name = if t.find(x.0) is .Some(i) { t.list[t.in_tone(i, tone)].name() } else { x.0.clone() }
+        let at = NONE
+        for k in 0..out.len() { if out[k].0 == name { at = k } }
+        if at == NONE { out.push((name, x.1)) } else { out[at].1 += x.1 }
+    }
+    out.sort_by { x, y => x.1.cmp(y.1) }
+    out
+}
+priv fn drop_at(mut list: Vec<(str, u64)>, i: u64) { let _ = list.remove(i) catch { std.NotFound { .. } => ("", i) } }
+/// Mattermost's `addRecentEmojis`: a use moves the emoji to the end with one more, 27 are kept, then
+/// they go in the order of uses. `used` are main names already.
+fn add_recent(mut list: Vec<(str, u64)>, used: [str]) {
+    for name in used {
+        let uses: u64 = 1
+        for k in 0..list.len() {
+            if list[k].0 != name { continue }
+            uses += list[k].1
+            drop_at(mut list, k)
+            break
+        }
+        list.push((name.clone(), uses))
+        if list.len() > eb.MAX_RECENT { drop_at(mut list, 0) }
+    }
+    list.sort_by { x, y => x.1.cmp(y.1) }
+}
+/// Counts uses of emoji: a reaction, a sent message.
+pub fn eb.App.add_recent_emojis(mut a: eb.App, mut u: gx.Ui, used: [str]) needs { eb.Io } {
+    let names: Vec<str> = []
+    for n in used {
+        if a.emojis.find(n) is .Some(i) { names.push(a.emojis.list[i].name()) } else if a.custom_emoji.contains(n) { names.push(n.clone()) }
+    }
+    if names.is_empty() { return }
+    let list = a.recent_emojis()
+    add_recent(mut list, names)
+    let w = eb.js.W.new()
+    w.open_list()
+    for x in list {
+        w.open()
+        w.str("name", x.0)
+        w.int("usageCount", x.1.to_i64())
+        w.close()
+    }
+    w.close_list()
+    let me = a.me.id.clone()
+    a.set_pref(mut u, "recent_emojis", me, w.text())
+}
+priv fn eb.App.known_emoji(a: eb.App, name: str) -> bool { a.emojis.find(name).is_some() || a.custom_emoji.contains(name) }
+/// The emoji of the hover toolbar: the three most used, topped up with 👍 😀 ✅.
+pub fn eb.App.one_click_emojis(a: eb.App, size: u64) -> Vec<str> {
+    let recent = a.recent_emojis()
+    let out: Vec<str> = []
+    let i = recent.len()
+    while i > 0 && out.len() < std.num.min(size, 3) {
+        i -= 1
+        if a.known_emoji(recent[i].0) { out.push(recent[i].0.clone()) }
+    }
+    for d in ["+1", "grinning", "white_check_mark"] { if out.len() < size && !out.contains(d) { out.push(d.clone()) } }
+    out
+}
+
+// ---- The picker ---------------------------------------------------------------------------------
+
+/// Opens the picker with its corner at a point of the window.
+pub fn eb.App.open_emoji(mut a: eb.App, mut u: gx.Ui, target: eb.EmojiTarget, pos: (f32, f32)) needs { eb.Io } {
+    a.s.pickers.target = target.clone()
+    a.s.pickers.x = pos.0
+    a.s.pickers.y = pos.1
+    a.s.pickers.tones = false
+    a.s.pickers.gif_tab = false
+    a.s.pickers.gifs.clear()
+    a.s.pickers.gif_no += 1
+    u.field_set(gx.id(QUERY), "")
+    u.focus_on(gx.id(QUERY))
+    u.scroll_to(gx.id(LIST), 0.0)
+    a.build_emoji_rows(mut u)
+    a.emoji_on = true
+    a.menu = .None
+}
+/// What is searched for: ":smile:" typed with its colons is "smile".
+priv fn wanted(u: gx.Ui) -> str {
+    let s = u.field_text(gx.id(QUERY))
+    let i: u64 = 0
+    let j = s.len()
+    while i < j && s.byte(i) == ':' { i += 1 }
+    while j > i && s.byte(j - 1) == ':' { j -= 1 }
+    eb.lower(s[i..j].clone())
+}
+fn Pick.name(p: Pick, t: eb.EmojiTable) -> str { if p.std == NONE { p.custom.clone() } else { t.list[p.std].name() } }
+
+/// Every category with its title, or what a search found (the recently used first) under one title.
+priv fn eb.App.build_emoji_rows(mut a: eb.App, mut u: gx.Ui) {
+    let filter = wanted(u)
+    let tone = a.skin_tone()
+    let recent: Vec<Pick> = []
+    let used = a.recent_emojis()
+    let i = used.len()
+    while i > 0 {
+        i -= 1
+        if a.emojis.find(used[i].0) is .Some(e) { recent.push(Pick { std: e }) } else if a.custom_emoji.contains(used[i].0) { recent.push(Pick { custom: used[i].0.clone() }) }
+    }
+    let custom: Vec<str> = []
+    for k in a.custom_emoji.keys_view() { custom.push(k.clone()) }
+    custom.sort()
+    let s = a.s.pickers
+    s.picks.clear()
+    s.row_of.clear()
+    s.rows.clear()
+    s.cats.clear()
+    if filter.is_empty() {
+        if !recent.is_empty() { s.add_category("recent", recent) }
+        for c in eb.CATEGORIES {
+            let v: Vec<Pick> = []
+            for e in a.emojis.category(c, tone) { v.push(Pick { std: e }) }
+            if c == "custom" { for n in custom { v.push(Pick { custom: n.clone() }) } }
+            if !v.is_empty() { s.add_category(c, v) }
+        }
+    } else {
+        // Recently used, name, custom, the pick.
+        let all: Vec<(bool, str, bool, Pick)> = []
+        for c in eb.CATEGORIES {
+            for e in a.emojis.category(c, tone) {
+                let hit = false
+                for n in a.emojis.list[e].names { hit = hit || n.contains(filter) }
+                if !hit { continue }
+                let old = false
+                for x in recent { old = old || x.std == e }
+                all.push((old, a.emojis.list[e].search_name(filter), false, Pick { std: e }))
+            }
+        }
+        for n in custom {
+            if !n.contains(filter) { continue }
+            let old = false
+            for x in recent { old = old || x.custom == n }
+            all.push((old, n.clone(), true, Pick { custom: n.clone() }))
+        }
+        all.sort_by { x, y => if x.0 != y.0 { if x.0 { .Less } else { .Greater } } else { eb.emoji_order(x.1, x.2, y.1, y.2, filter) } }
+        let v: Vec<Pick> = []
+        for x in all { v.push(x.3.clone()) }
+        s.add_category("searchResults", v)
+    }
+    s.cursor = if s.picks.is_empty() { NONE } else { 0 }
+    a.s.pickers = s
+    u.dirty = true
+}
+priv fn State.add_category(mut s: State, key: str, list: [Pick]) {
+    s.cats.push((key.clone(), s.rows.len()))
+    s.rows.push(Row { head: key.clone() })
+    let i: u64 = 0
+    while i < list.len {
+        let n = std.num.min(list.len - i, PER_ROW)
+        for k in i..i + n {
+            s.row_of.push(s.rows.len())
+            s.picks.push(list[k].clone())
+        }
+        s.rows.push(Row { first: s.picks.len() - n, n })
+        i += n
+    }
+}
+const STAY: u64 = std.u64.MAX - 1
+/// The category a pick is in, as an index of `cats`.
+priv fn State.cat_of(s: State, i: u64) -> u64 {
+    let at: u64 = 0
+    for k in 0..s.cats.len() { if s.cats[k].1 < s.row_of[i] { at = k } }
+    at
+}
+/// Where an arrow takes the cursor, and that row. STAY: not a key of the picker. Rows end at the edges
+/// of a category; up from the first row leaves the emoji.
+fn State.step(s: State, code: i32) -> (u64, u64) {
+    let n = s.picks.len()
+    if n == 0 || (code != gx.KEY_LEFT && code != gx.KEY_RIGHT && code != gx.KEY_UP && code != gx.KEY_DOWN) { return (STAY, 0) }
+    let i = s.cursor
+    let to = NONE
+    if i >= n {
+        if code == gx.KEY_LEFT || code == gx.KEY_UP { return (STAY, 0) }
+        to = 0
+    } else if code == gx.KEY_RIGHT {
+        to = std.num.min(i + 1, n - 1)
+    } else if code == gx.KEY_LEFT {
+        to = if i > 0 { i - 1 } else { NONE }
+    } else if code == gx.KEY_DOWN {
+        let mine = s.cat_of(i)
+        to = i
+        if i + PER_ROW < n && s.cat_of(i + PER_ROW) == mine { to = i + PER_ROW } else {
+            // The first of the category that is a row below, or of the next one.
+            let want = if i + PER_ROW < n { s.cat_of(i + PER_ROW) } else { mine + 1 }
+            if want < s.cats.len() { to = s.rows[s.cats[want].1 + 1].first }
+        }
+    } else {
+        let mine = s.cat_of(i)
+        if i >= PER_ROW && s.cat_of(i - PER_ROW) == mine { to = i - PER_ROW } else {
+            let want = if i >= PER_ROW { s.cat_of(i - PER_ROW) } else if mine > 0 { mine - 1 } else { NONE }
+            if want != NONE { to = s.rows[s.cats[want + 1].1 - 1].first + s.rows[s.cats[want + 1].1 - 1].n - 1 }
+        }
+    }
+    (to, if to < n { s.row_of[to] } else { 0 })
+}
+
+priv fn eb.App.pick_emoji(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
+    if !a.emoji_on || i >= a.s.pickers.picks.len() { return }
+    a.emoji_on = false
+    let p = a.s.pickers.picks[i].clone()
+    let name = p.name(a.emojis)
+    let target = a.s.pickers.target.clone()
+    match target {
+        .React(post) => a.toggle_reaction(mut u, post, name)
+        // Mattermost 12 types a standard emoji as the character itself, a custom one by name.
+        .Compose(pane) => a.insert_at_caret(mut u, pane, if p.std == NONE { ":$name:" } else { a.emojis.list[p.std].glyph() })
+        .Status => if a.modal == .CustomStatus { a.s.custom_status.emoji = name }
+    }
+    u.dirty = true
+}
+/// Mattermost's `insertTextAtCaret`: the text and a space, after a space of its own when the caret follows a word.
+pub fn eb.App.insert_at_caret(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, text: str) needs { eb.Io } {
+    let k = pane.box()
+    let s = u.field_text(k)
+    let (at, other) = u.field_caret(k)
+    let from = std.num.min(at, other)
+    let last: u32 = 32
+    let before = s[0..s.floor_char_boundary(from)].clone()
+    // `+ 0`: the loop lends its element, and a bare `last = c` is refused.
+    for c in before.chars() { last = c + 0 }
+    u.field_replace(k, at, at, if eb.is_space(last) { "$text " } else { " $text " })
+    u.focus_on(k)
+    u.out.push(.Field(k, gx.F_CHANGE))
+}
+
+/// The picture of an emoji on offer, the font's own while it is on its way.
+priv fn eb.App.pick_el(a: eb.App, mut u: gx.Ui, p: Pick, size: f32) needs { eb.Io } {
+    let k = if p.std != NONE { "s:${a.emojis.list[p.std].unified}" } else if a.custom_emoji.get_view_str(p.custom) is .Some(id) { "c:$id" } else { "" }
+    if u.pic(gx.div().size(size).shrink0(), k, 0) { return }
+    u.el(gx.div().size(size).shrink0().flex().items_center().justify_center().text_size(size * 0.8))
+    if p.std != NONE { u.text(a.emojis.list[p.std].glyph()) }
+    u.end()
+}
+
+/// The picker, if it is open.
+pub fn eb.App.render_emoji(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.emoji_on { return }
+    let t = a.t
+    let s = a.s.pickers
+    let q = wanted(u)
+    let tabs = a.gifs_offered()
+    let h = 2.0 + (if tabs { 38.0 } else { 0.0 }) + (if s.gif_tab { 440.0 } else { 56.0 + (if q.is_empty() { 36.0 } else { 0.0 }) + LIST_H + 58.0 })
+    let d = 1.0 - u.anim(gx.id("emoji-pop"), 140)
+    let gone = d * d * d * d * d
+    u.layer(gx.Place { fixed: true, x: s.x, y: s.y, margin: 8.0, prio: 3 })
+    u.el(gx.Style { shadow: gx.LIFT + 4, ..gx.vflex().w(PICKER_W).h(h).mt(4.0 * gone).opacity(1.0 - gone).bg(t.center_bg).text_color(t.center_text).border_1().border_color(t.fg(0.2)).rounded(4.0) })
+    u.occlude()
+    if tabs {
+        u.el(gx.hflex().mt(3.0).pl(7.0).border_b(1.0).border_color(gx.rgba(0x3d3c4033)))
+        a.picker_tab(mut u, "emoji-tab", "Emojis", !s.gif_tab, false)
+        a.picker_tab(mut u, "gif-tab", "GIFs", s.gif_tab, true)
+        u.end()
+    }
+    if s.gif_tab { a.render_gifs(mut u) } else { a.render_emojis(mut u, q) }
+    u.end()
+    u.end()
+}
+priv fn eb.App.picker_tab(a: eb.App, mut u: gx.Ui, glyph: str, label: str, on: bool, gif: bool) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().h(34.0).mx(5.0).px(12.0).gap(6.0).pointer().border_b(2.0).border_color(if on { t.button_bg } else { t.button_bg.alpha(0.0) }).text_size(12.0).semibold().text_color(if on { t.center_text } else { t.link }))
+    u.on_click(.Pickers(.Tab(gif)))
+    u.icon_in(gx.div().text_color(if on { t.button_bg } else { t.link }), glyph, 16.0)
+    u.text(a.tr(label))
+    u.end()
+}
+/// The search box of both tabs.
+priv fn eb.App.picker_search(a: eb.App, mut u: gx.Ui, s: gx.Style, hint: str) needs { eb.Io } {
+    let k = gx.id(QUERY)
+    let on = u.focus == k
+    u.el(s.rounded(4.0).border(if on { 2.0 } else { 1.0 }).border_color(if on { a.t.button_bg } else { a.t.fg(0.24) }).px(10.0).gap(6.0).text_size(14.0).line_height(20.0))
+    u.icon_in(gx.div().text_color(a.t.fg(0.4)), "magnify", 14.0)
+    u.field(gx.div().flex_1().min_w0(), k, a.tr(hint), gx.FieldOpts { hint: a.t.fg(0.64) }, [])
+    u.end()
+}
+/// Opens a 32 px button with a hand in a skin tone.
+priv fn eb.App.tone_button(a: eb.App, mut u: gx.Ui, s: gx.Style, name: str) needs { eb.Io } {
+    u.el(s.size(32.0).shrink0().rounded(4.0).flex().items_center().justify_center().pointer().hover_bg(a.t.fg(0.08)))
+    if a.emojis.find(name) is .Some(i) { a.pick_el(mut u, Pick { std: i }, 23.1) }
+}
+
+priv fn eb.App.render_emojis(a: eb.App, mut u: gx.Ui, q: str) needs { eb.Io } {
+    let t = a.t
+    let s = a.s.pickers
+    let list = gx.id(LIST)
+    let empty = !q.is_empty() && s.picks.is_empty()
+    // The search box with the skin tone button over its end.
+    u.el(gx.div().m(12.0).h(32.0).relative())
+    a.picker_search(mut u, gx.hflex().mr(40.0).h_full(), "Search emojis")
+    let tone = a.skin_tone()
+    if s.tones {
+        u.el(gx.hflex().absolute().right(0.0).top(0.0).h_full().bg(t.center_bg))
+        u.el(gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer().bg(t.button_bg.alpha(0.08)).text_color(t.button_bg))
+        u.tip("Close skin tones")
+        u.on_click(.Pickers(.Tone(tone.clone())))
+        u.icon("x", 16.0)
+        u.end()
+        u.label(gx.div().w(54.0).mx(15.0).text_size(12.0).line_height(14.0).semibold(), a.tr("Default skin tone"))
+        for i in 0..TONES.len {
+            a.tone_button(mut u, if i + 1 < TONES.len { gx.div().mr(4.0) } else { gx.div() }, TONES[i].1)
+            u.on_click(.Pickers(.Tone(TONES[i].0.clone())))
+            u.end()
+        }
+        u.end()
+    } else {
+        let hand = TONES[5].1.clone()
+        for x in TONES { if eb.lower(x.0) == eb.lower(tone) { hand = x.1.clone() } }
+        a.tone_button(mut u, gx.div().absolute().right(0.0).top(0.0), hand)
+        u.tip("Skin tone")
+        u.on_click(.Pickers(.Tones))
+        u.end()
+    }
+    u.end()
+
+    // The bar of categories, the one at the top of the list lit.
+    if q.is_empty() {
+        let top = (u.scroll_at(list).y / u.scale / ROW_H).to_u64()
+        let active: u64 = 0
+        for i in 0..s.cats.len() { if s.cats[i].1 <= top { active = i } }
+        u.el(gx.hflex().h(28.0).px(12.0).mb(8.0).justify_between())
+        for i in 0..s.cats.len() {
+            let info = category_ix(s.cats[i].0)
+            let b = gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer()
+            u.el(if i == active { b.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { b.text_color(t.fg(0.64)).hover_bg(t.fg(0.04)).hover_text(t.fg(0.8)) })
+            u.key(info)
+            u.tip(CATEGORY_INFO[info].1)
+            u.on_click(.Pickers(.Category(i)))
+            u.icon(CATEGORY_INFO[info].2, 18.0)
+            u.end()
+        }
+        u.end()
+    }
+
+    if empty {
+        u.el(gx.vflex().h(LIST_H).border_t(1.0).border_color(t.fg(0.2)).items_center().justify_center().gap(8.0).px(24.0))
+        u.icon_in(gx.div().text_color(t.fg(0.32)), "magnify", 32.0)
+        u.label(gx.div().text_size(16.0).semibold().text_center(), a.fmt("No results for “{channelName}”", [("channelName", u.field_text(gx.id(QUERY)))]))
+        u.end()
+    } else {
+        let area = gx.id("emoji-list")
+        u.el(gx.div().h(LIST_H).border_t(1.0).border_color(t.fg(0.2)).pt(4.0).relative().cursor_default())
+        u.set_id(area)
+        u.el(gx.div().size_full().scroll_y())
+        u.scrolls(list)
+        let (from, to) = u.rows(list, s.rows.len(), ROW_H)
+        u.leaf_el(gx.div().h(from.to_f32() * ROW_H))
+        for r in from..to {
+            let row = s.rows[r].clone()
+            if !row.head.is_empty() {
+                u.label(gx.hflex().h(ROW_H).pl(12.0).text_size(12.0).bold().text_color(t.fg(0.48)), eb.upper(a.tr(CATEGORY_INFO[category_ix(row.head)].1)))
+                continue
+            }
+            u.el(gx.hflex().h(ROW_H).pl(12.0).pr(4.0))
+            for i in row.first..row.first + row.n {
+                let on = s.cursor == i
+                let k = gx.id2("emoji-cell", i)
+                let b = gx.div().size(36.0).rounded(3.0).flex().items_center().justify_center().pointer()
+                u.el(if u.press_id == k { b.bg(t.fg(0.32)) } else if on { b.bg(t.fg(0.16)) } else { b })
+                u.set_id(k)
+                if !on { u.on_move(.Pickers(.Point(i))) }
+                u.on_click(.Pickers(.Pick(i)))
+                a.pick_el(mut u, s.picks[i], if s.picks[i].std == NONE { 22.0 } else if on { 29.7 } else { 23.1 })
+                u.end()
+            }
+            u.end()
+        }
+        u.leaf_el(gx.div().h((s.rows.len() - to).to_f32() * ROW_H))
+        u.end()
+        // Over the rows, not the 4 px above them.
+        u.el(gx.div().absolute().top(4.0).left(0.0).right(0.0).bottom(0.0))
+        a.scroll_bar(mut u, list, u.is_over(area))
+        u.end()
+        u.end()
+    }
+
+    // The highlighted emoji with all its names, and "Custom Emoji".
+    u.el(gx.hflex().min_h(58.0).justify_between().border_t(1.0).border_color(gx.rgba(0x3d3c4033)))
+    if empty { u.leaf_el(gx.div()) } else if s.cursor < s.picks.len() {
+        let p = s.picks[s.cursor].clone()
+        let names = if p.std == NONE { p.custom.clone() } else { std.text.join(a.emojis.list[p.std].names, ": :") }
+        u.el(gx.hflex().m(12.0).min_w0().gap(12.0))
+        a.pick_el(mut u, p, 33.0)
+        u.label(gx.div().truncate().text_size(14.0).bold(), ":$names:")
+        u.end()
+    } else { u.label(gx.div().m(12.0).text_size(14.0).bold(), a.tr("Select an Emoji")) }
+    if a.config_is("EnableCustomEmoji") && !a.team_id.is_empty() {
+        u.el(gx.div().m(12.0).shrink0().h(32.0).px(16.0).rounded(4.0).flex().items_center().pointer().text_size(12.0).semibold().bg(t.button_bg.alpha(0.08)).text_color(t.button_bg).hover_bg(t.button_bg.alpha(0.12)))
+        u.set_id(gx.id("emoji-custom"))
+        u.on_click(.Pickers(.Custom))
+        u.text(a.tr("Custom Emoji"))
+        u.end()
+    }
+    u.end()
+}
+
+// ---- GIFs ---------------------------------------------------------------------------------------
+
+/// Beside the emoji in message boxes when the server allows GIPHY.
+priv fn eb.App.gifs_offered(a: eb.App) -> bool { a.s.pickers.target is .Compose(_) && a.config_is("EnableGifPicker") && !a.prefs.cfg("GiphySdkKey").is_empty() }
+/// A new search (or what is popular, with an empty box) after 300 ms of quiet.
+priv fn eb.App.search_gifs(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.pickers.gif_no += 1
+    a.s.pickers.gifs.clear()
+    a.s.pickers.gif_more = true
+    a.s.pickers.gif_loading = false
+    u.scroll_to(gx.id(GIFS), 0.0)
+    a.later(300, .Pickers(.Gifs(a.s.pickers.gif_no)))
+}
+/// The next 10.
+priv fn eb.App.more_gifs(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.pickers.gif_loading || !a.s.pickers.gif_more { return }
+    a.s.pickers.gif_loading = true
+    // GIPHY's languages: ours without the region, except for Chinese.
+    let lang = if a.me.locale.starts_with("zh") { a.me.locale.clone() } else { eb.take_chars(a.me.locale, 2) }
+    let q = wanted(u).trim()
+    let what = if q.is_empty() { "trending?" } else { "search?q=${eb.url_encode(q)}&lang=${eb.url_encode(lang)}&sort=relevant&" }
+    a.get("https://api.giphy.com/v1/gifs/${what}api_key=${eb.url_encode(a.prefs.cfg("GiphySdkKey"))}&limit=10&offset=${a.s.pickers.gifs.len()}&rating=g", .Pickers(.GifsCame(a.s.pickers.gif_no)))
+}
+priv fn number(n: std.json.DocNode, k: str) -> f64 {
+    let s = eb.js.s(n, k)
+    if s.is_empty() { return eb.js.f(n, k) }
+    std.num.parse_f64(s) catch { std.Malformed { .. } => 0.0 }
+}
+fn read_gifs(r: eb.Reply) -> Vec<Gif> {
+    let out: Vec<Gif> = []
+    let .Some(n) = r.root() else { return out }
+    let .Some(list) = eb.js.get(n, "data") else { return out }
+    if !list.is_array() { return out }
+    let it = list.elems()
+    while it.next(list) is .Some(g) {
+        let .Some(im) = eb.js.get(g, "images") else { continue }
+        let .Some(small) = eb.js.get(im, "fixed_width_downsampled") else { continue }
+        let .Some(big) = eb.js.get(im, "fixed_height") else { continue }
+        let x = Gif { title: eb.js.s(g, "title"), url: eb.js.s(big, "url"), thumb: eb.js.s(small, "url"), w: number(small, "width"), h: number(small, "height") }
+        if !x.url.is_empty() && !x.thumb.is_empty() { out.push(x) }
+    }
+    out
+}
+/// "Search GIPHY", the attribution and two columns, each GIF under the shorter one.
+priv fn eb.App.render_gifs(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let s = a.s.pickers
+    u.el(gx.vflex())
+    u.el(gx.hflex().m(12.0).h(36.0))
+    a.picker_search(mut u, gx.hflex().flex_1().h(32.0), "Search GIPHY")
+    u.el(gx.div().ml(8.0).pl(5.0))
+    if !u.pic(gx.div().w(100.0).h(36.0), if t.is_dark() { "a:powered-by-giphy-white.png" } else { "a:powered-by-giphy-black.png" }, 1) { u.leaf_el(gx.div().w(100.0).h(36.0)) }
+    u.end()
+    u.end()
+    let k = gx.id(GIFS)
+    u.el(gx.div().h(380.0).border_t(1.0).border_color(t.fg(0.2)).pt(12.0).px(12.0).scroll_y())
+    u.scrolls(k)
+    let at = u.scroll_at(k)
+    if !s.gifs.is_empty() && !s.gif_loading && s.gif_more && at.max_y - at.y < 300.0 * u.scale { u.out.push(.Pickers(.MoreGifs)) }
+    let q = u.field_text(gx.id(QUERY)).trim()
+    if !s.gif_loading && s.gifs.is_empty() && !q.is_empty() {
+        u.label(gx.div().pt(120.0).text_center().text_size(16.0).semibold(), a.fmt("No results for “{channelName}”", [("channelName", q)]))
+    }
+    let tall: [f64; 2] = [0.0, 0.0]
+    let side: Vec<bool> = []
+    let heights: Vec<f32> = []
+    for g in s.gifs {
+        let h = if g.w > 0.0 { std.num.clamp((GIF_COL.to_f64() * g.h / g.w).round(), 1.0, 2000.0) } else { GIF_COL.to_f64() }
+        let c: u64 = if tall[1] < tall[0] { 1 } else { 0 }
+        tall[c] += h + 8.0
+        side.push(c == 1)
+        heights.push(h.to_f32())
+    }
+    u.el(gx.hflex().items_start().gap(8.0).pb(12.0))
+    for right in [false, true] {
+        u.el(gx.vflex().w(GIF_COL).gap(8.0))
+        for i in 0..s.gifs.len() {
+            if side[i] != right { continue }
+            u.el(gx.div().w(GIF_COL).h(heights[i]).shrink0().pointer().bg(t.fg(0.08)))
+            u.on_click(.Pickers(.Gif(i)))
+            let _ = u.pic(gx.div().size_full(), "m:${s.gifs[i].thumb}", 1)
+            u.end()
+        }
+        u.end()
+    }
+    u.end()
+    u.end()
+    u.end()
+}
+
+// ---- The quick switcher -------------------------------------------------------------------------
+
+pub fn eb.App.open_switcher(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.field_set(gx.id(FIND), "")
+    u.focus_on(gx.id(FIND))
+    u.scroll_to(gx.id(FOUND), 0.0)
+    a.s.pickers.term = ""
+    a.s.pickers.find_no += 1
+    a.s.pickers.left = 0
+    a.s.pickers.sel = 0
+    a.switcher_on = true
+    a.switcher_fill()
+    a.load_my_join_requests(mut u)
+}
+priv fn eb.App.switcher_typed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let term = u.field_text(gx.id(FIND))
+    if term == a.s.pickers.term { return }
+    a.s.pickers.term = term.clone()
+    a.s.pickers.sel = 0
+    a.s.pickers.find_no += 1
+    a.s.pickers.left = 0
+    a.s.pickers.channels.clear()
+    a.s.pickers.people = []
+    u.scroll_to(gx.id(FOUND), 0.0)
+    let asked = term.trim()
+    if !asked.is_empty() {
+        let teams: Vec<str> = []
+        for t in a.teams { if !t.id.starts_with(eb.sidebar.FAKE_TEAM) { teams.push(t.id.clone()) } }
+        a.s.pickers.left = 2
+        let w = eb.js.obj()
+        w.str("term", asked)
+        w.strs("team_ids", teams)
+        w.bool("include_deleted", true)
+        a.post_again_or("/channels/search?system_console=false", w.done(), .Pickers(.Channels(a.s.pickers.find_no)))
+        let p = eb.js.obj()
+        p.str("term", asked)
+        p.str("team_id", a.dm_team())
+        p.bool("allow_inactive", false)
+        p.int("limit", 100)
+        a.post_again_or("/users/search", p.done(), .Pickers(.People(a.s.pickers.find_no)))
+    }
+    a.switcher_fill()
+}
+priv fn eb.App.found_step(mut a: eb.App) {
+    if a.s.pickers.left > 0 { a.s.pickers.left -= 1 }
+    if a.s.pickers.left == 0 { a.switcher_fill() }
+}
+/// Works out the rows for what is typed; called when that or what the server found changes.
+priv fn eb.App.switcher_fill(mut a: eb.App) {
+    let term = eb.lower(a.s.pickers.term.trim())
+    if term.is_empty() {
+        let (unread, recent) = a.switcher_recents()
+        a.s.pickers.unread = unread.len()
+        a.s.pickers.list = unread
+        for r in recent { a.s.pickers.list.push(r.clone()) }
+    } else { a.s.pickers.list = a.switcher_matches(term) }
+}
+priv fn eb.App.switcher_recents(a: eb.App) -> (Vec<SwitchRow>, Vec<SwitchRow>) {
+    let new: Vec<(i64, u64)> = []
+    let old: Vec<(i64, str, u64)> = []
+    for i in 0..a.channels.list.len() {
+        let c = a.channels.list[i]
+        if c.delete_at != 0 { continue }
+        let muted = false
+        let viewed: i64 = 0
+        if a.members.get(c.id) is .Some(m) { muted = m.muted(); viewed = m.last_viewed_at }
+        let (n, mentions) = a.unread(c)
+        if !muted && (n || mentions > 0) { new.push((c.last_post_at, i)) }
+        old.push((viewed, eb.lower(a.chan_name(c)), i))
+    }
+    new.sort_by { x, y => y.0.cmp(x.0) }
+    old.sort_by { x, y => if x.0 != y.0 { y.0.cmp(x.0) } else { x.1.cmp(y.1) } }
+    let unread: Vec<SwitchRow> = []
+    let shown: Vec<u64> = []
+    if a.threads_unread > 0 || a.threads_mentions > 0 { unread.push(.Threads) }
+    for x in new {
+        if unread.len() >= 5 { break }
+        shown.push(x.1)
+        unread.push(.Channel(a.channels.list[x.1].id.clone(), true))
+    }
+    let recent: Vec<SwitchRow> = []
+    for x in old {
+        if recent.len() >= 20 { break }
+        if !shown.contains(x.2) { recent.push(.Channel(a.channels.list[x.2].id.clone(), true)) }
+    }
+    (unread, recent)
+}
+
+/// A channel or a person that fits what was typed, and what it is sorted by.
+struct Fit {
+    row: SwitchRow
+    name: str = ""
+    handle: str = ""
+    archived: bool = false
+    deactivated: bool = false
+    /// A public channel we are not in.
+    unseen: bool = false
+    viewed: i64 = 0
+    /// Public, private, the rest.
+    kind: u8 = 0
+}
+priv fn later(x: bool, y: bool) -> Ordering { if x == y { .Equal } else if y { .Less } else { .Greater } }
+fn fit_order(x: Fit, y: Fit, term: str) -> Ordering {
+    if x.archived != y.archived { return later(x.archived, y.archived) }
+    if x.deactivated != y.deactivated { return later(x.deactivated, y.deactivated) }
+    if x.unseen != y.unseen { return later(x.unseen, y.unseen) }
+    let sx = x.name.starts_with(term) || x.handle.starts_with(term)
+    let sy = y.name.starts_with(term) || y.handle.starts_with(term)
+    if sx != sy { return later(sy, sx) }
+    // Never viewed is 0: the last.
+    if x.viewed != y.viewed { return y.viewed.cmp(x.viewed) }
+    if x.kind != y.kind { return x.kind.cmp(y.kind) }
+    eb.name_order(x.name, y.name)
+}
+priv fn eb.App.switcher_matches(a: eb.App, term: str) -> Vec<SwitchRow> {
+    let fits: Vec<Fit> = []
+    let seen = Set.new<str>()
+    let people = Set.new<str>()
+    let threads = eb.lower(a.tr("Threads").to_owned())
+    if threads.starts_with(term) { fits.push(Fit { row: .Threads, name: threads }) }
+    for c in a.channels.list { a.fit_channel(mut fits, mut seen, mut people, c, term) }
+    for s in a.team_snaps.list { for c in s.channels.list { a.fit_channel(mut fits, mut seen, mut people, c, term) } }
+    if a.s.pickers.left == 0 { for c in a.s.pickers.channels.list { a.fit_channel(mut fits, mut seen, mut people, c, term) } }
+    for x in a.users.list {
+        // Those only the server found by this word are in the table too, but it may know them by an e-mail or a position.
+        if x.id == a.me.id || people.contains(x.id) || !eb.extras.mention_matches(x, term) { continue }
+        fits.push(Fit { row: .Person(x.id.clone()), name: eb.lower(a.user_name(x)), handle: eb.lower(x.username), deactivated: x.delete_at > 0, kind: 2 })
+    }
+    fits.sort_by { x, y => fit_order(x, y, term) }
+    let out: Vec<SwitchRow> = []
+    for f in fits { if out.len() < 20 { out.push(f.row.clone()) } }
+    out
+}
+priv fn eb.App.fit_channel(a: eb.App, mut fits: Vec<Fit>, mut seen: Set<str>, mut people: Set<str>, c: eb.Channel, term: str) {
+    if !seen.insert(c.id.clone()) { return }
+    let member = a.members.has(c.id)
+    if c.delete_at > 0 && !member { return }
+    let other = a.dm_user(c) ?? ""
+    if !other.is_empty() { let _ = people.insert(other.clone()) }
+    let name = eb.lower(a.chan_name(c))
+    let handle = eb.lower(c.name)
+    let ok = name.contains(term) || handle.contains(term)
+    if !ok && c.kind == "D" { if a.users.get(other) is .Some(x) { ok = eb.extras.mention_matches(x, term) } }
+    if !ok && c.kind == "G" { for n in c.display_name.split(",") { if a.user_named(n.trim()) is .Some(x) { ok = ok || eb.extras.mention_matches(x, term) } } }
+    if !ok { return }
+    fits.push(Fit {
+        row: .Channel(c.id.clone(), member)
+        name
+        handle
+        archived: c.delete_at > 0
+        deactivated: a.dm_deactivated(c)
+        unseen: c.kind == "O" && !member
+        viewed: if a.members.get(c.id) is .Some(m) { m.last_viewed_at } else { 0 }
+        kind: if c.kind == "O" { 0 } else if c.kind == "P" { 1 } else { 2 }
+    })
+}
+priv fn eb.App.switcher_channel(a: eb.App, id: str) -> Option<eb.Channel> {
+    if a.channels.get(id) is .Some(c) { return .Some(c.to_owned()) }
+    for s in a.team_snaps.list { if s.channels.get(id) is .Some(c) { return .Some(c.to_owned()) } }
+    if a.s.pickers.channels.get(id) is .Some(c) { return .Some(c.to_owned()) }
+    .None
+}
+priv fn eb.App.switcher_pick(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
+    if i >= a.s.pickers.list.len() { return }
+    let row = a.s.pickers.list[i].clone()
+    match row {
+        .Threads => {
+            a.switcher_on = false
+            a.set_view(mut u, .Threads)
+            a.load_threads(mut u)
+        }
+        .Person(id) => { a.switcher_on = false; a.message_user(mut u, id) }
+        .Channel(id, member) => {
+            let .Some(c) = a.switcher_channel(id) else { return }
+            a.switcher_on = false
+            if a.requestable(c) {
+                u.focus_on(0)
+                if a.join_requested(id) { a.withdraw_join_request(mut u, id) } else { a.open_request_join(mut u, c) }
+                return
+            }
+            if member { a.open_team_channel(mut u, c); return }
+            let w = eb.js.obj()
+            w.str("user_id", a.me.id)
+            a.post("/channels/$id/members", w.done(), .Pickers(.Joined(c)))
+        }
+    }
+}
+/// Opens a channel of whatever team; the list may lack one: archived, or found by the server.
+priv fn eb.App.open_team_channel(mut a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    if c.team_id.is_empty() || c.team_id == a.team_id { a.show_channel(mut u, c); return }
+    a.session.team_channels.insert(c.team_id.clone(), c.id.clone())
+    a.switch_team(mut u, c.team_id)
+}
+
+pub fn eb.App.render_switcher(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.switcher_on { return }
+    let t = a.t
+    let s = a.s.pickers
+    let term = s.term.trim()
+    a.modal_begin(mut u, "Find Channels", 600.0, .Pickers(.CloseSwitcher))
+    u.el(gx.vflex().mx(-32.0).mb(-28.0))
+    u.label(gx.div().px(32.0).pb(4.0).text_size(12.0).line_height(17.0), eb.untag(a.tr("Type to find a channel. Use <b>UP/DOWN</b> to browse, <b>ENTER</b> to select, <b>ESC</b> to dismiss.")))
+    u.el(gx.div().px(32.0).py(8.0))
+    a.input_box(mut u, gx.id(FIND), a.tr("Find channel"))
+    u.end()
+    u.el(gx.div().max_h(420.0).scroll_y())
+    u.scrolls(gx.id(FOUND))
+    let head = gx.div().px(32.0).py(16.0).text_size(12.0).line_height(17.0).semibold().text_color(t.fg(0.75))
+    // No title over nothing. (The original draws "Unread" even when all is read.)
+    if term.is_empty() && s.unread > 0 { u.label(head, eb.upper(a.tr("Unread"))) }
+    for i in 0..s.list.len() {
+        if term.is_empty() && i == s.unread { u.label(head, eb.upper(a.tr("Recent"))) }
+        a.switcher_row(mut u, i)
+    }
+    if !term.is_empty() && s.list.is_empty() {
+        u.label(gx.div().px(32.0).py(16.0).text_size(14.0).text_color(t.fg(0.75)), if s.left > 0 { a.tr("Loading").to_owned() } else { a.fmt("No results for “{channelName}”", [("channelName", term)]) })
+    }
+    u.end()
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.switcher_glyph(a: eb.App, mut u: gx.Ui, name: str) needs { eb.Io } {
+    u.el(gx.div().size(24.0).flex().items_center().justify_center().text_color(a.t.fg(0.64)))
+    u.icon(name, 18.0)
+    u.end()
+}
+/// "@name", "@name - Deactivated".
+priv fn eb.App.handle_line(a: eb.App, x: eb.User) -> str { if x.delete_at > 0 { "@${x.username} - ${a.tr("Deactivated")}" } else { "@${x.username}" } }
+priv fn eb.App.switcher_row(a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
+    let t = a.t
+    let on = i == a.s.pickers.sel
+    let row = a.s.pickers.list[i].clone()
+    let c = eb.Channel {}
+    let name: str = ""
+    let desc: str = ""
+    let team: str = ""
+    let new = false
+    let mentions: i64 = 0
+    let person: str = ""
+    // 0 no question, 1 to ask to join, 2 to take that back.
+    let ask: u8 = 0
+    match row {
+        .Threads => { name = a.tr("Threads").to_owned(); new = a.threads_unread > 0; mentions = a.threads_mentions }
+        .Person(id) => { person = id.clone(); if a.users.get(id) is .Some(x) { name = a.user_name(x); desc = a.handle_line(x) } }
+        .Channel(id, member) => {
+            c = a.switcher_channel(id) ?? eb.Channel {}
+            name = a.chan_name(c)
+            person = a.dm_user(c) ?? ""
+            if c.kind == "D" { if a.users.get(person) is .Some(x) { desc = a.handle_line(x) } } else if c.kind != "G" { desc = "~${c.name}" }
+            if a.teams.len() > 1 { for x in a.teams { if x.id == c.team_id { team = x.display_name.clone() } } }
+            if member { let (n, k) = a.unread(c); new = n; mentions = k } else if a.requestable(c) { ask = if a.join_requested(id) { 2 } else { 1 } }
+        }
+    }
+    if desc == name { desc = "" }
+    let s = gx.hflex().h(44.0).px(32.0).gap(12.0).pointer().text_size(14.0).text_color(t.center_text)
+    if on { s = s.bg(t.fg(0.08)) }
+    u.el(if new { s.semibold() } else { s })
+    u.set_id(gx.id2("switch", i))
+    if !on { u.on_move(.Pickers(.Over(i))) }
+    u.on_click(.Pickers(.Go(i)))
+    u.el(gx.div().flex_none())
+    if !person.is_empty() {
+        let bot = if a.users.get(person) is .Some(x) { x.is_bot } else { false }
+        a.avatar(mut u, person, 24.0, if bot { gx.UNSET } else { t.center_bg })
+    } else if c.kind == "G" {
+        u.label(gx.div().size(24.0).rounded(4.0).bg(t.fg(0.12)).flex().items_center().justify_center().text_size(11.0).semibold().text_color(t.fg(0.75)), "${c.display_name.split(",").len() - 1}")
+    } else {
+        a.switcher_glyph(mut u, if c.id.is_empty() { "message-square-text" } else if c.delete_at > 0 { "archive" } else if a.drafts.has(eb.draft_key(c.id, "")) { "pencil" } else if c.kind == "P" { "lock" } else { "globe" })
+    }
+    u.end()
+    u.label(gx.div().flex_none().max_w(260.0).truncate(), name)
+    if !desc.is_empty() { u.label(gx.div().min_w0().truncate().normal().text_color(t.fg(0.75)), desc) }
+    if ask > 0 {
+        u.leaf_el(gx.div().flex_1())
+        let b = gx.div().ml(8.0).h(32.0).px(16.0).gap(8.0).text_size(12.0)
+        a.mm_button_as(mut u, if ask == 2 { .Tertiary } else { .Primary }, if on { b } else { b.invisible() }, .Pickers(.Go(i)))
+        u.text(a.tr(if ask == 2 { "Withdraw request" } else { "Request to join" }))
+        u.end()
+    }
+    if !team.is_empty() { u.label(gx.div().flex_none().ml_auto().max_w(120.0).truncate().normal().text_color(t.fg(0.75)), team) }
+    if mentions > 0 { u.label(gx.div().flex_none().ml_auto().px(5.0).h(16.0).rounded(8.0).bg(t.fg(0.48)).text_color(t.center_bg).text_size(10.0).line_height(16.0).bold(), "$mentions") }
+    u.end()
+}
+
+test "pickers: names between colons" {
+    let v = emoji_names_in("a :smile: b:+1::x_y-z: :no name: ::ok:")
+    assert std.text.join(v, ",") == "smile,+1,x_y-z,ok"
+}
+test "pickers: a use counts one more and goes behind its equals, 27 are kept" {
+    let l: Vec<(str, u64)> = []
+    let one: u64 = 1
+    let two: u64 = 2
+    l.push(("a", one))
+    l.push(("b", one))
+    l.push(("c", two))
+    add_recent(mut l, ["a", "d"])
+    let names: Vec<str> = []
+    for x in l { names.push("${x.0}${x.1}") }
+    assert std.text.join(names, ",") == "b1,d1,c2,a2"
+    let many: Vec<str> = []
+    for i in 0..40 { many.push("n$i") }
+    add_recent(mut l, many)
+    assert l.len() == eb.MAX_RECENT
+}
+test "pickers: arrows stop at the edges of a category" {
+    let s = State {}
+    let a: Vec<Pick> = []
+    for i in 0..11 { a.push(Pick { std: i }) }
+    s.add_category("recent", a)
+    s.add_category("custom", a)
+    let go: [(i32, u64, u64); 8] = [(gx.KEY_DOWN, 0, 9), (gx.KEY_DOWN, 5, 11), (gx.KEY_DOWN, 10, 11), (gx.KEY_UP, 11, 10), (gx.KEY_UP, 9, 0), (gx.KEY_RIGHT, 21, 21), (gx.KEY_LEFT, 11, 10), (gx.KEY_DOWN, 20, 20)]
+    for g in go {
+        s.cursor = g.1
+        assert s.step(g.0).0 == g.2
+    }
+    s.cursor = 3
+    assert s.step(gx.KEY_UP).0 == NONE
+    s.cursor = NONE
+    assert s.step(gx.KEY_RIGHT).0 == 0
+    assert s.step(gx.KEY_UP).0 == STAY
+}
+priv fn fit(n: str, viewed: i64, kind: u8) -> Fit { Fit { row: .Threads, name: n.clone(), viewed, kind } }
+test "pickers: what is found is sorted as Mattermost does" {
+    assert fit_order(fit("ab", 0, 0), fit("xa", 9, 0), "a") == .Less
+    assert fit_order(fit("ab", 1, 0), fit("ac", 9, 0), "a") == .Greater
+    assert fit_order(fit("ab", 0, 2), fit("ac", 0, 0), "a") == .Greater
+    assert fit_order(Fit { archived: true, ..fit("ab", 5, 0) }, fit("zz", 0, 0), "a") == .Greater
+}

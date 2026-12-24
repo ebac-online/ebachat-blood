@@ -1,0 +1,1334 @@
+s	source.erlang
+s	punctuation.definition.comment.shell
+s	comment.line.number-sign.shell
+s	constant.language.erlang
+s	punctuation.definition.comment.percentage.erlang
+s	punctuation.definition.keyword.erlang
+s	keyword.control.directive.conditional.erlang
+s	keyword.control.directive.undef.erlang
+s	keyword.control.directive.define.erlang
+s	keyword.control.directive.export.erlang
+s	keyword.control.directive.import.erlang
+s	keyword.control.directive.include.erlang
+s	keyword.control.directive.namespace.erlang
+s	keyword.control.directive.record.erlang
+s	keyword.control.directive.spec.erlang
+s	keyword.control.directive.type.erlang
+s	invalid.illegal.stray.erlang
+s	comment.line.percentage.erlang
+s	meta.preprocessor.conditional.erlang
+s	meta.preprocessor.undef.erlang
+s	meta.preprocessor.define.erlang
+s	meta.preprocessor.export.erlang
+s	meta.preprocessor.import.erlang
+s	meta.preprocessor.include.erlang
+s	meta.preprocessor.namespace.erlang
+s	meta.preprocessor.record.erlang
+s	meta.preprocessor.spec.erlang
+s	meta.preprocessor.type.erlang
+s	meta.preprocessor.attribute.erlang
+s	meta.atom.erlang
+s	keyword.control.directive.attribute.erlang
+s	punctuation.definition.atom.begin.erlang
+s	meta.function.erlang
+s	punctuation.terminator.clause.erlang
+s	punctuation.separator.clauses.erlang
+s	meta.function.name.erlang
+s	entity.name.function.erlang
+s	punctuation.separator.expressions.erlang
+s	invalid.illegal.expect-terminator.erlang
+s	punctuation.section.arguments.begin.erlang
+s	invalid.illegal.stray-arguments-end.erlang
+s	punctuation.separator.parameters-return-type.erlang
+s	invalid.illegal.expect-separator.erlang
+s	punctuation.section.parameters.begin.erlang
+s	meta.preprocessor.spec.name.erlang
+s	meta.path.erlang
+s	punctuation.accessor.double-colon.erlang
+s	support.namespace.erlang
+s	variable.namespace.erlang
+s	punctuation.separator.type-head-body.erlang
+s	meta.preprocessor.type.name.erlang
+s	entity.name.type.erlang
+s	punctuation.definition.macro.erlang
+s	constant.language.macro.erlang
+s	constant.other.macro.erlang
+s	invalid.illegal.expect-atom.erlang
+s	variable.other.erlang
+s	meta.preprocessor.conditional.arguments.erlang
+s	meta.preprocessor.undef.arguments.erlang
+s	entity.name.constant.macro.erlang
+s	meta.preprocessor.define.arguments.erlang
+s	punctuation.separator.arguments.erlang
+s	meta.macro.name.erlang
+s	meta.preprocessor.export.arguments.erlang
+s	punctuation.section.sequence.begin.erlang
+s	invalid.illegal.expect-list.erlang
+s	meta.preprocessor.import.arguments.erlang
+s	entity.name.namespace.erlang
+s	meta.preprocessor.include.arguments.erlang
+s	punctuation.definition.string.begin.erlang
+s	meta.preprocessor.namespace.arguments.erlang
+s	meta.preprocessor.record.arguments.erlang
+s	punctuation.section.fields.begin.erlang
+s	meta.record.name.erlang
+s	entity.name.record.erlang
+s	meta.preprocessor.spec.return-type.erlang
+s	meta.preprocessor.spec.parameters.erlang
+s	meta.preprocessor.type.parameters.erlang
+s	meta.preprocessor.attribute.arguments.erlang
+s	punctuation.definition.atom.end.erlang
+s	meta.function.parameters.erlang
+s	punctuation.definition.sequence.begin.erlang
+s	punctuation.section.group.begin.erlang
+s	meta.mapping.erlang
+s	punctuation.section.mapping.begin.erlang
+s	keyword.control.conditional.if.erlang
+s	keyword.control.conditional.case.erlang
+s	keyword.control.flow.receive.erlang
+s	keyword.control.flow.begin.erlang
+s	keyword.control.flow.query.erlang
+s	keyword.control.conditional.when.erlang
+s	punctuation.separator.clause-head-body.erlang
+s	keyword.control.exception.try.erlang
+s	keyword.declaration.function.erlang
+s	invalid.illegal.expect-arguments-end.erlang
+s	invalid.illegal.expect-identifier.erlang
+s	punctuation.separator.sequence.erlang
+s	punctuation.section.arguments.end.erlang
+s	meta.sequence.list.erlang
+s	string.quoted.double.erlang
+s	punctuation.definition.string.end.erlang
+s	constant.other.placeholder.erlang
+s	punctuation.definition.placeholder.erlang
+s	constant.other.placeholder.width.asterisk.erlang
+s	constant.other.placeholder.width.integer.erlang
+s	constant.other.placeholder.precision.erlang
+s	punctuation.separator.placeholder.erlang
+s	constant.other.placeholder.precision.asterisk.erlang
+s	constant.other.placeholder.precision.integer.erlang
+s	constant.other.placeholder.separator.erlang
+s	constant.other.placeholder.padding.character.erlang
+s	constant.other.placeholder.control.modifier.erlang
+s	constant.other.placeholder.control.character.erlang
+s	punctuation.definition.variable.erlang
+s	variable.language.environment.erlang
+s	meta.record.fields.erlang
+s	invalid.illegal.unexpected-group.erlang
+s	invalid.illegal.unexpected-list.erlang
+s	invalid.illegal.unexpected-tuple.erlang
+s	punctuation.section.parameters.end.erlang
+s	punctuation.separator.parameters.erlang
+s	punctuation.definition.escape.erlang
+s	constant.character.escape.erlang
+s	punctuation.definition.escape.begin.erlang
+s	invalid.illegal.escape.erlang
+s	meta.sequence.binary.erlang
+s	meta.group.erlang
+s	meta.sequence.tuple.erlang
+s	punctuation.separator.mapping.key-value.erlang
+s	punctuation.separator.mapping.pair.erlang
+s	meta.if.erlang
+s	meta.case.erlang
+s	meta.receive.erlang
+s	meta.block.erlang
+s	meta.query.erlang
+s	meta.exception.try.erlang
+s	keyword.control.exception.end.erlang
+s	keyword.control.exception.catch.erlang
+s	keyword.control.exception.after.erlang
+s	meta.fun.erlang
+s	meta.function-call.name.erlang
+s	support.function.erlang
+s	variable.function.erlang
+s	constant.language.boolean.erlang
+s	constant.language.exception.type.erlang
+s	constant.language.exception.reason.erlang
+s	constant.language.undefined.erlang
+s	constant.language.message-queue-data.erlang
+s	constant.language.time.erlang
+s	invalid.deprecated.erlang
+s	keyword.control.exception.erlang
+s	keyword.control.flow.erlang
+s	keyword.operator.arithmetic.erlang
+s	keyword.operator.bitwise.erlang
+s	keyword.operator.logical.erlang
+s	constant.character.erlang
+s	punctuation.definition.character.erlang
+s	punctuation.separator.decimal.erlang
+s	constant.numeric.float.decimal.erlang
+s	constant.numeric.integer.binary.erlang
+s	punctuation.definition.numeric.base.erlang
+s	constant.numeric.integer.octal.erlang
+s	constant.numeric.integer.decimal.erlang
+s	constant.numeric.integer.hexadecimal.erlang
+s	constant.numeric.integer.other.erlang
+s	invalid.illegal.integer.erlang
+s	punctuation.definition.record.erlang
+s	keyword.operator.generator.erlang
+s	keyword.operator.lists.erlang
+s	keyword.operator.assignment.erlang
+s	variable.language.anonymous.erlang
+s	constant.other.symbol.erlang
+s	meta.macro.parameters.erlang
+s	punctuation.section.sequence.end.erlang
+s	punctuation.section.fields.end.erlang
+s	meta.field.erlang
+s	punctuation.separator.variable-type.erlang
+s	meta.field.name.erlang
+s	entity.name.field.erlang
+s	meta.preprocessor.spec.guards.erlang
+s	variable.parameter.erlang
+s	punctuation.definition.escape.end.erlang
+s	invalid.illegal.hex.erlang
+s	punctuation.definition.sequence.end.erlang
+s	punctuation.separator.value-size.erlang
+s	punctuation.separator.value-type.erlang
+s	punctuation.section.group.end.erlang
+s	punctuation.section.mapping.end.erlang
+s	meta.mapping.value.erlang
+s	meta.mapping.key.erlang
+s	keyword.control.conditional.end.erlang
+s	keyword.control.flow.end.erlang
+s	meta.exception.catch.erlang
+s	punctuation.separator.patterns.erlang
+s	meta.exception.after.erlang
+s	keyword.declaration.end.erlang
+s	meta.function-call.arguments.erlang
+s	meta.record.erlang
+s	punctuation.accessor.dot.erlang
+s	variable.other.record.erlang
+s	keyword.operator.comprehension.erlang
+s	meta.reference.function.erlang
+s	punctuation.separator.reference.erlang
+s	meta.reference.function.name.erlang
+s	meta.field.value.erlang
+s	meta.field.type.erlang
+s	invalid.illegal.keyword.erlang
+s	punctuation.separator.range.erlang
+s	support.type.erlang
+s	punctuation.separator.type-specifiers.erlang
+s	punctuation.separator.unit-value.erlang
+s	storage.type.erlang
+s	storage.modifier.signedness.erlang
+s	storage.modifier.endianness.erlang
+s	storage.modifier.unit.erlang
+s	meta.fun.name.erlang
+s	invalid.illegal.expect-variable.erlang
+s	meta.record.field.erlang
+s	meta.reference.function.arity.erlang
+s	invalid.illegal.expect-integer.erlang
+s	variable.language.any.erlang
+s	meta.type-call.name.erlang
+s	meta.fun.parameters.erlang
+s	variable.other.field.erlang
+s	meta.type-call.arguments.erlang
+s	meta.fun.return-type.erlang
+r	
+r	^\#!
+r	\b(erlang|escript)\b
+r	\n
+r	(?=\S)
+r	\%
+r	(-)\s*(ifdef|ifndef)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(if|elif)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(else|endif)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(undef)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(define)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(export(_type)?)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(import)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(include(_lib)?)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(module)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(record)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(callback|spec)(?=[^[_A-Za-z\d@]])
+r	(-)\s*(opaque|type)(?=[^[_A-Za-z\d@]])
+r	-(?=\s*\?{,2}(?:[_A-Za-z][_A-Za-z\d@]*|\'((?:\\\\)*\\\'|[^''])*\'))
+r	(?=\?{,2}(?:[_A-Za-z][_A-Za-z\d@]*|\'((?:\\\\)*\\\'|[^''])*\')\s*\()
+r	[)\]}]
+r	(?=\()
+r	(?=\?{,2}(?:[_A-Za-z][_A-Za-z\d@]*|\'((?:\\\\)*\\\'|[^''])*\')\s*:[^:])
+r	[a-z][_A-Za-z\d@]*
+r	\'
+r	\.
+r	;
+r	(?m:$)
+r	,
+r	[^\s.]+
+r	\(
+r	\)
+r	->
+r	[^\s,:.;'(){}\[\]%=|/]+|\S
+r	:
+r	(?x:⏎  # builtin namespace⏎  erlang|⏎⏎  # erlang otp libraries⏎  # https://github.com/erlang/otp⏎  asn1|common_test|compiler|crypto|debugger|dialyzer|diameter|edoc|eldap|⏎  erl_(docgen|interface)|et|eunit|ftp|hipe|inets|jinterface|kernel|⏎  megaco|mnesia|observer|odbc|os_mon|parsetools|public_key|reltool|⏎  runtime_tools|sasl|snmp|ssh|ssl|stdlib|syntax_tools|tftp|tools|wx|xmerl⏎)(?=[^[_A-Za-z\d@]])
+r	::
+r	(\?{1,2})(?x:⏎  MODULE|FUNCTION_NAME|FUNCTION_ARITY|MODULE_STRING|⏎  FILE|LINE|MACHINE|OTP_RELEASE⏎)(?=[^[_A-Za-z\d@]])
+r	\?{1,2}
+r	[^\s,:.;'(){}\[\]%=|/]+
+r	(?=\?{,2}(?:[_A-Za-z][_A-Za-z\d@]*|\'((?:\\\\)*\\\'|[^''])*\')\s*:[^:=])
+r	[_A-Z][_A-Za-z\d@]*
+r	[_A-Za-z][_A-Za-z\d@]*
+r	\s+(?!,)
+r	\[
+r	(?=[.)])
+r	\S
+r	\"
+r	\{
+r	(?=when[^[_A-Za-z\d@]])
+r	\#?\{
+r	(?=[.;])
+r	(?=\\)
+r	<<
+r	(?=\S)|(?m:$)
+r	#{
+r	if(?=[^[_A-Za-z\d@]])
+r	case(?=[^[_A-Za-z\d@]])
+r	receive(?=[^[_A-Za-z\d@]])
+r	begin(?=[^[_A-Za-z\d@]])
+r	query(?=[^[_A-Za-z\d@]])
+r	when(?=[^[_A-Za-z\d@]])
+r	try(?=[^[_A-Za-z\d@]])
+r	fun(?=[^[_A-Za-z\d@]])
+r	\|
+r	(?x:⏎  (~)⏎  (?: (\-?\*) | (\-?\d+) )?  # F - field width⏎  (?:⏎    (\.) (?: (\*) | (\d+) )? # P - precision⏎    (?: (\.) (.) )?          # Pad - padding character⏎  )?⏎  ([lt]{0,2})                # Mod - control modifier⏎  ([~cfegswpWPBX#bx\+ni])    # C - control sequence⏎)
+r	(\$)[_A-Za-z][_A-Za-z\d@]*
+r	,?
+r	when
+r	\]
+r	\}
+r	(\\)[bdefnrstv\\''"$~]
+r	(\\)[0-7]{1,3}
+r	(\\x)\h{2}
+r	\\x\{
+r	(\\x)\S{2}
+r	(\\\^)[A-Za-z\[\]]
+r	(\\\^?).?
+r	=>|\:=
+r	(?=->|\.|(end|after|catch)[^[_A-Za-z\d@]])
+r	end(?=[^[_A-Za-z\d@]])|(?=\.)
+r	catch(?=[^[_A-Za-z\d@]])
+r	after(?=[^[_A-Za-z\d@]])
+r	(?x:⏎  abs|adler32|adler32_combine|append_element|apply|atom_to_binary|atom_to_list|⏎  binary_part|binary_to_atom|binary_to_existing_atom|binary_to_float|⏎  binary_to_integer|binary_to_list|binary_to_term|bit_size|bitstring_to_list|⏎  bump_reductions|byte_size|cancel_timer|ceil|check_old_code|check_process_code|⏎  convert_time_unit|crc32|crc32_combine|date|decode_packet|delete_element|⏎  delete_module|demonitor|disconnect_node|display|dist_ctrl_get_data|⏎  dist_ctrl_get_data_notification|dist_ctrl_input_handler|dist_ctrl_put_data|⏎  element|erase|error|exit|external_size|float|float_to_binary|float_to_list|⏎  floor|fun_info|fun_to_list|function_exported|garbage_collect|get|get_cookie|⏎  get_keys|get_stacktrace|group_leader|halt|hd|hibernate|insert_element|⏎  integer_to_binary|integer_to_list|iolist_size|iolist_to_binary|⏎  iolist_to_iovec|is_alive|is_atom|is_binary|is_bitstring|is_boolean|is_builtin|⏎  is_float|is_function|is_integer|is_list|is_map|is_map_key|is_number|is_pid|⏎  is_port|is_process_alive|is_record|is_reference|is_tuple|length|link|⏎  list_to_atom|list_to_binary|list_to_bitstring|list_to_existing_atom|⏎  list_to_float|list_to_integer|list_to_pid|list_to_port|list_to_ref|⏎  list_to_tuple|load_module|load_nif|loaded|localtime|⏎  localtime_to_universaltime|make_ref|make_tuple|map_get|map_size|⏎  match_spec_test|max|md5|md5_final|md5_init|md5_update|memory|min|⏎  module_loaded|monitor|monitor_node|monotonic_time|nif_error|node|nodes|now|⏎  open_port|phash|phash2|pid_to_list|port_call|port_close|port_command|⏎  port_connect|port_control|port_info|port_to_list|ports|pre_loaded|⏎  process_display|process_flag|process_info|processes|purge_module|put|raise|⏎  read_timer|ref_to_list|register|registered|resume_process|round|self|send|⏎  send_after|send_nosuspend|set_cookie|setelement|size|spawn|spawn_link|⏎  spawn_monitor|spawn_opt|split_binary|start_timer|statistics|suspend_process|⏎  system_flag|system_info|system_monitor|system_profile|system_time|⏎  term_to_binary|throw|time|time_offset|timestamp|tl|trace|trace_delivered|⏎  trace_info|trace_pattern|trunc|tuple_size|tuple_to_list|unique_integer|⏎  universaltime|universaltime_to_localtime|unlink|unregister|whereis|yield⏎)(?=[^[_A-Za-z\d@]])
+r	(false|true)(?=[^[_A-Za-z\d@]])
+r	(error|exit|ok|throw)(?=[^[_A-Za-z\d@]])
+r	(badarg|badarith|badmatch|function_clause|case_clause|if_clause|try_clause|undef|badfun|badarity|timeout_value|noproc|nocatch|system_limit)(?=[^[_A-Za-z\d@]])
+r	(none|undefined)(?=[^[_A-Za-z\d@]])
+r	(off_heap|on_heap)(?=[^[_A-Za-z\d@]])
+r	((milli|micro|nano)?second|native|perf_counter|infinity)(?=[^[_A-Za-z\d@]])
+r	((milli|micro|nano)_)?seconds(?=[^[_A-Za-z\d@]])
+r	(after|cond|end|let|of)(?=[^[_A-Za-z\d@]])
+r	(div|rem)(?=[^[_A-Za-z\d@]])
+r	(band|bor|bxor|bnot|bsl|bsr)(?=[^[_A-Za-z\d@]])
+r	(and|or|xor|not|andalso|orelse)(?=[^[_A-Za-z\d@]])
+r	\$
+r	\d+(\.)\d+([eE][-+]?\d+)?\b
+r	(?x:((2\#)[0-1]+)       # binary⏎  | ((8\#)[0-7]+)       # octal⏎  | ((10\#)[0-9]+)      # decimal⏎  | ((16\#)[\da-fA-F]+) # hexadecimal⏎  | ((3\#)[0-2]+⏎  |  (4\#)[0-3]+⏎  |  (5\#)[0-4]+⏎  |  (6\#)[0-5]+⏎  |  (7\#)[0-6]+⏎  |  (9\#)[0-8]+⏎  |  (11\#)[\daA]+⏎  |  (12\#)[\da-bA-B]+⏎  |  (13\#)[\da-cA-C]+⏎  |  (14\#)[\da-dA-D]+⏎  |  (15\#)[\da-eA-E]+⏎  |  (17\#)[\da-gA-G]+⏎  |  (18\#)[\da-hA-H]+⏎  |  (19\#)[\da-iA-I]+⏎  |  (20\#)[\da-jA-J]+⏎  |  (21\#)[\da-kA-K]+⏎  |  (22\#)[\da-lA-L]+⏎  |  (23\#)[\da-mA-M]+⏎  |  (24\#)[\da-nA-N]+⏎  |  (25\#)[\da-oA-O]+⏎  |  (26\#)[\da-pA-P]+⏎  |  (27\#)[\da-qA-Q]+⏎  |  (28\#)[\da-rA-R]+⏎  |  (29\#)[\da-sA-S]+⏎  |  (30\#)[\da-tA-T]+⏎  |  (31\#)[\da-uA-U]+⏎  |  (32\#)[\da-vA-V]+⏎  |  (33\#)[\da-wA-W]+⏎  |  (34\#)[\da-xA-X]+⏎  |  (35\#)[\da-yA-Y]+⏎  |  (36\#)[\da-zA-Z]+) # other⏎  | ((\d+\#)\S+)        # illegal⏎)\b
+r	\d+\b
+r	\d\w+
+r	\#(?=\?{,2}(?:[_A-Za-z][_A-Za-z\d@]*|\'((?:\\\\)*\\\'|[^''])*\'))
+r	[_A-Z][_A-Za-z\d@]*(?=\.\?{,2}(?:[_A-Za-z][_A-Za-z\d@]*|\'((?:\\\\)*\\\'|[^''])*\'))
+r	<=|<-
+r	=/=|=:=|/=|==|=<|>=|=!|[<>!]
+r	\+\+|--
+r	[-+*/]
+r	=
+r	_(?=[^[_A-Za-z\d@]])
+r	(?=\?{,2}(?:[_A-Za-z][_A-Za-z\d@]*|\'((?:\\\\)*\\\'|[^''])*\')\s*/)
+r	\d+\.\d*|\.\d+
+r	(?=->|when[^[_A-Za-z\d@]])
+r	\}|(?m:$)
+r	\H
+r	>>
+r	/
+r	(?==>|\:=)
+r	(?=\.|(end|after)[^[_A-Za-z\d@]])
+r	(?=\.|(end|after|catch)[^[_A-Za-z\d@]])
+r	.
+r	\|\|
+r	(?=::)
+r	(after|andalso|begin|case|catch|cond|end|if|let|of|orelse|receive|try|when)(?=[^[_A-Za-z\d@]])
+r	\.\.
+r	(?=>>|[.,;])
+r	-
+r	(integer|float|binary|bytes|bitstring|bits|utf8|utf16|utf32)(?=[^[_A-Za-z\d@]])
+r	(signed|unsigned)(?=[^[_A-Za-z\d@]])
+r	(big|little|native)(?=[^[_A-Za-z\d@]])
+r	unit(?=[^[_A-Za-z\d@]])
+r	(?=->|[,:.;)}\]]|(end|after|catch)[^[_A-Za-z\d@]])
+r	(?=[.;]|(end|after|catch)[^[_A-Za-z\d@]])
+r	(?=[.;]|end[^[_A-Za-z\d@]])
+r	\d+
+r	\.{3}
+r	(?x:⏎  # builtin data types⏎  # http://erlang.org/doc/reference_manual/typespec.html#the-erlang-type-language⏎  any|arity|atom|binary|bitstring|boolean|byte|char|float|fun|function|⏎  identifier|integer|iodata|iolist|list|map|maybe_improper_list|mfa|module|nil|⏎  no_return|node|none|non_neg_integer|neg_integer|pos_integer|nonempty_list|⏎  nonempty_maybe_improper_list|nonempty_improper_list|⏎  nonempty_maybe_improper_list|nonempty_string|⏎  number|pid|port|record|reference|string|term|timeout|tuple|⏎⏎  # erlang library⏎  # http://erlang.org/doc/man/erlang.html#data-types⏎  dist_handle|ext_binary|iovec|message_queue_data|nif_resource|⏎  deprecated_time_unit|timeout|timestamp|time_unit⏎)(?=[^[_A-Za-z\d@]])
+r	(?=[.;)])
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1	1		=4		
+m	0			=5		
+c						prototype
+i	6
+c	2					
+m	2	3				
+m	3			=5		
+c				3		statements
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+m	4			+20		
+c						comment
+m	5	4		+21		
+c				3		preproc-control
+m	6		1=5;2=6	+22,23		
+m	7		1=5;2=6	+22,24		
+m	8		1=5;2=6	+22		
+c				3		preproc-undef
+m	9		1=5;2=7	+25,26		
+c				3		preproc-define
+m	10		1=5;2=8	+27,28		
+c				3		preproc-export
+m	11		1=5;2=9	+29,30		
+c				3		preproc-import
+m	12		1=5;2=10	+31,32		
+c				3		preproc-include
+m	13		1=5;2=11	+33,34		
+c				3		preproc-module
+m	14		1=5;2=12	+35,36		
+c				3		preproc-record
+m	15		1=5;2=13	+37,38		
+c				3		preproc-spec
+m	16		1=5;2=14	+39		
+c				3		preproc-type
+m	17		1=5;2=15	+40,41		
+c				3		preproc-attribute
+m	18	5		+42,43,44		
+c				3		function
+m	19			+45,46,47,48		
+c				3		illegal-stray
+m	20	16				
+c				3		
+i	49
+i	50
+i	51
+i	52
+i	53
+c	17					
+m	3			<		
+c	18			3		preproc-control-meta
+i	54
+c				3		preproc-control-definitions
+m	21			=55		
+i	56
+c				3		preproc-control-expressions
+m	21			=57		
+i	56
+c	19			3		
+i	54
+c				3		
+m	21			=58		
+i	56
+c	20			3		
+i	54
+c				3		
+m	21			=59		
+i	56
+c	21			3		
+i	54
+c				3		
+m	21			=60		
+i	56
+c	22			3		
+i	54
+c				3		
+m	21			=61		
+i	56
+c	23			3		
+i	54
+c				3		
+m	21			=62		
+i	56
+c	24			3		
+i	54
+c				3		
+m	21			=63		
+i	56
+c	25			3		
+i	54
+c				3		
+m	21			=64		
+i	56
+c	26			3		
+i	65
+i	51
+m	22			+66,67,68,48,69,70		
+m	4			+66,67,71,48		
+c	27			3		
+i	54
+c				3		
+m	4			=72,73,74,75		
+c	28			3		
+i	54
+c				3		
+m	21			=76		
+m	4			=77		
+i	49
+c				3		
+m	23	29,30		<		
+m	24	31		=78		
+i	79
+i	80
+c	32			3		function-meta
+i	81
+c				3		function-body
+m	25	33		<		
+m	26	34		<		
+i	52
+i	53
+c	35		1	3		function-parameters
+m	21			=82		
+i	83
+c				3		entity-name-function
+m	23	29,36		<		
+m	24	31		=84		
+i	79
+i	80
+c				3		eol-pop
+m	27			<		
+c				3		terminator-clause
+m	25	33				
+c				3		separator-clauses
+m	26	34				
+c				3		separator-expressions
+m	28	37				
+c				3		expressions
+i	85
+i	86
+i	87
+i	88
+c				3		preproc-expect-end
+i	65
+m	3	38		<		
+m	29	38				
+c			1	3		
+m	30	39		=89,90		
+c				3		preproc-stray-arguments-end
+m	31	40		<		
+i	49
+i	83
+c			1	3		
+m	30	39		=91		
+c			1	3		
+m	30	39		=92,93		
+c			1	3		
+m	30	39		=94,95,96,93		
+c			1	3		
+m	30	39		=97,98		
+c			1	3		
+m	30	39		=99,98,95,100		
+c			1	3		
+m	30	39		=101,102		
+c			1	3		
+m	30	39		=103,100		
+c			1	3		
+m	30	39		=104,105,95,106,107		
+c				3		terminator-clause-pop
+m	25	33		<		
+c				3		preproc-spec-return
+m	32	41		=108		
+i	109
+i	110
+m	33	42				
+c			1	3		preproc-spec-parameters
+m	30	43		=111		
+i	83
+c	44,45			3		preproc-spec-path
+i	83
+c				3		namespace-accessor
+m	34	46		<		
+c				3		namespace-qualifier
+m	35	29,47		<		
+m	23	29,48		<		
+i	112
+m	24	31		=113		
+i	79
+c	44			3		preproc-spec-name
+i	83
+c				3		preproc-type-body
+m	36	49		=114		
+i	115
+i	110
+m	33	42				
+c			1	3		preproc-type-parameters
+m	30	43		=116		
+i	83
+c	50			3		preproc-type-name
+i	83
+c				3		entity-name-type
+m	23	29,51		<		
+m	24	31		=117		
+i	79
+i	80
+c			1	3		
+m	30	39		=118		
+c				3		
+i	52
+i	53
+i	115
+c	29,30					
+i	119
+c				3		macro-pop
+m	37	53	1=52	<		
+m	38	54,52		=90		
+c				3		atom-expect-end
+m	39	55		<		
+i	83
+c				3		immediatelly-pop
+m	0			<		
+c			1	3		
+m	30	43		=120		
+c				3		else-pop
+m	4			<		
+c	29,36					
+i	119
+c				3		expressions-nested
+i	121
+i	122
+i	123
+i	124
+c				3		namespace
+m	40			+125,69,70		
+c				3		common
+i	126
+i	127
+i	128
+i	129
+i	130
+i	131
+c				3		variable-other
+m	41	56				
+c	57		1	3		
+i	132
+c				3		constant-other-macro
+m	42	29,54		<		
+m	24	31		=133		
+i	134
+c	57		1	3		
+i	135
+i	53
+c	58		1	3		
+i	132
+c				3		entity-name-macro
+m	42	29,59		<		
+m	24	31		=136		
+i	79
+i	134
+c	60		1	3		preproc-define-arguments-body
+i	51
+i	52
+i	137
+i	53
+i	138
+c				3		expect-arguments-separator
+m	28	61		<		
+m	43	42		<		
+i	83
+c		62		3		preproc-define-arguments-parameters
+m	21			=139		
+i	83
+c	63		1	3		
+i	132
+c				3		preproc-expect-references
+m	44	64		=140		
+m	45			<		
+m	46	65				
+c	66		1	3		
+i	132
+c				3		entity-name-module
+m	23	29,67		<		
+m	24	31		=141		
+i	79
+i	80
+c	68		1	3		
+i	132
+c				3		
+m	47	69		=142,143		
+i	83
+c	70		1	3		
+i	132
+c	71		1	3		
+i	132
+c				3		record-body
+m	48	72		=144		
+i	83
+c	73			3		record-name
+i	83
+c				3		entity-name-record
+m	23	29,74		<		
+m	24	31		=145		
+i	79
+i	80
+c		75	1	3		
+i	109
+i	52
+i	146
+c				3		preproc-spec-guards
+m	49			=147		
+i	115
+c				3		illegal-group
+m	30			+148		
+m	44			+149		
+m	50			+150		
+c	76		1	3		
+i	151
+i	152
+c				3		variable-other-pop
+m	41	56		<		
+c	29,48					
+i	119
+c				3		
+i	146
+i	115
+c				3		clause-end-pop
+m	51			<		
+c	77		1	3		
+i	151
+i	152
+c	29,51					
+i	119
+c	78		1	3		
+i	135
+i	153
+c				3		atom-quoted-common
+m	24	79		<		
+m	52			+154		
+c	80		1	3		
+i	151
+i	155
+c				3		binary
+m	53	81		+156		
+c				3		group-of-expressions
+m	30	82		+157		
+c				3		list-of-expressions
+m	44	64		+158		
+c				3		tuple-of-expressions
+m	48	64		+159		
+c	45			3		namespace-member
+i	160
+m	54			=161,162		
+c				3		map-of-expressions
+m	55	83,84		+163		
+i	164
+c				3		expr-control
+m	56	85		+165		
+m	57	86		+166		
+m	58	87		+167		
+m	59	88		+168		
+m	60	89		+169		
+m	61	90		+170		
+m	32	91				
+c				3		expr-try
+m	62	92		+171		
+c				3		expr-fun
+m	63	93		+172,173		
+c				3		function-call
+m	19			+174,175,176		
+c				3		terms
+i	177
+i	178
+i	179
+i	180
+i	181
+i	182
+i	183
+i	184
+i	185
+i	186
+i	187
+c				3		expect-arguments-end
+i	138
+i	110
+m	46	94				
+c	29,54					
+i	119
+c				3		ident-expect-end
+m	39	95		<		
+i	83
+c				3		arguments-common
+i	138
+m	28	61				
+c	29,59					
+i	119
+c				3		separator-union
+m	64	96				
+c				3		arguments-end
+m	31	97		<		
+i	188
+c				3		
+m	30	43		=189		
+c	98			3		
+i	190
+i	86
+i	191
+c	29,67					
+i	119
+c	99					string-body
+m	47	100		<		
+m	52			+154		
+m	65		1=101,102;2=103;3=104;4=105,106;5=107;6=108;7=109,106;8=110;9=111;10=112			
+c				3		string-maybe-env
+m	66	114	1=113	<		
+i	83
+c	115			3		
+i	192
+m	67	37		+193,194		
+c	29,74					
+i	119
+c				3		type-expressions
+i	121
+i	195
+i	196
+i	197
+i	198
+i	131
+i	88
+c			1	3		
+m	68	90		=199		
+c	116			3		
+m	31			<		
+i	200
+c	117			3		
+m	69			<		
+i	200
+c	118			3		
+m	70			<		
+i	200
+c				3		parameters-common
+m	31	119		<		
+m	28	120				
+i	188
+c				3		type-parameter
+i	201
+i	202
+i	131
+i	203
+c				3		preproc-attribute-argument
+m	30	82		+204		
+m	44	64		+205		
+m	48	64		+206		
+i	121
+i	86
+i	191
+i	87
+i	88
+c				3		escape
+m	71	122	1=121	<		
+m	72	122	1=121	<		
+m	73	122	1=121	<		
+m	74	123		=207		
+m	75	122,124	1=121	<		
+m	76	122	1=121	<		
+m	77	122,124	1=121	<		
+c				3		function-parameter
+i	201
+i	208
+i	86
+i	87
+i	203
+c	125			3		
+i	209
+i	85
+i	87
+i	88
+c	126			3		
+i	210
+i	53
+c	98			3		
+i	190
+i	53
+c	127			3		
+i	211
+i	53
+c				3		function-call-pop
+m	19			=174,212,176		
+c	45			3		namespace-meta
+i	81
+c				3		namespace-member-other
+i	213
+i	177
+i	214
+i	79
+i	112
+i	81
+c				3		
+i	215
+m	78	83,128		+216		
+m	67	83,129		+217		
+c				3		map-separator
+m	78	128				
+c	130			3		
+i	218
+i	219
+c	131			3		
+i	218
+i	219
+c	132			3		
+i	220
+i	219
+c	133			3		
+i	220
+i	219
+c	134			3		
+i	220
+i	219
+c				3		
+m	79			<		
+i	219
+c	135			3		
+m	80	136		<		
+m	81	137		+221		
+m	82	138		+222		
+i	219
+c	139			3		
+i	81
+c				3		
+i	223
+i	213
+m	4			=224		
+c				3		function-call-arguments
+m	30	39		=225		
+i	83
+c	140			3		function-call-name
+i	83
+c				3		variable-function
+m	83	29,141		<		
+m	23	29,142		<		
+m	24	31		=226		
+i	112
+i	79
+i	134
+c				3		constant
+m	84	143				
+m	85	144				
+m	86	145				
+m	87	146				
+m	88	147				
+m	89	148				
+m	90	148,149				
+c				3		keyword
+m	81	150				
+m	91	151				
+c				3		operator
+m	92	152				
+m	93	153				
+m	94	154				
+c				3		character
+m	95	155,156		+227		
+c				3		macro
+m	37	53	1=52			
+m	38	54,52		+90		
+c				3		number
+m	96	158	1=157			
+m	97		1=159;2=160;3=161;4=160;5=162;6=160;7=163;8=160;9=164;10=160;11=160;12=160;13=160;14=160;15=160;16=160;17=160;18=160;19=160;20=160;21=160;22=160;23=160;24=160;25=160;26=160;27=160;28=160;29=160;30=160;31=160;32=160;33=160;34=160;35=160;36=160;37=160;38=160;39=160;40=160;41=165;42=160			
+m	98	162				
+m	99	165				
+c				3		record
+m	100	166		+228,106,229		
+m	101	73,56		+228		
+c				3		string
+m	47	69		+142		
+c				3		operator-unary
+m	102	167				
+m	103	154				
+m	104	168				
+m	105	152				
+m	106	169				
+c				3		variable-anonymous
+m	107	170				
+c				3		atom
+m	23	29,171				
+m	24	31		+230		
+c				3		clause-end-or-stray
+i	115
+i	19
+c	172			3		
+i	151
+i	155
+c				3		list-common
+m	69	173		<		
+i	231
+i	232
+i	137
+i	188
+c				3		reference
+m	108			+233,234,176		
+c				3		record-fields-common
+m	70	174		<		
+m	106	175,169		+235		
+m	36	175,176		+236		
+i	188
+c		177		3		
+i	81
+c				3		
+i	237
+m	23	29,178		<		
+m	24	31		=238		
+i	79
+i	80
+c				3		group-of-types
+m	30	82		+239		
+c				3		list-of-types
+m	44	64		+240		
+c				3		tuple-of-types
+m	48	64		+241		
+c				3		type-common
+i	242
+i	243
+i	244
+i	137
+i	245
+i	246
+c	179		1	3		
+i	52
+i	146
+i	115
+c				3		illegal-group-body
+m	109					
+i	115
+m	30			+247		
+m	44			+248		
+m	50			+249		
+c				3		parameters-end-pop
+m	110			<		
+c				3		type-parameter-nested
+i	250
+i	251
+i	252
+i	253
+i	198
+c				3		variable-parameter
+m	41	180				
+c	126			3		
+i	210
+i	153
+c	98			3		
+i	190
+i	153
+c	127			3		
+i	211
+i	153
+c	122			3		
+i	115
+m	111	181		<		
+m	112	182				
+c				3		function-parameter-nested
+i	254
+i	255
+i	256
+i	257
+c				3		binary-common
+m	113	183		<		
+m	34	184				
+m	114	185		+258		
+i	231
+i	232
+i	115
+c				3		group-common
+m	31	186		<		
+i	188
+c				3		tuple-common
+m	70	173		<		
+i	231
+i	232
+i	188
+c	45,140			3		function-call-path
+i	83
+c				3		reference-pop
+m	108			=233,234,176		
+c				3		atom-pop
+m	23	29,171		<		
+m	24	31		=259		
+c				3		map-common
+m	70	83,187		<		
+i	188
+c		188		3		
+i	53
+i	260
+c		189		3		
+m	115			<		
+i	53
+i	260
+c				3		expr-control-conditional-end
+m	80	190		<		
+c				3		expr-control-body
+i	51
+i	52
+i	53
+c				3		expr-control-flow-end
+m	80	191		<		
+c	192		1	3		
+m	116			<		
+m	32	91		+261		
+m	34	193				
+i	51
+i	85
+i	87
+i	88
+c	194		1	3		
+m	117			<		
+i	219
+c				3		namespace-pop
+m	40			=125,69,70		
+c				3		expr-fun-anonymous
+m	80	195		<		
+i	51
+m	4			+262,263,264,265		
+c	196			3		
+i	135
+i	53
+c	29,142					
+i	119
+c						
+i	154
+m	118	155		<		
+c				3		record-fields
+m	25	197,198		=266,267		
+m	48	72		=268		
+i	83
+c				3		variable-other-record
+m	23	29,199		<		
+m	24	31		=269		
+i	79
+i	80
+c	29,171					
+i	119
+c				3		operator-comprehension
+m	119	200				
+c				3		separator-sequence
+m	28	96				
+c				3		reference-arity
+m	114	201,202		=270,271		
+i	83
+c		203		3		reference-name
+i	83
+c		204		3		
+m	120			<		
+i	53
+i	260
+c		205		3		
+i	146
+i	260
+c				3		variable-anonymous-pop
+m	107	170		<		
+c	29,178					
+i	119
+c	126			3		
+i	210
+i	146
+c	98			3		
+i	272
+i	190
+i	146
+c	127			3		
+i	272
+i	211
+i	146
+c				3		illegal-type-keyword
+m	121	206				
+c				3		map-of-types
+m	55	83,84		+273		
+i	164
+c				3		separator-type
+m	122	207				
+m	36	176				
+c				3		type-namespace
+m	40			+274,69,70		
+c				3		type-call
+m	63	208		+275,276		
+m	19			+277,276,278		
+c				3		
+m	31			<		
+i	200
+c				3		
+m	69			<		
+i	200
+c				3		
+m	70			<		
+i	200
+c				3		binary-type-parameter
+m	53	81		+279		
+c				3		group-of-type-parameters
+m	30	82		+280		
+c				3		list-of-type-parameters
+m	44	64		+281		
+c				3		tuple-of-type-parameters
+m	48	64		+282		
+c				3		binary-function-parameter
+m	53	81		+283		
+c				3		group-of-function-parameters
+m	30	82		+284		
+c				3		list-of-function-parameters
+m	44	64		+285		
+c				3		tuple-of-function-parameters
+m	48	64		+286		
+c				3		
+m	123			<		
+m	124	209				
+m	34	210				
+m	125	211				
+m	126	212				
+m	127	213				
+m	128	214				
+i	182
+i	181
+c	29,171					
+i	119
+c				3		value-end-pop
+m	129			<		
+c				3		
+m	130			<		
+i	52
+i	53
+c				3		
+m	131			<		
+i	52
+i	53
+c			1	3		
+m	30	43		=287		
+i	83
+c	215			3		
+i	83
+c				3		
+i	112
+i	79
+m	39	216		<		
+i	83
+c		217		3		
+i	81
+c				3		
+i	288
+i	49
+c	115			3		
+i	192
+m	67	37		+289,290		
+c	29,199					
+i	119
+c		218		3		
+i	81
+c				3		
+m	132	162		<		
+i	237
+i	112
+i	79
+m	39	219		<		
+i	83
+c				3		variable-any
+m	133	220				
+c				3		
+i	215
+m	78	83,128		+291		
+m	67	83,129		+292		
+c	45			3		type-namespace-member
+i	293
+m	54			=161,162		
+c				3		type-call-fun-arguments
+m	30	39		=294,295,296		
+i	83
+c	221			3		type-call-name
+i	83
+c				3		type-call-other-arguments
+m	30	39		=297		
+i	83
+c				3		storage-type
+m	134	29,208		<		
+m	23	29,211		<		
+m	24	31		=298		
+i	79
+i	80
+c	125			3		
+i	209
+i	202
+i	131
+i	203
+c	126			3		
+i	210
+i	152
+c	98			3		
+i	272
+i	190
+i	152
+c	127			3		
+i	272
+i	211
+i	152
+c	125			3		
+i	209
+i	208
+i	87
+i	203
+c	126			3		
+i	210
+i	155
+c	98			3		
+i	190
+i	155
+c	127			3		
+i	211
+i	155
+c	222		1	3		
+i	151
+i	155
+c				3		variable-other-field
+m	23	29,223		<		
+m	24	31		=299		
+i	79
+i	80
+c		177		3		
+i	81
+c				3		
+i	237
+i	288
+c		188		3		
+i	146
+i	260
+c		189		3		
+m	115			<		
+i	146
+i	260
+c				3		type-call-pop
+m	63	208		=275,300		
+m	19			=277,300,278		
+c	224			3		
+i	132
+c				3		
+m	32	41		=301		
+i	83
+c				3		
+m	30	43		=302		
+i	83
+c	224			3		
+i	135
+i	146
+c	29,211					
+i	119
+c	29,223					
+i	119
+c	45,221			3		type-call-path
+i	83
+c		225		3		
+m	135			<		
+i	146
+c	222			3		
+i	272
+i	151
+i	152

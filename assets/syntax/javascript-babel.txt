@@ -1,0 +1,852 @@
+s	source.js
+s	string.quoted.js
+s	punctuation.definition.string.begin.js
+s	entity.name.function.js
+s	punctuation.definition.string.end.js
+s	string.unquoted.js
+s	punctuation.separator.key-value.js
+s	storage.type.js
+s	storage.type.function.js
+s	keyword.generator.asterisk.js
+s	variable.parameter.function.js
+s	storage.type.function.arrow.js
+s	meta.function.json.arrow.js
+s	string.unquoted.label.js
+s	constant.other.object.key.js
+s	keyword.control.loop.js
+s	keyword.control.switch.js
+s	variable.function.tagged-template.js
+s	punctuation.definition.string.template.begin.js
+s	variable.other.object.js
+s	punctuation.accessor.js
+s	meta.function-call.with-arguments.js
+s	variable.function.js
+s	punctuation.terminator.statement.js
+s	meta.delimiter.comma.js
+s	meta.function.json.js
+s	meta.for.js
+s	meta.brace.round.end.js
+s	meta.brace.round.begin.js
+s	meta.switch.js
+s	meta.brace.curly.end.js
+s	meta.brace.curly.begin.js
+s	meta.styled-components.js
+s	source.css.embedded.js
+s	punctuation.definition.string.template.end.js
+s	punctuation.definition.group.begin.js
+s	meta.graphql.js
+s	invalid.illegal.conflict-marker.merge-into.js
+s	invalid.illegal.string.js
+s	invalid.illegal.conflict-marker.separator.js
+s	invalid.illegal.conflict-marker.other-commit.js
+s	punctuation.definition.tag.js
+s	entity.name.tag.js
+s	tag.decorator.js
+s	support.class.builtin.js
+s	support.class.error.js
+s	support.class.node.js
+s	support.function.builtin.js
+s	support.function.node.js
+s	support.type.object.dom.js
+s	support.type.object.node.js
+s	support.type.object.console.js
+s	keyword.operator.accessor.js
+s	support.function.console.js
+s	support.type.object.process.js
+s	support.function.process.js
+s	support.type.object.module.js
+s	keyword.operator.assignment.js
+s	entity.name.class.js
+s	variable.language.prototype.js
+s	meta.function.arrow.js
+s	meta.prototype.function.arrow.js
+s	meta.function.static.arrow.js
+s	meta.prototype.declaration.js
+s	meta.prototype.access.js
+s	keyword.control.flow.js
+s	keyword.control.conditional.js
+s	keyword.control.trycatch.js
+s	keyword.other.reserved.js
+s	keyword.other.js
+s	storage.type.accessor.js
+s	entity.name.accessor.js
+s	keyword.operator.module.js
+s	storage.type.class.js
+s	storage.type.interface.flowtype.js
+s	support.type.declare.flowtype.js
+s	support.type.type.flowtype.js
+s	invalid.illegal.numeric.hex.js
+s	invalid.illegal.numeric.octal.js
+s	constant.numeric.js
+s	constant.language.infinity.js
+s	string.interpolated.js
+s	keyword.other.template.begin.js
+s	constant.language.boolean.true.js
+s	constant.language.boolean.false.js
+s	constant.language.null.js
+s	constant.language.undefined.js
+s	constant.language.nan.js
+s	variable.language.arguments.js
+s	variable.language.super.js
+s	variable.language.this.js
+s	variable.language.self.js
+s	variable.language.proto.js
+s	variable.language.constructor.js
+s	keyword.operator.new.js
+s	variable.other.class.js
+s	meta.group.braces.round.function.arguments.js
+s	meta.function-call.static.without-arguments.js
+s	meta.function-call.static.with-arguments.js
+s	meta.function-call.method.without-arguments.js
+s	meta.function-call.method.with-arguments.js
+s	meta.function-call.without-arguments.js
+s	meta.function-call.tagged-template.js
+s	punctuation.definition.comment.js
+s	punctuation.definition.comment.begin.js
+s	comment.block.html.js
+s	comment.line.double-slash.js
+s	comment.line.shebang.js
+s	keyword.operator.js
+s	keyword.operator.logical.js
+s	keyword.operator.assignment.augmented.js
+s	keyword.operator.bitwise.js
+s	keyword.operator.relational.js
+s	keyword.operator.comparison.js
+s	keyword.operator.arithmetic.js
+s	keyword.operator.ternary.js
+s	keyword.operator.spread.js
+s	variable.other.constant.js
+s	variable.other.property.static.js
+s	meta.property.class.js
+s	variable.other.property.js
+s	meta.property.object.js
+s	variable.other.readwrite.js
+s	punctuation.section.flowtype.begin.js
+s	punctuation.definition.parameters.begin.js
+s	meta.group.js
+s	punctuation.definition.group.end.js
+s	js
+s	string.regexp.js
+s	meta.jsx.js
+s	meta.tag.mustache.js
+s	meta.function.js
+s	meta.function.prototype.js
+s	meta.function.static.js
+s	meta.method.js
+s	meta.accessor.js
+s	meta.class.js
+s	meta.type.flowtype.js
+s	entity.name.type.js
+s	keyword.other.template.end.js
+s	constant.character.escape.js
+s	keyword.other.substitution.begin.js
+s	invalid.illegal.newline.js
+s	meta.instance.constructor.js
+s	variable.function.constructor.js
+s	comment.block.documentation.js
+s	comment.block.js
+s	punctuation.definition.comment.end.js
+s	meta.brace.square.begin.js
+s	meta.flowtype.polymorph.js
+s	punctuation.section.flowtype.end.js
+s	punctuation.definition.parameters.end.js
+s	punctuation.separator.parameter.function.js
+s	meta.group.braces.round.js
+s	meta.tag.jsx
+s	punctuation.definition.tag.begin.jsx
+s	entity.name.tag.jsx
+s	invalid.illegal.tag.incomplete.jsx
+s	storage.type.extends.js
+s	keyword.operator.flowtype.other.js
+s	meta.flowtype.set.js
+s	keyword.operator.flowtype.js
+s	constant.character.escape.newline.js
+s	keyword.other.substitution.end.js
+s	meta.group.braces.square.js
+s	meta.brace.square.end.js
+s	meta.group.braces.curly.js
+s	keyword.operator.flowtype.optional.js
+s	keyword.operator.flowtype.annotation.js
+s	meta.parameter.optional.js
+s	punctuation.definition.tag.end.jsx
+s	meta.class.extends.js
+s	storage.modifier.js
+s	meta.flowtype.function.js
+s	constant.other.primitve.flowtype.js
+s	variable.other.flowtype.js
+s	meta.flowtype.annotation.js
+s	meta.class.property.js
+s	meta.short-method.flowtype.js
+s	meta.class-method.computed.js
+s	meta.class-accessor.js
+s	meta.class-method.js
+s	entity.other.attribute-name.jsx
+s	keyword.operator.assignment.jsx
+s	punctuation.definition.string.begin.jsx
+s	punctuation.section.embedded.begin.jsx
+s	constant.character.entity.jsx
+s	invalid.illegal.bad-ampersand.jsx
+s	string.quoted.jsx
+s	punctuation.definition.string.end.jsx
+s	meta.embedded.expression.jsx
+s	punctuation.section.embedded.end.jsx
+r	
+r	(?x)⏎(?>⏎  ((')((?>[^'\\]|\\.)*)('))|⏎  ((")((?>[^"\\]|\\.)*)("))|⏎  (([_$a-zA-Z][$\w]*|\d+))⏎)⏎\s*(:)⏎\s*(?:\b(async)\s+)?⏎\s*(function)(?>\s*(\*)|(?=[\s(<]))⏎\s*([_$a-zA-Z][$\w]*)?
+r	(?x)⏎(?>⏎  ((')((?>[^'\\]|\\.)*)('))|⏎  ((")((?>[^"\\]|\\.)*)("))|⏎  (([_$a-zA-Z][$\w]*|\d+))⏎)⏎\s*(:)⏎\s*(?:\b(async)\s+)?⏎\s*(?=(\((?>(?>[^()]+)|\g<-1>)*\))\s*(=>))
+r	(?x)⏎(?>⏎  ((')((?>[^'\\]|\\.)*)('))|⏎  ((")((?>[^"\\]|\\.)*)("))|⏎  (([_$a-zA-Z][$\w]*|\d+))⏎)⏎\s*(:)⏎\s*(?:\b(async)\s+)?⏎\s*\b([_$a-zA-Z][$\w]*)\s*(=>)
+r	(?x)⏎(?<!\?)(?<!\?\s)(?=(?>⏎  ((')((?>[^'\\]|\\.)*)('))|⏎  ((")((?>[^"\\]|\\.)*)("))|⏎)\s*:)
+r	(?<!\.|\?|\?\s)([_$a-zA-Z][$\w]*)\s*(:)
+r	(?<!\.)\b(for)\b
+r	(?<!\.)\b(switch)\b
+r	(?<!\.)\b(injectGlobal|keyframes)\s*(`)
+r	(?<!\.)\b(styled)(\.)([_$a-zA-Z][$\w]*)\s*(`)
+r	(?<!\.)\b(styled)\s*(?=(\((?>(?>[^()]+)|\g<-1>)*\))\s*`)
+r	\s*+gql`
+r	\s*+`#graphql
+r	;
+r	,
+r	(?<=\))
+r	(?<=\))\s*(=>)
+r	:
+r	\)
+r	\(
+r	\}
+r	\{
+r	`
+r	(?<=`)
+r	\${
+r	^([<]{7})\s(.+)(?m:$)
+r	^([=|]{7})(?m:$)
+r	^([>]{7})\s(.+)(?m:$)
+r	(?x)⏎(?<=⏎  \.|\(|,|{|}|\[|;|<|>|<=|>=|==|!=|===|!==|\+|-|\*|%|\+\+|--|<<|>>|>>>|&|\||\^|!|~|&&|\|\||\?|:|=|\+=|-=|\*=|%=|<<=|>>=|>>>=|&=|\|=|\^=|/|/=|⏎  \Wnew|\Wdelete|\Wvoid|\Wtypeof|\Winstanceof|\Win|\Wdo|\Wreturn|\Wcase|\Wthrow|\Wyield|⏎  ^new|^delete|^void|^typeof|^instanceof|^in|^do|^return|^case|^throw|^yield|^⏎)\s*⏎(/)⏎(?!/|\*|(?m:$))
+r	(?<=\(|\{|\[|,|&&|\|\||\?|:|=|=>|\Wreturn|^return|\Wdefault|^)(?=\s*<[_$a-zA-Z])
+r	(?x)⏎(@)([_$a-zA-Z][$\w]*)\b
+r	(?<!\.)\b(Array|ArrayBuffer|Boolean|DataView|Date|Float32Array|Float64Array|Function|Infinity|Int16Array|Int32Array|Int8Array|JSON|Map|Math|NaN|Number|Object|Promise|Proxy|Reflect|RegExp|Set|String|Symbol|System|TypeError|Uint16Array|Uint32Array|Uint8Array|Uint8ClampedArray|WeakMap|WeakSet)\b
+r	(?<!\.)\b((?>Eval|Range|Reference|Syntax|Type|URI)?Error)\b
+r	\b(?>Buffer)\b
+r	(?<!\.)\b(constructor|decodeURI|decodeURIComponent|encodeURI|encodeURIComponent|escape|eval|hasOwnProperty|isFinite|isNaN|isPrototypeOf|parseFloat|parseInt|propertyIsEnumerable|toLocaleString|toString|unescape|valueOf)\b
+r	(?<!\.)\b(clearImmediate|clearInterval|clearTimeout|require|setImmediate|setInterval|setTimeout)\b
+r	(?<!\.)\b(?>document|window)\b
+r	(?<!\.)\b(?>global|GLOBAL|root|__dirname|__filename)\b
+r	(?<!\.)\b(console)(?:(\.)(assert|count|dir|error|group|groupCollapsed|groupEnd|info|log|profile|profileEnd|table|time|timeEnd|trace|warn))?\b
+r	(?<!\.)\b(process)(?:(\.)(?:(arch|argv|config|env|execArgv|execPath|exitCode|mainModule|pid|platform|stderr|stdin|stdout|title|version|versions)|(abort|chdir|cwd|exit|getgid|getgroups|getuid|hrtime|initgroups|kill|memoryUsage|nextTick|setgid|setgroups|setuid|umask|uptime)))?\b
+r	(?<!\.)\b(exports|module)(?:(\.)(children|exports|filename|id|loaded|parent))?\b
+r	{{
+r	(?x)⏎(?:([_$a-zA-Z][$\w]*)\s*(=)\s*)?⏎(?:(async)\s+)?⏎(function)(?>\s*(\*)|(?=[\s(<]))⏎\s*([_$a-zA-Z][$\w]*)?
+r	(?x)⏎(\b_?[A-Z][$\w]*)?⏎(\.)(prototype)⏎(\.)([_$a-zA-Z][$\w]*)⏎\s*(=)⏎\s*(?:(async)\s+)?⏎\s*(function)(?>\s*(\*)|(?=[\s(<]))⏎\s*([_$a-zA-Z][$\w]*)?\s*
+r	(?x)⏎(\b_?[A-Z][$\w]*)?⏎(\.)([_$a-zA-Z][$\w]*)⏎\s*(=)⏎\s*(?:(async)\s+)?⏎\s*(function)(?>\s*(\*)|(?=[\s(<]))⏎\s*([_$a-zA-Z][$\w]*)?\s*
+r	(?x)⏎(?:([_$a-zA-Z][$\w]*)\s*(=)\s*)?⏎(?:\b(async)\s+)?⏎(?=(\((?>(?>[^()]+)|\g<-1>)*\))\s*(=>))
+r	(?x)⏎(?:([_$a-zA-Z][$\w]*)\s*(=)\s*)?⏎(?:(async)\s+)?⏎\b([_$a-zA-Z][$\w]*)\s*(=>)
+r	(?x)⏎(\b_?[A-Z][$\w]*)?⏎(\.)(prototype)⏎(\.)([_$a-zA-Z][$\w]*)⏎\s*(=)⏎\s*(async)?⏎\s*(?=(\((?>(?>[^()]+)|\g<-1>)*\))\s*(=>))
+r	(?x)⏎(\b_?[A-Z][$\w]*)?⏎(\.)(prototype)⏎(\.)([_$a-zA-Z][$\w]*)⏎\s*(=)⏎\s*(async)?⏎\s*\b([_$a-zA-Z][$\w]*)\s*(=>)
+r	(?x)⏎(\b_?[A-Z][$\w]*)?⏎(\.)([_$a-zA-Z][$\w]*)⏎\s*(=)⏎\s*(async)?⏎\s*(?=(\((?>(?>[^()]+)|\g<-1>)*\))\s*(=>))
+r	(?x)⏎(\b_?[A-Z][$\w]*)?⏎(\.)([_$a-zA-Z][$\w]*)⏎\s*(=)⏎\s*(async)?⏎\s*\b([_$a-zA-Z][$\w]*)\s*(=>)
+r	([_$a-zA-Z][$\w]*)(\.)(prototype)\s*(=)\s*
+r	([_$a-zA-Z][$\w]*)(\.)(prototype)\b
+r	(?<!\.)\b((?>await|yield))\b(?:\s*(\*))?
+r	(?<!\.)\b(return)\b
+r	(?<!\.)\b(?>if|else)\b
+r	(?<!\.)\b(?>catch|finally|throw|try)\b
+r	(?<!\.)\b(?>break|continue|do|goto|while|case|default)\b
+r	(?<!\.)\b(?>enum|module|public|package|private|interface|protected)\b
+r	(?<!\.)\b(debugger)\b
+r	(?x)⏎(?:\b(static)\s+)?⏎(?:\b(async)\s+)?⏎(?:(\*)\s*)?⏎(?>⏎  ((')((?>[^'\\]|\\.)*)('))|⏎  ((")((?>[^"\\]|\\.)*)("))|⏎  (([_$a-zA-Z][$\w]*|\d+))⏎)⏎(?=\s*(\((?>(?>[^()]+)|\g<-1>)*\))(?>\s|/\*.*\*/)*\{)
+r	(?x)⏎\b(?:(static)\s+)?⏎(get|set)\s+⏎([_$a-zA-Z][$\w]*|\d+)\s*⏎(?=(\((?>(?>[^()]+)|\g<-1>)*\))(?>\s|/\*.*\*/)*\{)
+r	(?<!\.)\b(?>import|export|default|from|as)\b
+r	(?<!\.)\b(?:(class)|(interface))\b
+r	(?<!\.)\b(declare)\b
+r	(?<!\.)\b(type)\b(?=\s*[_$a-zA-Z])
+r	(?<!\.)\b(type)\b(?=\s*{)
+r	(?i)(?:\B[-+]|\b)0x[0-9a-f]*\.(\B|\b[0-9]+)
+r	(?:\B[-+]|\b)0[0-9]+\.(\B|\b[0-9]+)
+r	(?xi)⏎(?:\B[-+])?⏎(?:⏎  \b0b[0-1]*|                 # binary⏎  \b0o[0-7]*|                 # octal⏎  \b0x[0-9a-f]*|              # hex⏎  (⏎    \B\.[0-9]+|               # e.g. .999⏎    \b[0-9]+(\.[0-9]*)?       # e.g. 999.999, 999. or 999⏎  )(e[-+]?[0-9]+)?            # e.g. e+123, E-123⏎)
+r	(?:\B[-+]|\b)(Infinity)\b
+r	(["'])
+r	(?<!\.)\b(true)\b
+r	(?<!\.)\b(false)\b
+r	(?<!\.)\b(null)\b
+r	(?<!\.)\b(undefined)\b
+r	(?<!\.)\b(NaN)\b
+r	(?<!(?<!\.\.)\.)\b(arguments)\b
+r	(?<!(?<!\.\.)\.)\b(super)\b
+r	(?<!(?<!\.\.)\.)\b(this)\b
+r	(?<!(?<!\.\.)\.)\b(self)\b
+r	(?<=\.)(__proto__)\b
+r	(?<=\.)(constructor)\b
+r	(?<=\.)(prototype)\b
+r	(new)\s+(?=[_$a-zA-Z][$\w.]*)
+r	(?x)⏎(?:(?<=\.)|\b)⏎([A-Z][$\w]*)\s*(\.)⏎([_$a-zA-Z][$\w]*)\s*⏎(\(\s*\))
+r	(?x)⏎(?:(?<=\.)|\b)⏎([A-Z][$\w]*)\s*(\.)⏎([_$a-zA-Z][$\w]*)\s*⏎(?=\()
+r	(?x)⏎(?<=\.)⏎([_$a-zA-Z][$\w]*)\s*⏎(\(\s*\))
+r	(?x)⏎(?<=\.)⏎([_$a-zA-Z][$\w]*)\s*⏎(?=\()
+r	([_$a-zA-Z][$\w]*)\s*(\(\s*\))
+r	([_$a-zA-Z][$\w]*)\s*(?=\()
+r	([_$a-zA-Z][$\w]*)\s*(?=`)
+r	/\*\*(?!/)
+r	/\*
+r	(?><!--|-->)
+r	(//).*(?m:$)\n?
+r	^(#!).*(?m:$)\n?
+r	(?<!\.)\b(?>delete|instanceof|in|new|of|typeof|void|with)\b
+r	(?x)⏎!(?!=)| # logical-not     right-to-left   right⏎&&    | # logical-and     left-to-right   both⏎\|\|    # logical-or      left-to-right   both
+r	(?x)⏎=(?!=)  # assignment      right-to-left   both
+r	(?x)⏎%=   | # assignment      right-to-left   both⏎&=   | # assignment      right-to-left   both⏎\*=  | # assignment      right-to-left   both⏎\+=  | # assignment      right-to-left   both⏎-=   | # assignment      right-to-left   both⏎/=   | # assignment      right-to-left   both⏎\^=  | # assignment      right-to-left   both⏎\|=  | # assignment      right-to-left   both⏎<<=  | # assignment      right-to-left   both⏎>>=  | # assignment      right-to-left   both⏎>>>=   # assignment      right-to-left   both
+r	(?x)⏎~    | # bitwise-not     right-to-left   right⏎<<   | # bitwise-shift   left-to-right   both⏎>>>  | # bitwise-shift   left-to-right   both⏎>>   | # bitwise-shift   left-to-right   both⏎&    | # bitwise-and     left-to-right   both⏎\^   | # bitwise-xor     left-to-right   both⏎\|     # bitwise-or      left-to-right   both
+r	(?x)⏎<=   | # relational      left-to-right   both⏎>=   | # relational      left-to-right   both⏎<    | # relational      left-to-right   both⏎>      # relational      left-to-right   both
+r	(?x)⏎===  | # equality        left-to-right   both⏎!==  | # equality        left-to-right   both⏎==   | # equality        left-to-right   both⏎!=     # equality        left-to-right   both
+r	(?x)⏎--   | # decrement       n/a             right-or-left⏎\+\+ | # increment       n/a             right-or-left⏎/    | # division        left-to-right   both⏎%    | # modulus         left-to-right   both⏎\*   | # multiplication  left-to-right   both⏎\+   | # addition        left-to-right   both⏎-      # subtraction     left-to-right   both
+r	[?:]
+r	(?<!\.)\.\.\.
+r	\.
+r	_*?[A-Z][_$\dA-Z]*\b
+r	\b([A-Z][$\w]*)\s*(\.)([_$a-zA-Z][$\w]*)
+r	(?<!\.)([_$a-zA-Z][$\w]*)\s*(?=[\[\.])
+r	(?<=\.)\s*([_$a-zA-Z][$\w]*)
+r	[_$a-zA-Z][$\w]*
+r	<
+r	(?=\))
+r	(?=})
+r	(?<!\.)\b(case|default)\b
+r	}
+r	(/)([gimy]*)
+r	(?<=/>|>)
+r	}}
+r	(?<!\.)\b(?>const|let|var)\b
+r	([_$a-zA-Z][$\w]*)
+r	(?=\s*(;|from))
+r	(?<=})
+r	\\`
+r	.
+r	(\1)|(\n)
+r	(?![_$a-zA-Z][$\w.]*)
+r	([_$a-zA-Z][$\w.]*\.)?([_$a-zA-Z][$\w]*)
+r	\*/
+r	\[
+r	{
+r	>
+r	=
+r	(?=:)
+r	(<)([_$a-zA-Z][-$:.\w]*[$\w]*)
+r	(?={)
+r	(?<!\.)\b(extends)\b
+r	(?<=[:?|&=])(?=\s*{)
+r	\s*([|&])\s*
+r	[*:?&|.]|\.\.\.|\b(typeof)\b
+r	=>
+r	\\\s*\n
+r	\\([1-7][0-7]{0,2}|[0-7]{2,3}|[bfnrtv0'"\\]|x\h{2}|u\{\h+\}|u\h{4})
+r	\]
+r	(?:(\?)\s*)?(:)
+r	(?=[,)])
+r	(</)(\2)(>)|(/>)
+r	([_$a-zA-Z][$\w]*)(?=\s*[:=])
+r	(@@[_$a-zA-Z][$\w]*|static|return)(?=\s*[<(])|(?=\s*<)
+r	(?<=[]"'])\s*(?=[<(])
+r	(?x)⏎((?>get|set)\s+)⏎(?>⏎  ((')((?>[^'\\]|\\.)*)('))|⏎  ((")((?>[^"\\]|\\.)*)("))|⏎  (([_$a-zA-Z][$\w]*|\d+))⏎)(?=\s*[<(])
+r	(?x)⏎(?>⏎  ((')((?>[^'\\]|\\.)*)('))|⏎  ((")((?>[^"\\]|\\.)*)("))|⏎  (([_$a-zA-Z][$\w]*|\d+))⏎)(?=\s*[<(])
+r	(?<!\.)\b(?>static|declare)\b
+r	(?<!\.)\b(async)\b
+r	(?<!\.)\b(get|set)\b(?!\s*\()
+r	\*
+r	(?<=}|[_$a-zA-Z])
+r	\b(?:any|bool|boolean|mixed|number|string|void)\b
+r	\?
+r	(?=\S)
+r	(?=\s*[;}])
+r	(?=\s*[;{])
+r	(?=</)
+r	[_$a-zA-Z][-$\w]*
+r	&(?:[a-zA-Z0-9]+|#\d+|#x\h+);
+r	&\S*;
+r	\1
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						core
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+c						literal-function-labels
+m	1		1=1;2=2;3=3;4=4;5=1;6=2;7=3;8=4;9=5;10=3;11=6;12=7;13=8;14=9;15=3	+13		
+c						literal-arrow-function-labels
+m	2		1=1;2=2;3=3;4=4;5=1;6=2;7=3;8=4;9=5;10=3;11=6;12=7	+14		
+m	3	12	1=1;2=2;3=3;4=4;5=1;6=2;7=3;8=4;9=5;10=3;11=6;12=7;13=10;14=11			
+c						literal-labels
+m	4			+15		
+m	5	14	1=13;2=6			
+c						literal-for
+m	6		1=15	+16		
+c						literal-switch
+m	7		1=16	+17		
+c						styled-components
+m	8		1=17;2=18	+18		
+m	9		1=19;2=20;3=17;4=18	+19		
+m	10		1=21,22	+20		
+c						graphql
+m	11			+21		
+m	12			+22		
+c						expression
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+i	35
+i	36
+i	37
+i	38
+i	39
+i	40
+i	41
+i	42
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+c						literal-punctuation
+m	13	23				
+m	14	24				
+c	25					
+m	15			<		
+i	49
+i	50
+c	12					
+m	16		1=11	<		
+i	50
+c						
+m	17		0=6	<		
+i	39
+c	26					
+m	18		0=27	<		
+i	45
+m	19		0=28	+51		
+c	29					
+m	20		0=30	<		
+i	45
+i	52
+m	21		0=31	+53		
+c	32	33				
+m	22		0=34	<		
+c	32	33				
+m	22		0=34	<		
+c	32					
+m	23			<		
+m	19		0=35	+54		
+m	22		0=18	+55		
+c	36					
+m	22			<		
+i	127:2
+m	24			+56		
+c	36					
+m	22			<		
+i	127:2
+m	24			+57		
+c						merge-conflits
+m	25		1=37;2=38			
+m	26		1=39			
+m	27		1=40;2=38			
+c						literal-regexp
+m	28		1=2	+58		
+c						literal-jsx
+m	29			+59		
+c						es7-decorators
+m	30	43	1=41;2=42			
+c						support-class
+m	31	44				
+m	32	45				
+m	33	46				
+c						support-other
+m	34	47				
+m	35	48				
+m	36	49				
+m	37	50				
+m	38		1=51;2=52;3=53			
+m	39		1=54;2=52;3=54;4=55			
+m	40		1=56;2=52;3=56			
+m	41			+60		
+c						literal-function
+m	42		1=3;2=57;3=7;4=8;5=9;6=3	+61		
+m	43		1=58;2=52;3=59;4=52;5=3;6=57;7=7;8=8;9=9;10=3	+62		
+m	44		1=58;2=52;3=3;4=57;5=7;6=8;7=9;8=3	+63		
+c						literal-arrow-function
+m	45		1=3;2=57;3=7	+64		
+m	46	60	1=3;2=57;3=7;4=10;5=11			
+m	47		1=58;2=52;3=59;4=52;5=3;6=57;7=7	+65		
+m	48	61	1=58;2=52;3=59;4=52;5=3;6=57;7=7;8=10;9=11			
+m	49		1=58;2=52;3=3;4=57;5=7	+66		
+m	50	62	1=58;2=52;3=3;4=57;5=7;6=10;7=11			
+c						literal-prototype
+m	51	63	1=58;2=52;3=59;4=57			
+m	52	64	1=58;2=52;3=59			
+c						literal-keywords
+i	67
+m	53		1=65;2=9			
+m	54	65				
+m	55	66				
+m	56	67				
+m	57	15				
+m	58	68				
+m	59	69				
+c						literal-method
+m	60		1=7;2=7;3=9;4=1;5=2;6=3;7=4;8=1;9=2;10=3;11=4;12=5;13=3	+68		
+m	61		1=7;2=70;3=71	+69		
+c						literal-module
+m	62	72				
+c						literal-class
+m	63		1=73;2=74	+70		
+c						flowtype-declaration
+m	64	75				
+m	65		1=76	+71		
+m	66		1=76	+72		
+c						literal-number
+m	67	77				
+m	68	78				
+m	69	79				
+m	70	80				
+c						literal-template-string
+m	22		0=81,82	+73		
+c						literal-string
+m	71		0=2	+74		
+c						literal-language-constant
+m	72	83				
+m	73	84				
+m	74	85				
+m	75	86				
+m	76	87				
+c						literal-language-variable
+m	77	88				
+m	78	89				
+m	79	90				
+m	80	91				
+m	81	92				
+m	82	93				
+m	83	59				
+c						literal-constructor
+m	84		1=94	+75		
+c						literal-method-call
+m	85	97	1=95;2=52;3=22;4=96			
+m	86	98	1=95;2=52;3=22			
+m	87	99	1=22;2=96			
+m	88	100	1=22			
+c						literal-function-call
+m	89	101	1=22;2=96			
+m	90	21	1=22			
+m	91	102	1=22			
+c						comments
+m	92		0=103	+76		
+m	93		0=104	+77		
+m	94	105	0=103			
+m	95	106	1=103			
+m	96	107	1=103			
+c						brackets
+i	52
+i	78
+i	79
+c						literal-operators
+m	97	108				
+m	98	109				
+m	99	57				
+m	100	110				
+m	101	111				
+m	102	112				
+m	103	113				
+m	104	114				
+m	105	115				
+m	106	116				
+m	107	52				
+c						literal-variable
+m	108	117				
+m	109	119	1=95;2=52;3=118			
+m	110	19	1=19			
+m	111	121	1=120			
+m	112	122				
+c						flowtype-polymorph
+m	113		0=123	+80		
+c						function-declaration-parameters
+m	19		0=124	+81		
+c						
+m	114			<		
+i	67
+i	11
+i	12
+c						round-brackets
+m	19		0=28	+82		
+c						
+m	115			<		
+m	116		1=16	+83		
+i	2
+c	21,125					
+m	18		0=126	<		
+i	11
+c		33				
+m	22		0=34	<		
+c	127					
+m	117			<		
+i	3
+c	127					
+m	117			<		
+i	3
+c	128					
+m	118		1=4;2=69	<		
+i	38:2
+c		129				
+m	119			<		
+i	84
+c	130					
+m	120			<		
+c	131					
+m	15			<		
+i	49
+i	50
+c	132					
+m	15			<		
+i	49
+i	50
+c	133					
+m	15			<		
+i	49
+i	50
+c	60					
+m	16		1=11	<		
+i	50
+c	61					
+m	16		1=11	<		
+i	50
+c	62					
+m	16		1=11	<		
+i	50
+c						literal-keyword-storage
+m	121	7				
+c	134					
+m	15			<		
+i	50
+c	135					
+m	15			<		
+i	50
+c	136					
+m	20		0=30	<		
+i	45
+m	122		0=58	+85		
+m	21		0=31	+86		
+c	137					
+m	123			<		
+i	87
+c	137					
+m	124			<		
+i	45
+i	88
+i	49
+m	122	138				
+c						
+m	22		0=81,139	<		
+i	89
+m	125	140				
+m	24		0=141	+90		
+m	126	81				
+c	1				b	
+m	127		1=4;2=142	<		b
+i	89
+c	143					
+m	128			<		
+i	27
+i	28
+m	129		2=144			
+c	145					
+m	130		0=103	<		
+c	146					
+m	130		0=147	<		
+c						square-brackets
+m	131		0=148	+91		
+c						curly-brackets
+m	132		0=31	+92		
+c	149					
+m	133		0=150	<		
+i	87
+c						
+m	18		0=151	<		
+i	45
+i	93
+m	106	116				
+m	122	10				
+m	14	152				
+m	134		0=57	+94		
+c	153					
+m	18		0=27	<		
+i	11
+c						
+m	135			<		
+i	11
+c						jsx-tag-start
+m	136		1=154,155;2=154,156	+95		
+m	113	157				
+c						
+m	137			<		
+i	45
+i	49
+m	138		0=158	+96		
+c						
+m	115			<		
+i	26
+i	97
+i	98
+i	99
+i	46
+i	45
+c						flowtype-tokens
+m	139			+100		
+m	140	160	1=159			
+m	141	159				
+m	113		0=123	+101		
+m	131		0=123	+102		
+m	19		0=123	+103		
+m	142		0=161	+104		
+i	105
+i	39
+i	45
+c						flowtype-brackets
+m	132		0=123	+106		
+c						string-content
+m	143	162				
+m	144	140				
+c						
+m	117		0=163	<		
+i	11
+c	164					
+m	145		0=165	<		
+i	11
+c	166					
+m	117		0=30	<		
+i	2
+c						flowtype-annotation
+m	146		1=167;2=168	+107		
+c	169					
+m	147			<		
+i	11
+c					b	
+m	148		1=154,155;2=154,156;3=154,170;4=154,170	<		b
+i	108
+i	109
+c	171					
+m	137			<		
+i	49
+i	11
+c						class-properties
+m	149		1=120	+110		
+c						class-method-definition
+m	150		1=161	+111		
+m	151			+112		
+m	152		1=7;2=1;3=2;4=3;5=4;6=1;7=2;8=3;9=4;10=5;11=3	+113		
+m	153		1=1;2=2;3=3;4=4;5=1;6=2;7=3;8=4;9=5;10=3	+114		
+c						class-method-storage
+m	154	172				
+m	155	7				
+m	156	7				
+m	157	9				
+c						
+m	124			<		
+i	88
+c						
+m	133		0=150	<		
+i	87
+c						
+m	145		0=150	<		
+i	87
+c						
+m	18		0=150	<		
+i	87
+c	173					
+m	158			<		
+i	88
+i	105
+i	45
+c						flowtype-identifier
+i	27
+m	159	174				
+m	112	175				
+m	160	167				
+c						
+m	117		0=150	<		
+i	87
+c	176					
+i	87
+m	161			<		
+c						jsx-tag-end
+m	133		0=154,170	+115		
+c						jsx-attributes
+i	116
+i	117
+i	118
+i	119
+i	45
+c	177					
+m	162			<		
+i	93
+i	11
+c	178					
+m	163			<		
+i	49
+i	50
+i	93
+i	45
+i	79
+c	179					
+m	163			<		
+i	49
+i	50
+i	93
+i	45
+i	79
+c	180					
+m	163			<		
+i	49
+i	50
+i	93
+i	45
+i	79
+c	181					
+m	163			<		
+i	49
+i	50
+i	93
+i	45
+i	79
+c						
+m	164			<		
+i	84
+i	119
+i	120
+c						jsx-attribute-name
+m	165	182				
+c						jsx-attribute-assignment
+m	134	183				
+c						jsx-string-quoted
+m	71		0=184	+121		
+c						jsx-evaluated-code
+m	132		0=185	+122		
+c						jsx-entities
+m	166	186				
+m	167	187				
+c	188				b	
+m	168		0=189	<		b
+i	120
+c	190					
+m	117		0=191	<		
+i	11

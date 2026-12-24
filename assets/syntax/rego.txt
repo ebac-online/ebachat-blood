@@ -1,0 +1,71 @@
+s	source.rego
+s	punctuation.definition.comment.rego
+s	comment.line.number-sign.rego
+s	keyword.other.rego
+s	keyword.operator.comparison.rego
+s	entity.name.function.declaration
+s	meta.function.rego
+s	constant.language.rego
+s	punctuation.definition.string.begin.rego
+s	constant.numeric.rego
+s	support.function.any-method.rego
+s	meta.function-call.rego
+s	meta.identifier.rego
+s	string.quoted.double.rego
+s	punctuation.definition.string.end.rego
+s	constant.character.escape.rego
+s	invalid.illegal.unrecognized-string-escape.rego
+r	
+r	(#).*(?m:$)\n?
+r	(^|\s+)(?:(default|not|package|import|as|with|else|some))\s+
+r	\=|\!\=|>|<|<\=|>\=|\+|-|\*|%|/|\||&|:\=
+r	^([\p{L}_][\p{L}\p{N}_]*)
+r	(=|{|\n)
+r	\b(?:true|false|null)\b
+r	"
+r	(?x:         # turn on extended mode⏎  -?         # an optional minus⏎  (?:⏎    0        # a zero⏎    |        # ...or...⏎    [1-9]    # a 1-9 character⏎    \d*      # followed by zero or more digits⏎  )⏎  (?:⏎    (?:⏎      \.     # a period⏎      \d+    # followed by one or more digits⏎    )?⏎    (?:⏎      [eE]   # an e character⏎      [+-]?  # followed by an option +/-⏎      \d+    # followed by one or more digits⏎    )?       # make exponent optional⏎  )?         # make decimal portion optional⏎)
+r	([a-zA-Z_][a-zA-Z0-9_]*)\(
+r	\b[\p{L}_][\p{L}\p{N}_]*\b
+r	(?x:                # turn on extended mode⏎  \\                # a literal backslash⏎  (?:               # ...followed by...⏎    ["\\/bfnrt]     # one of these characters⏎    |               # ...or...⏎    u               # a u⏎    [0-9a-fA-F]{4}  # and four hex digits⏎  )⏎)
+r	\\.
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+c						comment
+m	1	2	1=1			
+c						keyword
+m	2	3				
+c						operator
+m	3	4				
+c						head
+m	4		1=5	+8		
+c						term
+i	9
+i	10
+i	11
+i	12
+i	13
+c	6					
+m	5			<		
+i	7
+c						constant
+m	6	7				
+c						string
+m	7		0=8	+14		
+c						number
+m	8	9				
+c						call
+m	9	11	1=10			
+c						variable
+m	10	12				
+c	13					
+m	7		0=14	<		
+m	11	15				
+m	12	16				

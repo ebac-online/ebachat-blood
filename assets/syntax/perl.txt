@@ -1,0 +1,1101 @@
+s	source.perl
+s	entity.name.tag.pod.perl
+s	storage.type.namespace.perl
+s	keyword.declaration.namespace.perl
+s	keyword.control.import.require.perl
+s	keyword.control.import.use.perl
+s	keyword.control.import.no.perl
+s	constant.other.perl
+s	meta.comment.perl
+s	comment.block.documentation.perl
+s	meta.string.perl
+s	string.unquoted.perl
+s	meta.namespace.perl
+s	punctuation.definition.string.begin.perl
+s	constant.numeric.version.perl
+s	punctuation.definition.version.perl
+s	punctuation.separator.decimal.perl
+s	punctuation.definition.string.end.perl
+s	string.quoted.double.perl
+s	string.quoted.single.perl
+s	meta.preprocessor.require.perl
+s	meta.preprocessor.use.perl
+s	meta.preprocessor.no.perl
+s	punctuation.section.block.begin.perl
+s	punctuation.section.block.end.perl
+s	punctuation.section.brackets.begin.perl
+s	punctuation.section.brackets.end.perl
+s	punctuation.section.group.begin.perl
+s	punctuation.section.group.end.perl
+s	punctuation.section.generic.begin.perl
+s	entity.name.tag.bold.perl
+s	punctuation.definition.tag.begin.perl
+s	entity.name.tag.code.perl
+s	entity.name.tag.escaped.perl
+s	entity.name.tag.italic.perl
+s	entity.name.tag.filename.perl
+s	entity.name.tag.link.perl
+s	entity.name.tag.none-braeking.perl
+s	entity.name.tag.index.perl
+s	punctuation.definition.comment.perl
+s	entity.name.namespace.perl
+s	punctuation.accessor.double-colon.perl
+s	punctuation.definition.variable.perl
+s	variable.language.regexp.match-group.perl
+s	variable.language.perl
+s	storage.type.function.perl
+s	keyword.declaration.function.perl
+s	invalid.illegal.accessor.perl
+s	entity.name.function.prepocessor.perl
+s	support.function.perl
+s	entity.name.label.perl
+s	punctuation.separator.perl
+s	variable.namespace.perl
+s	storage.type.variable.perl
+s	keyword.control.conditional.default.perl
+s	keyword.control.conditional.else.perl
+s	keyword.control.conditional.elseif.perl
+s	keyword.control.conditional.given.perl
+s	keyword.control.conditional.if.perl
+s	keyword.control.conditional.unless.perl
+s	keyword.control.conditional.when.perl
+s	keyword.control.flow.break.perl
+s	keyword.control.flow.caller.perl
+s	keyword.control.flow.continue.perl
+s	keyword.control.flow.die.perl
+s	keyword.control.flow.do.perl
+s	keyword.control.flow.dump.perl
+s	keyword.control.flow.exit.perl
+s	keyword.control.flow.goto.perl
+s	keyword.control.flow.last.perl
+s	keyword.control.flow.next.perl
+s	keyword.control.flow.redo.perl
+s	keyword.control.flow.return.perl
+s	keyword.control.flow.wait.perl
+s	keyword.control.loop.for.perl
+s	keyword.control.loop.foreach.perl
+s	keyword.control.loop.until.perl
+s	keyword.control.loop.while.perl
+s	punctuation.accessor.arrow.perl
+s	variable.language.regexp.match.perl
+s	variable.other.readwrite.perl
+s	variable.language.deprecated.perl
+s	keyword.operator.dereference.perl
+s	punctuation.definition.variable.begin.perl
+s	punctuation.definition.variable.end.perl
+s	meta.variable.perl
+s	punctuation.separator.key-value.perl
+s	punctuation.separator.sequence.perl
+s	punctuation.terminator.statement.perl
+s	keyword.operator.filetest.perl
+s	keyword.operator.binary.perl
+s	keyword.operator.bitwise.perl
+s	keyword.operator.comparison.perl
+s	keyword.operator.logical.perl
+s	keyword.operator.assignment.perl
+s	keyword.operator.arithmetic.perl
+s	keyword.operator.range.perl
+s	keyword.operator.reference.perl
+s	keyword.operator.concat.perl
+s	meta.function-call.perl
+s	variable.function.perl
+s	string.regexp.perl
+s	punctuation.section.generic.end.perl
+s	constant.language.flags.regexp.perl
+s	string.quoted.angle.perl
+s	markup.bold.perl
+s	markup.quote.perl
+s	constant.character.escape.perl
+s	markup.italic.perl
+s	markup.underline.link.perl
+s	comment.line.number-sign.perl
+s	meta.path.perl
+s	punctuation.section.item-access.begin.perl
+s	constant.other.key.perl
+s	punctuation.section.item-access.end.perl
+s	meta.item-access.perl
+s	meta.function.perl
+s	variable.label.perl
+s	constant.numeric.float.decimal.perl
+s	constant.numeric.integer.decimal.perl
+s	punctuation.definition.numeric.binary.perl
+s	constant.numeric.integer.binary.perl
+s	punctuation.definition.numeric.hexadecimal.perl
+s	constant.numeric.integer.hexadecimal.perl
+s	punctuation.definition.numeric.octal.perl
+s	constant.numeric.integer.octal.perl
+s	constant.language.perl
+s	constant.language.filehandle.perl
+s	variable.function.member.perl
+s	meta.interpolation.perl
+s	constant.other.language-name.css.perl
+s	constant.other.language-name.html.perl
+s	constant.other.language-name.js.perl
+s	constant.other.language-name.json.perl
+s	constant.other.language-name.sql.perl
+s	constant.other.language-name.xml.perl
+s	invalid.illegal.end-expected.perl
+s	markup.heading.perl
+s	punctuation.definition.tag.end.perl
+s	invalid.illegal.identifier.perl
+s	punctuation.definition.annotation.perl
+s	meta.function.parameters.perl
+s	variable.parameter.perl
+s	invalid.illegal.parameter.perl
+s	punctuation.section.parameters.begin.perl
+s	entity.name.function.callback.perl
+s	entity.name.function.perl
+s	punctuation.section.braces.begin.perl
+s	punctuation.section.parens.begin.perl
+s	storage.type.format.perl
+s	keyword.operator.heredoc.perl
+s	punctuation.definition.placeholder.perl
+s	constant.other.placeholder.perl
+s	source.css.embedded.perl
+s	text.html.embedded.perl
+s	source.js.embedded.perl
+s	source.json.embedded.perl
+s	source.sql.embedded.perl
+s	text.xml.embedded.perl
+s	meta.annotation.perl
+s	variable.annotation.attribute.perl
+s	punctuation.section.parameters.end.perl
+s	meta.braces.perl
+s	punctuation.section.braces.end.perl
+s	meta.brackets.perl
+s	meta.generic.perl
+s	meta.parens.perl
+s	punctuation.section.parens.end.perl
+s	string.quoted.backtick.perl
+s	meta.format.perl
+s	meta.string.heredoc.perl
+s	meta.tag.heredoc.perl
+s	entity.name.tag.heredoc.css.perl
+s	entity.name.tag.heredoc.html.perl
+s	entity.name.tag.heredoc.js.perl
+s	entity.name.tag.heredoc.json.perl
+s	entity.name.tag.heredoc.sql.perl
+s	entity.name.tag.heredoc.xml.perl
+s	entity.name.tag.heredoc.plain.perl
+s	punctuation.terminator.format.perl
+s	constant.other.placeholder.text.perl
+s	punctuation.definition.placeholder.begin.perl
+s	constant.other.placeholder.numeric.perl
+s	string.unquoted.heredoc.perl
+s	meta.annotation.parameters.perl
+r	
+r	^
+r	^=\b[_\p{L}]\w*\b
+r	\bpackage\b(?!::)
+r	\brequire\b(?!::)
+r	\buse\b(?!::)
+r	\bno\b(?!::)
+r	\b[_\p{L}]\w*\b
+r	(?=/.*?[^\\](?:[\\]{2}|[\\]{4})?/)
+r	\n
+r	(")((v?)[\d_](\.)[\d_]+(?:(\.)[\d_]+)?)(")
+r	(')((v?)[\d_](\.)[\d_]+(?:(\.)[\d_]+)?)(')
+r	(v?)[\d_](\.)[\d_]+(?:(\.)[\d_]+)?\b
+r	(?=\S)
+r	\{
+r	\}
+r	\[
+r	\]
+r	\(
+r	\)
+r	/
+r	\<(?!<|=>)(?=.*?>)
+r	^=cut\b
+r	(B)(<)
+r	(C)(<)
+r	(E)(<)
+r	(I)(<)
+r	(F)(<)
+r	(L)(<)
+r	(S)(<)
+r	(X)(<)
+r	\#+
+r	(\b[_\p{L}]\w*\b)?(::)
+r	\b[_\p{L}]\w*\b(?=\s*(?:[;)}#]|(?m:$)))
+r	(?=[;)}])
+r	\S
+r	(\*#?)(?:[-+]|[1-9]+)
+r	([%*])=
+r	\bsub\b(?!::)
+r	(::)?(BEGIN|CHECK|END|INIT|UNITCHECK)(?=\s*(?:[;#{]|(?m:$)))
+r	\b(?:m|q|qq|qr|qw|qx|s|tr|y)\b(?!::)
+r	(\b[_\p{L}]\w*\b)(:)(?!:)
+r	\b(CORE)(::)(?=\b(?x:⏎  # control keywords⏎  default|else|elsif|given|if|unless|when|break|caller|continue|die|⏎  do|dump|exit|goto|last|next|redo|return|wait|for|foreach|until|while|⏎  # declaration keywords⏎  package|require|use|no|sub|format|local|my|our|state|⏎  # word operators⏎  and|or|xor|as|cmp|eq|gt|ge|lt|le|ne|not|x|⏎  # quoted like functions (are handled like keywords)⏎  m|q|qq|qr|qw|qx|s|tr|y⏎)\b)
+r	\b(?:local|my|our|state)\b(?!::)
+r	\bdefault\b(?!::)
+r	\belse\b(?!::)
+r	\belsif\b(?!::)
+r	\bgiven\b(?!::)
+r	\bif\b(?!::)
+r	\bunless\b(?!::)
+r	\bwhen\b(?!::)
+r	\bbreak\b(?!::)
+r	\bcaller\b(?!::)
+r	\bcontinue\b(?!::)
+r	\bdie\b(?!::)
+r	\bdo\b(?!::)
+r	\bdump\b(?!::)
+r	\bexit\b(?!::)
+r	\bgoto\b(?!::)
+r	\blast\b(?!::)
+r	\bnext\b(?!::)
+r	\bredo\b(?!::)
+r	\breturn\b(?!::)
+r	\bwait\b(?!::)
+r	\bfor\b(?!::)
+r	\bforeach\b(?!::)
+r	\buntil\b(?!::)
+r	\bwhile\b(?!::)
+r	->
+r	\b[_\p{L}]\w*\b(?=\s*->)
+r	([$@%*]#?)(\b[_\p{L}]\w*\b)?(::)
+r	([$@%*]#?)[`&']
+r	([$@%]#?)(?:[-+]|[1-9]+)
+r	([$@%*]#?)(?x:⏎  [_0abF]|ACCUMULATOR|ARG[CV]?|BASETIME|CHILD_ERROR|COMPILING|DEBUGGING|⏎  EFFECTIVE_GROUP_ID|EFFECTIVE_USER_ID|EGID|ENV|ERRNO|EUID|EVAL_ERROR|⏎  EXCEPTIONS_BEING_CAUGHT|EXECUTABLE_NAME|EXTENDED_OS_ERROR|FORMAT_FORMFEED|⏎  FORMAT_LINE_BREAK_CHARACTERS|FORMAT_LINES_LEFT|FORMAT_LINES_PER_PAGE|⏎  FORMAT_NAME|FORMAT_PAGE_NUMBER|FORMAT_TOP_NAME|GID|INPLACE_EDIT|⏎  INPUT_LINE_NUMBER|INPUT_RECORD_SEPARATOR|INC|ISA|LAST_MATCH_END|⏎  LAST_MATCH_START|LAST_PAREN_MATCH|LAST_REGEXP_CODE_RESULT|⏎  LAST_SUBMATCH_RESULT|LIST_SEPARATOR|MATCH|NR|OFS|OLD_PERL_VERSION|ORS|⏎  OS_ERROR|OSNAME|OUTPUT_AUTOFLUSH|OUTPUT_FIELD_SEPARATOR|⏎  OUTPUT_RECORD_SEPARATOR|PERL_VERSION|PERLDB|PID|POSTMATCH|PREMATCH|⏎  PROCESS_ID|PROGRAM_NAME|REAL_GROUP_ID|REAL_USER_ID|RS|SIG|⏎  SUBSCRIPT_SEPARATOR|SUBSEP|SYSTEM_FD_MAX|UID|WARNING⏎)\b(?!::)
+r	(?x:⏎  ([$@%*]\#?)⏎  (?:⏎    \^[A-Z]? |⏎    [".:,;\]~?!/\\|()<>] |⏎    [$@%](?![-+])                # no regexp match⏎  )(?![$@%\w])⏎)
+r	([$@]\#?)=
+r	([$@%*]#?)\b[_\p{L}]\w*\b
+r	(\$)[#*\[](?=[^\w{$@%*])
+r	([$@%*&]#?)(\{)\s*(\b[_\p{L}]\w*\b)\s*(\})
+r	([$@%*&]#?)(\{)
+r	[$@%&]#?(?=[\w$@%*]|::)
+r	=>
+r	,
+r	;
+r	-[rwx0RWXOezsfdlpSbctugkTBMAC]\b
+r	[!~=]~
+r	<<|>>
+r	<=>|==|!=|>=|<=|[<>]
+r	\&\&|\|\||//|[:!?]
+r	\*\*=|[-+*/%]=|=
+r	--|\+\+
+r	\*{1,2}|[-+/%]
+r	[&|^~]
+r	\.\.
+r	\\+
+r	\.=?
+r	\bx\b(?!::)
+r	\b(?:and|or|xor|as|cmp|eq|gt|ge|lt|le|ne|not|x)\b(?!::)
+r	\b(?x:⏎  abs|accept|alarm|atan2|bind|binmode|bless|chdir|chmod|⏎  chomp|chop|chown|chr|chroot|close|closedir|connect|cos|crypt|⏎  dbmclose|dbmopen|defined|delete|each|endgrent|endhostent|⏎  endnetent|endprotoent|endpwent|endservent|eof|eval|evalbytes|exec|⏎  exists|exp|fc|fcntl|fileno|flock|fork|formline|getc|⏎  getgrent|getgrgid|getgrnam|gethostbyaddr|gethostbyname|gethostent|⏎  getlogin|getnetbyaddr|getnetbyname|getnetent|getpeername|getpgrp|⏎  getppid|getpriority|getprotobyname|getprotobynumber|getprotoent|⏎  getpwent|getpwnam|getpwuid|getservbyname|getservbyport|getservent|⏎  getsockname|getsockopt|glob|gmtime|grep|hex|index|int|ioctl|join|⏎  keys|kill|lc|lcfirst|length|link|listen|localtime|lock|log|⏎  lstat|map|mkdir|msgctl|msgget|msgrcv|msgsnd|oct|open|opendir|ord|⏎  pack|pipe|pop|pos|print|printf|prototype|push|quotemeta|⏎  rand|read|readdir|readline|readlink|readpipe|recv|ref|rename|⏎  reset|reverse|rewinddir|rindex|rmdir|say|scalar|seek|seekdir|select|⏎  semctl|semget|semop|send|setgrent|sethostent|setnetent|setpgrp|⏎  setpriority|setprotoent|setpwent|setservent|setsockopt|shift|shmctl|⏎  shmget|shmread|shmwrite|shutdown|sin|sleep|socket|socketpair|sort|⏎  splice|split|sprintf|sqrt|srand|stat|study|substr|symlink|syscall|⏎  sysopen|sysread|sysseek|system|syswrite|tell|telldir|tie|tied|time|⏎  times|truncate|uc|ucfirst|umask|undef|unlink|unpack|unshift|untie|⏎  utime|values|vec|wait|waitpid|wantarray|warn|write⏎)\b(?!::)
+r	\b[_\p{L}]\w*\b(?=\s*(?:(?m:$)|[;#/('"`$@%]|<<|(?!(?:and|or|xor|as|cmp|eq|gt|ge|lt|le|ne|not|x)\b(?!::))\w))
+r	(?<![^\\]\\)(?<![^\\][\\]{3})(/)([msixpodualngcer]+\b)?
+r	(?=(?<![^\\]\\)(?<![^\\][\\]{3})(/)([msixpodualngcer]+\b)?)
+r	(?m:$)
+r	(?:[$@%&*]#?)?(\>)
+r	^=begin\b
+r	(\b[_\p{L}]\w*\b)(::)
+r	(\{)\s*(\b[_\p{L}]\w*\b)\s*(\})
+r	(?=\()
+r	\bq[qx]\b(?!::)
+r	\bqw?\b(?!::)
+r	\b(m|qr)(?=\s*[\(\[\{<])
+r	\b(m|qr)([^\w\s\)\]\}\>])
+r	\b(s|tr|y)(?=\s*[\(\[\{<])
+r	(?=\b(s|tr|y)[^\w\s\)\]\}\>])
+r	(?=\b(?x:⏎  # control keywords⏎  default|else|elsif|given|if|unless|when|break|caller|continue|die|⏎  do|dump|exit|goto|last|next|redo|return|wait|for|foreach|until|while|⏎  # declaration keywords⏎  package|require|use|no|sub|format|local|my|our|state|⏎  # word operators⏎  and|or|xor|as|cmp|eq|gt|ge|lt|le|ne|not|x|⏎  # quoted like functions (are handled like keywords)⏎  m|q|qq|qr|qw|qx|s|tr|y⏎)\b|\b(?x:⏎  abs|accept|alarm|atan2|bind|binmode|bless|chdir|chmod|⏎  chomp|chop|chown|chr|chroot|close|closedir|connect|cos|crypt|⏎  dbmclose|dbmopen|defined|delete|each|endgrent|endhostent|⏎  endnetent|endprotoent|endpwent|endservent|eof|eval|evalbytes|exec|⏎  exists|exp|fc|fcntl|fileno|flock|fork|formline|getc|⏎  getgrent|getgrgid|getgrnam|gethostbyaddr|gethostbyname|gethostent|⏎  getlogin|getnetbyaddr|getnetbyname|getnetent|getpeername|getpgrp|⏎  getppid|getpriority|getprotobyname|getprotobynumber|getprotoent|⏎  getpwent|getpwnam|getpwuid|getservbyname|getservbyport|getservent|⏎  getsockname|getsockopt|glob|gmtime|grep|hex|index|int|ioctl|join|⏎  keys|kill|lc|lcfirst|length|link|listen|localtime|lock|log|⏎  lstat|map|mkdir|msgctl|msgget|msgrcv|msgsnd|oct|open|opendir|ord|⏎  pack|pipe|pop|pos|print|printf|prototype|push|quotemeta|⏎  rand|read|readdir|readline|readlink|readpipe|recv|ref|rename|⏎  reset|reverse|rewinddir|rindex|rmdir|say|scalar|seek|seekdir|select|⏎  semctl|semget|semop|send|setgrent|sethostent|setnetent|setpgrp|⏎  setpriority|setprotoent|setpwent|setservent|setsockopt|shift|shmctl|⏎  shmget|shmread|shmwrite|shutdown|sin|sleep|socket|socketpair|sort|⏎  splice|split|sprintf|sqrt|srand|stat|study|substr|symlink|syscall|⏎  sysopen|sysread|sysseek|system|syswrite|tell|telldir|tie|tied|time|⏎  times|truncate|uc|ucfirst|umask|undef|unlink|unpack|unshift|untie|⏎  utime|values|vec|wait|waitpid|wantarray|warn|write⏎)\b(?!::))
+r	(v?)[\d_](\.)[\d_]+(\.)[\d_]+\b
+r	(?ix:⏎  (") ( [-+]? (?:⏎  (\.)[\d_]+ (?: e[-+]?[\d_]+ )?  |  # .1 .1e1 .1e-1 .1e+1⏎      [\d_]+ (?: (\.) (?:⏎      [\d_]+ (?: e[-+]?[\d_]+ )?  |  # 1.1 1.1e1 1.1e-1 1.1e+1⏎                 e[-+]?[\d_]+ )?  |  # 1. 1.e1 1.e-1 1.e+1⏎                 e[-+]?[\d_]+ )      # 1e1 1e-1 1e+1⏎  ) ) (")⏎)
+r	(?ix:⏎  (') ( [-+]? (?:⏎  (\.)[\d_]+ (?: e[-+]?[\d_]+ )?  |  # .1 .1e1 .1e-1 .1e+1⏎      [\d_]+ (?: (\.) (?:⏎      [\d_]+ (?: e[-+]?[\d_]+ )?  |  # 1.1 1.1e1 1.1e-1 1.1e+1⏎                 e[-+]?[\d_]+ )?  |  # 1. 1.e1 1.e-1 1.e+1⏎                 e[-+]?[\d_]+ )      # 1e1 1e-1 1e+1⏎  ) ) (')⏎)
+r	(?ix:⏎  (\.)[\d_]+ (?: e[-+]?[\d_]+   )? \b |  # .1 .1e1 .1e-1 .1e+1⏎    \b[\d_]+ (?: (\.) (?: (?:⏎      [\d_]+ (?: e[-+]?[\d_]+   )? \b |  # 1.1 1.1e1 1.1e-1 1.1e+1⏎                 e[-+]?[\d_]+\b )     |  # 1.e1 1.e-1 1.e+1⏎                 (?=[^.]))            |  # 1. (protect the .. operator)⏎                 e[-+]?[\d_]+\b )        # 1e1 1e-1 1e+1⏎)
+r	(")([-+]?[\d_]+)(")
+r	(')([-+]?[\d_]+)(')
+r	\b(0[bB])[01_]+\b
+r	\b(0[xX])[\h_]+\b
+r	\b(0)[0-7_]+\b
+r	\b[\d_]+\b
+r	\b__(?:END|DATA|FILE|LINE|PACKAGE|SUB)__\b
+r	\b(?:ARGV|ARGVOUT|STDERR|STDIN|STDOUT|DATA|IN|OUT)\b
+r	\b[_\p{L}]\w*\b(?=\s*=>)
+r	\b[A-Z_][A-Z0-9_]+\b(?!::|\s*(?:\(|->))
+r	\b[_\p{L}]\w*\b(?!::)
+r	(?=[{\[])
+r	\b[_\p{L}]\w*\b\b(?!::)
+r	\<
+r	^=end\b
+r	\bcss\b
+r	\bhtml\b
+r	\b(?:js|javascript)\b
+r	\bjson\b
+r	\bsql\b
+r	\bxml\b
+r	\>
+r	::
+r	:
+r	(?=[:;({]|(?:CORE::)?\b(?x:⏎  # control keywords⏎  default|else|elsif|given|if|unless|when|break|caller|continue|die|⏎  do|dump|exit|goto|last|next|redo|return|wait|for|foreach|until|while|⏎  # declaration keywords⏎  package|require|use|no|sub|format|local|my|our|state|⏎  # word operators⏎  and|or|xor|as|cmp|eq|gt|ge|lt|le|ne|not|x|⏎  # quoted like functions (are handled like keywords)⏎  m|q|qq|qr|qw|qx|s|tr|y⏎)\b)
+r	[$@%*&\\]+
+r	\b(AUTOLOAD|DESTROY)\b(?!::)
+r	\b(BEGIN|CHECK|END|INIT|UNITCHECK)\b(?!::)
+r	(?!\b(?x:⏎  # control keywords⏎  default|else|elsif|given|if|unless|when|break|caller|continue|die|⏎  do|dump|exit|goto|last|next|redo|return|wait|for|foreach|until|while|⏎  # declaration keywords⏎  package|require|use|no|sub|format|local|my|our|state|⏎  # word operators⏎  and|or|xor|as|cmp|eq|gt|ge|lt|le|ne|not|x|⏎  # quoted like functions (are handled like keywords)⏎  m|q|qq|qr|qw|qx|s|tr|y⏎)\b)\b[_\p{L}]\w*\b
+r	[msixpodualngcer]+\b
+r	(?<![^\\]\\)(?<![^\\][\\]{3})(\2)([msixpodualngcer]+\b)?
+r	(?=(?<![^\\]\\)(?<![^\\][\\]{3})(\2)([msixpodualngcer]+\b)?)
+r	(s|tr|y)([^\w\s\)\]\}\>])
+r	([^\w\s\)\]\}\>])
+r	\`
+r	\"
+r	\'
+r	\bformat\b(?!::)
+r	<<(?=(\s*['"]\s*)?\b[_\p{L}]\w*\b)
+r	(?:[$@%&*]#?)?\>
+r	%%|\\.
+r	(?x:⏎  (%)                                  # punctuation⏎  (?: \d+\$ )?                         # index⏎  (?: \s*[-+]\s* | [ #0] )?            # flags⏎  (?: \* (?: \d+\$ )? | \d+ )?         # width⏎  (?:⏎    v\d* |                             # vector flag⏎    (\.) (?: \* (?: \d+\$ )? | \d+ )?  # precision⏎  )?⏎  (?: hh|ll|[hjlLqtz])?                # size⏎  [aAbBcdDeEfFgGinoOpsuUxX]            # control sequence⏎)
+r	(?=[@$%])
+r	(?=^=\b[_\p{L}]\w*\b)
+r	(?=(?=^=\b[_\p{L}]\w*\b))
+r	(?=(?<![^\\]\\)(?<![^\\][\\]{3})\2)
+r	(?=(?=(?<![^\\]\\)(?<![^\\][\\]{3})\2))
+r	([$@%&*]#?)?(\1)
+r	(?:[$@%&*]#?)?(\`)
+r	(?:[$@%&*]#?)?(\")
+r	=(?!=)
+r	\S+
+r	\s*((['"]?)(\s*CSS)(\2))
+r	\s*((['"]?)(\s*HTML)(\2))
+r	\s*((['"]?)(\s*JAVASCRIPT)(\2))
+r	\s*((['"]?)(\s*JSON)(\2))
+r	\s*((['"]?)(\s*SQL)(\2))
+r	\s*((['"]?)(\s*XML)(\2))
+r	\s*((')(\s*\b[_\p{L}]\w*\b)('))
+r	\s*(("?)(\s*\b[_\p{L}]\w*\b)(\2))
+r	([$@%*]#?)(\{)\s*(\b[_\p{L}]\w*\b)\s*(\})
+r	([$@%*]#?)(\{)
+r	(?=\((?!\s*[$@%*&]+\s*[;)]))
+r	([$@%&*]#?)?(\})
+r	([$@%&*]#?)?(\])
+r	([$@%&*]#?)?(\>)
+r	([$@%&*]#?)?(\))
+r	\1
+r	^\.(?=\s*(?m:$))
+r	\.{4,}
+r	\.{3}
+r	~{3,}
+r	~{1,2}
+r	([@^])[<|>*]+
+r	([@^])0?[.#]+(?![_\d])
+r	^\3(?m:$)
+r	(?=^ *CSS(?m:$))
+r	(?=(?=^ *CSS(?m:$)))
+r	(?=^ *HTML(?m:$))
+r	(?=(?=^ *HTML(?m:$)))
+r	(?=^ *JAVASCRIPT(?m:$))
+r	(?=(?=^ *JAVASCRIPT(?m:$)))
+r	(?=^ *JSON(?m:$))
+r	(?=(?=^ *JSON(?m:$)))
+r	(?=^ *SQL(?m:$))
+r	(?=(?=^ *SQL(?m:$)))
+r	(?=^ *XML(?m:$))
+r	(?=(?=^ *XML(?m:$)))
+r	(?:[$@%&*]#?)?\}
+r	(?:[$@%&*]#?)?\]
+r	(?:[$@%&*]#?)?\)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+m	1			+8		
+c						comment-pod
+m	2	1		+9		
+c						package
+m	3	2,3		+10,11,12		
+c						imports
+m	4	4		+13,14		
+m	5	5		+15,16,11,12		
+m	6	6		+17,16,11,12		
+c						expressions
+i	18
+i	19
+i	20
+i	21
+c						constants-identifier
+m	7	7				
+c						
+m	8			=22		
+i	23
+i	24
+c	8,9	10,11				
+m	9			=25		
+i	26
+c	12					package-end
+i	27
+i	24
+c						package-version
+m	10	10,18	1=13;2=14;3=15;4=16;5=16;6=17	<		
+m	11	10,19	1=13;2=14;3=15;4=16;5=16;6=17	<		
+m	12	14	1=15;2=16;3=16	<		
+i	27
+i	24
+c						package-namespace
+i	28
+i	29
+i	27
+i	24
+c	20					require-end
+i	27
+i	24
+c						require-body
+i	30
+i	27
+m	13			=31,16		
+c	21					
+i	31
+c						expressions-begin
+i	23
+i	32
+i	22
+c	22					
+i	31
+c						blocks
+m	14	23		+16		
+m	15	24				
+c						brackets
+m	16	25		+16		
+m	17	26				
+c						groups
+m	18	27		+16		
+m	19	28				
+c						expressions-common
+i	33
+i	34
+i	35
+i	36
+i	37
+i	38
+i	39
+i	40
+i	41
+i	42
+i	27
+c						maybe-regexp-match
+m	20	29		+43,71:2	44	
+i	24
+i	45
+c						string-quoted-angle-pop
+m	21	13		=46		
+c						else-pop
+m	13			<		
+c		8,9				comment-pod-body
+m	22	8,9,1		<		
+i	47
+i	48
+i	26
+c						comment-pod-formatting
+m	23		1=30;2=31	+49		
+m	24		1=32;2=31	+50		
+m	25		1=33;2=31	+51		
+m	26		1=34;2=31	+52		
+m	27		1=35;2=31	+53		
+m	28		1=36;2=31	+54		
+m	29		1=37;2=31	+55		
+m	30		1=38;2=31	+56		
+c						comment-line
+m	31	39		+57		
+c						qualified-namespace
+m	32		1=40;2=41	=58		
+c						unqualified-namespace
+m	7	40		<		
+c						require-namespace
+i	28
+m	33	40		<		
+c						require-expression
+m	34			<		
+i	6
+m	35	10,11				
+c						variable-not-operator
+m	36	43	1=42	=59		
+m	37	44	1=42	=59		
+c						sub
+m	38	45,46		+60,61,62		
+m	39		1=47;2=48	+60,61		
+c						quoted-like
+i	63
+i	64
+m	40	49				
+c						label
+m	41		1=50;2=51	+16		
+c						keywords
+m	42		1=52;2=41			
+m	43	53				
+m	44	54		+16		
+m	45	55		+16		
+m	46	56		+16		
+m	47	57		+16		
+m	48	58		+16		
+m	49	59		+16		
+m	50	60		+16		
+m	51	61		+16		
+m	52	62		+16		
+m	53	63		+16		
+m	54	64		+16		
+m	55	65		+16		
+m	56	66		+16		
+m	57	67		+16		
+m	58	68		+16		
+m	59	69		+65		
+m	60	70		+65		
+m	61	71		+65		
+m	62	72		+16		
+m	63	73		+16		
+m	64	74		+16		
+m	65	75		+16		
+m	66	76		+16		
+m	67	77		+16		
+c						constants
+i	66
+i	67
+i	68
+i	69
+i	70
+c						qualified-function-call
+m	68	78		+71		
+m	69	52				
+m	32		1=52;2=41	+72		
+c						qualified-variables
+m	70		1=42;2=52;3=41	+59,73		
+c						unqualified-variables
+m	71	79	1=42	+59		
+m	72	43	1=42	+59		
+m	73	44	1=42	+59		
+m	74	44	1=42	+59		
+m	75	44	1=42	+59		
+m	76	80	1=42	+59		
+m	77	81	1=42	+59		
+m	78	85	1=82;2=83;3=10,11;4=84	+59		
+m	79		1=82;2=83	+59,74,16		
+m	80	82		+75		
+c						operators
+m	81	86		+16		
+m	82	87		+16		
+m	83	88		+16		
+m	84	89		+16		
+m	85	90		+16		
+m	86	91		+16		
+m	87	92		+16		
+m	88	93		+16		
+m	89	94		+16		
+m	90	95		+22		
+m	91	95		+16		
+m	92	91		+16		
+m	93	96		+16		
+m	94	97		+16		
+m	95	98		+16		
+m	96	95		+16		
+m	97	93		+16		
+c						unqualified-function-call
+m	98	99,49		+16		
+m	99	99,100		+16		
+c		10,101				
+m	100		1=102;2=103	<		
+c						
+m	101			<		
+c						eol-pop
+m	102			<		
+c	10,104					
+m	103		1=17	<		
+i	76
+i	77
+c						comment-pod-embedded
+m	104	1		+78		
+c						comment-pod-keyword
+m	2	1		+79		
+c		105				
+i	80
+c		106				
+i	80
+c		107				
+i	80
+c		108				
+i	80
+c		10,11				
+i	80
+c		109				
+i	80
+c						
+i	80
+c		50				
+i	80
+c	8,110					
+m	9			<		
+c	111					
+m	105		1=40;2=41			
+i	29
+i	81
+c						maybe-item-access
+m	16	112		+82,16		
+m	106	115	1=112;2=113;3=114			
+m	14	112		+83,16		
+i	81
+c	116					sub-end
+i	84
+i	85
+c						sub-parameters
+m	107			=86,87		
+i	84
+i	85
+c						sub-path
+m	32		1=52;2=41	=88		
+i	89
+i	85
+c						quoted-like-match
+m	108	49		+90,91		
+m	109	49		+90,92		
+m	110	49		+90,93,94		
+m	111		0=99;1=49;2=29	+95,71:2	96	
+c						quoted-like-substitution
+m	112	49		+90,93,91,94		
+m	113			+90,93,97		
+c						label-usage
+m	114			<		
+m	7	117		<		
+i	16
+c						constants-version
+m	115	14	1=15;2=16;3=16			
+c						constants-numbers
+m	116	10,18	1=13;2=118;3=16;4=16;5=17			
+m	117	10,19	1=13;2=118;3=16;4=16;5=17			
+m	118	118	1=16;2=16			
+m	119	10,18	1=13;2=119;3=17			
+m	120	10,19	1=13;2=119;3=17			
+m	121	121	1=120			
+m	122	123	1=122			
+m	123	125	1=124			
+m	124	119				
+c						constants-language
+m	125	126				
+m	126	127				
+c						constants-other
+m	127	113				
+m	128	7				
+c						string
+i	98
+i	99
+i	100
+i	101
+i	102
+c						
+m	129	99,128		<		
+m	130			=59		
+i	27
+i	24
+c	111					
+m	69	52		<		
+i	103
+i	40
+i	75
+c	111					qualified-variables-path
+i	103
+i	104
+i	40
+i	81
+c	85					variable-body
+m	15	84		<		
+i	105
+c						function-identifier
+m	98	99,49		=16		
+m	131	99,100		=16		
+i	81
+c						interpolated-angle-nested
+m	132			+106		
+c						interpolated-common
+i	107
+i	108
+c	129		1			
+m	133	1		<		
+m	134	130		+109,10:2	110	
+m	135	131		+111,29:2	112	
+m	136	132		+113,133:2	114	
+m	137	133		+115,32:2	116	
+m	138	134		+117,76:2	118	
+m	139	135		+119,84:2	120	
+m	2	136		<		
+i	24
+c		137				
+i	45
+i	26
+c						comment-pod-format-body
+m	140	138		<		
+i	26
+i	121
+c						immediately-pop
+m	0			<		
+c	115					
+m	17	114		<		
+i	105
+c	115					
+m	15	114		<		
+i	105
+c						sub-attributes
+m	141	139				
+m	142	140		+122		
+c						sub-common
+m	143			<		
+i	27
+m	35	139				
+c	141		1			
+i	123
+m	144	142				
+m	83	87				
+m	35	143				
+c						parameters-begin
+m	18	144		<		
+c	111					
+i	103
+i	89
+i	81
+c						sub-name
+m	145	145		<		
+m	146	48		<		
+m	147	146		<		
+c	99					quoted-like-meta
+i	81
+c						quoted-like-args-interpolated
+i	124
+i	125
+i	126
+i	127
+i	128
+i	24
+c						quoted-like-args-literal
+i	129
+i	130
+i	131
+i	132
+i	133
+i	24
+c						quoted-like-args-flags
+m	148	103		<		
+i	81
+c						quoted-like-args-pattern
+m	14	147		=134		
+m	16	25		=135		
+m	132	29		=136		
+m	18	148		=137		
+i	24
+c		99,10,101			b	
+m	149		0=99;1=102;2=103	<		b
+c					b	
+m	150			<		b
+c						quoted-like-args-substitution
+m	151		1=49;2=29	+138,71:2	139	
+m	152	87		=140		
+i	81
+c						string-quoted-backtick
+m	153	13		+141		
+c						string-quoted-double
+m	154	13		+142		
+c						string-quoted-single
+m	155	13		+143		
+c						string-format
+m	156	149		+144,145,146		
+c						string-heredoc
+m	157	150		+147,148		
+c						qualifier
+m	32		1=52;2=41			
+c						variable-identifier
+m	7	80		<		
+c						expressions-nested
+i	149
+i	150
+i	151
+i	21
+c						
+m	158			<		
+i	76
+i	77
+c						literal-common
+m	159	107				
+m	160	152	1=151;2=16			
+c						variables-interpolation
+m	161			+152,153		
+c		153				
+m	162			<		
+c						
+m	163			<		
+c		154				
+m	162			<		
+c						
+m	163			<		
+c		155				
+m	162			<		
+c						
+m	163			<		
+c		156				
+m	162			<		
+c						
+m	163			<		
+c		157				
+m	162			<		
+c						
+m	163			<		
+c		158				
+m	162			<		
+c						
+m	163			<		
+c						literal-angle-nested
+m	132			+154		
+c	159					sub-attributes-name
+m	7	160		=155		
+i	156
+c						parameters-end
+m	19	161		<		
+c						interpolated-braces-pop
+m	14	147		=157		
+c						interpolated-brackets-pop
+m	16	25		=158		
+c						interpolated-angle-pop
+m	132	29		=159		
+c						interpolated-parens-pop
+m	18	148		=160		
+c						interpolated-generic-pop
+m	152	29		=161		
+c						literal-braces-pop
+m	14	147		=162		
+c						literal-brackets-pop
+m	16	25		=163		
+c						literal-angle-pop
+m	132	29		=164		
+c						literal-parens-pop
+m	18	148		=165		
+c						literal-generic-pop
+m	152	29		=166		
+c	162	10,101				
+m	15	163		<		
+i	71:27
+c	164	10,101				
+m	17	26		<		
+i	71:27
+c	165	10,101				
+m	140	102		<		
+i	71:27
+c	166	10,101				
+m	19	167		<		
+i	71:27
+c		10,101			b	
+m	164			<		b
+c					b	
+m	165			<		b
+c		10,11			b	
+m	166		1=10,11;2=102	<		b
+i	77
+c	10,168					
+m	167		1=17	<		
+i	77
+c	10,18					
+m	168		1=17	<		
+i	77
+c	10,19					
+m	155	17		<		
+i	107
+c	169					string-format-meta
+i	81
+c						string-format-body
+m	169	94		=167		
+i	27
+m	170	139		<		
+c						string-format-variable
+m	32		1=52;2=41	+168		
+i	104
+i	27
+i	24
+c	170					string-heredoc-meta
+i	81
+c						string-heredoc-body
+m	171		1=171;2=31;3=172;4=138	=169,170		
+m	172		1=171;2=31;3=173;4=138	=171,170		
+m	173		1=171;2=31;3=174;4=138	=172,170		
+m	174		1=171;2=31;3=175;4=138	=173,170		
+m	175		1=171;2=31;3=176;4=138	=174,170		
+m	176		1=171;2=31;3=177;4=138	=175,170		
+m	177		1=171;2=31;3=178;4=138	=176,170		
+m	178		1=171;2=31;3=178;4=138	=177,170		
+i	81
+c						blocks-nested
+m	14	23		+178,16		
+c						brackets-nested
+m	16	25		+179,16		
+c						groups-nested
+m	18	27		+180,16		
+c	129		1			
+i	59
+c						variables-interpolation-body
+m	70		1=42;2=52;3=41	=73		
+m	71	79	1=42	<		
+m	72	43	1=42	<		
+m	73	44	1=42	<		
+m	74	44	1=42	<		
+m	75	44	1=42	<		
+m	76	80	1=42	<		
+m	77	81	1=42	<		
+m	179	85	1=82;2=83;3=10,11;4=84	<		
+m	180		1=82;2=83	=74,16		
+i	81
+c						
+m	140			<		
+i	121
+i	107
+c		159				
+i	156
+c						sub-attributes-parameters
+m	181			=181,16,87		
+i	85
+c	162	10,11				
+m	182		1=10,11;2=163	<		
+i	182
+i	77
+c	164	10,11				
+m	183		1=10,11;2=26	<		
+i	183
+i	77
+c	165	10,11				
+m	184		1=10,11;2=102	<		
+i	76
+i	77
+c	166	10,11				
+m	185		1=10,11;2=167	<		
+i	184
+i	77
+c	165	10,11			b	
+m	166		1=10,11;2=102	<		b
+i	77
+c	162	10,11				
+m	15	163		<		
+i	185
+i	107
+c	164	10,11				
+m	17	26		<		
+i	186
+i	107
+c	165	10,11				
+m	140	102		<		
+i	121
+i	107
+c	166	10,11				
+m	19	167		<		
+i	187
+i	107
+c	165	10,11			b	
+m	186	102		<		b
+i	107
+c		10,11				
+m	187	179		<		
+m	188					
+m	189	180				
+m	190					
+m	191	180				
+m	192	180	1=181			
+m	193	182	1=181			
+i	108
+c	111					
+i	103
+i	104
+i	81
+c		153			b	string-heredoc-css
+m	194	171,172		<		b
+m	0			+188,10:2	189	
+c			1			string-heredoc-expr
+m	1			<		
+i	6
+c		154			b	string-heredoc-html
+m	194	171,173		<		b
+m	0			+190,29:2	191	
+c		155			b	string-heredoc-javascript
+m	194	171,174		<		b
+m	0			+192,133:2	193	
+c		156			b	string-heredoc-json
+m	194	171,175		<		b
+m	0			+194,32:2	195	
+c		157			b	string-heredoc-sql
+m	194	171,176		<		b
+m	0			+196,76:2	197	
+c		158			b	string-heredoc-xml
+m	194	171,177		<		b
+m	0			+198,84:2	199	
+c		183			b	string-heredoc-plain
+m	194	171,178		<		b
+c		183			b	string-heredoc-interpolated
+m	194	171,178		<		b
+i	77
+c						blocks-nested-body
+m	15	24		<		
+i	2
+c						brackets-nested-body
+m	17	26		<		
+i	149
+i	150
+i	6
+c						groups-nested-body
+m	19	28		<		
+i	105
+c	184					
+i	123
+i	105
+c						interpolated-braces-nested
+m	14			+200		
+c						interpolated-brackets-nested
+m	16			+201		
+c						interpolated-parens-nested
+m	18			+202		
+c						literal-braces-nested
+m	14			+203		
+c						literal-brackets-nested
+m	16			+204		
+c						literal-parens-nested
+m	18			+205		
+c						
+m	195			<		
+c						
+m	196			<		
+c						
+m	197			<		
+c						
+m	198			<		
+c						
+m	199			<		
+c						
+m	200			<		
+c						
+m	201			<		
+c						
+m	202			<		
+c						
+m	203			<		
+c						
+m	204			<		
+c						
+m	205			<		
+c						
+m	206			<		
+c						
+m	207			<		
+i	182
+i	77
+c						
+m	208			<		
+i	183
+i	77
+c						
+m	209			<		
+i	184
+i	77
+c						
+m	15			<		
+i	185
+i	107
+c						
+m	17			<		
+i	186
+i	107
+c						
+m	19			<		
+i	187
+i	107

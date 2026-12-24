@@ -1,0 +1,186 @@
+/// The top of a channel: its picture, its name, how it began. Ported from `src/chat/intro.rs`.
+namespace eb.intro
+
+const FEW_USERS: i64 = 10
+const GROUP: u8 = 23
+
+pub struct State { asked: bool = false }
+pub enum Msg { Favorite(str), Header(str), Notify(str), AddPeople(str), Invite, Profile(str), CountPeople, People }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Favorite(ch) => a.toggle_favorite(mut u, ch)
+        .Header(ch) => a.open_edit_header(mut u, ch)
+        .Notify(ch) => a.open_channel_notify(mut u, ch)
+        .AddPeople(ch) => a.open_channel_invite(mut u, ch)
+        .Invite => a.open_invite(mut u)
+        .Profile(id) => a.open_profile(mut u, id, (u.mx / u.scale, u.my / u.scale))
+        .CountPeople => if !a.s.intro.asked { a.s.intro.asked = true; a.get_or("/users/stats", .Intro(.People)) }
+        .People => if r.root() is .Some(n) { a.total_users = eb.js.i(n, "total_users_count") }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+fn triplet(c: gx.Color) -> str { "${(c.r * 255.0 + 0.5).to_i64()}, ${(c.g * 255.0 + 0.5).to_i64()}, ${(c.b * 255.0 + 0.5).to_i64()}" }
+
+/// One of the app's drawings ("intro-public.svg") in the colours of the theme.
+pub fn eb.App.illustration(a: eb.App, mut u: gx.Ui, file: str, w: f32, h: f32) needs { eb.Io } {
+    u.art_in(gx.div().mb(4.6), file, w, h, [("FG", triplet(a.t.center_text)), ("BG", triplet(a.t.center_bg)), ("BTN", triplet(a.t.button_text)), ("ACCENT", triplet(a.t.button_bg))])
+}
+priv fn eb.App.intro_button(a: eb.App, mut u: gx.Ui, glyph: str, label: str, on: bool, move m: eb.Msg) needs { eb.Io } {
+    let fg = a.t.center_text
+    let accent = a.t.button_bg
+    let s = gx.div().group(GROUP).w(92.0).h(64.0).flex().flex_col().items_center().justify_center().gap(8.0).px(16.0).py(8.0).rounded(4.0).pointer()
+    u.el(if on { s.bg(accent.alpha(0.04)).text_color(accent).hover_bg(accent.alpha(0.08)) } else { s.bg(fg.alpha(0.04)).text_color(fg.alpha(0.75)).hover_bg(fg.alpha(0.08)).hover_text(fg.alpha(0.88)) })
+    u.on_click(move m)
+    let k = u.cur_id()
+    u.icon_in(gx.div().text_color(if on { accent } else if u.is_over(k) { fg.alpha(0.8) } else { fg.alpha(0.64) }), glyph, 24.0)
+    u.el(gx.hflex().flex_wrap().justify_center().gap_x(2.6).text_size(10.0).line_height(10.0).semibold())
+    for w in a.tr(label).to_owned().split(" ") { if !w.is_empty() { u.label(gx.div().flex_none().nowrap(), w) } }
+    u.end()
+    u.end()
+}
+priv fn eb.App.intro_title(a: eb.App, mut u: gx.Ui, name: str) needs { eb.Io } {
+    let size: f32 = if a.vw < 414.0 { 28.0 } else if a.mobile() { 32.0 } else { 36.0 }
+    u.label(gx.div().w_full().mt(16.0).mb(16.0).text_size(size).line_height(40.0).heading().semibold().text_color(a.t.center_text), name)
+}
+priv fn eb.App.intro_text(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } {
+    u.el(gx.div().w_full().mb(24.0).text_size(14.0).line_height(20.0).text_color(a.t.center_text))
+    u.bold_runs(s, 700)
+    u.end()
+}
+priv fn eb.App.intro_favorite(a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let fav = a.is_favorite(ch)
+    a.intro_button(mut u, if fav { "star-fill" } else { "star" }, if fav { "Favorited" } else { "Favorite" }, fav, .Intro(.Favorite(ch.clone())))
+}
+priv fn eb.App.intro_header(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    if a.may_edit_header(c) { a.intro_button(mut u, "pencil", "Set header", false, .Intro(.Header(c.id.clone()))) }
+}
+priv fn eb.App.intro_notify(a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } { a.intro_button(mut u, "bell-ring", "Notifications", false, .Intro(.Notify(ch.clone()))) }
+
+pub fn eb.App.render_intro(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let .Some(i) = a.channels.find(a.channel_id) else { return }
+    let c = a.channels.list[i].clone()
+    if a.total_users < 0 { u.out.push(.Intro(.CountPeople)) }
+    let few = a.total_users < FEW_USERS
+    let archived = c.delete_at != 0
+    u.el(gx.hflex().w_full().justify_center().pb(if a.mobile() { 35.0 } else { 10.0 }))
+    u.el(gx.vflex().items_center().w_full().max_w(648.0).px(24.0).pt(120.0).pb(32.0).text_center().text_size(14.0).line_height(20.0))
+    let row = gx.hflex().justify_center().gap(4.0)
+    let open = false
+    match c.kind {
+        "D" => {
+            let id = a.dm_user(c) ?? ""
+            if a.users.get(id) is .Some(x) {
+                let name = a.user_name(x)
+                u.el(gx.div().relative().size(96.0).rounded(eb.widgets.avatar_radius(92.0) + 2.0).border_2().border_color(t.center_bg).pointer())
+                u.on_click(.Intro(.Profile(id.clone())))
+                a.avatar(mut u, id, 92.0, gx.UNSET)
+                if !x.is_bot {
+                    u.el(gx.div().absolute().top(67.0).right(7.0).size(24.0))
+                    a.status_dot(mut u, id, t.center_bg, 96.0)
+                    u.end()
+                }
+                u.end()
+                a.intro_title(mut u, name)
+                a.intro_text(mut u, a.fmt("This is the start of your direct message history with {teammate}. Messages and files shared here are not shown to anyone else.", [("teammate", name)]))
+                u.el(row)
+                a.intro_favorite(mut u, c.id)
+                a.intro_header(mut u, c)
+                open = true
+            } else { a.intro_text(mut u, a.tr("This is the start of your direct message history with this teammate. Messages and files shared here are not shown to anyone else.")) }
+        }
+        "G" => {
+            let people: Vec<str> = []
+            for part in c.display_name.split(",") {
+                let n = part.trim()
+                if n != a.me.username { if a.user_named(n) is .Some(x) { people.push(x.id.clone()) } }
+            }
+            let start = a.tr("This is the start of your group message history with these teammates. ").to_owned()
+            if people.is_empty() { a.intro_text(mut u, start) } else {
+                u.el(gx.hflex().justify_center())
+                for id in people {
+                    u.el(gx.div().mx(-8.0).rounded(eb.widgets.avatar_radius(68.0) + 2.0).border_2().border_color(t.center_bg))
+                    a.avatar(mut u, id, 68.0, gx.UNSET)
+                    u.end()
+                }
+                u.end()
+                a.intro_title(mut u, a.chan_name(c))
+                let level = a.me.np("desktop")
+                if level.is_empty() || level == "mention" { level = "all" }
+                if a.members.get(c.id) is .Some(m) {
+                    let own = m.notify_props.get_cloned_str("desktop") ?? ""
+                    if m.muted() { level = "muted" } else if !own.is_empty() && own != "default" { level = own }
+                }
+                let words = match level {
+                    "muted" => a.tr("This group message is currently <b>muted</b>, so you will not be notified.")
+                    "mention" => a.tr("You have selected to be notified <b>only when mentioned</b> in this group message.")
+                    "none" => a.tr("You have selected to <b>never</b> be notified in this group message.")
+                    _ => a.tr("You'll be notified <b>for all activity</b> in this group message.")
+                }
+                a.intro_text(mut u, "$start$words")
+                u.el(row)
+                a.intro_favorite(mut u, c.id)
+                a.intro_header(mut u, c)
+                a.intro_notify(mut u, c.id)
+                open = true
+            }
+        }
+        _ => {
+            let private = c.kind == "P"
+            if c.name == "town-square" || c.name == "off-topic" {
+                let town = c.name == "town-square"
+                if town { a.illustration(mut u, "intro-town-square.svg", 130.0, 92.0) } else { a.illustration(mut u, "intro-public.svg", 130.0, 102.0) }
+                a.intro_title(mut u, c.display_name)
+                a.intro_text(mut u, a.fmt(if town { "Welcome to {display_name}. Post messages here that you want everyone to see. Everyone automatically becomes a member of this channel when they join the team." }
+                    else { "This is the start of {display_name}, a channel for non-work-related conversations." }, [("display_name", c.display_name.clone())]))
+                u.el(row)
+                open = true
+                if !few {
+                    a.intro_favorite(mut u, c.id)
+                    a.intro_header(mut u, c)
+                    a.intro_notify(mut u, c.id)
+                }
+            } else {
+                a.illustration(mut u, if private { "intro-private.svg" } else { "intro-public.svg" }, 130.0, 102.0)
+                a.intro_title(mut u, c.display_name)
+                let date = a.lang.padded_month_day(a.local(c.create_at), true)
+                let creator = ""
+                if a.users.get(c.creator_id) is .Some(x) { creator = a.user_name(x) } else if !c.creator_id.is_empty() { u.out.push(.Users(.Want(c.creator_id.clone()))) }
+                let args = [("creator", creator.clone()), ("date", date)]
+                let made = if creator.is_empty() { a.fmt(if private { "Private channel created on {date}." } else { "Public channel created on {date}." }, args) }
+                    else { a.fmt(if private { "Private channel created by {creator} on {date}." } else { "Public channel created by {creator} on {date}." }, args) }
+                u.el(gx.hflex().h(17.4).mb(20.0).gap(4.0).text_size(11.0).text_color(t.center_text.alpha(0.75)))
+                u.icon(if private { "lock" } else { "globe" }, 14.0)
+                u.text(made)
+                u.end()
+                let about = if archived { "" } else { a.fmt(if private { "This is the start of {display_name}. Only invited members can see this private channel." } else { "This is the start of {display_name}. Any team member can join and read this channel." }, [("display_name", c.display_name.clone())]) }
+                if !c.purpose.is_empty() { about = "$about${a.fmt(" This channel's purpose is: {purpose}", [("purpose", c.purpose.clone())])}" }
+                u.label(gx.div().w_full().mb(24.0).text_size(14.0).line_height(20.0).text_color(t.center_text), about)
+                u.el(row)
+                open = true
+                if !few {
+                    a.intro_favorite(mut u, c.id)
+                    if !archived { a.intro_button(mut u, "user-plus", "Add people", false, .Intro(.AddPeople(c.id.clone()))) }
+                    a.intro_header(mut u, c)
+                    if !archived { a.intro_notify(mut u, c.id) }
+                }
+            }
+        }
+    }
+    if open {
+        if few && (c.kind == "O" || c.kind == "P") && a.may_invite() {
+            u.el(gx.hflex().flex_none().h(32.0).px(16.0).gap(6.0).justify_center().rounded(4.0).bg(t.button_bg).text_color(t.button_text).text_size(12.0).semibold().pointer().hover_bg(eb.darker(t.button_bg, 0.1)))
+            u.on_click(.Intro(.Invite))
+            u.icon("email-plus-outline", 14.0)
+            u.text(a.tr("Invite others to the workspace"))
+            u.end()
+        }
+        u.end()
+    }
+    u.end()
+    u.end()
+}

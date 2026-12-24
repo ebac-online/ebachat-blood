@@ -1,0 +1,264 @@
+s	source.livescript
+s	storage.type.function.livescript
+s	punctuation.definition.comment.livescript
+s	comment.line.number-sign.livescript
+s	entity.name.function.livescript
+s	keyword.operator.new.livescript
+s	entity.name.type.instance.livescript
+s	keyword.illegal.livescript
+s	punctuation.definition.string.begin.livescript
+s	string.regexp.livescript
+s	keyword.operator.livescript
+s	keyword.control.livescript
+s	keyword.other.livescript
+s	variable.assignment.livescript
+s	punctuation.separator.key-value,
+s	meta.function.livescript
+s	constant.language.boolean.true.livescript
+s	constant.language.boolean.false.livescript
+s	constant.language.null.livescript
+s	variable.language.livescript
+s	storage.type.class.livescript
+s	entity.name.type.class.livescript
+s	keyword.control.inheritance.livescript
+s	entity.other.inherited-class.livescript
+s	meta.class.livescript
+s	support.class.livescript
+s	entity.name.type.object.livescript
+s	constant.language.livescript
+s	punctuation.terminator.statement.livescript
+s	meta.delimiter.object.comma.livescript
+s	meta.delimiter.method.period.livescript
+s	meta.brace.curly.livescript
+s	meta.brace.round.livescript
+s	meta.brace.square.livescript
+s	meta.function-call.livescript
+s	support.function.console.livescript
+s	support.function.livescript
+s	support.function.prelude.livescript
+s	support.function.semireserved.livescript
+s	support.function.method.array.livescript
+s	support.function.static.array.livescript
+s	support.function.static.object.livescript
+s	support.function.static.math.livescript
+s	support.function.static.number.livescript
+s	variable.other.livescript
+s	comment.block.livescript
+s	storage.type.annotation.livescriptscript
+s	string.quoted.heredoc.livescript
+s	punctuation.definition.string.end.livescript
+s	string.quoted.double.heredoc.livescript
+s	constant.character.escape.livescript
+s	string.quoted.script.livescript
+s	string.array-literal.livescript
+s	meta.variable.assignment.destructured.livescript
+s	variable.other.readwrite.instance.livescript
+s	string.quoted.single.livescript
+s	constant.numeric.livescript
+s	punctuation.section.embedded.livescript
+s	string.quoted.double.livescript
+s	source.livescript.embedded.source
+s	source.livescript.embedded.source.simple
+r	
+r	(?x)⏎  !?[~-]{1,2}>\*?⏎  |<[~-]{1,2}!?⏎  |\(\s* (?=    instanceof[\s)]|and[\s)]|or[\s)]|is[\s)]|isnt[\s)]|in[\s)]|import[\s)]|import\ all[\s)]     |\.|[-+/*%^&<>=|][\b\s)\w$]|\*\*|\%\%)⏎  |      (?<=[\s(]instanceof|[\s(]and|[\s(]or|[\s(]is|[\s(]isnt|[\s(]in|[\s(]import|[\s(]import\ all|[\s(]do|\.|\*\*|\%\%|[\b\s(\w$][-+/*%^&<>=|]) \s*\)
+r	\/\*
+r	(#)(?!\{).*(?m:$)\n?
+r	((?:!|~|!~|~!)?function\*?)\s+([$\w\-]*[$\w]+)
+r	(new)\s+(\w+(?:\.\w*)*)
+r	\b(package|private|protected|public|interface|enum|static)(?!-)\b
+r	'''
+r	"""
+r	``
+r	<\[
+r	/{2}(?![\s=/*+{}?]).*?[^\\]/[igmy]{0,4}(?![a-zA-Z0-9])/{2}
+r	/{2}\n
+r	/{2}
+r	/(?![\s=/*+{}?]).*?[^\\]/[igmy]{0,4}(?![a-zA-Z0-9])
+r	(?x)⏎  \b(?<![\.\$\-@])(⏎    instanceof|new|delete|typeof|and|or|is|isnt|not⏎  )(?!\-|\s*:)\b
+r	<\||\|>
+r	=>
+r	(?x)⏎  \b(?<![\.\$\-@])(?:⏎  return|break|continue|throw⏎  |try|if|while|for|for\s+own|switch|unless|until⏎  |catch|finally|else|nobreak|case|default|fallthrough|when|otherwise|then⏎  |yield⏎  )(?!\-|\s*:)\b
+r	(?x)⏎  and=|or=|%|&|\^|\*|\/|(?<![a-zA-Z$_])(\-)?\-(?!\-?>)|\+\+|\+|⏎  ~(?!~?>)|==|=|!=|<=|>=|<<=|>>=|⏎  >>>=|<>|<(?!\[)|(?<!\])>|(?<!\w)!(?!([~\-]+)?>)|&&|\.\.(\.)?|\s\.\s|\?|\|\||\:|\*=|(?<!\()/=|%=|\+=|\-=|\.=|&=⏎  |\^=
+r	(?x)⏎  \b(?<![\.\$\-@])(?:⏎  function⏎  )(?!\-|\s*:)\b
+r	(?x)⏎  \b(?<![\.\$\-@])(?:⏎  this|throw|then|try|typeof!?|til|to⏎  |continue|const|case|catch|class⏎  |in|instanceof|import|import\s+all|implements|if|is⏎  |default|delete|debugger|do⏎  |for|for\s+own|finally|function|from|fallthrough⏎  |super|switch⏎  |else|nobreak|extends|export|eval⏎  |and|arguments⏎  |new|not⏎  |unless|until⏎  |while|with|when⏎  |of|or|otherwise⏎  |let|var|loop⏎  |match⏎  |by|yield⏎  )(?!\-|\s*:)\b
+r	([a-zA-Z\$_](?:[\w$.-])*)\s*(?!\::)((:)|(=(?!>)))\s*(?!(\s*!?\s*\(.*\))?\s*(!?[~-]{1,2}>\*?))
+r	(?<=\s|^)([\[\{])(?=.*?[\]\}]\s+[:=])
+r	(?x)⏎  (\s*)⏎  (?=[a-zA-Z\$_])⏎  ([a-zA-Z\$_]([\w$.:-])*)\s*⏎  (?=[:=](\s*!?\s*\(.*\))?\s*(!?[~-]{1,2}>\*?))
+r	\b(?<!\.)(true|on|yes)(?!\s*:)\b
+r	\b(?<!\.)(false|off|no)(?!\s*:)\b
+r	\b(?<!\.)(null|void)(?!\s*:)\b
+r	\b(?<!\.)(super|this|extends)(?!\s*:)\b
+r	(class\b)\s+(@?[a-zA-Z$_][\w$.-]*)?(?:\s+(extends)\s+(@?[a-zA-Z$_][\w$.-]*))?
+r	\b(debugger|\\)\b
+r	(?x)\b(⏎  Array|ArrayBuffer|Blob|Boolean|Date|document|event|Function|⏎  Int(8|16|32|64)Array|Math|Map|Number|⏎  Object|Proxy|RegExp|Set|String|WeakMap|⏎  window|Uint(8|16|32|64)Array|XMLHttpRequest⏎)\b
+r	\b(console)\b
+r	\b(Infinity|NaN|undefined)\b
+r	\;
+r	,[ |\t]*
+r	\.
+r	\{|\}
+r	\(|\)
+r	\[|\]\s*
+r	()(@|@@|[$\w\-]*[$\w]+)\s*(`)
+r	`
+r	()(@|@@|[$\w\-]*[$\w]+)(?:(\??\!)|[(])
+r	(@|@@|[$\w\-]*[$\w]+)(\?)? (?!\s*(((by|of|and|or|with|when|unless|if|is|isnt|else|nobreak|for|from|not in|in|catch|til|to|then|import|extends|implements|instanceof)\b)|[=:.*\/+\-%\^<>][ =)]|[`}%*)]|/(?!.*?/)|&&|[.][^.]|=>|\/ +|\||\|\||\-\-|\+\+|\|>|<|\||(?m:$)|\n|\#|/\*))
+r	\| _
+r	\|(?![.])
+r	\|
+r	((?<=console\.)(debug|warn|info|log|error|time(End|-end)|assert))\b
+r	(?x)\b(⏎  decodeURI(Component)?|encodeURI(Component)?|eval|parse(Float|Int)|require⏎)\b
+r	(?x)(?<![.-])\b(⏎  map|filter|reject|partition|find|each|head|tail|last|initial|empty|⏎  values|keys|length|cons|append|join|reverse|fold(l|r)?1?|unfoldr|⏎  and(List|-list)|or(List|-list)|any|all|unique|sum|product|mean|compact|⏎  concat(Map|-map)?|maximum|minimum|scan(l|r)?1?|replicate|slice|apply|⏎  split(At|-at)?|take(While|-while)?|drop(While|-while)?|span|first|⏎  break(It|-it)|list(ToObj|-to-obj)|obj(ToFunc|-to-func)|⏎  pairs(ToObj|-to-obj)|obj(ToPairs|-to-pairs|ToLists|-to-lists)|⏎  zip(All|-all)?(With|-with)?|compose|curry|partial|flip|fix|⏎  sort(With|-with|By|-by)?|group(By|-by)|break(List|-list|Str|-str)|⏎  difference|intersection|union|average|flatten|chars|unchars|repeat|⏎  lines|unlines|words|unwords|max|min|negate|abs|signum|quot|rem|div|mod|⏎  recip|pi|tau|exp|sqrt|ln|pow|sin|cos|tan|asin|acos|atan|atan2|truncate|⏎  round|ceiling|floor|is(It|-it)NaN|even|odd|gcd|lcm|disabled__id⏎)\b(?![.-])
+r	(?x)(?<![.-])\b(that|it|e|_)\b
+r	(?x)((?<=(\.|\]|\)))(⏎  apply|call|concat|every|filter|for(Each|-each)|⏎  from|has(Own|-own)(Property|-property)|index(Of|-of)|⏎  is(Prototype|-prototype)(Of|-of)|join|last(Index|-index)(Of|-of)|⏎  map|of|pop|property(Is|-is)(Enumerable|-enumerable)|push|⏎  reduce(Right|-right)?|reverse|shift|slice|some|sort|⏎  splice|to(Locale|-locale)?(String|-string)|unshift|valueOf⏎))\b(?!-)
+r	(?x)((?<=Array\.)(⏎  isArray⏎))\b
+r	(?x)((?<=Object\.)(⏎  create|define(Propert|-propert)(ies|y)|freeze|⏎  get(Own|-own)(Property|-property)(Descriptors?|Names)|⏎  get(Property|-property)(Descriptor|Names)|getPrototypeOf|⏎  is((Extensible|-extensible)|(Frozen|-frozen)|(Sealed|-sealed))?|⏎  keys|prevent(Extensions|-extensions)|seal⏎))\b
+r	(?x)((?<=Math\.)(⏎  abs|acos|acosh|asin|asinh|atan|atan2|atanh|ceil|cos|cosh|exp|expm1|floor|⏎  hypot|log|log10|log1p|log2|max|min|pow|random|round|sign|sin|sinh|sqrt|⏎  tan|tanh|trunc⏎))\b
+r	(?x)((?<=Number\.)(⏎  is(Finite|Integer|NaN)|to(Integer|-integer)⏎))\b
+r	[\$\w][\w-]*
+r	\*\/
+r	@\w*
+r	\\.
+r	\\(x[0-9A-Fa-f]{2}|[0-2][0-7]{0,2}|3[0-6][0-7]|37[0-7]?|[4-7][0-7]?|.)
+r	\]>
+r	/{2}[imgy]{0,4}
+r	([\]\}]\s*[:=])
+r	(?<![$\w\-])(@)
+r	\\([\\)\s,\};\]])?
+r	'
+r	"
+r	(?<![\$@a-zA-Z_])(([0-9]+r[0-9_]+)|((16r|0[xX])[0-9a-fA-F_]+)|([0-9]+(\.[0-9]+[0-9_]*)?(e[+\-]?[0-9_]+)?)[_a-zA-Z0-9]*)
+r	\#\{
+r	\#
+r	(?<!\\)(#\s).*(?m:$)\n
+r	([a-zA-Z\$_][\w$-]*(\.\w+)*)(?!\-)
+r	([\\)\s,\};\]])
+r	\\(x[0-9A-Fa-f]{2}|[0-2][0-7]{0,2}|3[0-6][0-7]?|37[0-7]?|[4-7][0-7]?|.)
+r	\}
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2		0=2	+3		
+m	3	3	1=2			
+m	4		1=1;2=4			
+m	5		1=5;2=6			
+m	6	7				
+m	7		0=8	+4		
+m	8		0=8	+5		
+m	9		0=8	+6		
+m	10			+7		
+m	11	9				
+m	12			+8		
+m	13			+9		
+m	14	9				
+m	15	10				
+m	16	10				
+m	17	11				
+m	18	11				
+m	19	10				
+m	20	1				
+m	21	12				
+m	22		1=13;3=14,10;4=10			
+m	23		0=10	+10		
+m	24	15	2=4;3=4			
+m	25	16				
+m	26	17				
+m	27	18				
+m	28	19				
+m	29	24	1=20;2=21;3=22;4=23			
+m	30	12				
+m	31	25				
+m	32	26				
+m	33	27				
+m	34	28				
+m	35	29				
+m	36	30				
+m	37	31				
+m	38	32				
+m	39	33				
+i	11
+i	12
+i	13
+i	14
+i	15
+m	40		1=10;2=34;3=10			
+m	41	10				
+m	42		1=10;2=34;3=10			
+m	43		1=34;2=10			
+m	44	11				
+m	45	11				
+m	46	10				
+m	47	35				
+m	48	36				
+m	49	37				
+m	50	38				
+m	51	39				
+m	52	40				
+m	53	41				
+m	54	42				
+m	55	43				
+m	56	44				
+c	45					
+m	57		0=2	<		
+m	58	46				
+c	47					
+m	7		0=48	<		
+c	49					
+m	8		0=48	<		
+m	59	50				
+i	16
+c	51					
+m	9		0=48	<		
+m	60	50				
+c	52					
+m	61			<		
+c	9					
+m	62			<		
+i	17
+i	16
+c	9					
+m	62			<		
+m	60	50				
+i	16
+c	53					
+m	63		0=10	<		
+i	18
+i	11
+i	13
+i	14
+i	15
+c						instance_variable
+m	64	54				
+c						backslash_string
+m	65		0=55	+19		
+c						single_quoted_string
+m	66		0=8	+20		
+c						double_quoted_string
+m	67		0=8	+21		
+c						numeric
+m	68	56				
+c						interpolated_livescript
+m	69		0=57	+22		
+m	70			+23		
+c						embedded_spaced_comment
+m	71	3	1=2			
+c						variable_name
+m	72	13	1=13			
+c		55				
+m	73		0=48	<		
+c	55					
+m	66		0=48	<		
+m	74	50				
+c	58					
+m	67		0=48	<		
+m	60	50				
+i	16
+c	59					
+m	75		0=57	<		
+i	2
+c	60					
+m	0			<		
+i	2

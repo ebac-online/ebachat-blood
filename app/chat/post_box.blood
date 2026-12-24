@@ -1,0 +1,236 @@
+/// What stands around a message box: its length limit, the question before notifying everybody, the
+/// preview, notes about the person written to. Ported from `src/chat/post_box.rs`.
+namespace eb.post_box
+
+/// What only this module keeps.
+pub struct State {
+    preview: [bool; 3] = [false, false, false]
+    /// Each box's text area height when its preview opened: the preview is never shorter, or the box jumped.
+    text_h: [f32; 3] = [0.0, 0.0, 0.0]
+    /// Direct and group messages with no team in common any more: false while it is asked.
+    restricted: Map<str, bool> = Map.new<str, bool>()
+}
+
+pub enum Msg {
+    Toggle(eb.Pane)
+    /// How many time zones a channel's people are in: pane, slash, "@all"…, people.
+    Zones(eb.Pane, bool, bool, i64)
+    Confirmed(eb.Pane, bool)
+    Teams(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Toggle(p) => a.toggle_preview(mut u, p)
+        .Zones(p, slash, here, people) => {
+            let zones: u64 = 0
+            if r.root() is .Some(n) { zones = eb.js.list(n).len() }
+            let q = a.notify_question(here, people, zones)
+            a.ask(mut u, "Confirm sending notifications to entire channel", q, "Confirm", .PostBox(.Confirmed(p, slash)))
+        }
+        .Confirmed(p, slash) => a.submit_confirmed(mut u, p, slash)
+        .Teams(ch) => if r.ok {
+            let common = true
+            if r.root() is .Some(n) { common = n.is_array() && n.len() > 0 }
+            a.s.post_box.restricted.insert(ch, !common)
+        } else { let _ = a.s.post_box.restricted.remove(ch) }
+    }
+    u.dirty = true
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// The preview has the keyboard while it shows: Enter sends as in the box.
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    let panes: [eb.Pane; 3] = [.Center, .Rhs, .Edit]
+    for p in panes {
+        if u.focus != preview_id(p) { continue }
+        if code == gx.KEY_ENTER && !m.shift && a.enter_sends(mut u, p, m.cmd) { a.send(mut u, p); return true }
+        if code == 112 && m.cmd && m.opt { a.toggle_preview(mut u, p); return true }
+    }
+    false
+}
+priv fn preview_id(p: eb.Pane) -> u64 { gx.id2("preview", p.ix()) }
+
+// ---- Mentions of everybody -----------------------------------------------------------------------
+
+/// The text without its code: names in it notify nobody.
+fn without_code(text: str) -> str {
+    let out: str = ""
+    let fenced = false
+    for l in text.lines() {
+        let line = l.clone()
+        let start = line.trim_start()
+        if start.starts_with("```") || start.starts_with("~~~") { fenced = !fenced } else if !fenced {
+            let i: u64 = 0
+            while eb.paste.at(line, "`", i) is .Some(a) {
+                out.push(line[i..a])
+                let b = a
+                while b < line.len() && line.byte(b) == '`' { b += 1 }
+                if eb.paste.at(line, line[a..b].clone(), b) is .Some(end) { out.push(" "); i = end + b - a } else { out.push(line[a..line.len()]); i = line.len() }
+            }
+            out.push(line[i..line.len()])
+        }
+        out.push("\n")
+    }
+    out
+}
+fn wordy(b: u8) -> bool { eb.letter(b) || eb.digit(b) || b == '_' }
+/// Is the "@" at byte `i` the start of a name, not the middle of an address?
+fn starts_name(text: str, i: u64) -> bool {
+    let j = i
+    while j > 0 && text.byte(j - 1) == '_' { j -= 1 }
+    j == 0 || !wordy(text.byte(j - 1))
+}
+fn says(text: str, word: str) -> bool {
+    let low = eb.lower(text)
+    for i in 0..low.len() {
+        if low.byte(i) != '@' || !starts_name(low, i) || !std.text.matches_at(low, i + 1, word) { continue }
+        let j = i + 1 + word.len()
+        while j < low.len() && (low.byte(j) == '.' || low.byte(j) == '-' || low.byte(j) == '_') { j += 1 }
+        if j == low.len() || !(eb.letter(low.byte(j)) || eb.digit(low.byte(j))) { return true }
+    }
+    false
+}
+pub fn has_at_mention(text: str) -> bool {
+    for i in 0..text.len() {
+        if text.byte(i) != '@' || i + 1 == text.len() || !starts_name(text, i) { continue }
+        let b = text.byte(i + 1)
+        if wordy(b) || b == '.' || b == '-' { return true }
+    }
+    false
+}
+/// `here`: only "@here" was written.
+priv fn eb.App.notify_question(a: eb.App, here: bool, people: i64, zones: u64) -> str {
+    let en: str = if here {
+        if zones > 0 { "By using <b>@here</b> you are about to send notifications to at least <b>{totalMembers} other people</b> in <b>{timezones, number} {timezones, plural, one {timezone} other {timezones}}</b>. Are you sure you want to do this?" }
+        else { "By using <b>@here</b> you are about to send notifications to at least <b>{totalMembers} other people</b>. Are you sure you want to do this?" }
+    } else if zones > 0 { "By using <b>@all</b> or <b>@channel</b> you are about to send notifications to <b>{totalMembers} people</b> in <b>{timezones, number} {timezones, plural, one {timezone} other {timezones}}</b>. Are you sure you want to do this?" }
+    else { "By using <b>@all</b> or <b>@channel</b> you are about to send notifications to <b>{totalMembers} people</b>. Are you sure you want to do this?" }
+    a.fmt(en, [("totalMembers", "$people"), ("timezones", "$zones")])
+}
+/// "@all" in a channel of more than five people: asks first. True: it asks.
+pub fn eb.App.ask_before_notifying_all(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, ch: str, text: str, slash: bool) -> bool needs { eb.Io } {
+    if !a.config_is("EnableConfirmNotificationsToChannel") { return false }
+    if a.channel_perms_known(ch) && !a.may_in(ch, "use_channel_mentions") { return false }
+    let members = a.member_counts.get(ch) ?? 1
+    if members <= 5 { return false }
+    let t = without_code(text)
+    let all = says(t, "all") || says(t, "channel")
+    if !all && !says(t, "here") { return false }
+    a.get_or("/channels/$ch/timezones", .PostBox(.Zones(pane, slash, !all, members - 1)))
+    true
+}
+
+// ---- The length ----------------------------------------------------------------------------------
+
+pub fn eb.App.max_post_size(a: eb.App) -> u64 {
+    let n = std.text.parse_u64(a.prefs.cfg("MaxPostSize")) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
+    if n == 0 { 4000 } else { n }
+}
+pub fn eb.App.length_error(a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> Option<str> needs { eb.Io } {
+    let limit = a.max_post_size()
+    let text = a.box_text(u, pane)
+    if text.len() <= limit { return .None }
+    let n = eb.channel_settings.js_len(text)
+    if n <= limit { return .None }
+    .Some(a.fmt("Your message is too long. Character count: {length}/{limit}", [("length", "$n"), ("limit", "$limit")]))
+}
+
+// ---- The preview ---------------------------------------------------------------------------------
+
+pub fn eb.App.toggle_preview(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let i = pane.ix()
+    let on = !a.s.post_box.preview[i]
+    if on { if u.rect_of(eb.composer.text_id(pane)) is .Some(b) { a.s.post_box.text_h[i] = b.3 } }
+    a.s.post_box.preview[i] = on
+    u.focus_on(if on { preview_id(pane) } else { pane.box() })
+}
+pub fn eb.App.end_preview(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } { if a.previewing(pane) { a.toggle_preview(mut u, pane) } }
+pub fn eb.App.previewing(a: eb.App, pane: eb.Pane) -> bool { a.s.post_box.preview[pane.ix()] }
+pub fn eb.App.render_preview(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let i = pane.ix()
+    u.el(gx.div().min_h(a.s.post_box.text_h[i]).pl(16.0).pr(50.0).pt(20.0).pb(12.0).text_size(14.0).line_height(20.0))
+    u.set_id(preview_id(pane))
+    u.focusable()
+    a.md(mut u, "pv:$i", a.box_text(u, pane), eb.markup.Look { group: gx.id("pv:$i"), lh: 20.0 })
+    u.end()
+}
+pub fn eb.App.preview_button(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let on = a.previewing(pane)
+    let s = gx.div().absolute().top(7.0).right(7.0).rounded(4.0)
+    u.icon_btn_in(if on { s.bg(a.t.button_bg.alpha(0.08)) } else { s }, "eye", 32.0, if on { a.t.button_bg } else { a.t.fg(0.64) }, a.t.fg(0.08))
+    // The words are a line of the shortcuts' list, its keys after a tab.
+    let label: str = a.tr("Show/Hide Preview:\tCtrl|Alt|P").to_owned()
+    if eb.paste.at(label, "\t", 0) is .Some(j) { label = label[0..j].trim() }
+    if label.ends_with(":") { label = label[0..label.len() - 1].clone() }
+    u.tip(eb.widgets.tip_keys(label, ["Ctrl", "Alt", "P"]))
+    u.on_click(.PostBox(.Toggle(pane)))
+    u.end()
+}
+
+// ---- Who may write, and notes about them -----------------------------------------------------------
+
+pub fn eb.App.read_only(a: eb.App, c: eb.Channel) -> bool { a.channel_perms_known(c.id) && !a.may_in(c.id, "create_post") }
+pub fn eb.App.render_read_only(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.label(gx.div().rounded(eb.widgets.CARD_R).border_1().border_color(a.t.fg(0.16)).bg(a.t.center_bg).px(16.0).pt(13.0).pb(12.0).text_size(14.0).text_color(a.t.fg(0.64)), a.tr("This channel is read-only. Only members with permission can post here."))
+}
+/// Where direct messages are kept inside teams (`RestrictDirectMessage`): one with nobody of a common
+/// team can only be read. Asks the server the first time.
+pub fn eb.App.restricted_dm(mut a: eb.App, mut u: gx.Ui, c: eb.Channel) -> bool needs { eb.Io } {
+    if (c.kind != "D" && c.kind != "G") || a.prefs.cfg("RestrictDirectMessage") != "team" { return false }
+    if !a.s.post_box.restricted.contains(c.id) {
+        a.s.post_box.restricted.insert(c.id.clone(), false)
+        a.get_or("/channels/${c.id}/common_teams", .PostBox(.Teams(c.id.clone())))
+    }
+    a.is_restricted(c.id)
+}
+pub fn eb.App.is_restricted(a: eb.App, ch: str) -> bool { a.s.post_box.restricted.lookup(ch) ?? false }
+
+fn late(hour: u32) -> bool { hour >= 22 || hour < 6 }
+/// The time zone a person lives in, "UTC" when it is not known.
+pub fn zone_of(x: eb.User) -> str {
+    let k: str = if (x.timezone.get_cloned_str("useAutomaticTimezone") ?? "") == "false" { "manualTimezone" } else { "automaticTimezone" }
+    let z = x.timezone.get_cloned_str(k) ?? ""
+    if z.is_empty() { "UTC" } else { z }
+}
+pub fn eb.App.time_there(a: eb.App, x: eb.User) -> eb.Time needs { eb.Io } {
+    let off = eb.native.Sys.zone_offset(zone_of(x), a.now_ms).to_i64()
+    eb.Time.at(a.now_ms, if off < -86400 { 0 } else { off }) // an unknown zone counts as UTC
+}
+pub fn eb.App.dm_notes(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
+    let .Some(id) = a.dm_user(c) else { return }
+    let .Some(x) = a.users.get(id) else { return }
+    let name = a.user_name(x)
+    let note = gx.hflex().px(24.0).py(8.0).gap(2.0).text_size(12.0).text_color(a.t.fg(0.75))
+    if a.status(id) == "dnd" {
+        u.el(note)
+        u.el(gx.div().text_color(gx.rgb(0xd24b4e)))
+        u.icon("circle-minus", 14.0)
+        u.end()
+        u.bold_runs(a.fmt("{displayName} is set to <b>Do Not Disturb</b>", [("displayName", name.clone())]), 600)
+        u.end()
+    }
+    let there = a.time_there(x)
+    if !x.is_bot && late(there.hour) {
+        u.el(note)
+        u.icon("moon", 16.0)
+        u.bold_runs(a.fmt("The time for {user} is {time}", [("user", name), ("time", "<b>${a.lang.time_hm(there, a.prefs.military())}</b>")]), 600)
+        u.end()
+    }
+}
+
+test "mentions of everybody, outside code" {
+    assert says("hey @all!", "all") && says("@Channel.", "channel") && says("(@here)", "here") && says("_@all_", "all")
+    assert !says("mail@all", "all") && !says("@allen", "all") && !says("a_@all", "all") && !says("@all.x", "all")
+    assert without_code("a `@all` b\n```\n@here\n```\nc ``x`y`` d `open") == "a   b\n\n\n\nc   d `open\n"
+    assert has_at_mention("hi @bob") && has_at_mention("@.x") && !has_at_mention("a@b") && !has_at_mention("@ x") && !has_at_mention("@")
+    assert late(22) && late(5) && !late(6) && !late(21)
+}
+test "how long a message is" {
+    let a = eb.App {}
+    assert a.max_post_size() == 4000
+    a.prefs.server.insert("MaxPostSize", "16383")
+    assert a.max_post_size() == 16383
+    assert a.notify_question(true, 7, 0) == "By using <b>@here</b> you are about to send notifications to at least <b>7 other people</b>. Are you sure you want to do this?"
+    assert a.notify_question(false, 7, 1).contains("<b>7 people</b> in <b>1 timezone</b>")
+}

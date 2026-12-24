@@ -1,0 +1,572 @@
+/// Painting: turns the placed tree into the host's quads, pictures and glyph runs, in GPUI's order.
+namespace gx
+
+/// One primitive's place in the paint order.
+@derive(Copy)
+struct Box {
+    x0: f32 = 0.0
+    y0: f32 = 0.0
+    x1: f32 = 0.0
+    y1: f32 = 0.0
+    /// Draw band * 8 + rank.
+    ord: u32 = 0
+}
+
+@derive(Copy)
+struct Link { box: u32 = 0, next: u32 = 0xffffffff }
+
+pub struct Painter {
+    quads: Vec<ui.engine.QuadInst> = []
+    images: Vec<ui.engine.ImageInst> = []
+    runs: Vec<ui.engine.TextRun> = []
+    clips: Vec<ui.engine.ClipRect> = []
+    clip_keys: Vec<Hit> = []
+    tris: Vec<ui.engine.TriInst> = []
+    icons: Vec<ui.engine.IconRun> = []
+    strokes: Vec<ui.engine.StrokeInst> = []
+    boxes: Vec<Box> = []
+    links: Vec<Link> = []
+    heads: Vec<u32> = []
+    cols: u64 = 0
+    rows: u64 = 0
+}
+
+const R_QUAD: u32 = 0
+const R_IMG: u32 = 2
+const R_TEXT: u32 = 5
+priv const CELL: f32 = 96.0
+
+@inline
+priv fn f4(a: f32, b: f32, c: f32, d: f32) -> simd<f32, 4> { std.simd.f32x4.from_array([a, b, c, d]) }
+@inline
+priv fn h4(a: f32, b: f32, c: f32, d: f32) -> simd<f16, 4> { std.simd.f16x4.from_array([a.to_f16(), b.to_f16(), c.to_f16(), d.to_f16()]) }
+
+fn Painter.start(mut p: Painter, w: f32, h: f32) {
+    p.quads.clear()
+    p.images.clear()
+    p.runs.clear()
+    p.clips.clear()
+    p.clip_keys.clear()
+    p.boxes.clear()
+    p.links.clear()
+    p.heads.clear()
+    p.cols = (w / CELL).to_u64() + 1
+    p.rows = (h / CELL).to_u64() + 1
+    for _ in 0..p.cols * p.rows { p.heads.push(NIL) }
+}
+
+/// The band this primitive draws in: above whatever it covers that was painted before it.
+/// The host draws a band's quads first, then pictures, then text.
+fn Painter.band(mut p: Painter, rank: u32, x0: f32, y0: f32, x1: f32, y1: f32) -> u32 {
+    let c0 = fmax(x0 / CELL, 0.0).to_u64()
+    let r0 = fmax(y0 / CELL, 0.0).to_u64()
+    let c1 = std.num.min(fmax(x1 / CELL, 0.0).to_u64(), p.cols - 1)
+    let r1 = std.num.min(fmax(y1 / CELL, 0.0).to_u64(), p.rows - 1)
+    let ord: u32 = rank
+    for r in r0..r1 + 1 {
+        for c in c0..c1 + 1 {
+            let l = p.heads[r * p.cols + c]
+            while l != NIL {
+                let k = p.links[l.to_u64()]
+                let b = p.boxes[k.box.to_u64()]
+                if b.ord >= ord && x0 < b.x1 && x1 > b.x0 && y0 < b.y1 && y1 > b.y0 {
+                    let band = b.ord / 8
+                    ord = (if b.ord % 8 > rank { band + 1 } else { band }) * 8 + rank
+                }
+                l = k.next
+            }
+        }
+    }
+    let i = p.boxes.len().to_u32()
+    p.boxes.push(Box { x0, y0, x1, y1, ord })
+    for r in r0..r1 + 1 {
+        for c in c0..c1 + 1 {
+            let at = r * p.cols + c
+            let next = p.heads[at]
+            // A primitive that covers the whole cell hides what was there from later questions.
+            if x0 <= c.to_f32() * CELL && x1 >= (c + 1).to_f32() * CELL && y0 <= r.to_f32() * CELL && y1 >= (r + 1).to_f32() * CELL { next = NIL }
+            p.links.push(Link { box: i, next })
+            p.heads[at] = (p.links.len() - 1).to_u32()
+        }
+    }
+    std.num.min(ord / 8, 255)
+}
+
+/// Clip rectangles by index, for runs (`r` is a corner radius, device pixels).
+priv fn Painter.clip(mut p: Painter, k: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32) -> u32 {
+    let n = p.clip_keys.len()
+    let i = n
+    while i > 0 && n - i < 8 {
+        i -= 1
+        let c = p.clip_keys[i]
+        if c.x0 == x0 && c.y0 == y0 && c.x1 == x1 && c.y1 == y1 && c.n == r.to_u32() { return i.to_u32() }
+    }
+    p.clip_keys.push(Hit { n: r.to_u32(), x0, y0, x1, y1 })
+    let q = r / k
+    p.clips.push(ui.engine.ClipRect { rect: f4(x0 / k, y0 / k, (x1 - x0) / k, (y1 - y0) / k), radii: f4(q, q, q, q) })
+    n.to_u32()
+}
+
+/// The clip in force, device pixels.
+@derive(Copy)
+struct Clip {
+    x0: f32 = 0.0
+    y0: f32 = 0.0
+    x1: f32 = 0.0
+    y1: f32 = 0.0
+}
+
+@derive(Copy)
+struct Radii { tl: f32 = 0.0, tr: f32 = 0.0, br: f32 = 0.0, bl: f32 = 0.0 }
+
+@inline
+fn Clip.sees(c: Clip, x0: f32, y0: f32, x1: f32, y1: f32) -> bool { x1 > c.x0 && x0 < c.x1 && y1 > c.y0 && y0 < c.y1 && x1 > x0 && y1 > y0 }
+
+/// A filled, bordered, rounded box; all in device pixels, colours straight sRGB.
+fn Ui.quad(mut u: Ui, kind: u32, x: f32, y: f32, w: f32, h: f32, r: Radii, fill: Color, bt: f32, br: f32, bb: f32, bl: f32, ink: Color, extra_x: f32, extra_y: f32, c: Clip) {
+    let pad = if kind == 9 { 3.0 * extra_x } else { 0.0 }
+    if !c.sees(x - pad, y - pad, x + w + pad, y + h + pad) { return }
+    let k = u.host_scale()
+    let band = u.p.band(R_QUAD, fmax(x - pad, c.x0), fmax(y - pad, c.y0), fmin(x + w + pad, c.x1), fmin(y + h + pad, c.y1))
+    let inside = x - pad >= c.x0 && y - pad >= c.y0 && x + w + pad <= c.x1 && y + h + pad <= c.y1
+    let clip = if inside { f4(0.0, 0.0, 0.0, 0.0) } else { f4(c.x0 / k, c.y0 / k, (c.x1 - c.x0) / k, (c.y1 - c.y0) / k) }
+    u.p.quads.push(ui.engine.QuadInst {
+        rect: f4(x / k, y / k, w / k, h / k)
+        clip
+        kind
+        flags: band << 8
+        radii: h4(r.tl / k, r.tr / k, r.br / k, r.bl / k)
+        border: h4(bt / k, br / k, bb / k, bl / k)
+        fill: h4(fill.r, fill.g, fill.b, fill.a)
+        second_ink: h4(ink.r, ink.g, ink.b, ink.a)
+        shadow: h4(if kind == 9 { extra_x / k } else { extra_x }, extra_y, 0.0, 0.0)
+    })
+}
+
+fn Ui.fill(mut u: Ui, x: f32, y: f32, w: f32, h: f32, r: f32, col: Color, c: Clip) {
+    u.quad(8, x, y, w, h, Radii { tl: r, tr: r, br: r, bl: r }, col, 0.0, 0.0, 0.0, 0.0, CLEAR, 0.0, 0.0, c)
+}
+
+priv fn Ui.shadow(mut u: Ui, x: f32, y: f32, w: f32, h: f32, r: Radii, dy: f32, blur: f32, spread: f32, a: f32, c: Clip) {
+    let k = u.scale
+    let x0 = (x - spread * k).floor()
+    let y0 = (y + dy * k - spread * k).floor()
+    let x1 = (x + w + spread * k).ceil()
+    let y1 = (y + h + dy * k + spread * k).ceil()
+    u.quad(9, x0, y0, x1 - x0, y1 - y0, r, Color { r: 0.0, g: 0.0, b: 0.0, a }, 0.0, 0.0, 0.0, 0.0, CLEAR, blur * k, 0.0, c)
+}
+
+/// Mattermost's elevations 1 to 6 (down, blur, darkness) and the shadow of its lists under inputs.
+const LIFTS: [(f32, f32, f32); 7] = [(2.0, 3.0, 0.08), (4.0, 6.0, 0.12), (6.0, 14.0, 0.12), (8.0, 24.0, 0.12), (12.0, 32.0, 0.12), (20.0, 32.0, 0.12), (4.0, 11.0, 0.1)]
+/// `Style { shadow: LIFT + 3, .. }`: elevation 3.
+pub const LIFT: u8 = 20
+/// `Style.ring`.
+const RING: u8 = 11
+/// Tailwind's shadow scale, as gpui's `shadow_xs` .. `shadow_2xl`.
+priv fn Ui.shadows(mut u: Ui, n: u8, x: f32, y: f32, w: f32, h: f32, r: Radii, a: f32, c: Clip) {
+    if n == 1 {
+        u.shadow(x, y, w, h, r, 1.0, 2.0, 0.0, 0.05 * a, c)
+    } else if n == 2 {
+        u.shadow(x, y, w, h, r, 1.0, 3.0, 0.0, 0.1 * a, c)
+        u.shadow(x, y, w, h, r, 1.0, 2.0, -1.0, 0.1 * a, c)
+    } else if n == 3 {
+        u.shadow(x, y, w, h, r, 4.0, 6.0, -1.0, 0.1 * a, c)
+        u.shadow(x, y, w, h, r, 2.0, 4.0, -2.0, 0.1 * a, c)
+    } else if n == 4 {
+        u.shadow(x, y, w, h, r, 10.0, 15.0, -3.0, 0.1 * a, c)
+        u.shadow(x, y, w, h, r, 4.0, 6.0, -4.0, 0.1 * a, c)
+    } else if n == 5 {
+        u.shadow(x, y, w, h, r, 20.0, 25.0, -5.0, 0.1 * a, c)
+        u.shadow(x, y, w, h, r, 8.0, 10.0, -6.0, 0.1 * a, c)
+    } else if n == 6 {
+        u.shadow(x, y, w, h, r, 25.0, 50.0, -12.0, 0.25 * a, c)
+    } else if n > LIFT {
+        let l = LIFTS[std.num.min((n - LIFT - 1).to_u64(), 6)]
+        u.shadow(x, y, w, h, r, l.0, l.1, 0.0, l.2 * a, c)
+    } else if n == 9 {
+        // The colour picker, and (10) its handle.
+        u.shadow(x, y, w, h, r, 0.0, 2.0, 0.0, 0.3 * a, c)
+        u.shadow(x, y, w, h, r, 4.0, 8.0, 0.0, 0.3 * a, c)
+    } else if n == 10 {
+        u.shadow(x, y, w, h, r, 1.0, 4.0, 0.0, 0.37 * a, c)
+    } else if n >= 7 {
+        // The cards on the window's frame: 7 on a light theme, 8 on a dark one.
+        u.shadow(x, y, w, h, r, 0.0, 3.0, 1.0, (if n == 7 { 0.1 } else { 0.35 }) * a, c)
+    }
+}
+
+/// A picture in a box, tinted; `r` rounds its corners.
+fn Ui.picture(mut u: Ui, img: u32, x: f32, y: f32, w: f32, h: f32, r: f32, u0: f32, v0: f32, u1: f32, v1: f32, tint: Color, c: Clip) {
+    if img == 0 || !c.sees(x, y, x + w, y + h) { return }
+    let k = u.host_scale()
+    // Only the part inside the clip is drawn; the rounded mask stays that of the whole picture.
+    let ax = fmax(x, c.x0)
+    let ay = fmax(y, c.y0)
+    let bx = fmin(x + w, c.x1)
+    let by = fmin(y + h, c.y1)
+    let flags = u.p.band(R_IMG, ax, ay, bx, by) << 8
+    if r > 0.5 { flags = flags | 32 | (u.p.clip(k, x, y, x + w, y + h, r) << 16) }
+    let du = (u1 - u0) / w
+    let dv = (v1 - v0) / h
+    u.p.images.push(ui.engine.ImageInst {
+        rect: f4(ax / k, ay / k, (bx - ax) / k, (by - ay) / k)
+        clip: f4(0.0, 0.0, 0.0, 0.0)
+        uv: f4(u0 + (ax - x) * du, v0 + (ay - y) * dv, u1 - (x + w - bx) * du, v1 - (y + h - by) * dv)
+        tint: h4(tint.r * tint.a, tint.g * tint.a, tint.b * tint.a, tint.a)
+        image: img
+        flags
+    })
+}
+
+priv fn byte_of(v: f32) -> u8 { fmin(fmax(v * 255.0 + 0.5, 0.0), 255.0).to_u8() }
+
+/// One shaped stretch of the frame's text at (`x`, baseline `y`), device pixels.
+fn Ui.glyphs(mut u: Ui, a: u32, b: u32, face: u8, size: f32, x: f32, y: f32, w: f32, col: Color, c: Clip) needs { ui.WindowHost } {
+    if a >= b || col.a <= 0.0 { return }
+    let k = u.host_scale()
+    let m = u.face_m(face, size)
+    let bh = size * 2.0 * u.scale
+    if !c.sees(x - 4.0, y - m.asc - 2.0, x + w + 4.0, y + m.desc + 2.0) { return }
+    let band = u.p.band(R_TEXT, fmax(x, c.x0), fmax(y - m.asc, c.y0), fmin(x + w, c.x1), fmin(y + m.desc, c.y1))
+    let ix = u.p.clip(k, c.x0, c.y0, c.x1, c.y1, 0.0)
+    let base = snap(y)
+    u.p.runs.push(ui.engine.TextRun {
+        rect: f4(x / k, (base - (bh + m.asc - m.desc) * 0.5) / k, w / k + 4.0, bh / k)
+        clip: f4(std.f32.from_bits(ix), std.f32.from_bits(band), 0.0, 0.0)
+        byte_off: a
+        byte_len: b - a
+        size_milli: (size * u.zoom * 16.0).round().to_u16()
+        face
+        align: ui.engine.RUN_BANDED | ui.engine.RUN_CLIP_INDEX
+        rgba: [byte_of(col.r), byte_of(col.g), byte_of(col.b), byte_of(col.a)]
+        shift: std.simd.f32x2.from_array([0.0, 0.0])
+        loose: 0.0
+        fade_y: 0.0
+    })
+}
+
+/// What Windows shows in Segoe UI Emoji without U+FE0F after it (asked of `IDWriteFontFallback`), and so the original.
+const EMOJI: [(u32, u32); 69] = [
+    (0x2139, 0x2139), (0x231A, 0x231B), (0x2328, 0x2328), (0x23CF, 0x23CF), (0x23E9, 0x23F3), (0x23F8, 0x23FA), (0x25FD, 0x25FE), (0x2600, 0x2604),
+    (0x260E, 0x260E), (0x2611, 0x2611), (0x2614, 0x2615), (0x2618, 0x2618), (0x2620, 0x2620), (0x2622, 0x2623), (0x2626, 0x2626), (0x262A, 0x262A),
+    (0x262E, 0x262F), (0x2638, 0x263A), (0x2640, 0x2640), (0x2642, 0x2642), (0x2648, 0x2653), (0x265F, 0x265F), (0x2668, 0x2668), (0x267B, 0x267B),
+    (0x267E, 0x267F), (0x2692, 0x2697), (0x2699, 0x2699), (0x269B, 0x269C), (0x26A0, 0x26A1), (0x26A7, 0x26A7), (0x26AA, 0x26AB), (0x26B0, 0x26B1),
+    (0x26BD, 0x26BE), (0x26C4, 0x26C5), (0x26C8, 0x26C8), (0x26CE, 0x26CF), (0x26D1, 0x26D1), (0x26D3, 0x26D4), (0x26E9, 0x26EA), (0x26F0, 0x26F5),
+    (0x26F7, 0x26F8), (0x26FA, 0x26FA), (0x26FD, 0x26FD), (0x2702, 0x2702), (0x2705, 0x2705), (0x2708, 0x270C), (0x270F, 0x270F), (0x2712, 0x2712),
+    (0x2714, 0x2714), (0x2716, 0x2716), (0x271D, 0x271D), (0x2721, 0x2721), (0x2728, 0x2728), (0x2733, 0x2734), (0x2744, 0x2744), (0x2747, 0x2747),
+    (0x274C, 0x274C), (0x274E, 0x274E), (0x2753, 0x2755), (0x2757, 0x2757), (0x2763, 0x2764), (0x2795, 0x2797), (0x27A1, 0x27A1), (0x27B0, 0x27B0),
+    (0x27BF, 0x27BF), (0x2B1B, 0x2B1C), (0x2B50, 0x2B50), (0x2B55, 0x2B55), (0x1F000, 0x1FFFF)
+]
+/// Where the emoji that begins at byte `i` ends; `i` when there is none.
+fn emoji_end(t: [u8], i: u64, end: u64) -> u64 {
+    let (c, n) = scalar(t, i)
+    let e = i + n
+    let (d, m) = if e < end { scalar(t, e) } else { (0u32, 0u64) }
+    let shows = d == 0xFE0F
+    if d != 0xFE0E { for r in EMOJI { if c >= r.0 && c <= r.1 { shows = true; break } } }
+    if !shows { return i }
+    // A flag is two letters.
+    if c >= 0x1F1E6 && c <= 0x1F1FF && d >= 0x1F1E6 && d <= 0x1F1FF { return e + m }
+    for _ in 0..9 {
+        if e >= end { break }
+        let (x, k) = scalar(t, e)
+        if x == 0x200D { e += k; if e < end { e += scalar(t, e).1 } }
+        else if x == 0xFE0F || x == 0x20E3 || (x >= 0x1F3FB && x <= 0x1F3FF) || (x >= 0xE0020 && x <= 0xE007F) { e += k }
+        else { break }
+    }
+    std.num.min(e, end)
+}
+/// Bytes `a..b` of a piece, `x0` the left of its line: letters, and Mattermost's pictures for the emoji among
+/// them, as the original's patched GPUI; the font's own glyph until a picture has come, in colour if none will.
+priv fn Ui.letters(mut u: Ui, pc: Piece, a: u32, b: u32, x0: f32, base: f32, ink: Color, alpha: f32, c: Clip) needs { ui.WindowHost, eb.native.Sys } {
+    let sp = u.spans[pc.span.to_u64()]
+    let from = a
+    let i = a.to_u64()
+    let end = b.to_u64()
+    while i < end {
+        if u.bytes[i] < 0xE2 && !(i + 1 < end && u.bytes[i + 1] == 0xEF) { i += 1; continue }
+        let e = emoji_end(u.bytes, i, end)
+        // Consolas has ☺ ♀ ♂ of its own.
+        if sp.face == FACE_MONO && e == i + 3 { let c = scalar(u.bytes, i).0; if c == 0x263A || c == 0x2640 || c == 0x2642 { e = i } }
+        if e == i { i += 1; continue }
+        let s = std.text.from_utf8_lossy(u.bytes[i..e])
+        let img = u.emoji_img(s)
+        let at = i.to_u32()
+        let xa = x0 + u.x_of(pc, at)
+        if img == 0 {
+            let em = sp.size * u.scale
+            let (w, h, up) = ((x0 + u.x_of(pc, e.to_u32()) - xa).ceil() + 2.0, (em * 1.5).ceil(), (em * 1.1).ceil())
+            let g = u.emoji_glyph(s, em, w.to_u32(), h.to_u32(), up, (ink.r * 255.0).to_u32() << 16 | (ink.g * 255.0).to_u32() << 8 | (ink.b * 255.0).to_u32())
+            if g != 0 {
+                u.glyphs(from, at, sp.face, sp.size, x0 + u.x_of(pc, from), base, xa - x0 - u.x_of(pc, from), ink, c)
+                u.picture(g, snap(xa), snap(base) - up, w, h, 0.0, 0.0, 0.0, 1.0, 1.0, WHITE.alpha(alpha), c)
+                from = e.to_u32()
+            }
+        }
+        if img != 0 {
+            u.glyphs(from, at, sp.face, sp.size, x0 + u.x_of(pc, from), base, xa - x0 - u.x_of(pc, from), ink, c)
+            // The ink of Segoe UI Emoji's glyph, as the original asks for it; a joined one has a place of about this size.
+            let side = (sp.size * u.scale * 0.93).round()
+            let px = snap(xa) + ((x0 + u.x_of(pc, e.to_u32()) - xa - side) / 2.0).floor()
+            let py = snap(base) - (side * 0.875).round()
+            let (cp, n) = scalar(u.bytes, i)
+            if e <= i + n + 3 {
+                let box = std.Vec.filled<f32>(4, 0.0)
+                if eb.native.Sys.emoji_box(cp, sp.size * u.scale, mut box) != 0 {
+                    side = fmin(box[2], box[3])
+                    px = snap(xa) + box[0] + ((box[2] - side) / 2.0).floor()
+                    py = snap(base) + box[1] + ((box[3] - side) / 2.0).floor()
+                }
+            }
+            u.picture(img, px, py, side, side, 0.0, 0.0, 0.0, 1.0, 1.0, WHITE.alpha(alpha), c)
+            from = e.to_u32()
+        }
+        i = e
+    }
+    u.glyphs(from, b, sp.face, sp.size, x0 + u.x_of(pc, from), base, x0 + u.x_of(pc, b) - x0 - u.x_of(pc, from), ink, c)
+}
+
+/// GPUI's wavy underline. A strip of whole waves is drawn once and cut to the word.
+priv fn Ui.wavy(mut u: Ui, x: f32, y: f32, w: f32, col: Color, c: Clip) needs { ui.WindowHost } {
+    let t = snap_stroke(u.scale)
+    let h = t * 3.0
+    let sw = t * 504.0
+    if u.wave == 0 || u.wave_t != t {
+        let (iw, ih) = (sw.to_u64(), h.to_u64())
+        let px = std.Vec.filled<u8>(iw * ih * 4, 255)
+        let f = 2.0 * 3.1415927 * t / h
+        let amp = t * 0.8 / h
+        for j in 0..ih {
+            for i in 0..iw {
+                let sx = (i.to_f32() + 0.5) / h * f
+                let slope = std.f32.cos(sx) * amp * f
+                let d = ((j.to_f32() + 0.5) / h - 0.5 - std.f32.sin(sx) * amp) / std.f32.sqrt(1.0 + slope * slope) * h
+                let away = if d < 0.0 { 0.0 - d } else { d }
+                px[(j * iw + i) * 4 + 3] = (fmax(fmin(0.5 + t * 0.5 - away, 1.0), 0.0) * 255.0).to_u8()
+            }
+        }
+        u.wave = ui.WindowHost.image(u.host, 0, px, iw, ih).to_u32()
+        u.wave_t = t
+    }
+    let at: f32 = 0.0
+    while at < w {
+        let n = fmin(sw, w - at)
+        u.picture(u.wave, x + at, y, n, h, 0.0, 0.0, 0.0, n / sw, 1.0, col, c)
+        at += n
+    }
+}
+
+priv fn Ui.paint_text(mut u: Ui, n: u32, alpha: f32, col: Color, c: Clip, line: bool) needs { ui.WindowHost, eb.native.Sys } {
+    let nd = u.nodes[n.to_u64()]
+    let tx = u.texts[nd.aux.to_u64()]
+    let k = u.scale
+    let li = tx.l0.to_u64()
+    while li < tx.l1.to_u64() {
+        let l = u.tlines[li]
+        let y = nd.ay + l.y
+        if y + l.h > c.y0 && y < c.y1 {
+            let x = nd.ax
+            if tx.align == A_CENTER { x += (nd.aw - l.w) / 2.0 } else if tx.align == A_END { x += nd.aw - l.w }
+            let base = y + l.up
+            if tx.lit { u.paint_found(nd.aux, tx, l, x, y, alpha, c) }
+            if tx.sel != 0 || tx.sa < tx.sb { u.paint_selection(tx, l, x, y, c) }
+            let last_x = x
+            let last_col = col
+            let last_face = tx.face
+            for pi in l.p0.to_u64()..l.p1.to_u64() {
+                let pc = u.pieces[pi]
+                let a = std.num.max(pc.a, l.a)
+                let b = std.num.min(pc.b, l.b)
+                if a >= b { continue }
+                let sp = u.spans[pc.span.to_u64()]
+                let xa = x + u.x_of(pc, a) - l.x
+                let xb = x + u.x_of(pc, b) - l.x
+                if pc.xs == NIL {
+                    let h = picture_h(sp, nd.aw)
+                    let top = if tx.flow { snap(base - rise_of(sp, h, tx.lh, (tx.lh - tx.asc - tx.desc) / 2.0 + tx.asc)) } else { y + ((tx.lh - sp.ih) / 2.0).floor() }
+                    let tint = if !sp.tinted { WHITE.alpha(alpha) } else { (if sp.color.is_set() { sp.color } else { col }).opacity(alpha) }
+                    if sp.img != 0 { u.picture(sp.img, snap(xa), top, fmin(sp.iw, nd.aw), h, 0.0, 0.0, 0.0, 1.0, 1.0, tint, c) }
+                    last_x = xb
+                    continue
+                }
+                let ink = (if sp.color.is_set() { sp.color } else { col }).opacity(alpha)
+                let lit = u.span_over > tx.s0 && u.span_over <= tx.s1 && (u.span_over == pc.span + 1 || (sp.link != 0 && u.spans[u.span_over.to_u64() - 1].link == sp.link))
+                if sp.boxed != 0 {
+                    // Around code: the capitals and a little more, whatever the line's height.
+                    let m = u.face_m(sp.face, sp.size)
+                    let v = sp.size * k * 0.125 + m.desc / 2.0
+                    let (by, bh) = if sp.boxed == 2 { (base - m.cap - v, m.cap + v * 2.0) } else if sp.boxed == 3 { (base - m.asc - (22.0 * k - m.asc - m.desc) / 2.0, 22.0 * k) } else { (base - (tx.olh - m.asc - m.desc) / 2.0 - m.asc, snap(tx.olh)) }
+                    let bx = snap(xa - sp.pl)
+                    let ty = snap(by)
+                    if sp.bg.is_set() { u.fill(bx, ty, snap(xb + sp.pr) - bx, snap(by + bh) - ty, 4.0 * k, sp.bg.opacity(alpha), c) }
+                    if sp.edge.is_set() { u.quad(8, bx, ty, snap(xb + sp.pr) - bx, snap(by + bh) - ty, Radii { tl: 4.0 * k, tr: 4.0 * k, br: 4.0 * k, bl: 4.0 * k }, CLEAR, k, k, k, k, sp.edge.opacity(alpha), 0.0, 0.0, c) }
+                } else if sp.bg.is_set() { u.fill(snap(xa), y, snap(xb) - snap(xa), l.h, 0.0, sp.bg.opacity(alpha), c) }
+                u.letters(pc, a, b, x - l.x, base, ink, alpha, c)
+                if sp.line || line || (lit && sp.hover_line) {
+                    let uy = base + tx.desc * 0.618
+                    u.fill(snap(xa), snap(uy), fmax(snap(xb - xa), 1.0), snap_stroke(k), 0.0, ink, c)
+                }
+                if sp.strike {
+                    let sy = y + (tx.asc * 0.5 + l.up) * 0.5
+                    u.fill(snap(xa), snap(sy), fmax(snap(xb - xa), 1.0), snap_stroke(k), 0.0, ink, c)
+                }
+                if sp.bad { u.wavy(snap(xa), snap(base + tx.desc * 0.618 + 0.25), snap(xb - xa), u.bad_color.opacity(alpha), c) }
+                last_x = xb
+                last_col = ink
+                last_face = sp.face
+            }
+            if l.dots {
+                let a = u.bytes.len().to_u32()
+                u.bytes.push_str("…")
+                u.glyphs(a, a + 3, last_face, tx.size, last_x, base, tx.dots, last_col, c)
+            }
+            if tx.field != 0 { u.paint_caret(tx, li, l, x, y, c) }
+        }
+        li += 1
+    }
+}
+
+/// Paints the frame laid out by `finish` into `u.p`.
+pub fn Ui.paint(mut u: Ui, back: Color) needs { ui.WindowHost, eb.native.Sys } {
+    let w = snap(u.width * u.scale)
+    let h = snap(u.height * u.scale)
+    u.p.start(w, h)
+    let c = Clip { x0: 0.0, y0: 0.0, x1: w, y1: h }
+    u.fill(0.0, 0.0, w, h, 0.0, back, c)
+    u.paint_node(0, 1.0, BLACK, c, false)
+    let prio: u32 = 0
+    let done: u64 = 0
+    while done < u.layers.len() {
+        let next: u32 = 0xffffffff
+        for i in 0..u.layers.len() {
+            let l = u.layers[i]
+            if l.place.prio == prio {
+                // A layer keeps the text colour of where it was declared.
+                u.paint_node(l.n, 1.0, u.color_at(l.parent), c, false)
+                done += 1
+            } else if l.place.prio > prio && l.place.prio < next { next = l.place.prio }
+        }
+        if next == 0xffffffff { break }
+        prio = next
+    }
+}
+
+priv fn Ui.color_at(u: Ui, n: u32) -> Color {
+    let c = n
+    while c != NIL {
+        let s = u.styles[c.to_u64()].color
+        if s.is_set() { return s }
+        c = u.nodes[c.to_u64()].parent
+    }
+    BLACK
+}
+
+priv fn Ui.paint_node(mut u: Ui, n: u32, alpha_in: f32, col_in: Color, c: Clip, line_in: bool) needs { ui.WindowHost, eb.native.Sys } {
+    let ix = n.to_u64()
+    if u.lays[ix].none { return }
+    let nd = u.nodes[ix]
+    if nd.kind == K_TEXT {
+        if c.sees(nd.ax, nd.ay, nd.ax + nd.aw + 1.0, nd.ay + nd.ah + 1.0) { u.paint_text(n, alpha_in, col_in, c, line_in) }
+        return
+    }
+    let clips = u.lays[ix].ox != VISIBLE || u.lays[ix].oy != VISIBLE
+    let x = nd.ax
+    let y = nd.ay
+    let w = nd.aw
+    let h = nd.ah
+    let seen = c.sees(x, y, x + w, y + h)
+    if !seen && (clips || nd.kids == 0) && u.styles[ix].shadow == 0 { return }
+    let s = u.styles[ix]
+    let hv = s.hover_
+    let lit = u.lit(n, hv)
+    if s.invis && !(lit && hv.show) || s.cut && !u.cuts(nd.parent) { return }
+    let alpha = alpha_in * (if lit && hv.opacity >= 0.0 { hv.opacity } else { s.alpha })
+    if alpha <= 0.0 { return }
+    let col = if lit && hv.color.is_set() { hv.color } else if s.color.is_set() { s.color } else { col_in }
+    let line = line_in || (lit && hv.underline)
+    let k = u.scale
+    let half = fmin(w, h) / 2.0
+    let r = Radii { tl: fmin(s.rtl * k, half), tr: fmin(s.rtr * k, half), br: fmin(s.rbr * k, half), bl: fmin(s.rbl * k, half) }
+    let sh = if lit && hv.shadow != 0 { hv.shadow } else { s.shadow }
+    if sh == RING {
+        let (x0, y0) = ((x - k).floor(), (y - k).floor())
+        u.quad(8, x0, y0, (x + w + k).ceil() - x0, (y + h + k).ceil() - y0, r, s.border.opacity(alpha), 0.0, 0.0, 0.0, 0.0, CLEAR, 0.0, 0.0, c)
+    } else if sh != 0 { u.shadows(sh, x, y, w, h, r, alpha, c) }
+    let fill = if lit && hv.bg.is_set() { hv.bg } else { s.fill }
+    if fill.a > 0.0 || (s.fill2.is_set() && s.fill2.a > 0.0) {
+        if s.fill2.is_set() {
+            u.quad(10, x, y, w, h, r, fill.opacity(alpha), 0.0, 0.0, 0.0, 0.0, s.fill2.opacity(alpha), s.gx, s.gy, c)
+        } else {
+            u.quad(8, x, y, w, h, r, fill.opacity(alpha), 0.0, 0.0, 0.0, 0.0, CLEAR, 0.0, 0.0, c)
+        }
+    }
+    if nd.kind == K_FIXED { u.paint_fixed(nd, r.tl, alpha, col, c) }
+    let l = u.lays[ix]
+    let edge = if lit && hv.border.is_set() { hv.border } else { s.border }
+    let cc = c
+    if clips {
+        // The mask lies inside a visible border, along the axes that clip.
+        let b = edge.is_set() && edge.a > 0.0
+        cc = Clip {
+            x0: fmax(c.x0, x + (if b && l.ox != VISIBLE || b && l.ox == VISIBLE && l.oy != VISIBLE { l.bl } else { 0.0 }))
+            y0: fmax(c.y0, y + (if b && l.oy != VISIBLE { l.bt } else { 0.0 }))
+            x1: fmin(c.x1, x + w - (if b { l.br } else { 0.0 }))
+            y1: fmin(c.y1, y + h - (if b && l.oy != VISIBLE { l.bb } else { 0.0 }))
+        }
+        // A long line in an input ends at the padding.
+        if nd.field { if u.fi(nd.id) is .Some(i) { if !u.fields[i].multi {
+            cc.x0 = fmax(cc.x0, x + l.bl + l.pl)
+            cc.x1 = fmin(cc.x1, x + w - l.br - l.pr)
+        } } }
+    }
+    if cc.x1 > cc.x0 && cc.y1 > cc.y0 {
+        let ch = nd.first
+        while ch != NIL {
+            let next = u.nodes[ch.to_u64()].next
+            if !u.nodes[ch.to_u64()].layer { u.paint_node(ch, alpha, col, cc, line) }
+            ch = next
+        }
+    }
+    if edge.a > 0.0 && (l.bt > 0.0 || l.br > 0.0 || l.bb > 0.0 || l.bl > 0.0) {
+        let e = edge.opacity(alpha)
+        u.quad(8, x, y, w, h, r, Color { a: 0.0, ..e }, l.bt, l.br, l.bb, l.bl, e, 0.0, 0.0, c)
+    }
+}
+
+priv fn Ui.paint_fixed(mut u: Ui, nd: Node, r: f32, alpha: f32, col: Color, c: Clip) {
+    let f = u.fixed[nd.aux.to_u64()]
+    if f.img == 0 { return }
+    let tint = (if f.inherit { col } else { f.tint }).opacity(alpha)
+    let x = nd.ax
+    let y = nd.ay
+    let w = nd.aw
+    let h = nd.ah
+    if f.fit == 0 || f.iw <= 0.0 || f.ih <= 0.0 || w <= 0.0 || h <= 0.0 {
+        u.picture(f.img, x, y, w, h, r, 0.0, 0.0, 1.0, 1.0, tint, c)
+        return
+    }
+    let kx = w / f.iw
+    let ky = h / f.ih
+    if f.fit == 1 {
+        let k = fmin(kx, ky)
+        let pw = snap(f.iw * k)
+        let ph = snap(f.ih * k)
+        u.picture(f.img, snap(x + (w - pw) / 2.0), snap(y + (h - ph) / 2.0), pw, ph, r, 0.0, 0.0, 1.0, 1.0, tint, c)
+    } else {
+        let k = fmax(kx, ky)
+        let vw = w / (f.iw * k)
+        let vh = h / (f.ih * k)
+        u.picture(f.img, x, y, w, h, r, (1.0 - vw) / 2.0, (1.0 - vh) / 2.0, (1.0 + vw) / 2.0, (1.0 + vh) / 2.0, tint, c)
+    }
+}
+
+/// Hands the painted frame to the window.
+pub fn Ui.present(mut u: Ui) needs { ui.WindowHost } {
+    let _ = ui.WindowHost.present_frame(u.host, u.p.quads, u.p.tris, u.p.icons, u.p.runs, u.bytes, u.p.strokes, u.p.images, u.p.clips, if u.ticking { 1 } else { 0 }, 0)
+}
+
+test "emoji end where they end" {
+    assert fn_emoji("😀a") == 4 && fn_emoji("a😀") == 0 && fn_emoji("👍🏽 ok") == 8 && fn_emoji("🛡️ x") == 7 && fn_emoji("❤️") == 6 && fn_emoji("❤") == 3
+    assert fn_emoji("🇧🇷🇧🇷") == 8 && fn_emoji("1️⃣2") == 7 && fn_emoji("👩‍💻!") == 11 && fn_emoji("👩‍") == 7 && fn_emoji("⭐⭐") == 3
+}
+fn fn_emoji(s: str) -> u64 { emoji_end(std.bytes.of_str(s), 0, s.len()) }

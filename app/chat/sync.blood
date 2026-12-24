@@ -1,0 +1,127 @@
+/// Edits of the sidebar on their way to the server, and which of several loads is the newest.
+/// Ported from `src/chat/sync.rs`.
+namespace eb.sync
+
+struct Edit { want: str = "", sending: Option<str> = .None, settled: Option<u64> = .None }
+
+/// Values being saved, by id: the last one wins, and a load begun before it landed does not undo it.
+pub struct Pending { t: eb.Table<Edit> = eb.Table<Edit> {} }
+
+pub fn Pending.set(mut p: Pending, id: str, want: str) {
+    let e = Edit { want: want.clone() }
+    if p.t.find(id) is .Some(i) { e.sending = p.t.list[i].sending.clone() }
+    p.t.put(id, e)
+}
+/// What to send now for `id`, if anything.
+pub fn Pending.take(mut p: Pending, id: str) -> Option<str> {
+    let .Some(i) = p.t.find(id) else { return .None }
+    if p.t.list[i].sending.is_some() || p.t.list[i].settled.is_some() { return .None }
+    let v = p.t.list[i].want.clone()
+    p.t.list[i].sending = .Some(v.clone())
+    .Some(v)
+}
+/// The value wanted for `id`, whether it has been sent or not.
+pub fn Pending.want(p: Pending, id: str) -> Option<str> { if p.t.find(id) is .Some(i) { .Some(p.t.list[i].want.clone()) } else { .None } }
+pub fn Pending.waiting(p: Pending) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..p.t.len() { if p.t.list[i].sending.is_none() && p.t.list[i].settled.is_none() { out.push(p.t.keys[i].clone()) } }
+    out
+}
+/// The server took it. True: the value has changed since and must go again.
+pub fn Pending.landed(mut p: Pending, id: str, loads: u64) -> bool {
+    let .Some(i) = p.t.find(id) else { return false }
+    let same = if p.t.list[i].sending is .Some(v) { v == p.t.list[i].want } else { false }
+    p.t.list[i].sending = .None
+    if same { p.t.list[i].settled = .Some(loads); return false }
+    true
+}
+pub fn Pending.failed(mut p: Pending, id: str) -> bool {
+    let .Some(i) = p.t.find(id) else { return false }
+    let same = if p.t.list[i].sending is .Some(v) { v == p.t.list[i].want } else { false }
+    p.t.list[i].sending = .None
+    if same { let _ = p.t.drop(id); return false }
+    true
+}
+pub fn Pending.forget(mut p: Pending, id: str) { let _ = p.t.drop(id) }
+/// The values that go over what load number `load` brought.
+pub fn Pending.over(mut p: Pending, load: u64) -> Vec<(str, str)> {
+    let old: Vec<str> = []
+    for i in 0..p.t.len() { if p.t.list[i].settled is .Some(s) && load > s { old.push(p.t.keys[i].clone()) } }
+    for k in old { let _ = p.t.drop(k) }
+    let out: Vec<(str, str)> = []
+    for i in 0..p.t.len() { out.push((p.t.keys[i].clone(), p.t.list[i].want.clone())) }
+    out
+}
+
+pub struct Sync {
+    loads: u64 = 0
+    channels_at: u64 = 0
+    categories_at: u64 = 0
+    /// Categories as JSON, mutes as "true"/"false", the order of a team's categories with commas.
+    categories: Pending = Pending {}
+    categories_sending: bool = false
+    mutes: Pending = Pending {}
+    order: Pending = Pending {}
+}
+pub fn Sync.started(mut s: Sync) -> u64 { s.loads += 1; s.loads }
+pub fn Sync.fresh_channels(mut s: Sync, n: u64) -> bool { if n <= s.channels_at { return false }; s.channels_at = n; true }
+pub fn Sync.fresh_categories(mut s: Sync, n: u64) -> bool { if n <= s.categories_at { return false }; s.categories_at = n; true }
+pub fn Sync.over_categories(mut s: Sync, load: u64, mut cats: Vec<eb.Category>) {
+    for x in s.categories.over(load) {
+        for i in 0..cats.len() {
+            if cats[i].id != x.0 { continue }
+            let d = eb.js.doc(x.1)
+            if eb.js.root(d) is .Some(n) { cats[i] = eb.Category.read(n) }
+        }
+    }
+}
+pub fn Sync.over_order(mut s: Sync, load: u64, team: str, mut cats: Vec<eb.Category>) {
+    for x in s.order.over(load) { if x.0 == team { in_order(mut cats, x.1.split(",")) } }
+}
+/// Puts categories in the order of `ids`, unknown ones last.
+pub fn in_order(mut cats: Vec<eb.Category>, ids: [str]) {
+    let old = std.mem.take(mut cats)
+    for id in ids { for c in old { if c.id == id { cats.push(c.clone()) } } }
+    for c in old { if !eb.channel_select.has(ids, c.id) { cats.push(c.clone()) } }
+}
+pub fn Sync.over_members(mut s: Sync, load: u64, mut members: eb.Table<eb.Member>) {
+    for x in s.mutes.over(load) {
+        if members.find(x.0) is .Some(i) { members.list[i].notify_props.insert("mark_unread", if x.1 == "true" { "mention" } else { "all" }) }
+    }
+}
+/// Counts the websocket has already moved past those of an answer stay.
+pub fn keep_newer_counts(old_c: eb.Table<eb.Channel>, old_m: eb.Table<eb.Member>, mut channels: eb.Table<eb.Channel>, mut members: eb.Table<eb.Member>) {
+    for i in 0..channels.len() {
+        let id = channels.keys[i].clone()
+        let newer = false
+        if old_c.get(id) is .Some(o) {
+            if o.last_post_at > channels.list[i].last_post_at {
+                newer = true
+                channels.list[i].last_post_at = o.last_post_at
+                channels.list[i].total_msg_count_root = o.total_msg_count_root
+            }
+        }
+        let .Some(m) = members.find(id) else { continue }
+        if old_m.get(id) is .Some(o) {
+            if newer || o.last_viewed_at > members.list[m].last_viewed_at {
+                members.list[m].msg_count_root = o.msg_count_root
+                members.list[m].mention_count_root = o.mention_count_root
+                members.list[m].urgent_mention_count = o.urgent_mention_count
+                members.list[m].last_viewed_at = std.num.max(members.list[m].last_viewed_at, o.last_viewed_at)
+            }
+        }
+    }
+}
+
+test "the last edit wins and an old load does not undo it" {
+    let p = Pending {}
+    p.set("c", "1")
+    assert p.take("c") is .Some(v) && v == "1"
+    p.set("c", "2")
+    assert p.take("c").is_none()
+    assert p.landed("c", 5)
+    assert p.take("c") is .Some(w) && w == "2"
+    assert !p.landed("c", 7)
+    assert p.over(7).len() == 1
+    assert p.over(8).is_empty()
+}

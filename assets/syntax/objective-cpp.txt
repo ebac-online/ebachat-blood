@@ -1,0 +1,1368 @@
+s	source.objc++
+s	punctuation.definition.comment.c
+s	storage.modifier.objc++
+s	meta.preprocessor.objc++
+s	keyword.control.import.objc++
+s	constant.numeric.integer.decimal.objc++
+s	keyword.control.objc++
+s	meta.namespace.objc++
+s	keyword.operator.word.cast.objc++
+s	storage.type.objc++
+s	punctuation.definition.storage.type.objc++
+s	entity.name.type.objc++
+s	punctuation.definition.entity.other.inherited-class.objc++
+s	entity.other.inherited-class.objc++
+s	meta.divider.objc++
+s	comment.block.c
+s	punctuation.section.block.begin.objc++
+s	punctuation.terminator.objc++
+s	keyword.control.import.else.objc++
+s	meta.preprocessor.macro.objc++
+s	keyword.control.import.define.objc++
+s	keyword.control.import.error.objc++
+s	keyword.control.import.include.objc++
+s	keyword.control.import.import.objc++
+s	storage.type.template.objc++
+s	entity.name.namespace.objc++
+s	punctuation.section.generic.end.objc++
+s	punctuation.section.generic.begin.objc++
+s	meta.group.objc++
+s	punctuation.section.group.begin.objc++
+s	meta.function.objc++
+s	meta.toc-list.full-identifier.objc++
+s	punctuation.accessor.double-colon.objc++
+s	entity.name.function.constructor.objc++
+s	entity.name.function.destructor.objc++
+s	entity.name.function.objc++
+s	keyword.operator.objc++
+s	variable.function.objc++
+s	meta.interface-or-protocol.objc++
+s	meta.scope.interface.objc++
+s	meta.implementation.objc++
+s	meta.scope.implementation.objc++
+s	keyword.operator.comparison.c
+s	punctuation.separator.objc++
+s	invalid.illegal.stray-bracket-end.objc++
+s	meta.extern-c.objc++
+s	punctuation.section.block.end.objc++
+s	comment.block.preprocessor.else-branch.objc++
+s	comment.block.preprocessor.if-branch.objc++
+s	entity.name.function.preprocessor.objc++
+s	entity.name.constant.preprocessor.objc++
+s	meta.preprocessor.diagnostic.objc++
+s	string.unquoted.objc++
+s	meta.preprocessor.include.objc++
+s	meta.preprocessor.import.objc++
+s	meta.template.objc++
+s	keyword.operator.alias.objc++
+s	meta.block.objc++
+s	punctuation.section.group.end.objc++
+s	meta.attribute.objc++
+s	constant.other.objc++
+s	meta.function-call.objc++
+s	entity.name.type.using.objc++
+s	keyword.operator.word.objc++
+s	punctuation.accessor.arrow.objc++
+s	punctuation.accessor.dot.objc++
+s	punctuation.section.scope.begin.objc++
+s	punctuation.section.brackets.begin.objc++
+s	punctuation.definition.string.begin.objc++
+s	keyword.operator.variadic.objc++
+s	variable.parameter.objc++
+s	keyword.operator.assignment.objc++
+s	meta.function.parameters.objc++
+s	punctuation.accessor.double-colon.c++
+s	entity.name.function.c++
+s	meta.class.objc++
+s	entity.name.class.forward-decl.objc++
+s	meta.struct.objc++
+s	entity.name.struct.forward-decl.objc++
+s	meta.enum.objc++
+s	entity.name.enum.forward-decl.objc++
+s	meta.union.objc++
+s	entity.name.union.forward-decl.objc++
+s	entity.name.type.typedef.objc++
+s	meta.method-call.objc++
+s	variable.function.member.objc++
+s	variable.other.base-class.objc++
+s	variable.other.readwrite.member.objc++
+s	meta.bracketed.objc++
+s	punctuation.section.scope.end.objc++
+s	support.class.cocoa.objc++
+s	support.function.any-method.objc++
+s	punctuation.separator.arguments.objc++
+s	meta.brackets.objc++
+s	punctuation.section.brackets.end.objc++
+s	meta.preprocessor.macro.parameters.objc++
+s	punctuation.definition.comment.objc++
+s	comment.block.objc++
+s	invalid.illegal.unexpected-end-of-line.objc++
+s	string.quoted.double.include.objc++
+s	punctuation.definition.string.end.objc++
+s	string.quoted.other.lt-gt.include.objc++
+s	entity.name.class.objc++
+s	entity.name.struct.objc++
+s	entity.name.enum.objc++
+s	entity.name.union.objc++
+s	meta.return-type.objc++
+s	punctuation.definition.type.objc++
+s	entity.name.function.name-of-parameter.objc++
+s	meta.function-call.predicate.objc++
+s	support.function.any-method.name-of-parameter.objc++
+s	invalid.illegal.unexpected-character.objc++
+s	storage.modifier.c++
+s	meta.argument-type.objc++
+s	variable.parameter.function.objc++
+s	punctuation.section.class.objc++
+s	meta.static-assert.objc++
+s	punctuation.accessor.objc++
+s	meta.method.destructor.objc++
+s	meta.method.constructor.objc++
+s	meta.method.objc++
+s	meta.method.parameters.objc++
+s	punctuation.separator.initializer-list.objc++
+s	meta.method.constructor.initializer-list.objc++
+r	
+r	(?=\btemplate\b)
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*<)
+r	/\*
+r	^\s*\b(extern)(?=\s+"C(\+\+)?")
+r	^\s*(?=\w)
+r	^\s*((#if)\s+(0*1))\b
+r	^\s*((#if)\s+(0))\b
+r	^\s*(#\s*(?:if|ifdef|ifndef))\b
+r	(?=\S)
+r	\b(using)\s+(namespace)\b
+r	\b(namespace)\s+(?=((?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b)?(?!\s*[;,]))
+r	\b(const_cast|dynamic_cast|reinterpret_cast|static_cast)\b\s*
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(?:<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>)?\s*::\s*\b[\p{L}_][\p{L}\p{N}_]*\b\s*\()
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(?:<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>)?\s*::\s*~\b[\p{L}_][\p{L}\p{N}_]*\b\s*(\(|(?m:$)))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(?:<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>)?::\s*(?m:$))
+r	((@)(interface|protocol))(?!.+;)\s+([\p{L}_][\p{L}\p{N}_]*)\s*((:)(?:\s*)([\p{L}][\p{L}\p{N}]*))?(\s|\n)?
+r	((@)(implementation))\s+([\p{L}_][\p{L}\p{N}_]*)\s*(?::\s*([\p{L}][\p{L}\p{N}]*))?
+r	\s*(?=\w)
+r	\*/
+r	\{
+r	;
+r	^\s*(#\s*endif)\b
+r	^\s*(#\s*else)\b
+r	\bdefined\b
+r	(?m:$)\n
+r	^\s*(\#\s*define)\b
+r	^\s*(#\s*(?:if|ifdef|ifndef|elif|else|line|pragma|undef))\b
+r	^\s*(#\s*(?:error|warning))\b
+r	^\s*(#\s*(?:include|include_next))\b
+r	^\s*(#\s*import)\b
+r	\btemplate\b
+r	>
+r	<
+r	\b(alignas)\b\s*(\()
+r	\b(__attribute__)\s*(\(\()
+r	\b(__declspec)(\()
+r	(?:(::)\s*)?(\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	(?=[^\w\s])
+r	(?:(::)\s*)?(~\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	(::)\s*(?m:$)
+r	(?:(::)\s*)?(~?\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\s*\()
+r	\*|&
+r	(?=\b(break|case|catch|continue|default|do|else|for|goto|if|_Pragma|return|switch|throw|try|while|and|and_eq|bitand|bitor|compl|not|not_eq|or|or_eq|xor|xor_eq|noexcept|const_cast|dynamic_cast|reinterpret_cast|static_cast|new|delete|typedef|nullptr|private|protected|public|static_assert|sizeof|using|typeid|alignof|alignas|namespace|template|operator)\b)
+r	(?=\s)
+r	(?x:⏎  (struct|union|enum\s+class|enum\s+struct|enum|class)⏎  \s+⏎  (?=⏎    (?![\p{Lu}\p{Nd}_]+\b|__declspec|struct|union|enum\s+class|enum\s+struct|enum|class)⏎    (?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b⏎    (\s+\b[\p{L}_][\p{L}\p{N}_]*\b\s*\(|\s*[*&])⏎  )⏎)
+r	(?=\b(struct|union|enum\s+class|enum\s+struct|enum|class)\b)
+r	(?=\b(const_cast|dynamic_cast|reinterpret_cast|static_cast)\b\s*<)
+r	(?=<<|<=)
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(\()(?=[^\)]+\))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*\()
+r	(?=\W)
+r	((@)end)\b
+r	<=
+r	(?=(?!template)(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>\s*(\(|\{))
+r	(?=(?!template)(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>)
+r	,
+r	\)|\}
+r	^\s*(#\s*ifdef)\s*__cplusplus\s*
+r	\}
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(\(|\{))
+r	(?=^\s*#\s*endif\b)
+r	(?=^\s*#\s*(else|endif)\b)
+r	(?=^\s*#\s*(elif|else)\b)
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\()
+r	\b[\p{L}_][\p{L}\p{N}_]*\b
+r	\S+
+r	=
+r	(?=;)
+r	(?=>)
+r	\)
+r	\)\)
+r	\b(align|allocate|code_seg|deprecated|property|uuid)\b\s*(\()
+r	\b(appdomain|deprecated|dllimport|dllexport|jintrinsic|naked|noalias|noinline|noreturn|nothrow|novtable|process|restrict|safebuffers|selectany|thread)\b
+r	(?=\()
+r	(?=\b(break|case|catch|continue|default|do|else|for|goto|if|_Pragma|return|switch|throw|try|while|and|and_eq|bitand|bitor|compl|not|not_eq|or|or_eq|xor|xor_eq|noexcept|const_cast|dynamic_cast|reinterpret_cast|static_cast|new|delete|typedef|nullptr|private|protected|public|static_assert|sizeof|using|typeid|alignof|alignas|namespace|template)\b)
+r	\b(const|constexpr|mutable|typename|volatile)\b
+r	[\p{Lu}\p{Nd}_]+\s*(?m:$)
+r	(?=((?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(?:<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>)?::\s*)?\boperator\s*(?:[-+*/%ˆ&|~!=<>]|[-+*/%^&|=!<>]=|<<=?|>>=?|&&|\|\||\+\+|--|,|->\*?|\(\)|\[\]|""\s*\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(\(|(?m:$)))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b([ \t]+|[*&])(?!\s*(<|::|\(|(?m:$))))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b(<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>((?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b)?)\s*(\(|(?m:$)))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(\(|(?m:$)))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*(?m:$))
+r	\bclass\b
+r	\b(struct|union|enum\s+class|enum\s+struct|enum|class)(?=\s+(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s+(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*[=;\[])
+r	\bstruct\b
+r	\benum(\s+(class|struct))?\b
+r	\bunion\b
+r	<(?!<)
+r	(?=\bNS\w+\b)
+r	\b(default|case)\b
+r	\btypedef\b
+r	\b(using)\b(?=\s+typename\b)
+r	\b(using)\b\s+(\b[\p{L}_][\p{L}\p{N}_]*\b)(?!\s*(<|::))
+r	\b(alignof|typeid|static_assert|sizeof)\b\s*(\()
+r	(?:(::)\s*)?(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(<)
+r	(?:(::)\s*)?(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(\()
+r	(?:(::)\s*)?(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(\{)
+r	\(
+r	->
+r	\.
+r	(\[)\s*(?=\b[\p{L}_][\p{L}\p{N}_]*\b\s+[^\s,])
+r	\[
+r	(?:(::)\s*)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(::)\s*
+r	(?=^\s*#\s*(endif)\b)
+r	\b(namespace)\s+(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*\{)
+r	"
+r	\.{3}
+r	\b(typename|struct|union|enum\s+class|enum\s+struct|enum|class)\b
+r	\b(struct|union|enum\s+class|enum\s+struct|enum|class)\b
+r	(?=\})
+r	\b(get|put)\b
+r	(?:(::)\s*)?(\boperator\s*(?:[-+*/%ˆ&|~!=<>]|[-+*/%^&|=!<>]=|<<=?|>>=?|&&|\|\||\+\+|--|,|->\*?|\(\)|\[\]|""\s*\b[\p{L}_][\p{L}\p{N}_]*\b))(?=\s*\()
+r	(?=\s*(\(|(?m:$)))
+r	(?:(::)\s*)?(\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\s*(<.*>)?\s*\()
+r	(?:(::)\s*)?(\b[\p{L}_][\p{L}\p{N}_]*\b)(?!\s*(::))
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?=(\s+\b[\p{Lu}_][\p{Lu}\p{Nd}_]{2,}\b)*\s*(:\s*((?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b|private|protected|public|,|\s|<[^;]*>)+)?;)
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	(?=[:{])
+r	(?=[{])
+r	\b(decltype)\b\s*(\()
+r	^(-|\+)\s*
+r	(?=[);,])
+r	:
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)?\s*(?=;)
+r	\b(struct)\s+(\b[\p{L}_][\p{L}\p{N}_]*\b)\b
+r	(~?\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(\()
+r	(~?\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(?=<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>)
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(::)
+r	(?=^\s*#\s*(elif|else|endif)\b)
+r	\]
+r	\s*(NSPredicate)\s+(predicateWithFormat(:))
+r	\s+(\w+)(?=\s*\])
+r	\s+(\w+(:))
+r	\.\.\.
+r	(/\*).*(\*/)
+r	(?=[{};])
+r	\bvoid\b
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?=\s*(\[|,|\)|=))
+r	(?=\b(?:struct|union|enum\s+class|enum\s+struct|enum|class|break|case|catch|continue|default|do|else|for|goto|if|_Pragma|return|switch|throw|try|while)\b)
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?!\s*::)
+r	data-structures-class-definition-after-identifier
+r	data-structures-struct-definition-after-identifier
+r	data-structures-enum-definition-after-identifier
+r	data-structures-union-definition-after-identifier
+r	(?=#|@end|;)
+r	\b\w+(?=:)
+r	((:))\s*(\()
+r	(,)\s+(\.\.\.)\s*
+r	(?=\])
+r	\b\w+(:)
+r	(?=\))
+r	&
+r	\b0\b
+r	\b(default|delete)\b
+r	(?=\{)
+r	(?=,|\))
+r	\bfinal\b
+r	(?=@end\b)
+r	(\))\s*(\w+\b)
+r	(\))\s*(\w+\b)?
+r	\b(virtual|private|protected|public)\b
+r	(?=\{|;)
+r	\b(private|protected|public)\s*(:)(?!:)
+r	^\s*(?=(?:~?\w+|::))
+r	(?=(struct|union|enum\s+class|enum\s+struct|enum|class)([^(;]+(?m:$)|.*\{))
+r	\bfriend\b
+r	\bstatic_assert(?=\s*\()
+r	(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*(::)\s*)?~\b[\p{L}_][\p{L}\p{N}_]*\b(?=\s*(\(|(?m:$)))
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(\()(?=\s*(?!void)\b[\p{L}_][\p{L}\p{N}_]*\b\s*[),])
+r	((?!struct|union|enum\s+class|enum\s+struct|enum|class|template)\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\s*\()
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b\s*(::)\s*\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\s*\()
+r	(?=(?!if|for|switch|while|decltype|sizeof|__declspec|__attribute__|typeid|alignof|alignas|static_assert)(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*\()
+r	(?=\S)(?=[^;]+;)
+r	(operator)\s+(\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\s*(\(|(?m:$)))
+r	(?=[&*])
+r	(?:(::)\s*)?\b[\p{L}_][\p{L}\p{N}_]*\b
+r	\boperator\s*(?:[-+*/%ˆ&|~!=<>]|[-+*/%^&|=!<>]=|<<=?|>>=?|&&|\|\||\+\+|--|,|->\*?|\(\)|\[\]|""\s*\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\s*(\(|(?m:$)))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b([ \t]+|[*&])(?!\s*(<|::|\()))
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b(<(?:[^(){}&;*^%=<>-]+(?:<(?:[^(){}&;*^%=<>-]+(?:<[^(){}&;*^%=<>-]*>)?)?\s*>)?)?[^(){}&;*^%=<>-]*(?:\([^(){}&;*^%=<>-]*\))?[^(){}&;*^%=<>-]*>)\s*(\())
+r	(?=(?:::\s*)?(?:\b[\p{L}_][\p{L}\p{N}_]*\b\s*::\s*)*(?:template\s+)?\b[\p{L}_][\p{L}\p{N}_]*\b\s*(\())
+r	^\s*(#\s*(?:elif|else))\b
+r	(?=\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	(?=:)
+r	(?=<)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+c						preprocessor-global
+i	5
+i	6
+i	7
+c						global
+i	8
+m	1			+9		
+i	10
+i	11
+i	12
+m	2			+13		
+i	14
+m	3	1		+15,16		
+i	17
+m	4	2		+18		
+m	5			+13		
+i	19
+c						preprocessor-rule-enabled-global
+m	6		1=3;2=4;3=5	+20		
+c						preprocessor-rule-disabled-global
+m	7		1=3;2=4;3=5	+21		
+c						preprocessor-rule-other-global
+m	8		1=4	+22		
+c						preprocessor-expressions
+i	9:34
+i	23
+i	9:35
+i	24
+c						
+i	25
+m	9			=13		
+c						using-namespace
+m	10		1=6;2=6	+26		
+c						namespace
+m	11	7	1=6	+27		
+c						keywords-angle-brackets
+m	12	8		+28		
+c						global-modifier
+i	29
+i	30
+i	31
+m	13			=32		
+m	14			=33		
+m	15			=34		
+i	8:31
+m	9			=35		
+c						objc-structures
+m	16		1=9;2=10;4=11;6=12;7=13;8=14	+36		
+m	17		1=9;2=10;4=11;5=13	+37		
+c						
+m	18			=13		
+m	0			<		
+c	15					
+m	19	1		<		
+c						early-expressions
+i	38
+i	39
+i	40
+c						
+i	29
+i	41
+m	20	16		=42		
+m	9			=13		
+c						late-expressions
+i	43
+i	44
+i	8:40
+m	21	17				
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+45		
+m	0			+46		
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+47		
+m	0			+48		
+c	3					
+i	9:36
+i	9:38
+m	24	6				
+m	25			=49		
+c						preprocessor-macro-define
+m	26		1=19,20	+50		
+c						preprocessor-other
+m	27		1=4	+51		
+m	22		1=3,4			
+m	28		1=21	+52		
+m	29		1=22	+53		
+m	30		1=23	+54		
+i	8:83
+c						template
+m	31	24		+55		
+c						
+i	8:40
+m	0			<		
+c		7,25				
+i	8:40
+m	0			=56		
+c						
+m	32	26		<		
+m	33	27		+57		
+c						comments
+i	9:15
+c						modifiers-parens
+m	34		1=2;2=28,29	+58		
+m	35		1=2;2=28,29	+59		
+m	36		1=2;2=28,29	+60		
+c						modifiers
+i	55:38
+i	8:52
+i	9:30
+c		30,31				
+i	8:53
+m	37		1=32;2=33			
+m	38			=61		
+c		30,31				
+i	8:53
+m	39		1=32;2=34			
+m	38			=61		
+c		30,31				
+i	8:53
+m	40		1=32			
+m	41		1=32;2=35			
+m	38			=61		
+c						global-type
+i	29
+m	42	36				
+m	43			<		
+m	44			=62		
+m	45		1=9	=63		
+m	46			=64		
+m	47			<		
+m	48			<		
+i	65
+i	66
+m	49		1=37;2=28,29	+67		
+m	50			=68		
+i	69
+i	70
+i	8:40
+m	51			<		
+c	38	39				
+m	52		1=9;2=10	<		
+i	71
+i	72
+c	40	41				
+m	52		1=9;2=10	<		
+i	71
+i	72
+c						early-expressions-before-generic-type
+i	29
+i	73
+i	10
+i	74
+i	75
+i	12
+i	76
+i	77
+i	78
+m	53	42				
+c						generic-type
+m	54			+79		
+m	55			+80		
+c						early-expressions-after-generic-type
+i	81
+i	82
+i	83
+i	41
+i	84
+i	85
+i	69
+i	70
+m	56	43				
+m	57	44				
+i	86
+i	87
+c						strings
+i	55:39
+i	8:31
+i	9:22
+c	45					
+m	58	3	1=4	=88		
+m	59	46		<		
+i	3
+i	4
+c						late-expressions-before-function-call
+i	8:81
+i	30
+i	31
+i	66
+c						function-call
+m	60			+89		
+c		47				
+m	61			<		
+i	9:70
+c						
+m	62			<		
+i	3
+i	90
+i	4
+c						
+m	61			<		
+i	3
+i	90
+i	4
+c	48					
+m	62			<		
+i	9:70
+c						preprocessor-if-branch-global
+m	22		1=3,4	<		
+m	63			+91		
+m	20	16		=92		
+i	3
+i	90
+i	4
+c		19				
+i	9:36
+i	9:37
+i	9:38
+m	64	49		=93		
+m	65	50		=94		
+c	3					
+i	9:36
+i	9:37
+i	9:38
+m	24	6				
+c	51					
+i	9:36
+i	9:37
+i	9:38
+i	41
+m	66	52				
+c	53					
+i	95
+c	54					
+i	95
+c	55					
+i	29
+m	33	27		=96		
+m	9			=97		
+c	7					
+i	29
+m	67	56				
+m	68			<		
+m	59	57,46		<		
+m	20	16		+98		
+i	99
+c						
+m	69			<		
+i	100
+c		28				
+m	70	28,58		<		
+i	99
+c	59	28				
+i	84
+i	41
+m	71	28,58		<		
+c		28				
+m	70	28,58		<		
+m	72		1=2;2=28,29	+101		
+m	73	60				
+c		30				function-definition-params
+i	29
+m	74			=102		
+m	9			<		
+c						global-maybe-function
+i	29
+m	42	36				
+m	75			<		
+m	76	2				
+m	48			<		
+i	65
+i	66
+i	30
+i	31
+m	77					
+m	78			=103		
+m	79			+104		
+m	80			=61,105		
+m	81			=61,106		
+m	82			=61,106		
+m	9			<		
+c						
+i	8:40
+m	0			=62		
+c						data-structures
+m	83	9		=107		
+m	84	9				
+m	85	9		=108		
+m	86	9		=109		
+m	87	9		=110		
+m	9			<		
+c						angle-brackets
+m	88	27		+111		
+c						types
+i	55:66
+m	89			+55:57		
+i	8:103
+i	112
+i	9:32
+c	61	28				
+m	70	28,58		<		
+i	99
+c						
+i	44
+m	0			<		
+c						variables
+i	55:55
+i	8:105
+i	9:26
+c						constants
+i	55:56
+m	89			+55:57		
+i	8:106
+i	9:27
+c						preprocessor-objc-structures
+i	113
+i	114
+c						objc-structure-body
+i	55:68
+i	55:69
+i	115
+i	99
+c						case-default
+m	90	6		+116		
+c						typedef
+m	91	9		+117		
+c						using-alias
+m	92		1=6			
+m	93		1=6;2=62			
+c						keywords-parens
+m	94		1=63;2=28,29	+118		
+c						keywords
+i	55:52
+i	8:112
+i	9:19
+c						numbers
+i	8:71
+c	61					
+m	31	24				
+m	95		1=32;2=37;3=27	+119		
+m	96		1=32;2=37;3=29	=120		
+m	97		1=32;2=37;3=29	=121		
+i	8:40
+i	65
+m	98	28,29		=122		
+m	20	28,29		=123		
+c						
+i	8:40
+m	33	27		=124		
+c						members-arrow
+m	99	64		+125		
+c						operators
+i	9:21
+c						members-dot
+i	9:60
+m	100	65		+125		
+c						parens
+m	98	29		+126		
+c						block
+m	20	16		+127		
+c						bracketed-content
+m	101		1=66	+128		
+c						brackets
+m	102	67		+129		
+c						
+m	59	46		<		
+i	3
+i	4
+c	61					
+i	9:71
+m	103		1=32;2=32			
+m	37		1=32;2=37			
+m	98	28,29		=130		
+m	20	28,29		=131		
+c						negated-block
+m	59	46		+132		
+c						preprocessor-elif-else-branch-global
+m	104			<		
+i	3
+i	90
+i	4
+c	57					preprocessor-block-if-branch-global
+m	22		1=3,4	=133		
+m	63			+91		
+m	59	46		=49		
+i	134
+c						
+m	98	29		=135		
+c		19				preprocessor-macro-definition
+i	9:36
+i	9:37
+i	9:38
+m	20	16				
+m	59	46				
+m	105	7	1=6	+136		
+i	99
+c						preprocessor-other-include-common
+i	9:36
+i	9:37
+i	9:38
+m	106	68		+137		
+m	33	68		+138		
+c		55				
+m	32	55,26		<		
+m	107	69				
+m	108	9				
+i	25
+i	139
+c		55				
+m	109	9				
+i	139
+c	57					
+m	110			<		
+i	3
+i	4
+c						expressions
+i	17
+i	19
+c						expressions-minus-generic-type-function-call
+i	38
+i	65
+i	40
+i	43
+i	8:40
+m	21	17				
+c		28				
+m	70	28,58		<		
+i	78
+i	41
+m	111	70				
+m	56	43				
+m	67	71				
+c						
+m	98	72,28,29		=140		
+c		30,31				
+i	8:53
+m	112		1=32;2=35			
+m	113			=61		
+c						
+i	8:40
+m	0			<		
+c		31				global-function-identifier-generic
+i	8:53
+m	114		1=32;2=35			
+m	74			<		
+c		31				global-function-identifier
+m	115		1=73;2=74			
+i	8:40
+m	9			<		
+c	75					data-structures-class-definition
+i	141
+m	116	76		=142		
+m	117			=143		
+m	118			=142		
+m	68			<		
+c	77					data-structures-struct-definition
+i	141
+m	116	78		=144		
+m	117			=145		
+m	118			=144		
+m	68			<		
+c	79					data-structures-enum-definition
+i	141
+m	116	80		=146		
+m	117			=147		
+m	118			=146		
+m	68			<		
+c	81					data-structures-union-definition
+i	141
+m	116	82		=148		
+m	117			=149		
+m	119			=148		
+m	68			<		
+c						
+m	32	26		<		
+i	100
+c						types-parens
+m	120		1=9;2=28,29	+150		
+c						preprocessor-rule-enabled-objc-structures
+m	6		1=3;2=4;3=5	+151		
+c						preprocessor-rule-disabled-objc-structures
+m	7		1=3;2=4;3=5	+152		
+c						method
+m	121			+153		
+c						
+m	122			<		
+m	123	43		<		
+i	99
+c						
+m	124		1=83	<		
+m	125		1=9			
+i	154
+c		28				
+m	70	28,58		<		
+i	99
+c						
+m	32	26		<		
+i	100
+c	61	28				
+m	70	28,58		<		
+i	99
+c	61	28				
+m	59	28,58		<		
+i	99
+c	61	28				
+m	70	28,58		<		
+i	99
+c	61	28				
+m	59	28,58		<		
+i	99
+c						
+m	32	26		<		
+i	100
+c						members-after-accessor-junction
+i	29
+m	31	84,24		=155		
+m	126		0=84;1=85;2=28,29	=156		
+m	127		1=85	=157		
+m	128		1=86;2=32	=125		
+m	65	87		<		
+c	28					
+m	70	58		<		
+i	99
+c	57					
+m	129			<		
+m	59	46		<		
+i	134
+c	88					
+m	130	89		<		
+m	131		1=90;2=91;3=92	+158		
+m	132		1=91			
+m	133		1=91;2=92	+159		
+i	99
+c	93					
+m	130	94		<		
+i	99
+c	61	28				
+m	70	28,58		<		
+i	99
+c		61,28				
+m	59	61,28,58		<		
+i	99
+c						
+m	20	16		<		
+m	129			<		
+i	134
+c	57					preprocessor-block-finish-global
+m	8		1=3,4	=160		
+m	59	46		<		
+i	134
+c						statements
+i	161
+i	8
+i	9:102
+i	99
+c	95,28					preprocessor-macro-params
+m	65	70				
+m	70	58		=94		
+m	56	43		+162		
+i	9:36
+i	9:38
+m	134	69				
+m	135	97	1=96;2=96			
+m	25	98				
+c		7,25				
+i	8:40
+m	9			<		
+c	99					
+m	106	100		<		
+c	101					
+m	32	100		<		
+c						template-common
+m	136			<		
+i	99
+c		72,28				
+m	70	58		=163		
+m	137	9				
+m	138	70				
+m	67	71		+164		
+i	154
+i	9:36
+c						data-structures-definition-common-begin
+i	29
+m	139			<		
+i	24
+i	30
+i	31
+i	8:161
+c		75				data-structures-class-definition-after-identifier
+i	141
+i	165
+m	20	57,16		=166		
+c	75					
+m	140	102		=142		
+i	8:40
+m	141					
+m	38			=142		
+c		77				data-structures-struct-definition-after-identifier
+i	141
+i	165
+m	20	57,16		=167		
+c	77					
+m	140	103		=144		
+i	8:40
+m	142					
+m	38			=144		
+c		79				data-structures-enum-definition-after-identifier
+i	141
+i	165
+m	20	57,16		=168		
+c	79					
+m	140	104		=146		
+i	8:40
+m	143					
+m	38			=146		
+c		81				data-structures-union-definition-after-identifier
+i	141
+i	65
+m	20	57,16		=169		
+m	68			<		
+c	81					
+m	140	105		=148		
+i	8:40
+m	144					
+m	38			=148		
+c		28				
+m	70	28,58		<		
+i	99
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+170		
+m	0			+171		
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+172		
+m	0			+173		
+c	30					
+m	20	16		=174		
+m	145			<		
+m	98	106,107		+175		
+m	146	108				
+m	147		1=108;2=92;3=107	+176		
+i	29
+m	148		1=43;2=69	+177		
+c						expressions-minus-generic-type
+i	38
+i	65
+i	40
+i	19
+c		84				
+i	29
+m	65	85		=178		
+m	9			<		
+c		84,28				members-inside-function-call
+m	70	84,28,58		<		
+i	99
+c	84					
+m	33	27		=179		
+c	109					
+i	55:105
+i	99
+c	61					
+m	149			<		
+m	150	110	1=92			
+i	99
+c						preprocessor-block-finish-if-branch-global
+m	22		1=4	<		
+m	59	46		=49		
+i	134
+c						preprocessor-statements
+i	180
+i	181
+i	182
+c						
+m	65	70		<		
+i	9:36
+i	9:38
+m	134	69				
+m	151			<		
+m	135	97	1=96;2=96			
+m	66	111				
+c		30				function-definition-continue
+i	29
+m	68			<		
+m	99	43		=183		
+i	8:177
+m	67	71				
+m	152	36				
+m	153	5				
+m	154	2				
+m	155			=184		
+m	9			<		
+c						
+m	156			<		
+i	154
+i	9:36
+c						data-structures-definition-common-end
+i	65
+m	157	112				
+m	123	43		+185		
+m	68			<		
+c		75,57				
+m	59	75,57,46		<		
+i	186
+c		77,57				
+m	59	77,57,46		<		
+i	186
+c		79,57				
+m	59	79,57,46		<		
+i	134
+c		81,57				
+m	59	81,57,46		<		
+i	186
+c		47				
+m	61			<		
+i	9:70
+c						
+m	62			<		
+i	90
+i	72
+c						
+m	61			<		
+i	90
+i	72
+c	48					
+m	62			<		
+i	9:70
+c	57					
+m	129			<		
+m	158			<		
+m	59	46		<		
+i	134
+c	106					
+m	159		1=107;2=35	<		
+i	55:69
+i	55:136
+i	99
+c	113					
+m	160		1=107;2=114	<		
+i	55:69
+i	55:136
+i	99
+c						
+i	9:33
+m	9			<		
+c		84				
+m	98	28,29		=156		
+i	29
+i	65
+m	9			<		
+c		84				
+m	32	26		=187		
+i	99
+c						preprocessor-rule-enabled-statements
+m	6		1=3;2=4;3=5	+188		
+c						preprocessor-rule-disabled-statements
+m	7		1=3;2=4;3=5	+189		
+c						preprocessor-rule-other-statements
+m	8		1=4	+190		
+c						function-definition-trailing-return
+i	29
+m	68			<		
+m	155			=184		
+i	8:177
+i	191
+c		30,57				function-definition-body
+m	20	16		=192		
+c						
+i	29
+i	24
+i	30
+i	31
+m	161	2				
+m	117			+193		
+i	65
+m	56	43				
+m	162			<		
+c						data-structures-body
+i	194
+m	1			+195		
+i	74
+m	163		1=2;2=115			
+m	164			+196		
+i	8
+i	154
+c		84				
+i	29
+m	98	29		=156		
+m	9			<		
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+197		
+m	0			+198		
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+199		
+m	0			+200		
+c	3					
+i	9:36
+i	9:38
+m	24	6				
+m	25			=201		
+c						function-trailing-return-type
+m	48			<		
+i	65
+i	66
+i	30
+i	31
+i	8:40
+m	42	36				
+i	202
+m	9			<		
+c		30,57				
+m	59	30,57,46		<		
+m	129			<		
+m	165			+64		
+i	134
+c	13					
+i	8:40
+m	0			<		
+c						preprocessor-data-structures
+i	203
+i	204
+i	8:83
+c						
+i	25
+m	9			=196		
+c						data-structures-modifier
+m	166	2		+205		
+i	29
+i	30
+i	31
+m	167	116,63		+206		
+m	168	118,34	1=117	=207		
+m	169		1=37;2=28,29	+208		
+i	8:161
+m	170	119,33		=207		
+m	171		1=119,33;2=117	+207		
+m	9			=209		
+c		47				
+m	61			<		
+i	9:70
+c						
+m	62			<		
+i	90
+i	134
+c						
+m	61			<		
+i	90
+i	134
+c	48					
+m	62			<		
+i	9:70
+c						preprocessor-if-branch-statements
+m	22		1=3,4	<		
+m	63			+210		
+m	20	16		=211		
+m	172			=212		
+i	90
+i	134
+c						function-trailing-return-type-parens
+m	98	28,29		+213		
+c						preprocessor-rule-enabled-data-structures
+m	6		1=3;2=4;3=5	+214		
+c						preprocessor-rule-disabled-data-structures
+m	7		1=3;2=4;3=5	+215		
+c						
+i	29
+m	109	9		=216		
+m	173			=216		
+m	9			<		
+c						
+m	98	28,29		=217		
+c		120				method-definition-params
+i	29
+m	74			=218		
+m	9			<		
+c	61	28				
+m	70	28,58		<		
+i	99
+c						data-structures-type
+i	29
+m	42	36				
+m	174		1=6;2=120,35	=207		
+m	43			<		
+m	44			=219		
+m	45		1=9	=220		
+m	46			=64		
+m	47			<		
+m	48			<		
+i	65
+i	66
+i	69
+i	70
+i	8:40
+m	175			=219		
+m	51			<		
+c						preprocessor-elif-else-branch-statements
+m	61			<		
+i	90
+i	134
+c	57					preprocessor-block-if-branch-statements
+m	22		1=3,4	=221		
+m	63			+210		
+m	59	46		=201		
+i	134
+c		61				preprocessor-if-branch-function-call
+i	9:71
+m	103	37	1=117;2=117			
+m	176	37	1=117			
+m	98	28,29		=222		
+c	28					
+m	70	58		<		
+i	191
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+223		
+m	0			+224		
+c						
+m	22		1=3,4	<		
+m	23		1=3,18	+225		
+m	0			+226		
+c						data-structures-modifier-friend
+m	68			<		
+m	20	16		=227		
+i	228
+c		61,28				
+m	70	61,28,58		<		
+i	99
+c						
+m	98	121,28,29		=229		
+c						data-structures-maybe-method
+i	29
+m	42	36				
+m	75			<		
+m	76	2				
+m	48			<		
+i	65
+i	66
+i	30
+i	31
+m	177	120,35		=207		
+m	178			+230		
+m	179			=207,231		
+m	180			=207,232		
+m	82			=207,232		
+m	9			<		
+c						
+i	8:40
+m	0			=219		
+c	57					preprocessor-block-finish-statements
+m	8		1=3,4	=233		
+m	59	46		<		
+i	134
+c		61,28				preprocessor-if-branch-function-call-arguments
+m	70	61,28,58		=201		
+m	181		1=3,4	=201		
+m	22		1=3,4	=234		
+i	99
+c		47				
+m	61			<		
+i	9:70
+c						
+m	62			<		
+i	90
+i	186
+c						
+m	61			<		
+i	90
+i	186
+c	48					
+m	62			<		
+i	9:70
+c	57					
+m	59	46		<		
+i	134
+c						expressions-minus-function-call
+i	17
+i	43
+i	8:40
+m	21	17				
+c		121,28				
+m	70	58		=235		
+m	137	9				
+m	138	70				
+m	67	71		+236		
+i	154
+c						
+i	8:40
+m	0			<		
+c						data-structures-function-identifier-generic
+i	65
+m	182			+237		
+m	74			<		
+c		35				data-structures-function-identifier
+i	8:40
+m	9			<		
+c						preprocessor-block-finish-if-branch-statements
+m	22		1=4	<		
+m	59	57,46		=201		
+i	134
+c		61,28				preprocessor-if-branch-function-call-arguments-finish
+m	70	61,28,58		<		
+i	99
+c		120				method-definition-continue
+i	29
+m	68			<		
+m	99	43		=238		
+i	8:177
+m	67	71				
+m	152	36				
+m	153	5				
+m	154	2				
+m	183			=239		
+m	155			=240		
+m	9			<		
+c						
+m	156			<		
+i	154
+c		35				
+i	8:40
+m	184			<		
+c						method-definition-trailing-return
+i	29
+m	68			<		
+m	155			=240		
+i	8:177
+i	191
+c						
+m	123	122		=241		
+c		120,57				method-definition-body
+m	20	16		=242		
+c	123					
+m	65	87		+243		
+m	162			=235		
+i	99
+c		120,57				
+m	59	120,57,46		<		
+m	129			<		
+m	165			+64		
+i	134
+c						
+m	98	28,29		=244		
+m	20	28,29		=245		
+i	29
+c		28				
+m	70	28,58		<		
+i	99
+c		28				
+m	59	28,58		<		
+i	99

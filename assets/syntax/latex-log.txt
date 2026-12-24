@@ -1,0 +1,55 @@
+s	text.log.latex
+s	invalid.deprecated
+s	invalid.illegal
+s	entity.name.function
+s	entity.name.type.class
+s	entity.name.tag.configuration
+s	entity.name.tag.definition
+s	comment.block.documentation
+s	meta.log.latex.fixme
+s	keyword.control.hyphenation.latex
+s	punctuation.definition.string.begin.log.latex
+s	meta.log.latex.hyphenation
+s	variable.parameter.hyphenation.latex2
+s	string.unquoted.other.filename.log.latex
+s	punctuation.definition.string.end.log.latex
+s	entity.name.function.filename.latex
+s	support.function.with-arg.latex
+r	
+r	.*Warning:
+r	[^:]*:\d*:.*
+r	.*Error|^!.*
+r	.*\.sty
+r	.*\.cls
+r	.*\.cfg
+r	.*\.def
+r	.*Info.*
+r	.*FiXme:
+r	(Overfull|Underfull)
+r	(<)
+r	(\[\]\n)
+r	[0-9]+\-\-[0-9]+
+r	(>)
+r	(.*/.*\.pdf)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	1				
+m	3	2				
+m	4	3				
+m	5	4				
+m	6	5				
+m	7	6				
+m	8	7				
+m	9	8				
+m	10		1=9	+3		
+m	11		0=10	+4		
+c	11					
+m	12		1=9	<		
+m	13	12				
+c	13					
+m	14		0=14	<		
+m	15	16	1=15			

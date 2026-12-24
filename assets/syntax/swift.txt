@@ -1,0 +1,356 @@
+s	source.swift
+s	punctuation.definition.comment.line.shebang.swift
+s	comment.line.shebang.swift
+s	storage.modifier.attribute.swift
+s	punctuation.definition.attribute.swift
+s	punctuation.definition.attribute-arguments.begin.swift
+s	storage.type.swift
+s	keyword.declaration.swift
+s	keyword.statement.swift
+s	keyword.other.statement.swift
+s	keyword.other.swift
+s	keyword.constant.boolean.swift
+s	punctuation.definition.comment.block.documentation.begin.swift
+s	punctuation.definition.comment.block.begin.swift
+s	punctuation.definition.comment.line.double-slash.swift
+s	comment.line.double-slash.swift
+s	meta.attribute.arguments.swift
+s	punctuation.definition.attribute-arguments.end.swift
+s	constant.numeric.integer.binary.swift
+s	constant.numeric.integer.octal.swift
+s	constant.numeric.integer.decimal.swift
+s	constant.numeric.integer.hexadecimal.swift
+s	constant.nil.swift
+s	string.quoted.double.swift
+s	keyword.other.literal.swift
+s	keyword.operator.comparative.swift
+s	keyword.operator.assignment.swift
+s	keyword.operator.logical.swift
+s	keyword.operator.remainder.swift
+s	keyword.operator.increment-or-decrement.swift
+s	keyword.operator.overflow.swift
+s	keyword.operator.range.swift
+s	keyword.operator.bitwise.swift
+s	keyword.operator.arithmetic.swift
+s	keyword.operator.ternary.swift
+s	keyword.operator.type-casting.swift
+s	keyword.operator.custom.prefix.unary.swift
+s	keyword.operator.custom.postfix.unary.swift
+s	keyword.operator.custom.binary.swift
+s	keyword.other.import.swift
+s	storage.modifier.swift
+s	support.type.module.import.swift
+s	meta.import.swift
+s	storage.type.function.swift
+s	entity.type.function.swift
+s	keyword.control.transfer.swift
+s	keyword.control.loop.swift
+s	kewyord.control.catch.swift
+s	keyword.other.operator.swift
+s	keyword.other.declaration-modifier.swift
+s	keyword.other.access-level-modifier.swift
+s	support.type.swift
+s	meta.optional.swift
+s	meta.protocol.swift
+s	comment.block.documentation.swift
+s	punctuation.definition.comment.block.documentation.end.swift
+s	comment.block.swift
+s	punctuation.definition.comment.block.end.swift
+s	meta.literal.string.swift
+s	constant.character.escape.swift
+s	support.punctuation.expression.begin.swift
+s	invalid.illegal.swift
+s	meta.function-declaration.swift
+s	keyword.control.if.swift
+s	keyword.control.switch.swift
+s	support.type.array.swift
+s	punctuation.array.begin.swift
+s	support.type.dictionary.swift
+s	punctuation.dictionary.begin.swift
+s	meta.expression.swift
+s	support.punctuation.expression.end.swift
+s	punctuation.definition.generic-parameter-clause.begin.swift
+s	punctuation.definition.function-arguments.begin.swift
+s	keyword.operator.function-result.swift
+s	meta.array.swift
+s	punctuation.array.end.swift
+s	meta.dictionary.swift
+s	punctuation.dictionary.end.swift
+s	meta.generic-parameter-clause.swift
+s	punctuation.definition.generic-parameter-clause.end.swift
+s	meta.parameter-clause.swift
+s	punctuation.definition.function-arguments.end.swift
+s	meta.function-result.swift
+s	punctuation.definition.code-block.begin.swift
+s	punctuation.definition.code-block.end.swift
+r	
+r	^(#!).*(?m:$)
+r	((@)(\B\$[0-9]+|\b[\w^\d][\w\d]*\b|\B`[\w^\d][\w\d]*`\B))(\()
+r	((@)(\B\$[0-9]+|\b[\w^\d][\w\d]*\b|\B`[\w^\d][\w\d]*`\B))
+r	\b(var|func|let|class|enum|struct|protocol|extension|typealias)\b
+r	\b(class|deinit|enum|extension|func|import|init|let|protocol|static|struct|subscript|typealias|var|throws|rethrows)\b
+r	\b(break|case|continue|default|do|else|fallthrough|if|in|for|return|switch|where|while|repeat|catch|guard|defer|try|throw)\b
+r	\b(as|dynamicType|is|new|super|self|Self|Type)\b
+r	\b(associativity|didSet|get|infix|inout|left|mutating|none|nonmutating|operator|override|postfix|precedence|prefix|right|set|unowned((un)?safe)?|weak|willSet)\b
+r	\b(true|false)\b
+r	/\*\*
+r	/\*
+r	(//).*
+r	\)
+r	(\B\-|\b)(0b[01][01_]*)\b
+r	(\B\-|\b)(0o[0-7][0-7_]*)\b
+r	(\B\-|\b)([0-9][0-9_]*)\b
+r	(\B\-|\b)(0x\h[\h_]*)\b
+r	\b([0-9][0-9_]*)(\.([0-9][0-9_]*))?([eE][+\-]?([0-9][0-9_]*))?\b
+r	\b(0x\h[\h_]*)(\.(0x\h[\h_]*))?([pP][+\-]?(0x\h[\h_]*))\b
+r	\bnil\b
+r	\"
+r	\b__(FILE|LINE|COLUMN|FUNCTION)__\b
+r	(?<![/=\-+!*%<>&|\^~.])((=|!)==?|(<|>)=?|~=)(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])(\+|\-|\*|\/|%|<<|>>|&|\^|\||&&|\|\|)?=(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])(!|&&|\|\|)(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])\%(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])(\+\+|\-\-)(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])\&(\+|\-|\*|\/|%)(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])\.\.(?:\.)?(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])(&|\||\^|<<|>>)(?![/=\-+!*%<>&|\^~.])
+r	(?<![/=\-+!*%<>&|\^~.])(\+|\-|\*|\/)(?![/=\-+!*%<>&|\^~.])
+r	(?<=[\s(\[{,;:])(\?|:)(?=[\s)\]},;:])
+r	\b(is\b|as(\?\B|\b))
+r	(?<=[\s(\[{,;:])([/=\-+!*%<>&|\^~.]++)(?![\s)\]},;:])
+r	(?<![\s(\[{,;:])([/=\-+!*%<>&|\^~.]++)(?![\s)\]},;:\.])
+r	(?<=[\s(\[{,;:])([/=\-+!*%<>&|\^~.]++)(?=[\s)\]},;:])
+r	\b(import)\s+(?:(typealias|struct|class|enum|protocol|var|func)\s+)?((?:\B\$[0-9]+|\b[\w^\d][\w\d]*\b|\B`[\w^\d][\w\d]*`\B|[/=\-+!*%<>&|\^~.]+)(?:\.(?:\B\$[0-9]+|\b[\w^\d][\w\d]*\b|\B`[\w^\d][\w\d]*`\B|[/=\-+!*%<>&|\^~.]+))*)
+r	\b(func)\s+(\B\$[0-9]+|\b[\w^\d][\w\d]*\b|\B`[\w^\d][\w\d]*`\B|[/=\-+!*%<>&|\^~.]+)\s*(?=\(|<)
+r	\b(continue|break|fallthrough|return)\b
+r	\b(while|repeat|for|in)\b
+r	\b(catch|do)\b
+r	\b(operator|prefix|infix|postfix)\b
+r	\b(class|convenience|dynamic|final|lazy|(non)?mutating|optional|override|required|static|unowned((un)?safe)?|weak)\b
+r	\b(open|public|internal|fileprivate|private)\b(?:\(set\))?
+r	\b(Int|Float|Double|String|Bool|Character|Void)\b
+r	\bU?Int(8|16|32|64)?\b
+r	\b(Array|Dictionary)\b
+r	\b(Optional)(<)
+r	\b(protocol)(<)
+r	\*/
+r	\\([0tnr\"\'\\]|x\h{2}|u\h{4}|U\h{8})
+r	(\\\()
+r	(\"|\\)
+r	(.)
+r	(?<=\})
+r	\b(if|else)\b
+r	\b(switch|case|default|where)\b
+r	\b(Array)(<)
+r	\b(Dictionary)(<)
+r	(\))
+r	(<)
+r	(\()
+r	(?<![/=\-+!*%<>&|\^~.])(\->)(?![/=\-+!*%<>&|\^~.])\s*
+r	(>)
+r	\s*(?=\{)
+r	(\{)
+r	(\})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+c						shebang-line
+m	1	2	1=1			
+c						comment
+i	13
+i	14
+i	15
+c						attribute
+m	2		1=3;2=4;3=5	+16		
+m	3		1=3;2=4			
+c						literal
+i	17
+i	18
+i	19
+i	20
+i	21
+c						operator
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+c						declaration
+i	34
+i	35
+c						storage-type
+m	4	6				
+c						keyword
+i	36
+i	37
+i	38
+i	39
+i	40
+i	41
+i	42
+m	5	7				
+m	6	8				
+m	7	9				
+m	8	10				
+c						type
+i	43
+i	44
+i	45
+i	46
+i	47
+c						boolean
+m	9	11				
+c						documentation-comment
+m	10		0=12	+48		
+c						block-comment
+m	11		0=13	+49		
+c						in-line-comment
+m	12	15	1=14			
+c		16				
+m	13		0=17	<		
+i	2
+c						integer-literal
+m	14	18				
+m	15	19				
+m	16	20				
+m	17	21				
+c						floating-point-literal
+m	18					
+m	19					
+c						nil-literal
+m	20	22				
+c						string-literal
+m	21		0=23	+50		
+c						special-literal
+m	22	24				
+c						comparative-operator
+m	23	25				
+c						assignment-operator
+m	24	26				
+c						logical-operator
+m	25	27				
+c						remainder-operator
+m	26	28				
+c						increment-decrement-operator
+m	27	29				
+c						overflow-operator
+m	28	30				
+c						range-operator
+m	29	31				
+c						bitwise-operator
+m	30	32				
+c						arithmetic-operator
+m	31	33				
+c						ternary-operator
+m	32	34				
+c						type-casting-operator
+m	33	35				
+c						custom-operator
+m	34	36				
+m	35	37				
+m	36	38				
+c						import-declaration
+m	37	42	1=39;2=40;3=41			
+c						function-declaration
+m	38		1=43;2=44	+51		
+c						branch-statement-keyword
+i	52
+i	53
+c						control-transfer-statement-keyword
+m	39	45				
+c						loop-statement-keyword
+m	40	46				
+c						catch-statement-keyword
+m	41	47				
+c						operator-declaration-modifier
+m	42	48				
+c						declaration-modifier
+m	43	49				
+c						access-level-modifier
+m	44	50				
+c						primitive-type
+m	45	51				
+c						integer-type
+m	46	51				
+c						collection-type
+i	54
+i	55
+m	47	51				
+c						optional-type
+m	48	52				
+c						protocol-composition-type
+m	49	53				
+c	54					
+m	50		0=55	<		
+c	56					
+m	50		0=57	<		
+c	58					
+m	21		0=23	<		
+m	51	59				
+m	52		1=60	+56		
+m	53	61				
+m	54	23				
+c	62					
+m	55			<		
+i	57
+i	58
+i	59
+i	60
+c						if-statement-keyword
+m	56	63				
+c						switch-statement-keyword
+m	57	64				
+c						array-type
+m	58		1=65;2=66	+61		
+c						dictionary-type
+m	59		1=67;2=68	+62		
+c		69				
+m	60		1=70	<		
+i	2
+c						generic-parameter-clause
+m	61		1=71	+63		
+c						parameter-clause
+m	62		1=72	+64		
+c						function-result
+m	63		1=73	+65		
+c						function-body
+i	66
+c	74					
+m	64		1=75	<		
+i	2
+c	76					
+m	64		1=77	<		
+i	2
+c	78					
+m	64		1=79	<		
+i	2
+c	80					
+m	60		1=81	<		
+i	2
+c	82					
+m	65			<		
+i	11
+c						code-block
+m	66		1=83	+67		
+c						
+m	67		1=84	<		
+i	2

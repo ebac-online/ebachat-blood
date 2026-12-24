@@ -1,0 +1,592 @@
+/// Settings > Security's account safety, as Mattermost's: multi-factor authentication (its button and the
+/// setup page with the QR code), the active sessions with Log Out, and the access history.
+/// Ported from `src/chat/security.rs`.
+namespace eb.security
+
+/// The server's answer to a wrong code as multi-factor authentication is turned on.
+const BAD_CODE: str = "ent.mfa.activate.authenticate.app_error"
+const CODE: str = "mfa-code"
+/// The longest QR picture (base64) taken from the server.
+const QR_MAX: u64 = 1048576
+
+@derive(Copy, Eq)
+pub enum Dialog { None, Sessions, History }
+
+pub struct Session { id: str = "", create_at: i64 = 0, last_activity_at: i64 = 0, platform: str = "", os: str = "", browser: str = "", device: str = "" }
+/// A line of the access history, its words made as it arrives.
+pub struct Line { date: str = "", time: str = "", text: str = "", failed: bool = false, ip: str = "", session: str = "" }
+
+pub struct State {
+    /// The dialog over Settings' Security tab, and what is in it.
+    dialog: Dialog = .None
+    list: Vec<Session> = []
+    /// Sessions whose "More info" is open.
+    more: Vec<str> = []
+    lines: Vec<Line> = []
+    /// The setup page (`a.mfa_on`): the secret, its QR code, then "Set up complete!".
+    secret: str = ""
+    qr: str = ""
+    error: str = ""
+    busy: bool = false
+    done: bool = false
+}
+
+pub enum Msg {
+    Open(Dialog)
+    Close
+    Sessions
+    Audits
+    More(str)
+    LogOut(str)
+    LoggedOut
+    DeleteAccount
+    /// The server's answer to turning multi-factor authentication off.
+    Off
+    /// The setup page: its secret, Save, the answer, and the way out.
+    Secret
+    Save
+    Saved
+    Back
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Open(d) => {
+            a.s.security.dialog = d
+            a.s.security.list = []
+            a.s.security.more = []
+            a.s.security.lines = []
+            u.scroll_to(gx.id("security-dialog-body"), 0.0)
+            if d == .Sessions { a.load_sessions() } else { a.get("/users/${a.me.id}/audits?page=0&per_page=200", .Security(.Audits)) }
+        }
+        .Close => a.s.security.dialog = .None
+        .Sessions => if r.root() is .Some(n) { a.s.security.list = read_sessions(n) }
+        .Audits => if r.root() is .Some(n) {
+            if !n.is_array() { return }
+            let lines: Vec<Line> = []
+            let it = n.elems()
+            while it.next(n) is .Some(x) {
+                let (date, time) = a.lang.short_date_time(a.local(eb.js.i(x, "create_at")), a.prefs.military())
+                let text = audit_text(a, eb.js.s(x, "action"), eb.js.s(x, "extra_info"))
+                // Mattermost colours a line about a failure as an error.
+                let failed = eb.lower(text).contains("fail")
+                lines.push(Line { date, time, text, failed, ip: eb.js.s(x, "ip_address"), session: eb.js.s(x, "session_id") })
+            }
+            a.s.security.lines = move lines
+        }
+        .More(id) => a.s.security.more.push(id)
+        // That session ends and the list loads again. Ending this one signs us out.
+        .LogOut(id) => {
+            let w = eb.js.obj()
+            w.str("session_id", id)
+            a.post("/users/${a.me.id}/sessions/revoke", w.done(), .Security(.LoggedOut))
+        }
+        .LoggedOut => a.load_sessions()
+        .DeleteAccount => { let _ = eb.native.Sys.open(a.prefs.cfg("DeleteAccountLink"), 0) }
+        .Off => {
+            a.drop_pending(eb.settings.SAVING)
+            if r.ok { a.set_mfa_active(false); a.close_section(mut u, "mfa") } else { a.set_pending(eb.settings.ERROR, r.reason()) }
+        }
+        .Secret => {
+            if !a.mfa_on { return }
+            let secret = if r.root() is .Some(n) { eb.js.s(n, "secret") } else { "" }
+            if !r.ok || secret.is_empty() { a.s.security.error = if r.ok { r.words() } else { r.reason() }; return }
+            a.s.security.secret = secret
+            if r.root() is .Some(n) { a.s.security.qr = eb.js.s(n, "qr_code") }
+        }
+        .Save => a.mfa_submit(mut u)
+        .Saved => {
+            if r.ok { a.set_mfa_active(true) }
+            a.s.security.busy = false
+            a.s.security.done = r.ok
+            if !r.ok { a.s.security.error = if r.id == BAD_CODE { a.tr("Invalid code. If this issue persists, contact your System Administrator.").to_owned() } else { r.reason() } }
+        }
+        .Back => { a.mfa_on = false; a.s.security = State {} }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(CODE) { return false }
+    if what == gx.F_ENTER { a.mfa_submit(mut u) }
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Requests -----------------------------------------------------------------------------------
+
+priv fn eb.App.load_sessions(mut a: eb.App) needs { eb.Io } { a.get("/users/${a.me.id}/sessions", .Security(.Sessions)) }
+/// Our sessions, less personal access tokens' (as Mattermost lists them).
+priv fn read_sessions(n: std.json.DocNode) -> Vec<Session> {
+    let out: Vec<Session> = []
+    if !n.is_array() { return out }
+    let it = n.elems()
+    while it.next(n) is .Some(x) {
+        let s = Session { id: eb.js.s(x, "id"), create_at: eb.js.i(x, "create_at"), last_activity_at: eb.js.i(x, "last_activity_at"), device: eb.js.s(x, "device_id") }
+        if eb.js.get(x, "props") is .Some(p) {
+            if eb.js.s(p, "type") == "UserAccessToken" { continue }
+            s.platform = eb.js.s(p, "platform")
+            s.os = eb.js.s(p, "os")
+            s.browser = eb.js.s(p, "browser")
+        }
+        out.push(move s)
+    }
+    out
+}
+priv fn eb.App.set_mfa_active(mut a: eb.App, on: bool) {
+    a.me.mfa_active = on
+    if a.users.find(a.me.id) is .Some(i) { a.users.list[i].mfa_active = on }
+}
+/// Closes the dialog over Settings, if one is open (× and Escape).
+pub fn eb.App.close_security_dialog(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if a.s.security.dialog == .None { return false }
+    a.s.security.dialog = .None
+    u.dirty = true
+    true
+}
+/// A section's own button: add multi-factor authentication (the setup page) or remove it at once.
+pub fn eb.App.settings_action(mut a: eb.App, mut u: gx.Ui, key_: str) needs { eb.Io } {
+    if key_ != "mfa" { return }
+    if !a.me.mfa_active { a.close_modal(mut u); a.open_mfa_setup(mut u); return }
+    a.set_pending(eb.settings.SAVING, "")
+    a.drop_pending(eb.settings.ERROR)
+    a.put_mfa(false, "", .Security(.Off))
+}
+priv fn eb.App.put_mfa(mut a: eb.App, on: bool, code: str, move m: eb.Msg) needs { eb.Io } {
+    let w = eb.js.obj()
+    w.bool("activate", on)
+    w.str("code", code)
+    a.put_or("/users/${a.me.id}/mfa", w.done(), move m)
+}
+/// Add MFA to Account: Mattermost's setup page with a new secret and its QR code.
+pub fn eb.App.open_mfa_setup(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.mfa_on = true
+    a.s.security = State {}
+    u.field_set(gx.id(CODE), "")
+    u.focus_on(gx.id(CODE))
+    a.post_or("/users/${a.me.id}/mfa/generate", "{}", .Security(.Secret))
+    u.dirty = true
+}
+/// The code from the authenticator app turns multi-factor authentication on.
+priv fn eb.App.mfa_submit(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.mfa_on || a.s.security.busy || a.s.security.done { return }
+    u.dirty = true
+    let digits: Vec<u8> = []
+    for c in u.field_text(gx.id(CODE)).chars() { if !eb.is_space(c) { let _ = digits.push_scalar(c) } }
+    let code = std.text.from_utf8_lossy(digits)
+    a.s.security.error = ""
+    if code.is_empty() {
+        a.s.security.error = a.tr("Please enter the code from your authenticator app.").to_owned()
+        u.focus_on(gx.id(CODE))
+        return
+    }
+    a.s.security.busy = true
+    a.put_mfa(true, code, .Security(.Saved))
+}
+
+/// Standard base64; empty if it isn't.
+pub fn base64(s: str) -> Vec<u8> {
+    let out: Vec<u8> = []
+    if s.len() > QR_MAX { return out }
+    let acc: u32 = 0
+    let bits: u32 = 0
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        let v = if c >= 'A' && c <= 'Z' { c - 'A' } else if c >= 'a' && c <= 'z' { c - 'a' + 26 } else if c >= '0' && c <= '9' { c - '0' + 52 }
+            else if c == '+' { 62 } else if c == '/' { 63 } else if c == '=' { break } else if c == ' ' || c == '\n' || c == '\r' || c == '\t' { continue } else { return [] }
+        acc = (acc << 6) | v.to_u32()
+        bits += 6
+        if bits >= 8 {
+            bits -= 8
+            out.push((acc >> bits).to_u8())
+            acc = acc & ((1 << bits) - 1)
+        }
+    }
+    out
+}
+
+// ---- The access history's words -----------------------------------------------------------------
+
+/// Mattermost's `toTitleCase`: each word (from a letter, digit or `_` to the next space) with its first
+/// character in upper case and the rest in lower.
+priv fn title_case(s: str) -> str {
+    let out: Vec<u8> = []
+    let word = false
+    for c in s.chars() {
+        let start = c < 128 && (eb.alnum(c) || c == '_')
+        let _ = out.push_scalar(if eb.is_space(c) { c } else if word { eb.low(c) } else if start { eb.high(c) } else { c })
+        word = !eb.is_space(c) && (word || start)
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+/// The request path without its `/api/vN` (the first one), as Mattermost reads it.
+priv fn strip_api(action: str) -> str {
+    let from: u64 = 0
+    while from < action.len() {
+        let at = action.find_from("/api/v", from) catch { std.NotFound { .. } => break }
+        if at + 6 < action.len() && action.byte(at + 6) >= '1' && action.byte(at + 6) <= '9' { return "${action[0..at]}${action[at + 7..action.len()]}" }
+        from = at + 1
+    }
+    action.clone()
+}
+/// Whether the path holds `/channels/{id}/{verb}`, as Mattermost's regular expressions test it.
+priv fn channel_route(url: str, verb: str) -> bool {
+    let from: u64 = 0
+    while from < url.len() {
+        let at = url.find_from("/channels/", from) catch { std.NotFound { .. } => return false }
+        let e = at + 10
+        while e < url.len() && eb.alnum(url.byte(e).to_u32()) && url.byte(e) < 128 { e += 1 }
+        if e > at + 10 && url[e..url.len()].starts_with("/$verb") { return true }
+        from = at + 1
+    }
+    false
+}
+/// The `n`th part of `s` between `sep`s, "" when missing (JavaScript's `split(sep)[n]`).
+priv fn part(s: str, sep: str, n: u64) -> str { s.split(sep).get_cloned(n) ?? "" }
+/// What follows the part `key` of `s` between "="s.
+priv fn after(s: str, key: str) -> str {
+    let p = s.split("=")
+    for i in 0..p.len() { if p[i] == key { return p.get_cloned(i + 1) ?? "" } }
+    ""
+}
+
+/// Mattermost's description of an audit line (`AuditTable`): the action in words where it knows the
+/// route, else the path's last part in title case with the extra info's value.
+pub fn audit_text(a: eb.App, action: str, extra: str) -> str {
+    let url = strip_api(action)
+    let desc = if url.starts_with("/channels") { channel_audit(a, url, extra) } else if url.starts_with("/users") { user_audit(a, url, extra) } else { other_audit(a, url, extra) }
+    if !desc.is_empty() { return desc }
+    if extra.contains("revoked_all=") { return a.tr("Revoked all current sessions for the team").to_owned() }
+    let p = url.split("/")
+    let last: str = if p.len() > 1 { p[p.len() - 1].clone() } else { "" }
+    let i = last.find("_") catch { std.NotFound { .. } => last.len() }
+    if i < last.len() { last = "${last[0..i]} ${last[i + 1..last.len()]}" }
+    let e = extra.find("=") catch { std.NotFound { .. } => extra.len() }
+    "${title_case(last)} ${if e < extra.len() { extra[e + 1..extra.len()] } else { extra }}"
+}
+priv fn channel_audit(a: eb.App, url: str, extra: str) -> str {
+    let name = after(part(extra, " ", 0), "name")
+    let shown = name.clone()
+    for c in a.channels.list { if c.name == name { shown = c.display_name.clone(); break } }
+    match url {
+        "/channels/create" => return a.fmt("Created the {channelName} channel", [("channelName", shown)])
+        "/channels/create_direct" => {
+            let mate: str = ""
+            for id in name.split("__") { if id != a.me.id { mate = a.username(id); break } }
+            return a.fmt("Established a direct message channel with {username}", [("username", mate)])
+        }
+        "/channels/update" => return a.fmt("Updated the {channelName} channel name", [("channelName", shown)])
+        "/channels/update_desc" | "/channels/update_header" => return a.fmt("Updated the {channelName} channel header", [("channelName", shown)])
+        _ => {}
+    }
+    let who = a.username(after(part(extra, " ", 1), "user_id"))
+    if channel_route(url, "delete") { return a.fmt("Archived the channel with the URL {url}", [("url", name)]) }
+    if channel_route(url, "add") { return a.fmt("Added {username} to the {channelName} channel", [("username", who), ("channelName", shown)]) }
+    if channel_route(url, "remove") { return a.fmt("Removed {username} from the {channelName} channel", [("username", who), ("channelName", shown)]) }
+    ""
+}
+priv fn user_audit(a: eb.App, url: str, extra: str) -> str {
+    let first = part(extra, " ", 0)
+    let value = part(first, "=", 1)
+    let en: str = match url {
+        "/users/login" => match first {
+            "attempt" => "Attempted to login"
+            "success" => "Successfully logged in"
+            "authenticated" => "Successfully authenticated"
+            "" => ""
+            _ => "FAILED login attempt"
+        }
+        "/users/revoke_session" => return a.fmt("The session with id {sessionId} was revoked", [("sessionId", value)])
+        "/users/newimage" => "Updated your profile picture"
+        // Mattermost words a password change as the general settings too.
+        "/users/update" | "/users/newpassword" => "Updated the general settings of your account"
+        "/users/update_roles" => return "${a.tr("Updated user role(s) to ")}${if value.trim().is_empty() { a.tr("member").to_owned() } else { value }}"
+        "/users/update_active" => match part(first, "=", 0) {
+            "active" => {
+                let text: str = match value { "true" => a.tr("Account activated").to_owned(), "false" => a.tr("Account deactivated").to_owned(), _ => "" }
+                let by = part(extra, " ", 1)
+                let who = a.username(part(by, "=", 1))
+                if part(by, "=", 0) == "session_user" && !who.is_empty() { text.push(if a.is_admin() { a.fmt(" by {username}", [("username", who)]) } else { a.tr(" by an admin").to_owned() }) }
+                return text
+            }
+            "session_id" => return a.fmt("The session with id {sessionId} was revoked", [("sessionId", value)])
+            _ => ""
+        }
+        "/users/send_password_reset" => return a.fmt("Sent an email to {email} to reset your password", [("email", value)])
+        "/users/reset_password" => match first { "attempt" => "Attempted to reset password", "success" => "Successfully reset password", _ => "" }
+        "/users/update_notify" => "Updated your global notification settings"
+        _ => ""
+    }
+    if en.is_empty() { "" } else { a.tr(en).to_owned() }
+}
+priv fn other_audit(a: eb.App, url: str, extra: str) -> str {
+    let first = part(extra, " ", 0)
+    let en: str = match url {
+        "/oauth/register" => return if part(first, "=", 0) == "client_id" { a.fmt("Attempted to register a new OAuth Application with ID {id}", [("id", part(first, "=", 1))]) } else { "" }
+        "/oauth/allow" => match first { "attempt" => "Attempted to allow a new OAuth service access", "success" => "Successfully gave a new OAuth service access", _ => "" }
+        "/oauth/access_token" => match first {
+            "attempt" => "Attempted to get an OAuth access token"
+            "success" => "Successfully added a new OAuth service"
+            _ => {
+                let token = part(first, "-", 1)
+                return if part(first, "-", 0).trim() == "fail" && !token.is_empty() { a.fmt("Failed to get an OAuth access token - {token}", [("token", token.trim())]) } else { "" }
+            }
+        }
+        "/hooks/incoming/create" => match extra {
+            "attempt" => "Attempted to create a webhook"
+            "success" => "Successfully created a webhook"
+            "fail - bad channel permissions" => "Failed to create a webhook - bad channel permissions"
+            _ => ""
+        }
+        "/hooks/incoming/delete" => match extra {
+            "attempt" => "Attempted to delete a webhook"
+            "success" => "Successfully deleted a webhook"
+            "fail - inappropriate conditions" => "Failed to delete a webhook - inappropriate conditions"
+            _ => ""
+        }
+        "/license/add" => match extra {
+            "attempt" => "Attempted to add new license"
+            "success" => "Successfully added new license"
+            "failed - expired or non-started license" => "Failed to add a new license as it has either expired or not yet been started"
+            "failed - invalid license" => "Failed to add an invalid license"
+            _ => ""
+        }
+        "/license/remove" => "Successfully removed a license"
+        "/logout" => "Logged out of your account"
+        "/verify_email" => "Successfully verified your email address"
+        _ => return if url.starts_with("/admin/download_compliance_report") { title_case(extra) } else { "" }
+    }
+    if en.is_empty() { "" } else { a.tr(en).to_owned() }
+}
+
+/// The icon and the name Mattermost shows for a session's device.
+priv fn session_device(s: Session) -> (str, str) {
+    let apple_app = s.device.contains("apple_rn")
+    let apple_old = s.device.contains("apple") && !apple_app
+    let droid_app = s.device.contains("android_rn")
+    let droid_old = s.device.contains("android") && !droid_app
+    let droid = s.os.contains("Android")
+    let glyph: str = if s.platform == "Macintosh" || s.platform == "iPhone" || apple_app || apple_old { "apple" }
+        else if s.platform == "Windows" { "microsoft-windows" }
+        else if droid || droid_app || droid_old { "android" }
+        else if s.platform == "Linux" || s.os.contains("Linux") { "linux" }
+        else { "" }
+    let name: str = if apple_old { "iPhone Native Classic App" }
+        else if apple_app { "iPhone Native App" }
+        else if droid_old { "Android Native Classic App" }
+        else if droid_app { "Android Native App" }
+        else if droid { "Android" }
+        else if s.browser.contains("Desktop App") { "Native Desktop App" }
+        else { s.platform.clone() }
+    (glyph, name)
+}
+
+// ---- Views --------------------------------------------------------------------------------------
+
+/// Security's links under its sections.
+pub fn eb.App.security_links(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.vflex().pt(9.0).gap(10.0).items_start().text_size(14.0).line_height(20.0))
+    u.el(gx.hflex().flex_wrap().gap(20.0).text_color(a.t.link))
+    a.security_link(mut u, "clock-outline", "View Access History", .Security(.Open(.History)))
+    a.security_link(mut u, "clock-outline", "View and Log Out of Active Sessions", .Security(.Open(.Sessions)))
+    u.end()
+    // In red, where the server points: a web address only, as it opens in the system's handler.
+    let url = a.prefs.cfg("DeleteAccountLink")
+    if url.starts_with("https://") || url.starts_with("http://") {
+        u.el(gx.div().text_color(gx.rgb(0xd64946)))
+        a.security_link(mut u, "trash", "Delete Your Account", .Security(.DeleteAccount))
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.security_link(a: eb.App, mut u: gx.Ui, glyph: str, label: str, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.hflex().gap(6.0).pointer())
+    u.on_click(move m)
+    // The icon font's glyph sits in a box wider than it.
+    u.el(gx.div().w(20.0))
+    u.icon(glyph, 14.0)
+    u.end()
+    u.text(a.tr(label))
+    u.end()
+}
+
+/// The dialog over Settings (Active Sessions, Access History), if one is open: 45 px from the top, the
+/// body scrolling under its title.
+pub fn eb.App.render_security_dialog(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let d = a.s.security.dialog
+    if d == .None { return }
+    let t = a.t
+    u.el(gx.div().absolute().inset0().bg(gx.BLACK.alpha(0.64)).flex().justify_center().items_start().pt(45.0))
+    u.set_id(gx.id("security-backdrop"))
+    u.occlude()
+    u.on_click(.Security(.Close))
+    u.el(gx.Style { max_w: gx.pct(0.95), max_h: gx.pct(0.9), ..gx.vflex().w(600.0).rounded(12.0).bg(t.center_bg).text_color(t.center_text).border_1().border_color(t.fg(0.12)).shadow_lg() })
+    u.on_down(.Modals(.Held))
+    u.el(gx.hflex().relative().shrink0().h(76.0).pl(32.0).pr(64.0))
+    u.label(gx.div().flex_1().min_w0().heading().text_size(22.0).line_height(28.0).semibold(), a.tr(if d == .Sessions { "Active Sessions" } else { "Access History" }))
+    a.x_button(mut u, gx.div().absolute().top(16.0).right(19.0), .Security(.Close))
+    u.end()
+    u.el(gx.div().flex_1().min_h0().scroll_y().px(32.0).pt(8.0).pb(24.0).text_size(14.0).line_height(20.0))
+    u.scrolls(gx.id("security-dialog-body"))
+    if d == .Sessions { a.sessions_body(mut u) } else { a.history_body(mut u) }
+    u.end()
+    u.end()
+    u.end()
+}
+/// "Last activity: November 20, 2026, 08:15 PM".
+priv fn eb.App.session_time(a: eb.App, en: str, ms: i64) -> str needs { eb.Io } {
+    let at = a.local(ms)
+    a.fmt(en, [("date", a.lang.padded_month_day(at, true)), ("time", a.lang.short_date_time(at, a.prefs.military()).1)])
+}
+priv fn eb.App.sessions_body(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let first = true
+    u.el(gx.vflex())
+    for s in a.s.security.list {
+        let (glyph, name) = session_device(s)
+        let row = gx.hflex().items_start().gap(16.0).pb(15.0)
+        u.el(if first { row } else { row.pt(15.0).border_t(1.0).border_color(t.fg(0.1)) })
+        first = false
+        u.el(gx.vflex().flex_1().min_w0())
+        u.el(gx.hflex().gap(6.0).text_size(15.0).line_height(27.0).semibold())
+        if !glyph.is_empty() { u.icon(glyph, 15.0) }
+        u.text(a.tr(name))
+        u.end()
+        u.el(gx.vflex().items_start().text_size(14.0).line_height(25.2).opacity(0.8))
+        u.text(a.session_time("Last activity: {date}, {time}", s.last_activity_at))
+        if a.s.security.more.contains(s.id) {
+            u.text(a.session_time("First time active: {date}, {time}", s.create_at))
+            u.text(a.fmt("OS: {os}", [("os", s.os.clone())]))
+            u.text(a.fmt("Browser: {browser}", [("browser", s.browser.clone())]))
+            u.text(a.fmt("Session ID: {id}", [("id", s.id.clone())]))
+        } else {
+            u.el(gx.div().text_color(t.link).pointer())
+            u.on_click(.Security(.More(s.id.clone())))
+            u.text(a.tr("More info"))
+            u.end()
+        }
+        u.end()
+        u.end()
+        a.mm_button(mut u, .Primary, "Log Out", .Security(.LogOut(s.id.clone())))
+        u.end()
+    }
+    u.end()
+}
+/// A cell of the history's table. Mattermost lays its columns by their content; at 600 px these widths.
+/// Only Action (0) wraps, as there.
+priv fn cell(w: f32) -> gx.Style { let s = gx.vflex().p(8.0).min_w0(); if w > 0.0 { s.w(w).shrink0().nowrap() } else { s.flex_1() } }
+/// The access history, or Mattermost's loading screen while there are no lines.
+priv fn eb.App.history_body(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    if a.s.security.lines.is_empty() {
+        u.el(gx.div().py(40.0).flex().justify_center())
+        a.loading_indicator(mut u)
+        u.end()
+        return
+    }
+    u.el(gx.vflex())
+    u.el(gx.hflex().items_start().border_b(2.0).border_color(t.fg(0.12)).bold())
+    u.label(cell(101.0), a.tr("Timestamp"))
+    u.label(cell(0.0), a.tr("Action"))
+    u.label(cell(84.0), a.tr("IP Address"))
+    u.label(cell(234.0), a.tr("Session ID"))
+    u.end()
+    for x in a.s.security.lines {
+        u.el(gx.hflex().items_start().border_t(1.0).border_color(t.fg(0.12)))
+        u.el(cell(101.0))
+        u.text(x.date)
+        u.text(x.time)
+        u.end()
+        u.label(if x.failed { cell(0.0).text_color(t.error) } else { cell(0.0) }, x.text)
+        u.label(cell(84.0), x.ip)
+        u.label(cell(234.0), x.session)
+        u.end()
+    }
+    u.end()
+}
+
+/// Mattermost's setup page over the window, under the top bar as the team pages.
+pub fn eb.App.render_mfa_setup(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.mfa_on { return }
+    let t = a.t
+    let s = a.s.security
+    let words = gx.div().mb(14.0).text_color(t.fg(0.8))
+    u.el(gx.vflex().absolute().top(eb.widgets.HEADER_H).left(0.0).right(0.0).bottom(0.0).bg(t.center_bg).text_color(t.center_text).text_size(14.0).line_height(21.0).scroll_y())
+    u.set_id(gx.id("mfa-setup"))
+    u.scrolls(gx.id("mfa-setup-page"))
+    u.occlude()
+    u.el(gx.hflex().shrink0().px(14.0).pt(6.0))
+    u.el(gx.div().text_color(t.link).pointer())
+    u.on_click(.Security(.Back))
+    u.text("\u{2039} ${a.tr("Back")}")
+    u.end()
+    u.end()
+    u.el(gx.hflex().shrink0().items_start().justify_center().px(15.0))
+    u.el(gx.vflex().w_full().max_w(400.0).pb(40.0))
+    u.label(gx.div().my(20.0).heading().text_size(21.0).line_height(27.3).semibold(), a.tr("Multi-factor Authentication Setup"))
+    if s.done {
+        u.label(gx.div().bold(), a.tr("Set up complete!"))
+        u.label(words, a.tr("Your account is now secure. Next time you sign in, you will be asked to enter a code from your authenticator app on your phone."))
+    } else {
+        u.label(words, a.tr("1. Scan the QR code below using an authenticator app of your choice, such as Google Authenticator, Microsoft Authenticator app, or 1Password."))
+        u.label(words, a.tr("Alternatively, enter the secret key displayed below into the authenticator app manually."))
+        u.el(gx.div().mb(15.0).h(170.0))
+        if !s.qr.is_empty() { let _ = u.pic(gx.div().size(170.0), "b:${s.qr}", 1) }
+        u.end()
+        u.label(words, a.fmt("Secret: {secret}", [("secret", s.secret.clone())]))
+        u.label(words, a.tr("2. Enter the code generated by the authenticator app in the field below."))
+        let k = gx.id(CODE)
+        u.el(gx.div().mb(14.0))
+        a.mm_field_begin(mut u)
+        u.el(gx.hflex().h(34.0).px(17.6).line_height(20.0).cursor_text())
+        u.field(gx.div().flex_1().min_w0(), k, a.tr("MFA Code").to_owned(), gx.FieldOpts { hint: t.fg(0.64) }, [])
+        u.end()
+        a.mm_field_end(mut u, "", u.focus == k, false, s.error)
+        u.end()
+    }
+    u.el(gx.hflex())
+    a.mm_button(mut u, .Primary, if s.done { "Okay" } else { "Save" }, if s.done { .Security(.Back) } else if s.busy { .None } else { .Security(.Save) })
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+
+test "audit lines read as Mattermost writes them" {
+    let a = eb.App {}
+    a.me.id = "me"
+    a.users.put("u1", eb.User { id: "u1", username: "alice" })
+    a.channels.put("c1", eb.Channel { id: "c1", name: "town-square", display_name: "Town Square" })
+    assert audit_text(a, "/api/v4/users/login", "success session_user=x") == "Successfully logged in"
+    assert audit_text(a, "/api/v4/users/login", "failure - bad password") == "FAILED login attempt"
+    // Routes it doesn't name: the path's last part, title-cased, with the extra info's value.
+    assert audit_text(a, "/api/v4/users/abc123/patch", "") == "Patch "
+    assert audit_text(a, "/api/v4/teams/t1/regenerate_invite_id", "") == "Regenerate Invite_id "
+    assert audit_text(a, "/api/v4/users/abc/image", "file=me.png") == "Image me.png"
+    assert audit_text(a, "/api/v4/users/revoke_all", "revoked_all=x") == "Revoked all current sessions for the team"
+    assert audit_text(a, "/api/v4/channels/create", "name=town-square") == "Created the Town Square channel"
+    assert audit_text(a, "/api/v4/channels/create_direct", "name=me__u1") == "Established a direct message channel with alice"
+    assert audit_text(a, "/api/v4/channels/abc/add", "name=town-square user_id=u1") == "Added alice to the Town Square channel"
+    assert audit_text(a, "/api/v4/channels/abc/delete", "name=old") == "Archived the channel with the URL old"
+    assert audit_text(a, "/api/v4/users/update_roles", "roles=") == "Updated user role(s) to member"
+    assert audit_text(a, "/api/v4/users/update_active", "active=false session_user=u1") == "Account deactivated by an admin"
+    a.me.roles = "system_admin system_user"
+    assert audit_text(a, "/api/v4/users/update_active", "active=true session_user=u1") == "Account activated by alice"
+    assert audit_text(a, "/logout", "") == "Logged out of your account"
+    // Hostile input: nothing to trap on.
+    assert audit_text(a, "", "") == " "
+    for x in ["/api/v9", "/channels/ж/add", "/api/v", "/channels/", "_", "ж/_ж"] { let _ = audit_text(a, x, "name== user_id"); let _ = audit_text(a, x, "=") }
+}
+test "sessions name their devices as Mattermost" {
+    assert session_device(Session { platform: "Windows", os: "Windows 10", browser: "Chrome/156" }) == ("microsoft-windows", "Windows")
+    assert session_device(Session { platform: "Unknown", browser: "Unknown/0.0" }) == ("", "Unknown")
+    assert session_device(Session { platform: "Macintosh", os: "Mac OS", browser: "Desktop App/5.9" }) == ("apple", "Native Desktop App")
+    assert session_device(Session { device: "apple_rn-v2:abc" }) == ("apple", "iPhone Native App")
+    assert session_device(Session { platform: "Linux", os: "Android 14", device: "android_rn-v2:x" }) == ("android", "Android Native App")
+}
+test "QR pictures come out of base64" {
+    assert base64("TWFu") == std.bytes.of_str("Man")
+    assert base64("TWE=") == std.bytes.of_str("Ma")
+    assert base64("TQ==\n") == std.bytes.of_str("M")
+    assert base64("not base64!").is_empty()
+}

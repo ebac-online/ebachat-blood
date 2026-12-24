@@ -1,0 +1,53 @@
+s	source.robot
+s	constant.numeric.robot
+s	variable.parameter.robot
+s	string.robot.header
+s	storage.type
+s	constant.language
+s	string.robot.bdd
+s	entity.name.class
+s	comment
+s	keyword.control.robot
+r	
+r	\$\{(\d+|\d+\.\d*|0[bB][01]+|0[oO][0-7]+|0[xX][0-9a-fA-F]+)\}
+r	(?i)(%\{[\w|\s]+\})
+r	((?<!\\)|(?<=\\\\))[$&]{
+r	((?<!\\)(@{)|(?<=\\\\)(@{))
+r	(?i)^(\|\s*)?(\*{1,3} ?)(settings?|variables?|keywords?|test cases?)( ?\*{1,3})?(\s*\|)?
+r	(?i)(^\|\s*)?\[?Documentation\]?\s+
+r	(^| {2,}|\t|\\| {1,})(?<!\\\\)#
+r	(?i)\s+\[(Tags|Setup|Teardown|Template|Timeout|Arguments|Return)\]
+r	(?i)^(\|\s*)?(Library|Resource|Test Timeout|Test Template|Test Teardown|Test Setup|Default Tags|Force Tags|Metadata|Variables|Suite Setup|Suite Teardown)(?:(  )|( \| ))
+r	^(\|\s+)?(?!^\.{3})(?![\|$&])\S+
+r	(?i)^\s+(Given|When|and|but|Then)
+r	\}
+r	(}\[.+])|(})
+r	^(?!\s*+\.\.\.)
+r	(?m:$)
+r	((?m:$)|\||\s{2,})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+m	3			+3		
+m	4			+4		
+m	5	3				
+m	6			+5		
+m	7			+6		
+m	8	4				
+m	9	5				
+m	10			+7		
+m	11	6				
+c	7					
+m	12			<		
+c	7					
+m	13			<		
+c	8					
+m	14			<		
+c	8					
+m	15			<		
+c	9					
+m	16			<		

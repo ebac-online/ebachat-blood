@@ -1,0 +1,114 @@
+/// The messages of the open channel, with the bars over them. Ported from `src/chat/center.rs`.
+namespace eb.center
+
+pub struct State {}
+
+pub enum Msg { CloseError, Diagnostics, JumpUnseen, CloseUnseen, JumpRecents, CloseRecents, Autoscroll }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .CloseError => a.error = .None
+        .Diagnostics => a.save_diagnostics(mut u)
+        .JumpUnseen => a.jump_to_unseen(mut u)
+        .CloseUnseen => a.unseen = .None
+        .JumpRecents => a.jump_to_recents(mut u)
+        .CloseRecents => a.jump_dismissed = true
+        .Autoscroll => { let at = (u.mx / u.scale, u.my / u.scale); a.toggle_autoscroll(mut u, .Center, at) }
+    }
+    u.dirty = true
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The list: messages, threads or drafts. Fills the column it stands in.
+pub fn eb.App.render_center(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.view == .Threads { a.render_threads_view(mut u); return }
+    if a.view == .Drafts { a.render_drafts_view(mut u); return }
+    u.el(gx.div().flex_1().min_h0().w_full())
+    u.on_middle(.Center(.Autoscroll))
+    a.render_rows(mut u, .Center)
+    let loaded = if a.chan.get(a.channel_id) is .Some(c) { c.loaded } else { false }
+    if a.rows.is_empty() && !loaded {
+        u.el(gx.div().absolute().inset0().flex().items_center().justify_center())
+        a.loading_indicator(mut u)
+        u.end()
+    }
+    if a.unseen is .Some(x) { a.render_new_messages_bar(mut u, x.1) } else if a.far_from_bottom && !a.jump_dismissed { a.render_jump_to_recents(mut u) }
+    u.end()
+}
+
+pub fn eb.App.render_center_frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.view != .Channel {
+        u.el(if a.thread_pane() { gx.vflex().h_full().w(a.threads_list_w()).shrink0() } else { gx.vflex().h_full().flex_1().min_w0() })
+        a.render_conn_bar(mut u)
+        a.render_center(mut u)
+        u.end()
+        return
+    }
+    let s = gx.vflex().flex_1().min_w0().h_full()
+    u.el(if a.mobile() { s } else { gx.Style { rtl: eb.widgets.CARD_R, ..s } })
+    u.set_id(gx.id("center"))
+    u.el(gx.div().w_full().h(eb.widgets.PANE_HEADER_H).shrink0())
+    a.render_channel_header(mut u)
+    u.end()
+    a.render_conn_bar(mut u)
+    if a.error is .Some(e) {
+        u.el(gx.hflex().gap(12.0).px(20.0).py(6.0).bg(a.t.error).text_color(a.t.button_text).text_size(13.0))
+        u.label(gx.div().flex_1().min_w0(), e)
+        u.el(gx.div().shrink0().px(8.0).py(2.0).rounded(4.0).border_1().border_color(a.t.button_text.alpha(0.6)).semibold().pointer().hover_bg(a.t.button_text.alpha(0.16)))
+        u.on_click(.Center(.Diagnostics))
+        u.text(a.tr("Save diagnostics"))
+        u.end()
+        u.el(gx.div().shrink0().pointer())
+        u.on_click(.Center(.CloseError))
+        u.icon("x", 14.0)
+        u.end()
+        u.end()
+    }
+    a.render_center(mut u)
+    a.render_center_composer(mut u)
+    if a.files_over { a.drop_overlay(mut u, false) }
+    u.end()
+}
+
+pub fn eb.App.render_new_messages_bar(a: eb.App, mut u: gx.Ui, n: u64) needs { eb.Io } {
+    let dark = a.t.button_bg.blend(gx.BLACK.alpha(0.2))
+    let words = a.fmt("{count, number} new {count, plural, one {message} other {messages}} {isToday, select, true {} other {since}} {date}",
+        [("count", "$n"), ("isToday", "true"), ("date", a.tr("today").to_owned())])
+    let clean: str = ""
+    for w in words.split(" ") { if !w.is_empty() { clean = if clean.is_empty() { w.clone() } else { "$clean $w" } } }
+    u.el(gx.hflex().absolute().top(12.0).left(20.0).right(20.0).h(40.0).rounded(4.0).bg(a.t.button_bg).text_color(a.t.button_text).shadow_lg().text_size(14.0).semibold())
+    u.occlude()
+    u.el(gx.hflex().flex_1().h_full().pl(16.0).gap(8.0).rounded_l(4.0).pointer().hover_bg(dark))
+    u.on_click(.Center(.JumpUnseen))
+    u.el(gx.hflex().flex_1().gap(8.0))
+    u.icon("arrow-down", 16.0)
+    u.text(a.tr("Jump to new messages"))
+    u.end()
+    u.text(clean)
+    u.leaf_el(gx.div().flex_1())
+    u.end()
+    u.el(gx.div().h_full().px(14.0).flex().items_center().rounded_r(4.0).pointer().hover_bg(dark))
+    u.on_click(.Center(.CloseUnseen))
+    u.icon("x", 18.0)
+    u.end()
+    u.end()
+}
+pub fn eb.App.render_jump_to_recents(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.div().absolute().top(12.0).left(0.0).right(0.0).flex().justify_center())
+    u.el(gx.hflex().h(40.0).rounded(4.0).bg(t.button_bg).text_color(t.button_text).shadow_lg().text_size(14.0).semibold().hover_bg(eb.darker(t.button_bg, 0.1)))
+    u.occlude()
+    u.el(gx.hflex().h_full().pl(16.0).pr(12.0).gap(8.0).pointer())
+    u.on_click(.Center(.JumpRecents))
+    u.icon("arrow-down", 16.0)
+    u.text(a.tr("Jump to recents"))
+    u.end()
+    u.el(gx.div().h_full().px(10.0).flex().items_center().rounded_r(4.0).pointer().border_l(1.0).border_color(t.button_text.alpha(0.24)).text_color(t.button_text.alpha(0.64))
+        .hover_bg(t.button_bg).hover_text(t.button_text))
+    u.on_click(.Center(.CloseRecents))
+    u.icon("x", 16.0)
+    u.end()
+    u.end()
+    u.end()
+}

@@ -1,0 +1,235 @@
+/// The Drafts view: what was started and not sent, in the open team's channels.
+/// Ported from `src/chat/drafts.rs`.
+namespace eb.drafts
+
+const NOT_FOUND: str = "Thread not found"
+const TOO_LONG: str = "Message too long"
+const READ_ONLY: str = "Channel is read only"
+/// Hover group of a card.
+const CARD: u8 = 61
+
+/// What only this module keeps.
+pub struct State {
+    /// Whether the threads replies were meant for are still there, by their first posts; true while asked.
+    roots: Map<str, bool> = Map.new<str, bool>()
+}
+
+pub enum Msg {
+    Root(str)
+    Open(str)
+    AskDrop(str, str)
+    Drop(str)
+    AskSend(str, str)
+    Send(str)
+    Sent
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Root(id) => {
+            if r.ok { if r.root() is .Some(n) { a.s.drafts.roots.insert(id, eb.js.i(n, "delete_at") == 0) } }
+            else if r.status == 403 || r.status == 404 { a.s.drafts.roots.insert(id, false) }
+            else { let _ = a.s.drafts.roots.remove(id) }
+        }
+        .Open(k) => a.open_draft(mut u, k)
+        .AskDrop(k, to) => a.confirm(mut u, "Delete draft", bold(a.fmt("Are you sure you want to delete this draft to <strong>{displayName}</strong>?", [("displayName", to)])), "Yes, delete", .Drafts(.Drop(k)))
+        .Drop(k) => a.drop_draft(mut u, k)
+        .AskSend(k, to) => a.ask(mut u, "Send message now", bold(a.fmt("Are you sure you want to send this message to <strong>{displayName}</strong>?", [("displayName", to)])), "Yes, send now", .Drafts(.Send(k)))
+        .Send(k) => a.send_draft(mut u, k)
+        .Sent => if !r.ok { a.fail(mut u, r) } else if r.root() is .Some(n) { a.apply_post(mut u, eb.Post.read(n), true) }
+    }
+}
+fn bold(s: str) -> str { s.replace("<strong>", "<b>").replace("</strong>", "</b>") }
+
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Keys (`eb.draft_key`) of the open team's drafts, newest first.
+pub fn eb.App.team_drafts(a: eb.App) -> Vec<str> {
+    let v: Vec<(i64, str)> = []
+    for k in a.drafts.keys { if a.channels.has(eb.key_channel(k)) { if a.drafts.get(k) is .Some(d) { v.push((d.update_at, k.clone())) } } }
+    v.sort_by { x, y => if x.0 != y.0 { y.0.cmp(x.0) } else { x.1.cmp(y.1) } }
+    let out: Vec<str> = []
+    for x in v { out.push(x.1.clone()) }
+    out
+}
+
+/// Before a frame of the view: asks for what its cards say of their channels and threads.
+pub fn eb.App.watch_drafts(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.view != .Drafts { return }
+    for k in a.team_drafts() {
+        a.load_rights(mut u, eb.key_channel(k))
+        let root = eb.key_root(k)
+        if root.is_empty() || a.posts.has(root) || a.s.drafts.roots.contains(root) { continue }
+        a.s.drafts.roots.insert(root.clone(), true)
+        a.get_or("/posts/$root", .Drafts(.Root(root)))
+    }
+}
+/// Why a draft can't be sent; "" when it can.
+priv fn eb.App.draft_error(a: eb.App, d: eb.Draft) -> str {
+    if !d.root_id.is_empty() {
+        let there = a.s.drafts.roots.lookup(d.root_id) ?? true
+        if a.post_of(d.root_id) is .Some(p) { there = p.delete_at == 0 }
+        if !there { return NOT_FOUND }
+    }
+    if eb.info_about.clip_utf16(d.message, a.max_post_size()) < d.message.len() { return TOO_LONG }
+    if a.channel_perms_known(d.channel_id) && !a.may_in(d.channel_id, "create_post") { return READ_ONLY }
+    ""
+}
+/// Whom a draft is for: the name in the header, and whether that is oneself.
+priv fn eb.App.draft_to(a: eb.App, c: eb.Channel) -> (str, bool) {
+    if a.dm_user(c) is .Some(x) { if x == a.me.id { return (a.user_name(a.me), true) } }
+    (a.chan_name(c), false)
+}
+
+priv fn eb.App.draft_title(a: eb.App, mut u: gx.Ui, c: eb.Channel, root: str) needs { eb.Io } {
+    let t = a.t
+    let direct = c.kind == "D" || c.kind == "G"
+    let what = if direct { if root.is_empty() { "To: {icon} <span>{channelName}</span>" } else { "Thread to: {icon} <span>{channelName}</span>" } }
+        else if root.is_empty() { "In: {icon} <span>{channelName}</span>" } else { "Thread in: {icon} <span>{channelName}</span>" }
+    let lead = a.fmt(what, [("icon", "\n"), ("channelName", "")])
+    let (name, me) = a.draft_to(c)
+    u.el(gx.hflex().flex_1().min_w0().gap(4.0).semibold())
+    u.text(lead[0..eb.find_byte(lead, '\n', 0)].trim())
+    if a.dm_user(c) is .Some(x) {
+        u.el(gx.div().mx(2.0).shrink0())
+        a.avatar(mut u, x, 20.0, gx.UNSET)
+        u.end()
+    } else if c.kind == "G" {
+        let n = c.display_name.split(",").len()
+        u.label(gx.div().shrink0().mx(1.0).size(18.0).rounded(2.0).bg(t.fg(0.16)).flex().items_center().justify_center().text_size(12.0).text_color(t.center_text), "${n - 1}")
+    } else { u.icon(if c.kind == "P" { "lock" } else { "globe" }, 14.0) }
+    u.label(gx.div().min_w0().truncate(), name)
+    if me { u.label(gx.div().shrink0(), a.tr("(you)")) }
+    u.end()
+}
+priv fn eb.App.draft_button(a: eb.App, mut u: gx.Ui, glyph: str, tip: str, danger: bool, move m: Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.fg(0.64))
+    u.el(if danger { s.hover_bg(t.dnd.alpha(0.08)).hover_text(t.dnd) } else { s.hover_bg(t.fg(0.08)).hover_text(t.fg(0.8)) })
+    u.stop_press()
+    u.tip(tip)
+    u.on_click(.Drafts(m))
+    u.icon(glyph, 16.0)
+    u.end()
+}
+priv fn eb.App.draft_card(a: eb.App, mut u: gx.Ui, k: str) needs { eb.Io } {
+    let t = a.t
+    let .Some(x) = a.drafts.get(k) else { return }
+    let d = x.to_owned()
+    let .Some(y) = a.channels.get(eb.key_channel(k)) else { return }
+    let c = y.to_owned()
+    let root = eb.key_root(k)
+    let error = a.draft_error(d)
+    let bad = !error.is_empty()
+    let (to, _) = a.draft_to(c)
+    let s = gx.vflex().group(CARD).w_full().max_w(1000.0).rounded(4.0).border_1().border_color(if bad { t.error } else { t.fg(0.08) }).bg(t.center_bg).shadow_sm().pointer().hover_shadow(3)
+    u.el(if bad { s } else { s.hover_border(t.fg(0.16)) })
+    u.key(gx.id(k))
+    if error != NOT_FOUND { u.on_click(.Drafts(.Open(k.clone()))) }
+
+    u.el(gx.hflex().relative().h(40.0).px(16.0).gap(4.0).text_size(12.0).text_color(t.fg(0.75)))
+    a.draft_title(mut u, c, root)
+    u.el(gx.hflex().shrink0().gap(8.0).by_group(CARD).hover_opacity(0.0))
+    if a.drafts_remote.contains(k) {
+        u.el(gx.div())
+        u.tip("Updated from another device")
+        u.icon("refresh-cw", 16.0)
+        u.end()
+    }
+    let now = a.lang.now_word()
+    u.text(a.relative_time(d.update_at).replace(eb.capitalize(now), now))
+    u.el(gx.hflex().gap(2.0).px(4.0).py(1.0).rounded(4.0).bg(t.dnd).text_color(gx.WHITE).text_size(10.0).semibold())
+    if bad { u.icon("triangle-alert", 12.0) }
+    u.text(if bad { eb.upper(a.tr(error)) } else { "DRAFT" })
+    u.end()
+    u.end()
+    // The middle is 6: a half pixel goes down, as in GPUI.
+    u.el(gx.hflex().absolute().right(12.0).top(6.2).invisible().by_group(CARD).hover_show())
+    a.draft_button(mut u, "trash", "Delete draft", true, .AskDrop(k.clone(), to.clone()))
+    if error != NOT_FOUND && error != READ_ONLY { a.draft_button(mut u, "pencil", "Edit draft", false, .Open(k.clone())) }
+    if !bad { a.draft_button(mut u, "send", "Send draft", false, .AskSend(k.clone(), to)) }
+    u.end()
+    u.end()
+
+    u.el(gx.hflex().items_start().gap(12.0).p(16.0).pt(0.0))
+    a.avatar(mut u, a.me.id, 32.0, gx.UNSET)
+    u.el(gx.vflex().flex_1().min_w0().gap(2.0))
+    u.el(gx.hflex().gap(8.0))
+    u.label(gx.div().text_size(14.0).semibold().text_color(t.center_text), a.user_name(a.me))
+    if root.is_empty() { a.priority_tag(mut u, d.priority) }
+    u.end()
+    u.el(gx.div().w_full().text_size(14.0).text_color(t.center_text))
+    a.md(mut u, "draft:$k", d.message, eb.markup.Look {})
+    u.end()
+    let files = a.key_files(k)
+    if !files.is_empty() {
+        u.el(gx.hflex().flex_wrap().gap(10.0).pt(6.0))
+        for f in files { a.attached_card(mut u, "draft-$k", f, files, .None) }
+        u.end()
+    }
+    u.end()
+    u.end()
+    u.end()
+}
+
+pub fn eb.App.render_drafts_view(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex().flex_1().min_w0().h_full())
+    u.el(gx.hflex().h(eb.widgets.PANE_HEADER_H).shrink0().px(20.0).gap(8.0))
+    u.label(gx.div().heading().text_size(16.0).semibold(), a.tr("Drafts"))
+    u.label(gx.div().text_size(12.0).text_color(t.fg(0.64)), a.tr("Any messages you've started will show here"))
+    u.end()
+    u.el(gx.div().flex_1().min_h0().scroll_y().p(24.0))
+    u.scrolls(gx.id("drafts-list"))
+    let keys = a.team_drafts()
+    if keys.is_empty() {
+        u.el(gx.vflex().items_center().pt(80.0).gap(8.0))
+        u.el(gx.div().text_color(t.fg(0.32)))
+        u.icon("pencil", 40.0)
+        u.end()
+        u.label(gx.div().text_size(20.0).semibold(), a.tr("No drafts at the moment"))
+        u.label(gx.div().text_size(14.0).text_color(t.fg(0.64)), a.tr("Any messages you’ve started will show here."))
+        u.end()
+    }
+    u.el(gx.vflex().gap(16.0))
+    for k in keys { a.draft_card(mut u, k) }
+    u.end()
+    u.end()
+    u.end()
+}
+
+pub fn eb.App.open_draft(mut a: eb.App, mut u: gx.Ui, key: str) needs { eb.Io } {
+    let root = eb.key_root(key)
+    if root.is_empty() { a.open_channel(mut u, eb.key_channel(key)) } else { a.open_thread(mut u, root) }
+}
+pub fn eb.App.drop_draft(mut a: eb.App, mut u: gx.Ui, key_: str) needs { eb.Io } {
+    a.drop_files(key_)
+    let _ = a.drafts_remote.remove(key_)
+    if a.drafts.drop(key_) { a.push_draft(mut u, key_) }
+    // The box takes the draft's place anew: empty.
+    for i in 0..2 { if a.composer_key[i] == key_ { a.composer_key[i] = "" } }
+    u.dirty = true
+}
+pub fn eb.App.send_draft(mut a: eb.App, mut u: gx.Ui, key_: str) needs { eb.Io } {
+    let d = a.draft_with_files(key_)
+    a.drop_draft(mut u, key_)
+    let w = eb.js.obj()
+    w.str("channel_id", d.channel_id)
+    w.str("root_id", d.root_id)
+    w.str("message", d.message)
+    w.strs("file_ids", d.file_ids)
+    if !d.priority.is_empty() && d.root_id.is_empty() {
+        w.key("metadata")
+        w.open()
+        w.key("priority")
+        w.open()
+        w.str("priority", d.priority)
+        w.close()
+        w.close()
+    }
+    a.post_or("/posts", w.done(), .Drafts(.Sent))
+}

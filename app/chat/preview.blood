@@ -1,0 +1,699 @@
+/// The file preview over the window: pictures with zoom and turning, code, markdown, HTML, PDF, video and sound.
+/// Ported from `src/chat/preview.rs`.
+namespace eb.preview
+
+/// Bigger texts are only offered for download.
+const CODE_MAX: i64 = 500000
+const MD_WIDTH: f32 = 1000.0
+const ZOOM_MIN: f32 = 0.25
+const ZOOM_MAX: f32 = 2.0
+const ZOOM_STEP: f32 = 0.25
+const HEADER: f32 = 72.0
+const ZOOM_BAR: f32 = 40.0
+const PAD: f32 = 48.0
+const CODE_ROW: f32 = 18.57
+
+/// How a picture is shown: `x`, `y` the shift from the middle, `grab` where the pointer holds it, `turns` quarters to the right.
+@derive(Copy)
+struct Zoom { scale: f32 = 1.0, x: f32 = 0.0, y: f32 = 0.0, grab: Option<(f32, f32)> = .None, turns: u8 = 0 }
+
+/// A text file: its lines `from..to` in bytes, the longest of them, its coloured pieces (none for markdown).
+struct Code { text: str, lines: Vec<(u32, u32)>, longest: u64, ink: Vec<eb.highlight.Piece> }
+
+pub struct State {
+    files: Vec<eb.FileInfo> = []
+    ix: u64 = 0
+    post: str = ""
+    /// What had the keyboard: it gets it back.
+    back: u64 = 0
+    zoom: Zoom = Zoom {}
+    /// Texts of the files looked at, by file id.
+    texts: Map<str, Code> = Map.new<str, Code>()
+}
+pub enum Msg {
+    Close
+    Step(i64)
+    /// Steps in or out; 0 back to the whole picture.
+    Zoom(i64)
+    Turn
+    TurnFailed
+    Wheel
+    Grab
+    Pan
+    Menu
+    /// A click beside the file, not a drag there.
+    Beside
+    Copy
+    Link
+    Download
+    Play
+    Text(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    if !a.lightbox_on { return }
+    let f = a.s.preview.files[a.s.preview.ix].clone()
+    match m {
+        .Close => { let _ = a.close_lightbox(mut u) }
+        .Beside => if eb.reply_ref.is_plain_click((u.mx - u.press_x) / u.scale, (u.my - u.press_y) / u.scale, false) { let _ = a.close_lightbox(mut u) }
+        .Step(by) => a.preview_step(mut u, by)
+        .Zoom(0) => a.s.preview.zoom = Zoom { turns: a.s.preview.zoom.turns }
+        .Zoom(by) => if a.picture_fit(u) is .Some(fit) { a.s.preview.zoom.zoom_to(stepped(a.s.preview.zoom.scale, by), (0.0, 0.0), fit, area(u)) }
+        .Turn => a.s.preview.zoom = Zoom { turns: (a.s.preview.zoom.turns + 1) % 4 }
+        .TurnFailed => a.s.preview.zoom.turns = 0
+        .Wheel => {
+            let .Some(fit) = a.picture_fit(u) else { return }
+            let to = stepped(a.s.preview.zoom.scale, if u.wheel > 0.0 { 1 } else if u.wheel < 0.0 { -1 } else { 0 })
+            if to == a.s.preview.zoom.scale { return }
+            // From the middle of the content to the pointer.
+            let room = area(u)
+            a.s.preview.zoom.zoom_to(to, (u.mx / u.scale - u.width / 2.0, u.my / u.scale - (HEADER + ZOOM_BAR + PAD + room.1 / 2.0)), fit, room)
+        }
+        .Grab => if a.s.preview.zoom.scale > 1.0 { a.s.preview.zoom.grab = .Some((u.mx / u.scale, u.my / u.scale)) }
+        .Pan => {
+            let .Some(last) = a.s.preview.zoom.grab else { return }
+            a.s.preview.zoom.grab = .None
+            if !u.held { return }
+            let .Some(fit) = a.picture_fit(u) else { return }
+            let at = (u.mx / u.scale, u.my / u.scale)
+            a.s.preview.zoom.x += at.0 - last.0
+            a.s.preview.zoom.y += at.1 - last.1
+            a.s.preview.zoom.clamp(fit, area(u))
+            a.s.preview.zoom.grab = .Some(at)
+        }
+        .Menu => {
+            let (x, y) = (u.mx / u.scale, u.my / u.scale)
+            if f.id.starts_with("@") { a.open_image_menu(mut u, "m:${f.id[1..f.id.len()]}", "", eb.image_menu.name_from_url(f.id[1..f.id.len()].clone()), x, y) }
+            else { a.open_image_menu(mut u, "f:${f.id}", f.id, f.name, x, y) }
+        }
+        .Copy => if a.s.preview.texts.get_view(f.id) is .Some(c) { u.put_clip(c.text) }
+        .Link => a.copy_file_link(mut u, f.id)
+        .Download => a.download(mut u, f)
+        .Play => a.play(mut u, f)
+        .Text(id) => {
+            // Not fetched: the error bar says why, and the next look tries again.
+            if !r.ok { a.show_error(r); return }
+            a.text_came(mut u, id)
+        }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The language of a file by its extension, "" for one shown as a card.
+fn language(f: eb.FileInfo) -> str {
+    match eb.lower(f.extension) {
+        "bsl" | "os" => "1C:Enterprise"
+        "as" => "ActionScript"
+        "applescript" | "osascript" | "scpt" => "AppleScript"
+        "sh" => "Bash"
+        "clj" | "boot" | "cl2" | "cljc" | "cljs" | "cljs.hl" | "cljscm" | "cljx" | "hic" => "Clojure"
+        "coffee" | "_coffee" | "cake" | "cjsx" | "cson" | "iced" => "CoffeeScript"
+        "cpp" | "c" | "cc" | "h" | "c++" | "h++" | "hpp" => "C/C++"
+        "cs" | "csharp" => "C#"
+        "css" => "CSS"
+        "d" | "di" => "D"
+        "dart" => "Dart"
+        "delphi" | "dpr" | "dfm" | "pas" | "pascal" | "freepascal" | "lazarus" | "lpr" | "lfm" => "Delphi"
+        "diff" | "patch" => "Diff"
+        "django" | "jinja" => "Django"
+        "dockerfile" | "docker" => "Dockerfile"
+        "ex" | "exs" => "Elixir"
+        "erl" => "Erlang"
+        "f90" | "f95" => "Fortran"
+        "fsharp" | "fs" => "F#"
+        "gcode" | "nc" => "G-Code"
+        "go" => "Go"
+        "groovy" => "Groovy"
+        "handlebars" | "hbs" | "html.hbs" | "html.handlebars" => "Handlebars"
+        "hs" => "Haskell"
+        "hx" => "Haxe"
+        "java" | "jsp" => "Java"
+        "js" | "jsx" => "JavaScript"
+        "json" => "JSON"
+        "jl" => "Julia"
+        "kt" | "ktm" | "kts" => "Kotlin"
+        "tex" => "LaTeX"
+        "less" => "Less"
+        "lisp" => "Lisp"
+        "lua" => "Lua"
+        "mk" | "mak" => "Makefile"
+        "md" | "mkdown" | "mkd" => "Markdown"
+        "matlab" | "m" => "Matlab"
+        "mm" | "objc" | "obj-c" => "Objective C"
+        "ml" => "OCaml"
+        "perl" | "pl" => "Perl"
+        "pgsql" | "postgres" | "postgresql" => "PostgreSQL"
+        "php" | "php3" | "php4" | "php5" | "php6" => "PHP"
+        "ps" | "ps1" => "PowerShell"
+        "pp" => "Puppet"
+        "py" | "gyp" => "Python"
+        "r" => "R"
+        "ruby" | "rb" | "gemspec" | "podspec" | "thor" | "irb" => "Ruby"
+        "rs" => "Rust"
+        "scala" => "Scala"
+        "scm" | "sld" => "Scheme"
+        "scss" => "SCSS"
+        "st" => "Smalltalk"
+        "sql" => "SQL"
+        "styl" => "Stylus"
+        "swift" => "Swift"
+        "txt" | "log" => "Text"
+        "ts" | "tsx" => "TypeScript"
+        "vbnet" | "vb" | "bas" => "VB.Net"
+        "vbs" => "VBScript"
+        "v" | "veo" | "sv" | "svh" => "Verilog"
+        "vhd" | "vhdl" => "VHDL"
+        "vtt" => "WebVTT"
+        "xml" | "html" | "htm" | "xhtml" | "rss" | "atom" | "xsl" | "plist" => "HTML, XML"
+        "yaml" => "YAML"
+        _ => ""
+    }
+}
+/// The name of a code block's language, as the block's corner shows it.
+pub fn code_language(lang: str) -> Option<str> {
+    let l = eb.lower(lang)
+    let name = match if l == "html" { "xml" } else if l == "texcode" || l == "latexcode" { "latex" } else { l } {
+        "1c" | "bsl" => "1C:Enterprise"
+        "actionscript" | "as" | "as3" => "ActionScript"
+        "applescript" | "osascript" => "AppleScript"
+        "bash" | "sh" | "zsh" => "Bash"
+        "clojure" | "clj" => "Clojure"
+        "coffeescript" | "coffee" | "coffee-script" => "CoffeeScript"
+        "cpp" | "c++" | "c" => "C/C++"
+        "csharp" | "c#" | "cs" => "C#"
+        "css" => "CSS"
+        "d" | "dlang" => "D"
+        "dart" => "Dart"
+        "delphi" | "pas" | "pascal" => "Delphi"
+        "diff" | "patch" | "udiff" => "Diff"
+        "django" | "jinja" => "Django"
+        "dockerfile" | "docker" => "Dockerfile"
+        "elixir" | "ex" | "exs" => "Elixir"
+        "erlang" | "erl" => "Erlang"
+        "fortran" | "f90" | "f95" => "Fortran"
+        "fsharp" | "fs" => "F#"
+        "gcode" => "G-Code"
+        "go" | "golang" => "Go"
+        "groovy" => "Groovy"
+        "handlebars" | "hbs" | "mustache" => "Handlebars"
+        "haskell" | "hs" => "Haskell"
+        "haxe" | "hx" => "Haxe"
+        "java" => "Java"
+        "javascript" | "js" => "JavaScript"
+        "json" => "JSON"
+        "julia" | "jl" => "Julia"
+        "kotlin" | "kt" => "Kotlin"
+        "latex" | "tex" => "LaTeX"
+        "less" => "Less"
+        "lisp" => "Lisp"
+        "lua" => "Lua"
+        "makefile" | "make" | "mf" | "gnumake" | "bsdmake" | "mk" => "Makefile"
+        "markdown" | "md" | "mkd" => "Markdown"
+        "matlab" | "m" => "Matlab"
+        "objectivec" | "objective_c" | "objc" => "Objective C"
+        "ocaml" | "ml" => "OCaml"
+        "perl" | "pl" => "Perl"
+        "pgsql" | "postgres" | "postgresql" => "PostgreSQL"
+        "php" | "php3" | "php4" | "php5" | "php6" => "PHP"
+        "powershell" | "posh" => "PowerShell"
+        "puppet" | "pp" => "Puppet"
+        "python" | "py" => "Python"
+        "r" | "s" => "R"
+        "ruby" | "rb" => "Ruby"
+        "rust" | "rs" => "Rust"
+        "scala" => "Scala"
+        "scheme" | "scm" => "Scheme"
+        "scss" => "SCSS"
+        "smalltalk" | "st" | "squeak" => "Smalltalk"
+        "sql" => "SQL"
+        "stylus" | "styl" => "Stylus"
+        "swift" => "Swift"
+        "text" | "txt" => "Text"
+        "typescript" | "ts" | "tsx" => "TypeScript"
+        "vbnet" | "vb" | "visualbasic" => "VB.Net"
+        "vbscript" | "vbs" => "VBScript"
+        "verilog" => "Verilog"
+        "vhdl" | "vhd" => "VHDL"
+        "vtt" | "webvtt" => "WebVTT"
+        "xml" => "HTML, XML"
+        "yaml" | "yml" => "YAML"
+        _ => ""
+    }
+    if name.is_empty() { .None } else { .Some(name) }
+}
+fn is_media(f: eb.FileInfo) -> bool { f.mime_type.starts_with("video/") || f.mime_type.starts_with("audio/") }
+/// The name a file is played under by the system's player, for kinds that only play: never one the server made up.
+pub fn media_temp_name(f: eb.FileInfo) -> Option<str> {
+    let ext = eb.lower(f.extension)
+    match ext {
+        "mp4" | "m4v" | "mov" | "webm" | "mkv" | "avi" | "mpg" | "mpeg" | "ogv" | "3gp" | "mp3" | "m4a" | "aac" | "ogg" | "oga" | "opus" | "wav" | "flac" | "weba" => {}
+        _ => return .None
+    }
+    let id: Vec<u8> = []
+    for i in 0..f.id.len() { if std.text.is_ascii_alnum(f.id.byte(i)) { id.push(f.id.byte(i)) } }
+    if id.is_empty() { .None } else { .Some("${std.text.from_utf8_lossy(id)}.$ext") }
+}
+/// A post's files in the order they were attached.
+pub fn sorted_files(p: eb.Post) -> Vec<eb.FileInfo> {
+    let files = p.files.clone()
+    files.sort_by { x, y => if x.create_at != y.create_at { if x.create_at < y.create_at { .Less } else { .Greater } } else { eb.lower(x.name).cmp(eb.lower(y.name)) } }
+    files
+}
+/// Each word's first letter big, as CSS's `capitalize`.
+fn capitalize_words(s: str) -> str {
+    let out: Vec<u8> = []
+    let start = true
+    for c in s.chars() {
+        let one = std.text.from_scalar(c)
+        out.push_bytes(if start { eb.upper(one) } else { one })
+        start = !eb.alnum(c)
+    }
+    std.text.from_utf8_lossy(out)
+}
+/// The key of the picture in full: a GIF's file itself, for the server's preview of it stands still.
+fn full_key(f: eb.FileInfo) -> str { if eb.lower(f.extension) == "gif" && !f.id.starts_with("@") { "F:=${f.id}" } else { "F:${f.id}" } }
+/// The key of a picture turned by quarters.
+pub fn turned_key(id: str, turns: u8) -> str { "R:$turns:$id" }
+
+fn stepped(scale: f32, steps: i64) -> f32 {
+    std.f32.round(std.num.max(ZOOM_MIN, std.num.min(scale + steps.to_f32() * ZOOM_STEP, ZOOM_MAX)) / ZOOM_STEP) * ZOOM_STEP
+}
+/// Zooms so that the point `at` (from the middle) stays where it is.
+fn Zoom.zoom_to(mut z: Zoom, scale: f32, at: (f32, f32), fit: (f32, f32), room: (f32, f32)) {
+    let k = scale / z.scale
+    z.x = at.0 - (at.0 - z.x) * k
+    z.y = at.1 - (at.1 - z.y) * k
+    z.scale = scale
+    z.clamp(fit, room)
+}
+/// No further than the picture's edge; a picture that fits stays in the middle.
+fn Zoom.clamp(mut z: Zoom, fit: (f32, f32), room: (f32, f32)) {
+    let lx = std.num.max((fit.0 * z.scale - room.0) / 2.0, 0.0)
+    let ly = std.num.max((fit.1 * z.scale - room.1) / 2.0, 0.0)
+    z.x = std.num.max(0.0 - lx, std.num.min(z.x, lx))
+    z.y = std.num.max(0.0 - ly, std.num.min(z.y, ly))
+}
+fn Zoom.is_fit(z: Zoom) -> bool { z.scale == 1.0 && z.x == 0.0 && z.y == 0.0 }
+/// The picture's size when it all fits the room, never bigger than it is.
+fn fitted(w: f32, h: f32, room: (f32, f32)) -> Option<(f32, f32)> {
+    if !(w > 0.0 && h > 0.0 && room.0 > 0.0 && room.1 > 0.0) { return .None }
+    let s = std.num.min(std.num.min(room.0 / w, room.1 / h), 1.0)
+    .Some((w * s, h * s))
+}
+fn area(u: gx.Ui) -> (f32, f32) { (u.width - 2.0 * PAD, u.height - HEADER - ZOOM_BAR - 2.0 * PAD) }
+fn is_picture(f: eb.FileInfo) -> bool { f.mime_type.starts_with("image/") || f.id.starts_with("@") }
+/// The whole picture's size on the screen, once it is loaded and can be zoomed.
+priv fn eb.App.picture_fit(a: eb.App, u: gx.Ui) -> Option<(f32, f32)> {
+    let f = a.s.preview.files[a.s.preview.ix]
+    if !is_picture(f) || u.pic_size(full_key(f)).is_none() { return .None }
+    let turns = a.s.preview.zoom.turns
+    if turns % 2 == 1 && !u.pic_size(turned_key(f.id, turns)).is_none() { return fitted(f.height.to_f32(), f.width.to_f32(), area(u)) }
+    fitted(f.width.to_f32(), f.height.to_f32(), area(u))
+}
+
+// ---- Opening ------------------------------------------------------------------------------------
+
+pub fn eb.App.open_preview(mut a: eb.App, mut u: gx.Ui, post: str, file: str) needs { eb.Io } {
+    let files: Vec<eb.FileInfo> = []
+    if a.posts.get(post) is .Some(e) { files = sorted_files(e.p) }
+    a.open_files(mut u, post, files, file)
+}
+pub fn eb.App.open_files(mut a: eb.App, mut u: gx.Ui, post: str, files: Vec<eb.FileInfo>, file: str) needs { eb.Io } {
+    if files.is_empty() { return }
+    let _ = a.close_lightbox(mut u)
+    let ix: u64 = 0
+    for i in 0..files.len() { if files[i].id == file { ix = i; break } }
+    a.s.preview = State { files: files.clone(), ix, post: post.clone(), back: u.focus }
+    a.lightbox_on = true
+    // The original leaves the keyboard to the message box under the file: Enter sends what nobody sees.
+    u.focus_on(0)
+    a.load_preview(mut u)
+}
+/// A picture by itself, not of a post.
+pub fn eb.App.open_picture(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } { a.open_files(mut u, "", [f.clone()], f.id) }
+pub fn eb.App.preview_step(mut a: eb.App, mut u: gx.Ui, by: i64) needs { eb.Io } {
+    let n = a.s.preview.files.len().to_i64()
+    if !a.lightbox_on || n < 2 { return }
+    a.s.preview.ix = ((a.s.preview.ix.to_i64() + by + n) % n).to_u64()
+    a.s.preview.zoom = Zoom {}
+    a.load_preview(mut u)
+}
+pub fn eb.App.close_lightbox(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if !a.lightbox_on { return false }
+    a.lightbox_on = false
+    a.close_player(mut u)
+    a.close_html()
+    a.close_pdf(u)
+    if u.focus == 0 { u.focus_on(a.s.preview.back) }
+    a.s.preview = State {}
+    u.dirty = true
+    true
+}
+/// Starts what the file on the screen needs and stops what the one before it had.
+priv fn eb.App.load_preview(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.dirty = true
+    a.close_player(mut u)
+    a.close_html()
+    a.close_pdf(u)
+    let f = a.s.preview.files[a.s.preview.ix].clone()
+    if f.id.starts_with("@") { return }
+    if is_media(f) { a.open_player(mut u, f) }
+    if eb.pdf_view.is_pdf(f) { a.open_pdf(mut u, f) }
+    if !has_text(f) { return }
+    if a.s.preview.texts.contains(f.id) { a.show_page(mut u, f); return }
+    let file = a.full_file("text ${f.id}")
+    if eb.native.Sys.file_size(file) > 0 { a.text_came(mut u, f.id) }
+    else { let _ = a.fetch_file("/files/${f.id}", file, .Preview(.Text(f.id.clone()))) }
+}
+/// A file of the server kept whole on the disk, next to the pictures.
+pub fn eb.App.full_file(a: eb.App, what: str) -> str needs { eb.Io } { "${eb.images_dir(a.net.base)}\\full\\${eb.hex_sha(what)}" }
+/// A text is on the disk.
+priv fn eb.App.text_came(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let b = eb.read_file(a.full_file("text $id"))
+    let f = eb.FileInfo {}
+    for x in a.s.preview.files { if x.id == id { f = x.clone(); break } }
+    if f.id.is_empty() { return }
+    // The size the server gave may be a lie.
+    let text = std.text.from_utf8_lossy(b[0..std.num.min(b.len(), 2 * CODE_MAX.to_u64())])
+    let ink: Vec<eb.highlight.Piece> = []
+    if language(f) != "Markdown" { ink = u.highlight_file(f.extension, text) }
+    let (lines, longest) = lines_of(text)
+    a.s.preview.texts.insert(id.clone(), Code { text, lines, longest, ink })
+    if a.s.preview.files[a.s.preview.ix].id == id { a.show_page(mut u, f) }
+}
+priv fn eb.App.show_page(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } {
+    u.scroll_to(gx.id("preview-code"), 0.0)
+    u.scroll_to(gx.id("preview-md"), 0.0)
+    if !eb.html_view.is_html(f) { return }
+    let html: str = ""
+    if a.s.preview.texts.get_view(f.id) is .Some(c) { html = c.text.clone() }
+    a.open_html(mut u, html)
+}
+/// Shown as text: a language we know, not too long.
+fn has_text(f: eb.FileInfo) -> bool { !f.id.starts_with("@") && f.size <= CODE_MAX && !language(f).is_empty() }
+/// Where each line begins and ends, and which has the most letters.
+fn lines_of(text: str) -> (Vec<(u32, u32)>, u64) {
+    let out: Vec<(u32, u32)> = []
+    let (from, longest, most, n) = (0u64, 0u64, 0u64, 0u64)
+    for i in 0..text.len() + 1 {
+        if i < text.len() && text.byte(i) != 10 {
+            if text.byte(i) & 0xc0 != 0x80 { n += 1 }
+            continue
+        }
+        if n > most { most = n; longest = out.len() }
+        out.push((from.to_u32(), i.to_u32()))
+        from = i + 1
+        n = 0
+    }
+    (out, longest)
+}
+
+// ---- Drawing ------------------------------------------------------------------------------------
+
+pub fn eb.App.render_lightbox(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.lightbox_on { return }
+    let s = a.s.preview
+    let f = s.files[s.ix]
+    if a.s.web_player.fullscreen {
+        u.el(gx.div().absolute().inset0().bg(gx.BLACK).flex().items_center().justify_center())
+        u.occlude()
+        a.render_player(mut u)
+        u.end()
+        return
+    }
+    u.el(gx.vflex().absolute().inset0().text_color(gx.WHITE))
+    u.occlude()
+    a.preview_head(mut u, f)
+    let picture = is_picture(f)
+    let full = picture && u.has_pic(full_key(f))
+    let turned = s.zoom.turns > 0 && u.has_pic(turned_key(f.id, s.zoom.turns))
+    let turning = s.zoom.turns > 0 && !turned
+    if turning && u.pic_failed(turned_key(f.id, s.zoom.turns)) { u.out.push(.Preview(.TurnFailed)) }
+    let fit: Option<(f32, f32)> = if full { a.picture_fit(u) } else { .None }
+    if !fit.is_none() {
+        let z = s.zoom
+        zoom_bar(mut u)
+        zoom_button(mut u, "minus", "Zoom Out", z.scale > ZOOM_MIN, .Preview(.Zoom(-1)))
+        zoom_button(mut u, "magnify-minus", "Reset Zoom", !z.is_fit(), .Preview(.Zoom(0)))
+        zoom_button(mut u, "plus", "Zoom In", z.scale < ZOOM_MAX, .Preview(.Zoom(1)))
+        if eb.lower(f.mime_type) != "image/gif" && eb.lower(f.extension) != "gif" {
+            u.leaf_el(gx.div().w(12.0))
+            zoom_button(mut u, "rotate-cw", "Rotate", !turning, if turning { .None } else { .Preview(.Turn) })
+        }
+        u.end()
+    }
+    let pdf = a.s.pdf_view.state
+    if pdf == eb.pdf_view.READY {
+        let (scale, whole) = (a.s.pdf_view.scale, a.s.pdf_view.fit)
+        zoom_bar(mut u)
+        zoom_button(mut u, "minus", "Zoom Out", scale > eb.pdf_view.SCALE_MIN, .PdfView(.Zoom(-1)))
+        zoom_button(mut u, "magnify-minus", "Reset Zoom", scale != whole, .PdfView(.Zoom(0)))
+        zoom_button(mut u, "plus", "Zoom In", scale < eb.pdf_view.SCALE_MAX, .PdfView(.Zoom(1)))
+        u.end()
+    }
+    u.el(gx.div().flex_1().min_h0().p(PAD).flex().items_center().justify_center().overflow_hidden().bg(gx.BLACK.alpha(0.9)))
+    u.on_click(.Preview(.Beside))
+    if !fit.is_none() {
+        u.on_wheel(.Preview(.Wheel))
+        if !s.zoom.grab.is_none() { u.on_move(.Preview(.Pan)) }
+    }
+    if picture { a.preview_picture(mut u, f, full, turned, turning, fit) }
+    else if has_text(f) && !s.texts.contains(f.id) { a.loading_indicator(mut u) }
+    else if a.s.html_view.id != 0 {
+        u.el(gx.div().size_full().bg(gx.WHITE))
+        u.set_id(gx.id("web-box"))
+        u.on_click(.None)
+        u.end()
+    } else if s.texts.get_view(f.id) is .Some(c) {
+        if language(f) == "Markdown" { a.markdown_preview(mut u, f, c) } else { a.code_preview(mut u, f, c) }
+    } else if pdf == eb.pdf_view.LOADING && a.s.pdf_view.ask != 0 {
+        u.el(gx.div())
+        u.on_click(.None)
+        let n = a.percent(a.s.pdf_view.ask)
+        a.file_card(mut u, "preview-pdf", f.name, eb.widgets.file_kind(f.extension), "", "${a.tr("Loading")} $n%", .Some(n), .None)
+        u.end()
+    } else if pdf == eb.pdf_view.LOADING { a.loading_indicator(mut u) }
+    else if pdf == eb.pdf_view.READY { a.render_pdf(mut u) }
+    else if a.s.web_player.id != 0 {
+        u.el(gx.div().relative())
+        a.render_player(mut u)
+        if a.s.web_player.size.is_none() { a.loading_over(mut u) }
+        u.end()
+    } else if is_media(f) {
+        let fetching = a.fetching_media(f.id)
+        u.el(gx.vflex().items_center().gap(12.0))
+        a.info_card(mut u, f, if fetching { .None } else { .Preview(.Play) })
+        if fetching { a.loading_box(mut u) }
+        else if a.s.web_player.failed { u.label(gx.div().text_size(14.0).text_color(gx.WHITE.alpha(0.75)), a.cant_play()) }
+        u.end()
+    } else { a.info_card(mut u, f, .None) }
+    u.end()
+    u.end()
+}
+fn zoom_bar(mut u: gx.Ui) { u.el(gx.hflex().h(ZOOM_BAR).shrink0().justify_center().bg(gx.BLACK)) }
+fn zoom_button(mut u: gx.Ui, glyph: str, label: str, on: bool, move m: eb.Msg) needs { eb.Io } {
+    let s = gx.div().mx(6.0).flex().items_center().text_color(if on { gx.WHITE } else { gx.rgb(0x808080) })
+    u.el(if on { s.pointer() } else { s })
+    u.on_click(move m)
+    u.tip(label)
+    u.icon(glyph, 18.0)
+    u.end()
+}
+fn head_button(mut u: gx.Ui, glyph: str, label: str, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.div().size(40.0).shrink0().rounded(4.0).flex().items_center().justify_center().pointer().hover_bg(gx.WHITE.alpha(0.16)))
+    u.on_down(.None)
+    u.on_click(move m)
+    u.tip(label)
+    u.icon(glyph, 24.0)
+    u.end()
+}
+/// Who sent the file and where, the steps through the post's files, what can be done with it.
+priv fn eb.App.preview_head(a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } {
+    let s = a.s.preview
+    u.el(gx.hflex().h(HEADER).shrink0().p(16.0).bg(gx.BLACK))
+    u.el(gx.hflex().flex_1().min_w0().gap(12.0))
+    if a.posts.get(s.post) is .Some(e) { a.avatar(mut u, e.p.user_id, 40.0, gx.UNSET) }
+    u.el(gx.vflex().min_w0().max_w(u.width * 0.3))
+    u.label(gx.div().truncate().text_size(16.0).line_height(24.0).semibold(), f.name)
+    if a.posts.get(s.post) is .Some(e) {
+        u.el(gx.hflex().min_w0().gap(8.0).text_size(14.0).line_height(20.0))
+        u.label(gx.div().shrink0(), capitalize_words(a.display_name(e.p)))
+        u.label(gx.div().truncate().text_color(gx.WHITE.alpha(0.75)), capitalize_words(a.fmt("Shared in ~{name}", [("name", a.chan_name_of(e.p.channel_id))])))
+        u.end()
+    }
+    u.end()
+    u.end()
+    if s.files.len() > 1 {
+        u.el(gx.hflex().gap(12.0).text_size(16.0).semibold())
+        head_button(mut u, "chevron-left", "Previous file", .Preview(.Step(-1)))
+        u.text(a.fmt("{count, number} of {total, number}", [("count", "${s.ix + 1}"), ("total", "${s.files.len()}")]))
+        head_button(mut u, "chevron-right", "Next file", .Preview(.Step(1)))
+        u.end()
+    }
+    u.el(gx.hflex().flex_1().justify_end().gap(8.0))
+    let own = !f.id.starts_with("@")
+    if s.texts.contains(f.id) { head_button(mut u, "copy", "Copy text", .Preview(.Copy)) }
+    if own && a.config_is("EnablePublicLink") { head_button(mut u, "link", if a.link_copied == f.id { "Public link copied" } else { "Get a public link" }, .Preview(.Link)) }
+    if own { head_button(mut u, "download", "Download", .Preview(.Download)) }
+    head_button(mut u, "x", "Close", .Preview(.Close))
+    u.end()
+    u.end()
+}
+/// "Loading" in a box of its own, so that it is seen over a picture.
+priv fn eb.App.loading_box(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.div().px(12.0).py(8.0).rounded(4.0).bg(a.t.center_bg))
+    a.loading_indicator(mut u)
+    u.end()
+}
+priv fn eb.App.loading_over(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.div().absolute().inset0().flex().items_center().justify_center())
+    a.loading_box(mut u)
+    u.end()
+}
+/// The picture itself; the small one from the message stands in until it has come.
+priv fn eb.App.preview_picture(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, full: bool, turned: bool, turning: bool, fit: Option<(f32, f32)>) needs { eb.Io } {
+    let z = a.s.preview.zoom
+    let small = if f.id.starts_with("@") { "m:${f.id[1..f.id.len()]}" } else { "f:${f.id}" }
+    let key = if turned { turned_key(f.id, z.turns) } else if full { full_key(f) } else { small.clone() }
+    if !full && !turned && !u.has_pic(small) { a.loading_indicator(mut u); return }
+    let (w, h) = u.pic_size(key) ?? (1.0, 1.0)
+    // Without the zoom bar there is that much more room.
+    let room = area(u)
+    if fit.is_none() { room.1 += ZOOM_BAR }
+    let size = fitted(w, h, room) ?? (w, h)
+    let free = !fit.is_none() && !z.is_fit()
+    if free { let b = fit ?? size; size = (b.0 * z.scale, b.1 * z.scale) }
+    u.el(gx.div().relative().flex_none().w(size.0).h(size.1))
+    // Moved by twice the shift's margin on one side: the row keeps its middle.
+    u.el(gx.div().absolute().left(if free { z.x } else { 0.0 }).top(if free { z.y } else { 0.0 }).w(size.0).h(size.1))
+    u.set_id(gx.id("preview-img"))
+    u.on_click(.None)
+    u.on_right(.Preview(.Menu))
+    if free && z.scale > 1.0 { u.on_down(.Preview(.Grab)) }
+    let _ = u.pic(gx.div().size_full(), key, 1)
+    u.end()
+    if !full || turning { a.loading_over(mut u) }
+    u.end()
+}
+priv fn eb.App.markdown_preview(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, c: Code) needs { eb.Io } {
+    let k = gx.id("preview-md")
+    u.el(gx.div().relative().size_full().max_w(MD_WIDTH).rounded(8.0).px(32.0).py(24.0).overflow_hidden().bg(a.t.center_bg).text_color(a.t.center_text))
+    u.on_click(.None)
+    u.el(gx.div().size_full().scroll_y())
+    u.scrolls(k)
+    // The window's own text size: a page to read, not a message.
+    a.md(mut u, "preview-${f.id}", c.text, eb.markup.Look { size: 16.0, lh: 16.0 * 1.618034, group: gx.id("preview-md-text"), mentions: false })
+    u.end()
+    a.scroll_bar(mut u, k, false)
+    u.end()
+}
+priv fn eb.App.code_preview(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, c: Code) needs { eb.Io } {
+    let t = a.t
+    let k = gx.id("preview-code")
+    let gray = gx.rgb(0xcccccc)
+    let row = std.f32.round(CODE_ROW * u.scale) / u.scale
+    let n = c.lines.len()
+    let (from, to) = u.rows(k, n, row)
+    u.el(gx.vflex().max_w_full().max_h_full().min_h0().rounded(8.0).overflow_hidden())
+    u.on_click(.None)
+    // On the dark cover: the original writes it in the theme's text colour, dark on dark.
+    u.label(gx.div().shrink0().text_size(14.0).line_height(20.0).text_color(gx.WHITE.alpha(0.75)), "${f.name} - ${language(f)}")
+    u.el(gx.div().min_h0().scroll_x().scroll_y().p(8.5).bg(t.code_bg()).text_color(t.code_fg()).border(1.0).border_color(t.fg(0.2)).rounded(4.0).mono().text_size(13.0).line_height(CODE_ROW).nowrap())
+    u.scrolls(k)
+    u.el(gx.hflex().items_start())
+    u.el(gx.vflex().relative().flex_none().min_w(36.0).h(n.to_f32() * row + 10.0).mr(12.0).pr(4.0).border_r(1.0).border_color(gray).text_color(gray))
+    u.label(gx.div().h(0.0).invisible(), "$n")
+    for i in from..to { u.label(gx.div().absolute().left(0.0).top(5.0 + i.to_f32() * row), "${i + 1}") }
+    u.end()
+    u.el(gx.div().relative().flex_none().h(n.to_f32() * row + 10.0))
+    // The longest line makes the width; only the lines on the screen are drawn.
+    let l = c.lines[c.longest]
+    u.label(gx.div().h(0.0).invisible(), c.text[l.0.to_u64()..l.1.to_u64()])
+    for i in from..to {
+        let (x, y) = (c.lines[i].0.to_u64(), c.lines[i].1.to_u64())
+        if x == y { continue }
+        u.el(gx.div().absolute().left(0.0).top(5.0 + i.to_f32() * row))
+        a.code_line(mut u, c, x, y)
+        u.end()
+    }
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+/// Bytes `from..to` of a text in the colours of its pieces.
+priv fn eb.App.code_line(a: eb.App, mut u: gx.Ui, c: Code, from: u64, to: u64) needs { eb.Io } {
+    let (lo, hi) = (0u64, c.ink.len())
+    while lo < hi { let m = (lo + hi) / 2; if c.ink[m].b.to_u64() <= from { lo = m + 1 } else { hi = m } }
+    let at = from
+    u.rich_begin()
+    while lo < c.ink.len() && at < to {
+        let p = c.ink[lo]
+        lo += 1
+        let (x, y) = (std.num.min(std.num.max(p.a.to_u64(), at), to), std.num.min(p.b.to_u64(), to))
+        if y <= x || !c.text.is_char_boundary(x) || !c.text.is_char_boundary(y) { continue }
+        if x > at { u.span(c.text[at..x]) }
+        u.ink(c.text[x..y], gx.Ink { color: a.t.code_ink(p.role) })
+        at = y
+    }
+    if at < to { u.span(c.text[at..to]) }
+    u.rich_end()
+}
+/// A file with nothing to look at: what it is and how big. `play`: what a click does, `.None` for nothing.
+priv fn eb.App.info_card(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, move play: eb.Msg) needs { eb.Io } {
+    let info: Vec<str> = []
+    if !f.extension.is_empty() { info.push("${a.tr("File type ")}${eb.upper(f.extension)}") }
+    if f.size > 0 { info.push("${a.tr("Size ")}${eb.human_size(f.size)}") }
+    let phone = a.mobile()
+    let w: f32 = if phone { std.num.max(200.0, std.num.min(u.width - 32.0, 320.0)) } else { 320.0 }
+    let card = (if phone { gx.vflex() } else { gx.div().flex() }).max_w_full().bg(gx.WHITE)
+    let plays = !(play is .None)
+    u.el(if plays { card.pointer() } else { card })
+    u.on_click(move play)
+    if plays { u.tip("Play") }
+    let left = gx.div().w(w).h(if phone { 160.0 } else { 270.0 }).flex_none().flex().items_center().justify_center().border_color(gx.BLACK.alpha(0.15)).text_color(a.t.link)
+    u.el(if phone { left.border_b(1.0) } else { left.border_r(1.0) })
+    u.icon(if is_media(f) { "circle-play" } else { eb.post_view.file_glyph(f.extension) }, 80.0)
+    u.end()
+    let right = gx.vflex().w(w).p(14.0)
+    u.el(if phone { right } else { right.h(270.0) })
+    u.label(gx.div().my(5.0).text_size(16.0).line_height(22.86).text_color(gx.BLACK.alpha(0.9)), f.name)
+    u.label(gx.div().text_size(14.0).text_color(gx.BLACK.alpha(0.5)), std.text.join(info, ", "))
+    u.end()
+    u.end()
+}
+
+test "languages" {
+    assert language(eb.FileInfo { extension: "RS" }) == "Rust" && language(eb.FileInfo { extension: "md" }) == "Markdown" && language(eb.FileInfo { extension: "pdf" }).is_empty()
+    assert (code_language("JS") ?? "") == "JavaScript" && (code_language("html") ?? "") == (code_language("xml") ?? "-") && code_language("nope").is_none()
+}
+test "names for the player" {
+    assert (media_temp_name(eb.FileInfo { id: "ab1", extension: "MP4" }) ?? "") == "ab1.mp4"
+    assert (media_temp_name(eb.FileInfo { id: "../a", extension: "mp3" }) ?? "") == "a.mp3"
+    assert media_temp_name(eb.FileInfo { id: "ab1", extension: "exe" }).is_none() && media_temp_name(eb.FileInfo { id: "@/", extension: "mp4" }).is_none()
+}
+test "files in the order they were attached" {
+    let p = eb.Post { files: [eb.FileInfo { id: "c", name: "b.png", create_at: 2 }, eb.FileInfo { id: "b", name: "A.png", create_at: 2 }, eb.FileInfo { id: "a", name: "z.png", create_at: 1 }] }
+    let s = sorted_files(p)
+    assert s[0].id == "a" && s[1].id == "b" && s[2].id == "c"
+}
+test "zoom" {
+    assert stepped(1.0, 1) == 1.25 && stepped(2.0, 1) == 2.0 && stepped(0.25, -1) == 0.25
+    let none = (0.0f32, 0.0f32)
+    assert (fitted(2000.0, 1000.0, (1000.0, 1000.0)) ?? none) == (1000.0, 500.0) && (fitted(10.0, 10.0, (1000.0, 1000.0)) ?? none) == (10.0, 10.0) && fitted(0.0, 1.0, (9.0, 9.0)).is_none()
+    let z = Zoom {}
+    z.zoom_to(2.0, (100.0, 50.0), (400.0, 300.0), (400.0, 300.0))
+    assert z.x == -100.0 && z.y == -50.0
+    z.zoom_to(1.0, (0.0, 0.0), (400.0, 300.0), (400.0, 300.0))
+    assert z.is_fit()
+}
+test "lines and words" {
+    let (l, longest) = lines_of("a\nbcd\n\n")
+    assert l.len() == 4 && l[1] == (2, 5) && l[3] == (7, 7) && longest == 1
+    assert lines_of("").0.len() == 1
+    assert capitalize_words("shared in ~town square") == "Shared In ~Town Square"
+}

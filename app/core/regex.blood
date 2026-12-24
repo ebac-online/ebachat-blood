@@ -1,0 +1,1475 @@
+/// Regular expressions as Oniguruma reads them, for the grammars of `highlight.blood`: a backtracking matcher over
+/// UTF-8 with a step limit. Not covered, as no grammar uses it: `\K`, `\R`, `\X`, `\k<name>`, conditions, absent groups.
+namespace eb.regex
+
+/// No position, no index.
+pub const NIL: u32 = 0xffffffff
+priv const MAX_CODE: u32 = 0x110000
+
+// ---- sets of characters ----
+
+/// Where membership turns, sorted: in from an even entry, out from an odd one.
+pub struct CharSet {
+    /// Members below 128.
+    lo: u64 = 0
+    hi: u64 = 0
+    /// The others: 0 none is in, 1 all are, 2 look them up.
+    wide: u8 = 0
+    list: Vec<u32> = []
+}
+priv const OR: u8 = 0
+priv const AND: u8 = 1
+
+priv fn merge(a: [u32], b: [u32], op: u8) -> Vec<u32> {
+    let out = Vec.with_capacity<u32>(a.len + b.len)
+    let i: u64 = 0
+    let j: u64 = 0
+    while i < a.len || j < b.len {
+        let x = if i < a.len { a[i] } else { NIL }
+        if j < b.len && b[j] < x { x = b[j] }
+        if i < a.len && a[i] == x { i += 1 }
+        if j < b.len && b[j] == x { j += 1 }
+        let now = if op == OR { i % 2 == 1 || j % 2 == 1 } else { i % 2 == 1 && j % 2 == 1 }
+        if now != (out.len() % 2 == 1) { out.push(x) }
+    }
+    out
+}
+priv fn negate(a: [u32]) -> Vec<u32> {
+    let out: Vec<u32> = []
+    if a.len == 0 || a[0] != 0 { out.push(0) }
+    for x in a { if x != 0 { out.push(x) } }
+    out
+}
+priv fn has_code(list: [u32], c: u32) -> bool {
+    let a: u64 = 0
+    let b = list.len
+    while a < b {
+        let m = (a + b) / 2
+        if list[m] <= c { a = m + 1 } else { b = m }
+    }
+    a % 2 == 1
+}
+/// Sorted, joined ranges of `(from, to)`, both included.
+priv fn from_ranges(mut r: Vec<(u32, u32)>) -> Vec<u32> {
+    r.sort_by { a, b => a.0.cmp(b.0) }
+    let out: Vec<u32> = []
+    for x in r {
+        let n = out.len()
+        if n > 0 && x.0 <= out[n - 1] { if x.1 >= out[n - 1] { out[n - 1] = x.1 + 1 } } else {
+            out.push(x.0)
+            out.push(x.1 + 1)
+        }
+    }
+    out
+}
+priv fn set_of(move list: Vec<u32>) -> CharSet {
+    let s = CharSet {}
+    let i: u64 = 0
+    for c in 0u32..128 {
+        while i < list.len() && list[i] <= c { i += 1 }
+        if i % 2 == 1 { if c < 64 { s.lo |= 1u64 << c } else { s.hi |= 1u64 << (c - 64) } }
+    }
+    while i < list.len() && list[i] <= 128 { i += 1 }
+    s.wide = if i < list.len() && list[i] < MAX_CODE { 2 } else { (i % 2).to_u8() }
+    s.list = list
+    s
+}
+@inline(always)
+priv fn CharSet.ascii(s: CharSet, c: u8) -> bool { if c < 64 { (s.lo >> c) & 1 == 1 } else { (s.hi >> (c - 64)) & 1 == 1 } }
+/// How long the character at `p` is if it is in the set, else 0. For characters over 127.
+priv fn CharSet.long(s: CharSet, t: [u8], p: u64) -> u64 {
+    if s.wide == 0 { return 0 }
+    let n = size_at(t, p)
+    if s.wide == 1 || has_code(s.list, code_at(t, p, n)) { n } else { 0 }
+}
+/// Where the run of its characters from `p` on ends, `most` of them at the most.
+priv fn CharSet.scan(s: CharSet, t: [u8], p: u64, most: u32) -> u64 {
+    let lo = s.lo
+    let hi = s.hi
+    let p = p
+    let left = most
+    while p < t.len && left > 0 {
+        let c = t[p]
+        let k: u64 = if c < 64 { (lo >> c) & 1 } else if c < 128 { (hi >> (c - 64)) & 1 } else { s.long(t, p) }
+        if k == 0 { break }
+        p += k
+        left -= 1
+    }
+    p
+}
+@inline(always)
+priv fn CharSet.take(s: CharSet, t: [u8], p: u64) -> u64 {
+    let c = t[p]
+    if c < 128 { if s.ascii(c) { 1 } else { 0 } } else { s.long(t, p) }
+}
+
+/// The text is valid UTF-8, but nothing here traps when it is not.
+@inline
+priv fn size_at(t: [u8], p: u64) -> u64 {
+    let c = t[p]
+    let n = if c < 0xc0 { 1u64 } else if c < 0xe0 { 2 } else if c < 0xf0 { 3 } else { 4 }
+    if p + n > t.len { t.len - p } else { n }
+}
+@inline
+priv fn code_at(t: [u8], p: u64, n: u64) -> u32 {
+    let c = t[p].to_u32()
+    if n == 1 { return c }
+    let v = if n == 2 { c & 0x1f } else if n == 3 { c & 0x0f } else { c & 7 }
+    for i in 1..n { v = (v << 6) | (t[p + i].to_u32() & 0x3f) }
+    v
+}
+@inline
+priv fn back(t: [u8], p: u64) -> u64 {
+    let q = p - 1
+    while q > 0 && (t[q] & 0xc0) == 0x80 { q -= 1 }
+    q
+}
+
+// ---- the parser ----
+
+priv const N_EMPTY: u8 = 0
+/// `a` the character, `f` 1: in any case.
+priv const N_CHAR: u8 = 1
+priv const N_SET: u8 = 2
+priv const N_SEQ: u8 = 3
+priv const N_ALT: u8 = 4
+/// A numbered group, `a` its number.
+priv const N_GROUP: u8 = 5
+/// `a` to `b` times; `f` 0 as many as fit, 1 as few.
+priv const N_REPEAT: u8 = 6
+priv const N_ATOMIC: u8 = 7
+/// `f`: 1 negative, 2 behind.
+priv const N_LOOK: u8 = 8
+priv const N_ANCHOR: u8 = 9
+priv const N_BACKREF: u8 = 10
+priv const N_CALL: u8 = 11
+
+/// Anchors; the matcher's operations of the same number.
+priv const A_LINE: u8 = 20
+priv const A_LINE_END: u8 = 21
+priv const A_START: u8 = 22
+priv const A_END: u8 = 23
+priv const A_SEMI_END: u8 = 24
+priv const A_WORD: u8 = 25
+priv const A_NOT_WORD: u8 = 26
+priv const A_FROM: u8 = 27
+
+@derive(Copy)
+struct Node { k: u8 = 0, f: u8 = 0, a: u32 = 0, b: u32 = 0, kid: u32 = NIL, next: u32 = NIL }
+
+struct Parser {
+    s: Vec<u8> = []
+    p: u64 = 0
+    nodes: Vec<Node> = []
+    groups: u32 = 0
+    names: Vec<(str, u32)> = []
+    /// Groups that `\g` calls, by number; names are looked up at the end.
+    calls: Vec<u32> = []
+    any_case: bool = false
+    dot_all: bool = false
+    spaced: bool = false
+    from: bool = false
+    bad: bool = false
+    depth: u32 = 0
+}
+
+priv fn hex(c: u8) -> u32 {
+    if c >= '0' && c <= '9' { (c - '0').to_u32() } else if c >= 'a' && c <= 'f' { (c - 'a').to_u32() + 10 } else if c >= 'A' && c <= 'F' { (c - 'A').to_u32() + 10 } else { 99 }
+}
+priv fn Parser.more(x: Parser) -> bool { x.p < x.s.len() }
+/// The byte `n` ahead, 0 past the end.
+priv fn Parser.peek(x: Parser, n: u64) -> u8 { if x.p + n < x.s.len() { x.s[x.p + n] } else { 0 } }
+priv fn Parser.eat(mut x: Parser, c: u8) -> bool {
+    if x.peek(0) != c || !x.more() { return false }
+    x.p += 1
+    true
+}
+/// The next character.
+priv fn Parser.char(mut x: Parser) -> u32 {
+    if !x.more() {
+        x.bad = true
+        return 0
+    }
+    let n = size_at(x.s, x.p)
+    let c = code_at(x.s, x.p, n)
+    x.p += n
+    c
+}
+priv fn Parser.node(mut x: Parser, n: Node) -> u32 {
+    x.nodes.push(n)
+    (x.nodes.len() - 1).to_u32()
+}
+priv fn Parser.wrap(mut x: Parser, k: u8, kids: [u32]) -> u32 {
+    if kids.len == 1 { return kids[0] }
+    for i in 1..kids.len { x.nodes[kids[i - 1].to_u64()].next = kids[i] }
+    x.node(Node { k: if kids.len == 0 { N_EMPTY } else { k }, kid: if kids.len == 0 { NIL } else { kids[0] } })
+}
+priv fn Parser.number(mut x: Parser, base: u32, most: u64) -> Option<u32> {
+    let v: u32 = 0
+    let n: u64 = 0
+    while n < most && hex(x.peek(0)) < base && x.more() && v < 0x1000000 {
+        v = v * base + hex(x.peek(0))
+        x.p += 1
+        n += 1
+    }
+    if n == 0 { .None } else { .Some(v) }
+}
+
+/// Up to a `)` or the end, which stay.
+priv fn Machine.alts(mut m: Machine, mut x: Parser) -> u32 {
+    let keep = (x.any_case, x.dot_all, x.spaced)
+    x.depth += 1
+    if x.depth > 200 { x.bad = true }
+    let all: Vec<u32> = []
+    while !x.bad {
+        let seq: Vec<u32> = []
+        while x.more() && x.peek(0) != '|' && x.peek(0) != ')' && !x.bad { m.item(mut x, mut seq) }
+        all.push(x.wrap(N_SEQ, seq))
+        if !x.eat('|') { break }
+    }
+    x.depth -= 1
+    x.any_case = keep.0
+    x.dot_all = keep.1
+    x.spaced = keep.2
+    x.wrap(N_ALT, all)
+}
+priv fn Machine.item(mut m: Machine, mut x: Parser, mut seq: Vec<u32>) {
+    let c = x.peek(0)
+    if x.spaced {
+        if c == ' ' || (c >= '\t' && c <= '\r' && c != 11) {
+            x.p += 1
+            return
+        }
+        if c == '#' {
+            while x.more() && x.peek(0) != '\n' { x.p += 1 }
+            return
+        }
+    }
+    let at = x.p
+    let n = NIL
+    if c == '(' {
+        if x.peek(1) == '?' && x.peek(2) == '#' {
+            while x.more() && x.peek(0) != ')' { x.p += if x.peek(0) == '\\' { 2 } else { 1 } }
+            x.p += 1
+            return
+        }
+        x.p += 1
+        n = m.group(mut x)
+    } else if c == '[' {
+        n = m.class_node(mut x)
+    } else if c == '.' {
+        x.p += 1
+        let set = if x.dot_all { m.named_set("[any]", [0u32, MAX_CODE]) } else { m.named_set("[dot]", [0u32, 10, 11, MAX_CODE]) }
+        n = x.node(Node { k: N_SET, a: set })
+    } else if c == '^' || c == '$' {
+        x.p += 1
+        n = x.node(Node { k: N_ANCHOR, f: if c == '^' { A_LINE } else { A_LINE_END } })
+    } else if c == '\\' {
+        n = m.escape(mut x)
+    } else {
+        n = x.node(Node { k: N_CHAR, a: x.char(), f: if x.any_case { 1 } else { 0 } })
+    }
+    // The isolated `(?i)` took everything up to the group's end, so nothing can repeat it.
+    while !x.bad && x.more() {
+        let r = x.repeat()
+        if r.0 == NIL { break }
+        let lazy: u8 = if r.2 == 1 { 1 } else { 0 }
+        n = x.node(Node { k: N_REPEAT, a: r.0, b: r.1, f: lazy, kid: n })
+        if r.2 == 2 { n = x.node(Node { k: N_ATOMIC, kid: n }) }
+    }
+    if x.p == at { x.bad = true }
+    seq.push(n)
+}
+/// A quantifier: least, most and 0 greedy, 1 lazy, 2 possessive; NIL first when there is none.
+priv fn Parser.repeat(mut x: Parser) -> (u32, u32, u8) {
+    while x.spaced && x.more() && (x.peek(0) == ' ' || x.peek(0) == '\n' || x.peek(0) == '\t' || x.peek(0) == '\r' || x.peek(0) == '#') {
+        if x.peek(0) == '#' { while x.more() && x.peek(0) != '\n' { x.p += 1 } } else { x.p += 1 }
+    }
+    let c = x.peek(0)
+    let lo: u32 = 0
+    let hi = NIL
+    if c == '*' || c == '+' || c == '?' {
+        x.p += 1
+        if c == '+' { lo = 1 }
+        if c == '?' { hi = 1 }
+        if x.eat('?') { return (lo, hi, 1) }
+        if x.eat('+') { return (lo, hi, 2) }
+        return (lo, hi, 0)
+    }
+    if c != '{' { return (NIL, 0, 0) }
+    let at = x.p
+    x.p += 1
+    let a = x.number(10, 7)
+    let fixed = !x.eat(',')
+    let b = if fixed { a } else { x.number(10, 7) }
+    if (a.is_none() && b.is_none()) || !x.eat('}') {
+        x.p = at
+        return (NIL, 0, 0)
+    }
+    lo = a ?? 0
+    hi = b ?? NIL
+    if hi < lo { return (hi, lo, 2) }
+    // `{n}?` is not lazy but optional, and `{n,m}+` is `(?:{n,m})+`.
+    if !fixed && x.eat('?') { return (lo, hi, 1) }
+    (lo, hi, 0)
+}
+/// After the `(`.
+priv fn Machine.group(mut m: Machine, mut x: Parser) -> u32 {
+    let node = Node { k: N_GROUP }
+    if x.eat('?') {
+        let c = x.peek(0)
+        x.p += 1
+        if c == ':' { node.k = N_EMPTY } else if c == '=' { node.k = N_LOOK } else if c == '!' { node = Node { k: N_LOOK, f: 1 } } else if c == '>' { node.k = N_ATOMIC } else if c == '<' && x.peek(0) == '=' {
+            x.p += 1
+            node = Node { k: N_LOOK, f: 2 }
+        } else if c == '<' && x.peek(0) == '!' {
+            x.p += 1
+            node = Node { k: N_LOOK, f: 3 }
+        } else if c == '<' {
+            let name = x.until('>')
+            x.names.push((name, x.groups + 1))
+        } else {
+            let keep = (x.any_case, x.dot_all, x.spaced)
+            let on = true
+            x.p -= 1
+            while !x.bad && x.peek(0) != ':' && x.peek(0) != ')' {
+                match x.peek(0) {
+                    '-' => { on = false }
+                    'i' => { x.any_case = on }
+                    'm' => { x.dot_all = on }
+                    'x' => { x.spaced = on }
+                    _ => { x.bad = true }
+                }
+                x.p += 1
+            }
+            // `(?i)` holds up to the end of the group around it, `|` included.
+            let alone = x.peek(0) == ')'
+            x.p += 1
+            let n = m.alts(mut x)
+            x.any_case = keep.0
+            x.dot_all = keep.1
+            x.spaced = keep.2
+            if !alone && !x.eat(')') { x.bad = true }
+            return n
+        }
+    }
+    if node.k == N_GROUP {
+        x.groups += 1
+        node.a = x.groups
+    }
+    node.kid = m.alts(mut x)
+    if !x.eat(')') { x.bad = true }
+    if node.k == N_EMPTY { node.kid } else { x.node(node) }
+}
+priv fn Parser.until(mut x: Parser, end: u8) -> str {
+    let a = x.p
+    while x.more() && x.peek(0) != end { x.p += 1 }
+    let s = std.text.from_utf8_lossy(x.s[a..x.p])
+    x.p += 1
+    if x.p > x.s.len() { x.bad = true }
+    s
+}
+/// A character written as an escape, after its `\` and letter `c`.
+priv fn Parser.escaped(mut x: Parser, c: u32) -> u32 {
+    if c == 't' { 9 } else if c == 'n' { 10 } else if c == 'r' { 13 } else if c == 'f' { 12 } else if c == 'v' { 11 } else if c == 'a' { 7 } else if c == 'e' { 27 } else if (c == 'x' || c == 'o') && x.peek(0) == '{' {
+        // Without digits and the `}` it is only the letter.
+        let at = x.p
+        x.p += 1
+        let v = if c == 'x' { x.number(16, 8) } else { x.number(8, 11) }
+        if v is .Some(v) { if x.eat('}') { return v } }
+        x.p = at
+        c
+    } else if c == 'x' { x.number(16, 2) ?? 0 } else if c == 'u' {
+        x.number(16, 4) ?? 0
+    } else if c == 'c' || (c == 'C' && x.eat('-')) {
+        let d = x.char()
+        if d == '?' { 127 } else { d & 0x9f }
+    } else { c }
+}
+priv fn Machine.escape(mut m: Machine, mut x: Parser) -> u32 {
+    let at = x.p
+    x.p += 1
+    let c = x.char()
+    let anchor: u8 = if c == 'b' { A_WORD } else if c == 'B' { A_NOT_WORD } else if c == 'A' { A_START } else if c == 'z' { A_END } else if c == 'Z' { A_SEMI_END } else if c == 'G' { A_FROM } else { 0 }
+    if anchor != 0 {
+        if anchor == A_FROM { x.from = true }
+        return x.node(Node { k: N_ANCHOR, f: anchor })
+    }
+    if c == 'w' || c == 'W' || c == 'd' || c == 'D' || c == 's' || c == 'S' || c == 'h' || c == 'H' || ((c == 'p' || c == 'P') && x.peek(0) == '{') {
+        x.p = at
+        return m.class_node(mut x)
+    }
+    if c == 'g' && x.eat('<') {
+        let name = x.until('>')
+        let k = NIL
+        if name.starts_with("-") {
+            let back = (std.num.parse_u64(name[1..]) ?? 0).to_u32()
+            if back > 0 && back <= x.groups { k = x.groups + 1 - back }
+        } else { k = (std.num.parse_u64(name) ?? NIL.to_u64()).to_u32() }
+        for n in x.names { if n.0 == name { k = n.1 } }
+        if k == NIL { x.bad = true }
+        x.calls.push(k)
+        return x.node(Node { k: N_CALL, a: k })
+    }
+    if c >= '1' && c <= '9' {
+        x.p -= 1
+        return x.node(Node { k: N_BACKREF, a: x.number(10, 3) ?? 0, f: if x.any_case { 1 } else { 0 } })
+    }
+    if c == '0' {
+        return x.node(Node { k: N_CHAR, a: x.number(8, 2) ?? 0 })
+    }
+    x.node(Node { k: N_CHAR, a: x.escaped(c), f: if x.any_case { 1 } else { 0 } })
+}
+
+/// `[…]`, `\w` or `\p{…}` at the parser's place. Sets are shared by how they are written.
+priv fn Machine.class_node(mut m: Machine, mut x: Parser) -> u32 {
+    let a = x.p
+    if x.peek(0) == '[' { skip_class(mut x) } else {
+        x.p += 2
+        if x.s[a + 1] == 'p' || x.s[a + 1] == 'P' { let _ = x.until('}') }
+    }
+    if x.bad || x.p > x.s.len() {
+        x.bad = true
+        return NIL
+    }
+    let any_case = x.any_case && x.s[a] == '['
+    let key = std.text.from_utf8_lossy(x.s[a..x.p])
+    if any_case { key.push("i") }
+    let .Some(k) = m.keys.lookup(key) else {
+        x.p = a
+        let list: Vec<u32> = if x.peek(0) == '[' {
+            x.p += 1
+            m.class(mut x, any_case)
+        } else {
+            x.p += 1
+            let c = x.char()
+            m.property(mut x, c)
+        }
+        return x.node(Node { k: N_SET, a: m.named_set(key, list) })
+    }
+    x.node(Node { k: N_SET, a: k })
+}
+priv fn Machine.named_set(mut m: Machine, key: str, list: [u32]) -> u32 {
+    if m.keys.lookup(key) is .Some(k) { return k }
+    let k = m.sets.len().to_u32()
+    m.sets.push(set_of(list.to_vec()))
+    m.keys.insert(key.clone(), k)
+    k
+}
+/// To the end of a `[…]`, without reading it.
+priv fn skip_class(mut x: Parser) {
+    let deep: u64 = 0
+    while x.more() {
+        let c = x.peek(0)
+        x.p += 1
+        if c == '\\' { x.p += 1 } else if c == '[' {
+            if deep > 0 && posix(x) > 0 { x.p += posix(x) } else {
+                deep += 1
+                let _ = x.eat('^')
+                // A `]` right after the `[` is itself, if another one follows.
+                if x.peek(0) == ']' { x.p += 1 }
+            }
+        } else if c == ']' {
+            deep -= 1
+            if deep == 0 { return }
+        }
+    }
+    x.bad = true
+}
+/// After a `[` in a class: how long `:name:]` is, 0 when it is none.
+priv fn posix(x: Parser) -> u64 {
+    if x.peek(0) != ':' { return 0 }
+    let n: u64 = if x.peek(1) == '^' { 2 } else { 1 }
+    let a = n
+    while x.peek(n) >= 'a' && x.peek(n) <= 'z' { n += 1 }
+    if n > a && x.peek(n) == ':' && x.peek(n + 1) == ']' { n + 2 } else { 0 }
+}
+/// What `\w`, `\S`, `\p{Lu}`… stand for, after the letter.
+priv fn Machine.property(mut m: Machine, mut x: Parser, c: u32) -> Vec<u32> {
+    let name = ""
+    let not = false
+    if c == 'p' || c == 'P' {
+        x.p += 1
+        let up = c == 'P'
+        if x.eat('^') { up = !up }
+        name = x.until('}')
+        not = up
+    } else {
+        not = c < 'a'
+        name.push(if c == 'w' || c == 'W' { "w" } else if c == 'd' || c == 'D' { "d" } else if c == 's' || c == 'S' { "s" } else { "xdigit" })
+    }
+    let list = m.class_named(name)
+    if list.is_empty() { x.bad = true }
+    if not { negate(list) } else { list }
+}
+priv fn Machine.class_named(m: Machine, name: str) -> Vec<u32> {
+    let n = ""
+    for c in name.chars() { if c >= 'A' && c <= 'Z' { std.text.push_scalar(mut n, c + 32) } else { std.text.push_scalar(mut n, c) } }
+    let key = match n {
+        "xdigit" => { return [48u32, 58, 65, 71, 97, 103] }
+        "ascii" => { return [0u32, 128] }
+        "word" => "w"
+        "space" => "s"
+        "digit" => "d"
+        "s" if name == "S" => "s_"
+        _ => n.clone()
+    }
+    if m.classes.get_view(key) is .Some(v) { return v.to_owned() }
+    []
+}
+/// The inside of a `[…]`, its `]` included.
+priv fn Machine.class(mut m: Machine, mut x: Parser, any_case: bool) -> Vec<u32> {
+    x.depth += 1
+    let not = x.eat('^')
+    let all: Vec<u32> = []
+    let have_all = false
+    let cur: Vec<u32> = []
+    let ranges: Vec<(u32, u32)> = []
+    let first = true
+    if x.depth > 200 { x.bad = true }
+    while !x.bad {
+        if !x.more() {
+            x.bad = true
+            break
+        }
+        let c = x.char()
+        if c == ']' && !first { break }
+        first = false
+        if c == '&' && x.peek(0) == '&' {
+            x.p += 1
+            let part = merge(cur, from_ranges(mut ranges), OR)
+            all = if have_all { merge(all, part, AND) } else { part }
+            have_all = true
+            cur = []
+            ranges = []
+            continue
+        }
+        if c == '[' {
+            let n = posix(x)
+            if n > 0 {
+                let a = x.p + (if x.peek(1) == '^' { 2u64 } else { 1 })
+                let p = m.class_named(std.text.from_utf8_lossy(x.s[a..x.p + n - 2]))
+                if p.is_empty() { x.bad = true }
+                if x.peek(1) == '^' { p = negate(p) }
+                x.p += n
+                cur = merge(cur, p, OR)
+            } else { cur = merge(cur, m.class(mut x, false), OR) }
+            continue
+        }
+        let v = c
+        let raw = false
+        if c == '\\' {
+            let e = x.char()
+            if e == 'w' || e == 'W' || e == 'd' || e == 'D' || e == 's' || e == 'S' || e == 'h' || e == 'H' || ((e == 'p' || e == 'P') && x.peek(0) == '{') {
+                cur = merge(cur, m.property(mut x, e), OR)
+                continue
+            }
+            raw = e == 'x' && x.peek(0) != '{'
+            if e >= '0' && e <= '7' {
+                x.p -= 1
+                v = x.number(8, 3) ?? 0
+                raw = true
+            } else if e == 'b' { v = 8 } else { v = x.escaped(e) }
+        }
+        // A range, unless its `-` is the class's last character or stands before a set.
+        if x.peek(0) == '-' && x.peek(1) != ']' && !(x.peek(1) == '&' && x.peek(2) == '&') {
+            let at = x.p
+            x.p += 1
+            let d = x.char()
+            let w = d
+            let set = d == '['
+            if d == '\\' {
+                let e = x.char()
+                set = e == 'w' || e == 'W' || e == 'd' || e == 'D' || e == 's' || e == 'S' || e == 'h' || e == 'H' || e == 'p' || e == 'P'
+                if !set {
+                    let byte = e == 'x' && x.peek(0) != '{'
+                    w = x.escaped(e)
+                    // A bare byte over 127 (`\x9f`) is no character.
+                    if byte && w > 127 { w = 127 }
+                }
+            }
+            if !set {
+                if w >= v { ranges.push((v, w)) } else { x.bad = true }
+                continue
+            }
+            x.p = at
+        }
+        if !raw || v < 128 { ranges.push((v, v)) }
+    }
+    cur = merge(cur, from_ranges(mut ranges), OR)
+    if have_all { cur = merge(all, cur, AND) }
+    if any_case {
+        // ponytail: other alphabets keep their case here; no grammar names their letters under `(?i)`.
+        let more: Vec<(u32, u32)> = []
+        for c in 65u32..91 {
+            if has_code(cur, c) != has_code(cur, c + 32) {
+                more.push((c, c))
+                more.push((c + 32, c + 32))
+            }
+        }
+        for p in [(107u32, 0x212au32), (75, 0x212a), (115, 0x17f), (83, 0x17f)] {
+            if has_code(cur, p.0) { more.push((p.1, p.1)) } else if has_code(cur, p.1) { more.push((p.0, p.0)) }
+        }
+        cur = merge(cur, from_ranges(mut more), OR)
+    }
+    x.depth -= 1
+    if not { negate(cur) } else { cur }
+}
+
+// ---- the program ----
+
+/// `b` against the byte here.
+priv const O_BYTE: u8 = 1
+/// An ASCII letter, `b` its small form, in either case.
+priv const O_LETTER: u8 = 2
+priv const O_SET: u8 = 3
+/// Set `x`, `y` to `z` times, as often as it goes; `b` the byte that must follow, 0 when not known.
+priv const O_MANY: u8 = 4
+priv const O_FEW: u8 = 5
+/// Goes on; the other way is `x`. `y`: only when the byte here is in that set of bytes (one less).
+priv const O_SPLIT: u8 = 6
+/// Goes to `x`; the other way is here.
+priv const O_SPLIT_LAZY: u8 = 7
+priv const O_JUMP: u8 = 8
+priv const O_SAVE: u8 = 9
+/// To `x`, unless nothing was read since register `y` was set.
+priv const O_AGAIN: u8 = 10
+priv const O_MARK: u8 = 11
+/// Forgets the other ways since the mark; `b` 1: back to where the mark was set.
+priv const O_CUT: u8 = 12
+/// What must not be here: goes on at `x` when it is not.
+priv const O_UNLESS: u8 = 13
+priv const O_FAIL_UNLESS: u8 = 14
+/// Steps `y` to `z` characters back, the place in register `x`.
+priv const O_BEHIND: u8 = 15
+/// Back at the place in register `x`?
+priv const O_THERE: u8 = 16
+/// The character before (`b` & 1: after) is in set `x` (`b` & 2: is not).
+priv const O_BESIDE: u8 = 17
+priv const O_CALL: u8 = 18
+priv const O_RETURN: u8 = 19
+priv const O_BACKREF: u8 = 30
+priv const O_DONE: u8 = 31
+
+@derive(Copy)
+struct Op { k: u8 = 0, b: u8 = 0, x: u32 = 0, y: u32 = 0, z: u32 = 0 }
+
+@derive(Copy)
+struct Bytes { w: [u64; 4] = [0, 0, 0, 0] }
+priv fn Bytes.add(mut b: Bytes, c: u32) { b.w[(c >> 6).to_u64()] |= 1u64 << (c & 63) }
+priv fn Bytes.join(mut b: Bytes, o: Bytes) { for i in 0u64..4 { b.w[i] |= o.w[i] } }
+@inline(always)
+priv fn Bytes.has(b: Bytes, c: u8) -> bool { (b.w[(c >> 6).to_u64()] >> (c & 63)) & 1 == 1 }
+priv const ALL: u64 = 0xffffffffffffffff
+
+pub struct Regex {
+    ops: Vec<Op> = []
+    bytes: Vec<Bytes> = []
+    /// Bytes a match can begin with, unless it can be `empty`.
+    first: Bytes = Bytes {}
+    empty: bool = false
+    /// Matches at the start of a line only.
+    head: bool = false
+    /// Holds a `\G`: what it finds depends on where the search began.
+    pub from: bool = false
+    regs: u32 = 0
+    pub groups: u32 = 0
+    pub bad: bool = true
+}
+
+struct Build { r: Regex, starts: Vec<u32> = [], called: Vec<bool> = [], x: Parser }
+
+priv fn Build.op(mut b: Build, o: Op) -> u64 {
+    b.r.ops.push(o)
+    b.r.ops.len() - 1
+}
+priv fn Build.here(b: Build) -> u32 { b.r.ops.len().to_u32() }
+priv fn Build.reg(mut b: Build) -> u32 {
+    b.r.regs += 1
+    b.r.regs - 1
+}
+/// The set of bytes, from 1 on; 0 for one that says nothing.
+priv fn Build.bytes(mut b: Build, f: (Bytes, bool)) -> u32 {
+    if f.1 { return 0 }
+    for i in 0..b.r.bytes.len() { if b.r.bytes[i].w == f.0.w { return i.to_u32() + 1 } }
+    b.r.bytes.push(f.0)
+    b.r.bytes.len().to_u32()
+}
+
+/// The bytes that can come first in node `n`, and whether it can do without any.
+priv fn Machine.first(m: Machine, x: Parser, n: u32) -> (Bytes, bool) {
+    let v = x.nodes[n.to_u64()]
+    let out = Bytes {}
+    match v.k {
+        N_CHAR => {
+            if v.a < 128 {
+                out.add(v.a)
+                if v.f == 1 && letter(v.a) { out.add(v.a ^ 32) }
+            } else { out.add(utf8(v.a).0[0].to_u32()) }
+            (out, false)
+        }
+        N_SET => {
+            let s = m.sets[v.a.to_u64()].wide
+            out.w[0] = m.sets[v.a.to_u64()].lo
+            out.w[1] = m.sets[v.a.to_u64()].hi
+            if s != 0 {
+                out.w[2] = ALL
+                out.w[3] = ALL
+            }
+            (out, false)
+        }
+        N_SEQ => {
+            let k = v.kid
+            let untouched = true
+            while k != NIL {
+                let f = m.first(x, k)
+                let look = x.nodes[k.to_u64()]
+                if look.k == N_LOOK && look.f == 0 && !f.1 && untouched {
+                    // `(?=a)b*`: whatever follows, the first byte is one of the lookahead's.
+                    let rest = Bytes {}
+                    let nul = true
+                    let j = look.next
+                    while j != NIL && nul {
+                        let g = m.first(x, j)
+                        rest.join(g.0)
+                        nul = g.1
+                        j = x.nodes[j.to_u64()].next
+                    }
+                    if nul { return (f.0, false) }
+                    for i in 0u64..4 { rest.w[i] &= f.0.w[i] }
+                    return (rest, false)
+                }
+                out.join(f.0)
+                if !f.1 { return (out, false) }
+                if f.0.w != [0u64, 0, 0, 0] { untouched = false }
+                k = look.next
+            }
+            (out, true)
+        }
+        N_ALT => {
+            let k = v.kid
+            let nul = false
+            while k != NIL {
+                let f = m.first(x, k)
+                out.join(f.0)
+                nul = nul || f.1
+                k = x.nodes[k.to_u64()].next
+            }
+            (out, nul)
+        }
+        N_GROUP | N_ATOMIC => m.first(x, v.kid)
+        N_REPEAT => {
+            let f = m.first(x, v.kid)
+            (f.0, f.1 || v.a == 0)
+        }
+        N_LOOK => if v.f == 0 { m.first(x, v.kid) } else { (out, true) }
+        N_BACKREF | N_CALL => (Bytes { w: [ALL, ALL, ALL, ALL] }, true)
+        _ => (out, true)
+    }
+}
+/// Least and most characters of node `n`, NIL for no end.
+priv fn Parser.width(x: Parser, n: u32) -> (u32, u32) {
+    let v = x.nodes[n.to_u64()]
+    match v.k {
+        N_CHAR | N_SET => (1, 1)
+        N_SEQ => {
+            let a: u32 = 0
+            let b: u32 = 0
+            let k = v.kid
+            while k != NIL {
+                let w = x.width(k)
+                a = plus(a, w.0)
+                b = plus(b, w.1)
+                k = x.nodes[k.to_u64()].next
+            }
+            (a, b)
+        }
+        N_ALT => {
+            let a = NIL
+            let b: u32 = 0
+            let k = v.kid
+            while k != NIL {
+                let w = x.width(k)
+                a = std.num.min(a, w.0)
+                b = std.num.max(b, w.1)
+                k = x.nodes[k.to_u64()].next
+            }
+            (a, b)
+        }
+        N_GROUP | N_ATOMIC => x.width(v.kid)
+        N_REPEAT => {
+            let w = x.width(v.kid)
+            (times(w.0, v.a), times(w.1, v.b))
+        }
+        N_BACKREF | N_CALL => (0, NIL)
+        _ => (0, 0)
+    }
+}
+priv fn plus(a: u32, b: u32) -> u32 { std.num.min(a.to_u64() + b.to_u64(), NIL.to_u64()).to_u32() }
+priv fn times(a: u32, b: u32) -> u32 { std.num.min(a.to_u64() * b.to_u64(), NIL.to_u64()).to_u32() }
+/// Can match at the start of a line only.
+priv fn Parser.at_head(x: Parser, n: u32) -> bool {
+    let v = x.nodes[n.to_u64()]
+    match v.k {
+        N_ANCHOR => v.f == A_LINE || v.f == A_START
+        N_GROUP | N_ATOMIC => x.at_head(v.kid)
+        N_SEQ => {
+            let k = v.kid
+            while k != NIL {
+                if x.at_head(k) { return true }
+                let kid = x.nodes[k.to_u64()]
+                if kid.k != N_LOOK && kid.k != N_ANCHOR { return false }
+                k = kid.next
+            }
+            false
+        }
+        N_ALT => {
+            let k = v.kid
+            while k != NIL {
+                if !x.at_head(k) { return false }
+                k = x.nodes[k.to_u64()].next
+            }
+            true
+        }
+        _ => false
+    }
+}
+priv fn letter(c: u32) -> bool { (c | 32) >= 97 && (c | 32) <= 122 }
+/// The bytes of a character and how many they are.
+priv fn utf8(c: u32) -> ([u8; 4], u64) {
+    let t = (0x80 | (c & 63)).to_u8()
+    let s = (0x80 | ((c >> 6) & 63)).to_u8()
+    if c < 0x80 { ([c.to_u8(), 0, 0, 0], 1) } else if c < 0x800 { ([(0xc0 | (c >> 6)).to_u8(), t, 0, 0], 2) } else if c < 0x10000 { ([(0xe0 | (c >> 12)).to_u8(), s, t, 0], 3) } else {
+        ([(0xf0 | ((c >> 18) & 7)).to_u8(), (0x80 | ((c >> 12) & 63)).to_u8(), s, t], 4)
+    }
+}
+
+/// The set of a node that is always exactly one character out of a set, else NIL.
+priv fn Machine.single(mut m: Machine, x: Parser, n: u32) -> u32 {
+    let v = x.nodes[n.to_u64()]
+    if v.k == N_SET { return v.a }
+    if v.k != N_CHAR { return NIL }
+    if v.f == 1 && letter(v.a) {
+        let c = v.a | 32
+        return m.named_set("i$c", [c - 32, c - 31, c, c + 1])
+    }
+    m.named_set("c${v.a}", [v.a, v.a + 1])
+}
+
+priv const MOST_OPS: u64 = 60_000
+
+priv fn Machine.emit(mut m: Machine, mut b: Build, n: u32) {
+    let v = b.x.nodes[n.to_u64()]
+    if b.r.ops.len() > MOST_OPS {
+        b.r.bad = true
+        return
+    }
+    match v.k {
+        N_CHAR => {
+            if v.f == 1 && letter(v.a) { let _ = b.op(Op { k: O_LETTER, b: (v.a | 32).to_u8() }) } else {
+                let u = utf8(v.a)
+                for i in 0..u.1 { let _ = b.op(Op { k: O_BYTE, b: u.0[i] }) }
+            }
+        }
+        N_SET => { let _ = b.op(Op { k: O_SET, x: v.a }) }
+        N_SEQ => {
+            let k = v.kid
+            while k != NIL {
+                m.emit(mut b, k)
+                k = b.x.nodes[k.to_u64()].next
+            }
+        }
+        N_ALT => {
+            let ends: Vec<u64> = []
+            let k = v.kid
+            while k != NIL {
+                let next = b.x.nodes[k.to_u64()].next
+                if next == NIL { m.emit(mut b, k) } else {
+                    let y = b.bytes(m.first(b.x, k))
+                    let split = b.op(Op { k: O_SPLIT, y })
+                    m.emit(mut b, k)
+                    ends.push(b.op(Op { k: O_JUMP }))
+                    b.r.ops[split].x = b.here()
+                }
+                k = next
+            }
+            for e in ends { b.r.ops[e].x = b.here() }
+        }
+        N_GROUP => {
+            let g = v.a.to_u64()
+            let over: u64 = 0
+            if b.called[g] {
+                let _ = b.op(Op { k: O_CALL, x: b.here() + 2 })
+                over = b.op(Op { k: O_JUMP })
+                b.starts[g] = b.here()
+            }
+            let _ = b.op(Op { k: O_SAVE, x: v.a * 2 + 1 })
+            m.emit(mut b, v.kid)
+            let _ = b.op(Op { k: O_SAVE, x: v.a * 2 + 2 })
+            if b.called[g] {
+                let _ = b.op(Op { k: O_RETURN, x: v.a * 2 + 1 })
+                b.r.ops[over].x = b.here()
+            }
+        }
+        N_REPEAT => { m.emit_repeat(mut b, v) }
+        N_ATOMIC => {
+            let _ = b.op(Op { k: O_MARK })
+            m.emit(mut b, v.kid)
+            let _ = b.op(Op { k: O_CUT })
+        }
+        N_LOOK => { m.emit_look(mut b, v) }
+        N_ANCHOR => { let _ = b.op(Op { k: v.f }) }
+        N_BACKREF => {
+            if v.a > b.x.groups { b.r.bad = true }
+            let _ = b.op(Op { k: O_BACKREF, x: v.a * 2 + 1, b: v.f })
+        }
+        N_CALL => { let _ = b.op(Op { k: O_CALL, x: NIL - v.a }) }
+        _ => {}
+    }
+}
+priv fn Machine.emit_repeat(mut m: Machine, mut b: Build, v: Node) {
+    let one = m.single(b.x, v.kid)
+    if one != NIL {
+        let _ = b.op(Op { k: if v.f == 1 { O_FEW } else { O_MANY }, x: one, y: v.a, z: v.b })
+        return
+    }
+    let i: u32 = 0
+    while i < v.a && !b.r.bad {
+        m.emit(mut b, v.kid)
+        i += 1
+    }
+    let split = if v.f == 0 { O_SPLIT } else { O_SPLIT_LAZY }
+    let f = m.first(b.x, v.kid)
+    let y: u32 = if v.f == 0 && v.b > i { b.bytes(f) } else { 0 }
+    let outs: Vec<u64> = []
+    if v.b == NIL {
+        let top = b.here()
+        outs.push(b.op(Op { k: split, y }))
+        if f.1 {
+            let r = b.reg()
+            let _ = b.op(Op { k: O_SAVE, x: r })
+            m.emit(mut b, v.kid)
+            let _ = b.op(Op { k: O_AGAIN, x: top, y: r })
+        } else {
+            m.emit(mut b, v.kid)
+            let _ = b.op(Op { k: O_JUMP, x: top })
+        }
+    } else {
+        while i < v.b && !b.r.bad {
+            outs.push(b.op(Op { k: split, y }))
+            m.emit(mut b, v.kid)
+            i += 1
+        }
+    }
+    for s in outs { b.r.ops[s].x = b.here() }
+}
+priv fn Machine.emit_look(mut m: Machine, mut b: Build, v: Node) {
+    let not = v.f & 1 == 1
+    let ahead = v.f & 2 == 0
+    let one = m.single(b.x, v.kid)
+    if one != NIL {
+        let _ = b.op(Op { k: O_BESIDE, x: one, b: (if ahead { 1u8 } else { 0 }) | (if not { 2u8 } else { 0 }) })
+        return
+    }
+    if ahead {
+        let at = b.op(Op { k: if not { O_UNLESS } else { O_MARK } })
+        m.emit(mut b, v.kid)
+        let _ = b.op(Op { k: if not { O_FAIL_UNLESS } else { O_CUT }, b: 1 })
+        b.r.ops[at].x = b.here()
+        return
+    }
+    // Behind: each alternative by itself, as most have one width.
+    let alt = b.x.nodes[v.kid.to_u64()]
+    let k = if alt.k == N_ALT { alt.kid } else { v.kid }
+    let ends: Vec<u64> = []
+    let r = b.reg()
+    if !not { let _ = b.op(Op { k: O_MARK }) }
+    while k != NIL {
+        let next = if alt.k == N_ALT { b.x.nodes[k.to_u64()].next } else { NIL }
+        let w = b.x.width(k)
+        let at = NIL.to_u64()
+        if not { at = b.op(Op { k: O_UNLESS }) } else if next != NIL { at = b.op(Op { k: O_SPLIT }) }
+        let _ = b.op(Op { k: O_BEHIND, x: r, y: w.0, z: w.1 })
+        m.emit(mut b, k)
+        let _ = b.op(Op { k: O_THERE, x: r })
+        if not { let _ = b.op(Op { k: O_FAIL_UNLESS }) } else if next != NIL { ends.push(b.op(Op { k: O_JUMP })) }
+        if at != NIL.to_u64() { b.r.ops[at].x = b.here() }
+        k = next
+    }
+    for e in ends { b.r.ops[e].x = b.here() }
+    if !not { let _ = b.op(Op { k: O_CUT }) }
+}
+
+/// `src` made ready; `bad` in the answer when it is no expression this can read.
+pub fn Machine.compile(mut m: Machine, src: str) -> Regex {
+    let x = Parser { s: std.bytes.of_str(src) }
+    let top = m.alts(mut x)
+    if x.bad || x.more() { return Regex {} }
+    let groups = x.groups
+    let called = Vec.filled<bool>(groups.to_u64() + 1, false)
+    for c in x.calls {
+        if c > groups { return Regex {} }
+        called[c.to_u64()] = true
+    }
+    let f = m.first(x, top)
+    let head = x.at_head(top)
+    let from = x.from
+    // Registers 0 and 1 are the match itself, 2 the call it is in; then the groups, then the loops.
+    let b = Build { r: Regex { first: f.0, empty: f.1, head, from, regs: groups * 2 + 3, groups, bad: false }, starts: Vec.filled<u32>(groups.to_u64() + 1, 0), called: move called, x: move x }
+    m.emit(mut b, top)
+    let _ = b.op(Op { k: O_DONE })
+    if b.r.bad { return Regex {} }
+    for i in 0..b.r.ops.len() {
+        let o = b.r.ops[i]
+        if o.k == O_CALL && o.x > NIL - 1000 { b.r.ops[i].x = b.starts[(NIL - o.x).to_u64()] }
+        if o.k == O_MANY || o.k == O_FEW {
+            let j = i + 1
+            let steps: u64 = 0
+            while steps < 8 && (b.r.ops[j].k == O_SAVE || b.r.ops[j].k == O_JUMP) {
+                j = if b.r.ops[j].k == O_JUMP { b.r.ops[j].x.to_u64() } else { j + 1 }
+                steps += 1
+            }
+            if b.r.ops[j].k == O_BYTE { b.r.ops[i].b = b.r.ops[j].b }
+        }
+    }
+    b.r
+}
+
+// ---- the matcher ----
+
+/// A way not taken yet, or what to put back on the way to one.
+@derive(Copy)
+struct Way { k: u8 = 0, b: u8 = 0, pc: u32 = 0, pos: u32 = 0, z: u32 = 0 }
+priv const W_GO: u8 = 0
+/// Register `pc` was `pos`.
+priv const W_UNDO: u8 = 1
+priv const W_MARK: u8 = 2
+/// `W_GO` of a negative lookaround.
+priv const W_NOT: u8 = 3
+/// A run of characters that ends at `pos` and may end as early as `z`; `b` must follow.
+priv const W_MANY: u8 = 4
+/// A run that may take `z` characters more.
+priv const W_FEW: u8 = 5
+/// A look behind that may step `z` characters further back.
+priv const W_BEHIND: u8 = 6
+
+@derive(Copy)
+struct Call { back: u32 = 0, up: u32 = 0, deep: u32 = 0, at: u32 = 0 }
+
+pub struct Machine {
+    /// `\w`, `\p{L}`… by small name, from `syntax/unicode.txt`.
+    pub classes: Map<str, Vec<u32>> = Map.new<str, Vec<u32>>()
+    sets: Vec<CharSet> = []
+    keys: Map<str, u32> = Map.new<str, u32>()
+    ways: Vec<Way> = []
+    /// Where the last match and its groups begin and end: `span`.
+    regs: Vec<u32> = []
+    calls: Vec<Call> = []
+    /// Steps back left before every search gives up.
+    pub fuel: u64 = 0
+}
+
+/// The classes as the asset has them: a name, then the steps from turn to turn in base 36.
+pub fn Machine.read_classes(mut m: Machine, text: [u8]) {
+    let name: Vec<u8> = []
+    let list: Vec<u32> = []
+    let at: u32 = 0
+    let v: u32 = 0
+    let first = true
+    for c in text {
+        if c == ' ' || c == '\n' {
+            if !first {
+                at += v
+                list.push(at)
+            }
+            first = false
+            v = 0
+        } else if first { name.push(c) } else { v = v * 36 + (if c <= '9' { c - '0' } else { c - 'a' + 10 }).to_u32() }
+        if c == '\n' {
+            m.classes.insert(std.text.from_utf8_lossy(name), move list)
+            name = []
+            list = []
+            at = 0
+            first = true
+        }
+    }
+}
+
+/// Group `g` of the last match (0 all of it), NIL when it took no part.
+pub fn Machine.span(m: Machine, g: u32) -> (u32, u32) {
+    let k: u64 = if g == 0 { 0 } else { g.to_u64() * 2 + 1 }
+    if k + 1 >= m.regs.len() || m.regs[k + 1] == NIL { return (NIL, NIL) }
+    (m.regs[k], m.regs[k + 1])
+}
+
+/// Whether every match of `r` begins with a byte that is not among `have`.
+pub fn Regex.hopeless(r: Regex, have: [u64; 4]) -> bool {
+    !r.empty && (r.first.w[0] & have[0]) | (r.first.w[1] & have[1]) | (r.first.w[2] & have[2]) | (r.first.w[3] & have[3]) == 0
+}
+/// The first match of `r` that begins in `from..=to`; its place is in `span`. The line before `from` still counts for
+/// what looks behind.
+pub fn Machine.find(mut m: Machine, r: Regex, t: [u8], from: u64, to: u64) -> bool {
+    if r.bad { return false }
+    let p = from
+    let end = std.num.min(to, t.len)
+    if r.head { end = std.num.min(end, 0) }
+    while p <= end {
+        if !r.empty {
+            while p < t.len && p <= end && !r.first.has(t[p]) { p += 1 }
+            if p >= t.len || p > end { return false }
+        }
+        if m.run(r, t, p, from) { return true }
+        if m.fuel == 0 { return false }
+        p += if p < t.len { size_at(t, p) } else { 1 }
+    }
+    false
+}
+
+/// Matches `r` at `at`. No recursion, and `fuel` bounds the steps back.
+@overflow(wrap)
+pub fn Machine.run(mut m: Machine, r: Regex, t: [u8], at: u64, from: u64) -> bool {
+    m.ways.clear()
+    m.calls.clear()
+    m.regs.clear()
+    for _ in 0..r.regs { m.regs.push(NIL) }
+    let ops: [Op] = r.ops
+    let pc: u64 = 0
+    let p = at
+    let n = t.len
+    while true {
+        let o = ops[pc]
+        let ok = false
+        match o.k {
+            O_BYTE => if p < n && t[p] == o.b {
+                p += 1
+                pc += 1
+                ok = true
+            }
+            O_LETTER => if p < n && (t[p] | 32) == o.b {
+                p += 1
+                pc += 1
+                ok = true
+            }
+            O_SET => if p < n {
+                let k = m.sets[o.x.to_u64()].take(t, p)
+                if k > 0 {
+                    p += k
+                    pc += 1
+                    ok = true
+                }
+            }
+            O_MANY => {
+                let a = p
+                let c: u32 = 0
+                while c < o.y && p < n {
+                    let k = m.sets[o.x.to_u64()].take(t, p)
+                    if k == 0 { break }
+                    p += k
+                    c += 1
+                }
+                if c == o.y {
+                    let low = p
+                    p = m.sets[o.x.to_u64()].scan(t, p, o.z - c)
+                    // A long run costs as much as steps back do.
+                    m.fuel -= std.num.min(m.fuel, (p - a) >> 1)
+                    // Back to where the byte that must follow is.
+                    if o.b != 0 { while p > low && (p >= n || t[p] != o.b) { p = back(t, p) } }
+                    if p > low { m.ways.push(Way { k: W_MANY, b: o.b, pc: pc.to_u32() + 1, pos: p.to_u32(), z: low.to_u32() }) }
+                    pc += 1
+                    ok = true
+                }
+            }
+            O_FEW => {
+                let c: u32 = 0
+                while c < o.y && p < n {
+                    let k = m.sets[o.x.to_u64()].take(t, p)
+                    if k == 0 { break }
+                    p += k
+                    c += 1
+                }
+                if c == o.y {
+                    if o.z > o.y { m.ways.push(Way { k: W_FEW, pc: pc.to_u32(), pos: p.to_u32(), z: o.z - o.y }) }
+                    pc += 1
+                    ok = true
+                }
+            }
+            O_SPLIT => {
+                if o.y != 0 && (p >= n || !r.bytes[o.y.to_u64() - 1].has(t[p])) { pc = o.x.to_u64() } else {
+                    m.ways.push(Way { k: W_GO, pc: o.x, pos: p.to_u32() })
+                    pc += 1
+                }
+                ok = true
+            }
+            O_SPLIT_LAZY => {
+                m.ways.push(Way { k: W_GO, pc: pc.to_u32() + 1, pos: p.to_u32() })
+                pc = o.x.to_u64()
+                ok = true
+            }
+            O_JUMP => {
+                pc = o.x.to_u64()
+                ok = true
+            }
+            O_SAVE => {
+                m.set_reg(o.x, p.to_u32())
+                pc += 1
+                ok = true
+            }
+            O_AGAIN => {
+                pc = if m.regs[o.y.to_u64()] == p { pc + 1 } else { o.x.to_u64() }
+                ok = true
+            }
+            O_MARK => {
+                m.ways.push(Way { k: W_MARK, pos: p.to_u32() })
+                pc += 1
+                ok = true
+            }
+            O_CUT => {
+                let q = m.cut()
+                if o.b == 1 { p = q.to_u64() }
+                pc += 1
+                ok = true
+            }
+            O_UNLESS => {
+                m.ways.push(Way { k: W_NOT, pc: o.x, pos: p.to_u32() })
+                pc += 1
+                ok = true
+            }
+            // It is there: past the way that would have gone on without it.
+            O_FAIL_UNLESS => {
+                while m.ways.len() > 0 {
+                    let w = m.ways[m.ways.len() - 1]
+                    m.ways.truncate(m.ways.len() - 1)
+                    if w.k == W_UNDO { m.regs[w.pc.to_u64()] = w.pos }
+                    if w.k == W_NOT { break }
+                }
+            }
+            O_BEHIND => {
+                m.set_reg(o.x, p.to_u32())
+                let c = o.y
+                while c > 0 && p > 0 {
+                    p = back(t, p)
+                    c -= 1
+                }
+                if c == 0 {
+                    if o.z > o.y { m.ways.push(Way { k: W_BEHIND, pc: pc.to_u32() + 1, pos: p.to_u32(), z: o.z - o.y }) }
+                    pc += 1
+                    ok = true
+                }
+            }
+            O_THERE => {
+                ok = m.regs[o.x.to_u64()] == p
+                pc += 1
+            }
+            O_BESIDE => {
+                let q = if o.b & 1 == 1 { p } else if p > 0 { back(t, p) } else { n }
+                let is = q < n && m.sets[o.x.to_u64()].take(t, q) > 0
+                ok = is != (o.b & 2 == 2)
+                pc += 1
+            }
+            O_CALL => {
+                let up = m.regs[2]
+                let deep: u32 = if up == NIL { 1 } else { m.calls[up.to_u64()].deep + 1 }
+                // Oniguruma's own limit is 20 deep.
+                if deep <= 20 && m.calls.len() < 10_000 {
+                    m.calls.push(Call { back: pc.to_u32() + 1, up, deep, at: p.to_u32() })
+                    m.set_reg(2, m.calls.len().to_u32() - 1)
+                    pc = o.x.to_u64()
+                    ok = true
+                }
+            }
+            O_RETURN => {
+                let c = m.calls[m.regs[2].to_u64()]
+                m.set_reg(2, c.up)
+                // A group that called itself began where its own call did.
+                m.set_reg(o.x, c.at)
+                pc = c.back.to_u64()
+                ok = true
+            }
+            O_BACKREF => {
+                let a = m.regs[o.x.to_u64()]
+                let b = m.regs[o.x.to_u64() + 1]
+                if a != NIL && b != NIL && a <= b && p + (b - a).to_u64() <= n {
+                    ok = true
+                    for i in 0..(b - a).to_u64() {
+                        let c = t[a.to_u64() + i]
+                        let d = t[p + i]
+                        if c != d && !(o.b == 1 && letter(c.to_u32()) && (c | 32) == (d | 32)) { ok = false }
+                    }
+                    if ok {
+                        p += (b - a).to_u64()
+                        pc += 1
+                    }
+                }
+            }
+            O_DONE => {
+                m.regs[0] = at.to_u32()
+                m.regs[1] = p.to_u32()
+                return true
+            }
+            A_LINE => {
+                ok = p == 0 || (p < n && t[p - 1] == '\n')
+                pc += 1
+            }
+            A_LINE_END => {
+                ok = p == n || t[p] == '\n'
+                pc += 1
+            }
+            A_START => {
+                ok = p == 0
+                pc += 1
+            }
+            A_END => {
+                ok = p == n
+                pc += 1
+            }
+            A_SEMI_END => {
+                ok = p == n || (p + 1 == n && t[p] == '\n')
+                pc += 1
+            }
+            A_WORD | A_NOT_WORD => {
+                let before = p > 0 && m.word(t, back(t, p))
+                let after = p < n && m.word(t, p)
+                ok = (before != after) == (o.k == A_WORD)
+                pc += 1
+            }
+            A_FROM => {
+                ok = p == from
+                pc += 1
+            }
+            _ => { return false }
+        }
+        if ok { continue }
+        // Back to the last way not taken.
+        while true {
+            let k = m.ways.len()
+            if k == 0 || m.fuel == 0 { return false }
+            m.fuel -= 1
+            let w = m.ways[k - 1]
+            if w.k == W_UNDO {
+                m.regs[w.pc.to_u64()] = w.pos
+                m.ways.truncate(k - 1)
+                continue
+            }
+            if w.k == W_GO || w.k == W_NOT {
+                m.ways.truncate(k - 1)
+                p = w.pos.to_u64()
+                pc = w.pc.to_u64()
+                break
+            }
+            if w.k == W_MANY {
+                p = back(t, w.pos.to_u64())
+                if w.b != 0 { while p > w.z && t[p] != w.b { p = back(t, p) } }
+                m.fuel -= std.num.min(m.fuel, (w.pos.to_u64() - p) >> 1)
+                if p > w.z { m.ways[k - 1].pos = p.to_u32() } else { m.ways.truncate(k - 1) }
+                pc = w.pc.to_u64()
+                break
+            }
+            if w.k == W_FEW {
+                p = w.pos.to_u64()
+                let o = ops[w.pc.to_u64()]
+                let left = w.z
+                let there = false
+                while left > 0 && p < n && !there {
+                    let s = m.sets[o.x.to_u64()].take(t, p)
+                    if s == 0 { break }
+                    p += s
+                    if left != NIL { left -= 1 }
+                    there = o.b == 0 || (p < n && t[p] == o.b)
+                }
+                m.fuel -= std.num.min(m.fuel, (p - w.pos.to_u64()) >> 1)
+                if !there {
+                    m.ways.truncate(k - 1)
+                    continue
+                }
+                if left > 0 {
+                    m.ways[k - 1].pos = p.to_u32()
+                    m.ways[k - 1].z = left
+                } else { m.ways.truncate(k - 1) }
+                pc = w.pc.to_u64() + 1
+                break
+            }
+            if w.k == W_BEHIND && w.pos > 0 {
+                p = back(t, w.pos.to_u64())
+                m.ways[k - 1].pos = p.to_u32()
+                m.ways[k - 1].z = if w.z == NIL { NIL } else { w.z - 1 }
+                if w.z == 1 { m.ways.truncate(k - 1) }
+                pc = w.pc.to_u64()
+                break
+            }
+            m.ways.truncate(k - 1)
+        }
+    }
+    false
+}
+@inline
+priv fn Machine.set_reg(mut m: Machine, k: u32, v: u32) {
+    m.ways.push(Way { k: W_UNDO, pc: k, pos: m.regs[k.to_u64()] })
+    m.regs[k.to_u64()] = v
+}
+/// Drops the ways since the last mark and the mark, but not what undoes registers; where the mark was.
+priv fn Machine.cut(mut m: Machine) -> u32 {
+    let i = m.ways.len()
+    while i > 0 && m.ways[i - 1].k != W_MARK { i -= 1 }
+    if i == 0 { return 0 }
+    let pos = m.ways[i - 1].pos
+    let to = i - 1
+    for j in i..m.ways.len() {
+        let w = m.ways[j]
+        if w.k == W_UNDO {
+            m.ways[to] = w
+            to += 1
+        }
+    }
+    m.ways.truncate(to)
+    pos
+}
+@inline
+priv fn Machine.word(m: Machine, t: [u8], p: u64) -> bool {
+    let c = t[p]
+    if c < 128 { return (c | 32) >= 'a' && (c | 32) <= 'z' || c >= '0' && c <= '9' || c == '_' }
+    let .Some(w) = m.classes.get_view("w") else { return false }
+    has_code(w[..], code_at(t, p, size_at(t, p)))
+}
+
+test "sets" {
+    assert merge([1u32, 5], [3u32, 9], OR) == [1u32, 9] && merge([1u32, 5], [3u32, 9], AND) == [3u32, 5]
+    assert negate([0u32, 5]) == [5u32] && negate([3u32, 5]) == [0u32, 3, 5]
+}
+
+/// The match of `re` in `s` and its groups, as text.
+priv fn show(re: str, s: str) -> str {
+    let m = Machine { fuel: 100_000 }
+    m.read_classes(std.bytes.of_str("w 1c a 7 q 4 1 1 q tt 1s\nd 1c a\ns 9 5 i 1\nl 1t q 6 q\n"))
+    let r = m.compile(re)
+    if r.bad { return "bad" }
+    if !m.find(r, s, 0, s.len()) { return "none" }
+    let out = ""
+    for g in 0..=r.groups {
+        let p = m.span(g)
+        out.push(if p.0 == NIL { "-" } else { s[p.0.to_u64()..p.1.to_u64()] })
+        out.push(";")
+    }
+    out
+}
+
+test "finds what Oniguruma finds" {
+    assert show(r"(a|ab)(c|bcd)(d*)", "xabcd") == "abcd;a;bcd;;"
+    assert show(r"\b(?i:select|from)\b", "a SeLect") == "SeLect;"
+    assert show(r"(?<!\.)\b[a-z&&[^aeiou]]+(?=\()", "x.foo(bcd(") == "bcd;"
+    assert show(r"(['\x22])(?:\\.|(?!\1).)*\1", "a 'b\\'c\"' d") == "'b\\'c\"';';"
+    assert show(r"(\((?>(?>[^()]+)|\g<-1>)*\))", "f((a)(b(c)) d)") == "((a)(b(c)) d);((a)(b(c)) d);"
+    assert show(r"(?x) a \s* # it's
+        b{2,}? | c", "a bbb") == "a bb;"
+    assert show(r"a++b|a+c", "aac") == "aac;" && show(r"(?>a+)ab", "aaab") == "none"
+    assert show(r"(?<=ab|c)x$", "xabx\n") == "x;" && show(r"(?<!ab|c)x", "abxcxdx") == "x;"
+    assert show(r"(a*)*b", "aaab") == "aaab;;" || show(r"(a*)*b", "aaab") == "aaab;aaa;"
+    assert show(r"x(?i)a|b", "xB") == "xB;" && show(r"[^\n]*?(\d+)$", "ab12") == "ab12;12;"
+}
+
+test "a pattern that never ends runs out of steps" {
+    let m = Machine { fuel: 10_000 }
+    let r = m.compile(r"(?:a|a)*(?:a|a)*c")
+    let s = ""
+    for _ in 0..300 { s.push("a") }
+    assert !m.find(r, s, 0, s.len()) && m.fuel == 0
+}

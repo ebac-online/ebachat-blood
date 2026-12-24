@@ -1,0 +1,748 @@
+/// Colours of code, as the original's `src/highlight.rs`: syntect's parser over two-face's Sublime grammars, which
+/// `assets/syntax` holds as text, one file a language, read when a block needs it. `index.txt` names them.
+namespace eb.highlight
+
+/// Bytes `a..b` of the code and what they are (`eb.C_KEYWORD`…).
+@derive(Copy, Eq)
+pub struct Piece {
+    a: u32 = 0
+    b: u32 = 0
+    role: u8 = 0
+}
+
+/// A longer block of a message shows without colours: they are made while it is drawn.
+const MAX_BLOCK: u64 = 20_000
+/// A longer line leaves its block or file without colours: some expressions take time by the cube of it.
+const MAX_LINE: u64 = 300
+/// Time one block or file may take, and all of them within a second; past it the rest stays plain.
+const BUDGET: u64 = 50_000_000
+const BUDGET_PER_SECOND: u64 = 200_000_000
+/// Steps back a block may take, and one search of it, which then has found nothing, as Oniguruma's past its own limit.
+/// The clock ends a block sooner; a search never looks at it, but these take 15 ms at most.
+const FUEL: u64 = 6_000_000
+const FUEL_PER_SEARCH: u64 = 1_000_000
+
+const NIL: u32 = 0xffffffff
+/// A scope that says nothing about colour: the one around it decides.
+const NO_ROLE: u8 = 255
+/// Scope prefixes and what they are; the first match wins. Delimiters belong to what they delimit, the other
+/// `NO_ROLE`s are containers. `C_PLAIN` hides the scopes around it.
+const ROLES: [(str, u8); 35] = [
+    ("punctuation.definition.string", NO_ROLE),
+    ("punctuation.definition.comment", NO_ROLE),
+    ("invalid", NO_ROLE),
+    ("meta", NO_ROLE),
+    ("source", NO_ROLE),
+    ("text", NO_ROLE),
+    ("comment", eb.C_COMMENT),
+    ("constant.character.escape", eb.C_REGEX),
+    ("string.regexp", eb.C_REGEX),
+    ("string", eb.C_STRING),
+    ("constant", eb.C_NUMBER),
+    ("support.constant", eb.C_NUMBER),
+    ("entity.name.constant", eb.C_NUMBER),
+    ("keyword.operator", eb.C_PLAIN),
+    ("keyword.control.import", eb.C_PREPROC),
+    ("keyword", eb.C_KEYWORD),
+    ("storage.modifier", eb.C_KEYWORD),
+    ("storage.type", eb.C_KEYWORD),
+    ("entity.name.function", eb.C_FUNCTION),
+    ("support.function", eb.C_FUNCTION),
+    ("variable.function", eb.C_FUNCTION),
+    ("entity.name.type", eb.C_TYPE),
+    ("entity.name.class", eb.C_TYPE),
+    ("entity.name.struct", eb.C_TYPE),
+    ("entity.name.enum", eb.C_TYPE),
+    ("entity.name.trait", eb.C_TYPE),
+    ("entity.name.interface", eb.C_TYPE),
+    ("entity.other.inherited-class", eb.C_TYPE),
+    ("support.type", eb.C_TYPE),
+    ("support.class", eb.C_TYPE),
+    ("entity.name.tag", eb.C_TAG),
+    ("entity.other.attribute-name", eb.C_ATTRIBUTE),
+    ("entity.name.section", eb.C_TITLE),
+    ("markup.heading", eb.C_TITLE),
+    ("variable.language", eb.C_SPECIAL)
+]
+fn role_of(scope: str) -> u8 {
+    for r in ROLES { if scope.starts_with(r.0) && (scope.len() == r.0.len() || scope.byte(r.0.len()) == '.') { return r.1 } }
+    NO_ROLE
+}
+
+/// A stretch of one of the lists below.
+@derive(Copy)
+struct Run { a: u32 = 0, n: u32 = 0 }
+
+const R_KEEP: u8 = 0
+const R_POP: u8 = 1
+const R_PUSH: u8 = 2
+const R_SET: u8 = 3
+/// Not a rule: the rules of context `to` stand here.
+const R_INCLUDE: u8 = 4
+
+/// What to do where an expression matches. A context elsewhere is `grammar << 16 | its number there`.
+@derive(Copy)
+struct Rule {
+    op: u8 = 0
+    /// Its expression names groups of the match that opened the context (`\1`).
+    backs: bool = false
+    slot: u32 = 0
+    /// Roles of its scopes, in `roles`.
+    scope: Run = Run {}
+    /// In `caps`.
+    caps: Run = Run {}
+    /// In `refs`.
+    to: Run = Run {}
+    with: u32 = NIL
+}
+@derive(Copy)
+struct Cap { group: u32 = 0, scope: Run = Run {} }
+@derive(Copy)
+struct Context {
+    /// Roles of the scopes around it and in it.
+    meta: Run = Run {}
+    inner: Run = Run {}
+    /// How many scopes it hides, `CLEAR_ALL` for all, 0 for none.
+    clear: u32 = 0
+    proto: u32 = NIL
+    backs: bool = false
+    rules: Run = Run {}
+    /// Its rules with the included ones, in `flat`; NIL until first needed.
+    flat: Run = Run { a: NIL }
+}
+const CLEAR_ALL: u32 = 0xffff
+
+/// An expression and what is known of it in the line being read: nothing begins before `to`, one match is at `at`.
+@derive(Copy)
+struct Slot { file: u32 = 0, a: u32 = 0, b: u32 = 0, regex: u32 = NIL, line: u32 = 0, to: u32 = 0, at: u32 = NIL, end: u32 = 0, from: u32 = 0 }
+
+struct Grammar {
+    file: str = ""
+    /// Its extensions, then its name, in small letters.
+    names: Vec<str> = []
+    ready: bool = false
+    text: Vec<u8> = []
+    first: u32 = 0
+    count: u32 = 0
+}
+
+/// A context being read.
+struct Level {
+    context: u32 = 0
+    /// Contexts whose rules go first in it and in all above it.
+    with: Vec<u32> = []
+    /// The groups of the match that opened it, when its rules name them.
+    groups: Option<Vec<str>> = .None
+}
+
+/// Grammars read so far; lives in `u.x.syntax`.
+pub struct Syntaxes {
+    grammars: Vec<Grammar> = []
+    contexts: Vec<Context> = []
+    rules: Vec<Rule> = []
+    slots: Vec<Slot> = []
+    roles: Vec<u8> = []
+    caps: Vec<Cap> = []
+    refs: Vec<u32> = []
+    flat: Vec<u32> = []
+    /// Slots of expressions with the groups filled in, by their text.
+    filled: Map<str, u32> = Map.new<str, u32>()
+    regexes: Vec<eb.regex.Regex> = []
+    machine: eb.regex.Machine = eb.regex.Machine {}
+    /// Steps back this block has left, and when its time is up.
+    fuel: u64 = 0
+    until: u64 = 0
+    /// The number of the line being read, over all blocks, and the bytes it has.
+    line: u32 = 0
+    bytes: [u64; 4] = [0, 0, 0, 0]
+    /// When the current second began and how much of it went to colours.
+    second: u64 = 0
+    spent: u64 = 0
+}
+
+struct Reader { t: Vec<u8>, p: u64 = 0 }
+fn Reader.peek(r: Reader) -> u8 { if r.p < r.t.len() { r.t[r.p] } else { '\n' } }
+/// The next number, NIL when there is none.
+fn Reader.num(mut r: Reader) -> u32 {
+    let v: u32 = 0
+    let any = false
+    while r.peek() >= '0' && r.peek() <= '9' && v < 100_000_000 {
+        v = v * 10 + (r.peek() - '0').to_u32()
+        any = true
+        r.p += 1
+    }
+    if any { v } else { NIL }
+}
+fn Reader.eat(mut r: Reader, c: u8) -> bool {
+    if r.peek() != c || r.p >= r.t.len() { return false }
+    r.p += 1
+    true
+}
+/// A context of grammar `own` or, as `12:3`, of another one.
+fn Reader.link(mut r: Reader, own: u32) -> u32 {
+    let a = r.num()
+    if a == NIL { return NIL }
+    if r.eat(':') { a << 16 | (r.num() & 0xffff) } else { own << 16 | (a & 0xffff) }
+}
+/// Numbers of scopes, as a run of roles.
+fn Syntaxes.scopes(mut s: Syntaxes, mut r: Reader, table: [u8]) -> Run {
+    let a = s.roles.len().to_u32()
+    while true {
+        let k = r.num()
+        if k == NIL { break }
+        s.roles.push(if k < table.len { table[k.to_u64()] } else { NO_ROLE })
+        if !r.eat(',') { break }
+    }
+    Run { a, n: s.roles.len().to_u32() - a }
+}
+
+/// Reads grammar `k`, fields parted by tabs: `s` a scope, `r` an expression, both numbered from 0; `c` a context (scopes
+/// around, scopes inside, how many it hides, prototype, `b` when it names groups, its name) with its rules after it:
+/// `i` the context whose rules stand here; `m` expression, scopes, scopes of groups `1=3,4;2=5`, `<` pop, `+` push or
+/// `=` set contexts, what goes with them, `b` when the expression names groups. `12:3` is context 3 of grammar 12.
+fn Syntaxes.load(mut s: Syntaxes, k: u32) needs { eb.Io } {
+    let g = k.to_u64()
+    if s.grammars[g].ready { return }
+    s.grammars[g].ready = true
+    s.grammars[g].first = s.contexts.len().to_u32()
+    let r = Reader { t: eb.asset("syntax/${s.grammars[g].file}.txt") }
+    let slots = s.slots.len().to_u32()
+    let table: Vec<u8> = []
+    while r.p + 2 < r.t.len() {
+        let kind = r.t[r.p]
+        r.p += 2
+        let a = r.p
+        match kind {
+            's' => {
+                while r.peek() != '\n' { r.p += 1 }
+                table.push(role_of(eb.native.text(r.t[a..r.p])))
+            }
+            'r' => {
+                while r.peek() != '\n' { r.p += 1 }
+                s.slots.push(Slot { file: k, a: a.to_u32(), b: r.p.to_u32() })
+            }
+            'c' => {
+                let c = Context { meta: s.scopes(mut r, table) }
+                let _ = r.eat('\t')
+                c.inner = s.scopes(mut r, table)
+                let _ = r.eat('\t')
+                if r.eat('*') { c.clear = CLEAR_ALL } else if r.peek() != '\t' { c.clear = r.num() }
+                let _ = r.eat('\t')
+                c.proto = r.link(k)
+                let _ = r.eat('\t')
+                c.backs = r.eat('b')
+                c.rules = Run { a: s.rules.len().to_u32() }
+                s.contexts.push(c)
+            }
+            'i' => {
+                let to = Run { a: s.refs.len().to_u32(), n: 1 }
+                s.refs.push(r.link(k))
+                s.rules.push(Rule { op: R_INCLUDE, to })
+            }
+            _ => {
+                let rule = Rule { slot: slots + r.num() }
+                let _ = r.eat('\t')
+                rule.scope = s.scopes(mut r, table)
+                let _ = r.eat('\t')
+                rule.caps.a = s.caps.len().to_u32()
+                while r.peek() != '\t' {
+                    let group = r.num()
+                    if !r.eat('=') { break }
+                    let scope = s.scopes(mut r, table)
+                    s.caps.push(Cap { group, scope })
+                    let _ = r.eat(';')
+                }
+                rule.caps.n = s.caps.len().to_u32() - rule.caps.a
+                let _ = r.eat('\t')
+                rule.op = if r.eat('<') { R_POP } else if r.eat('+') { R_PUSH } else if r.eat('=') { R_SET } else { R_KEEP }
+                rule.to.a = s.refs.len().to_u32()
+                while r.peek() != '\t' && r.peek() != '\n' {
+                    s.refs.push(r.link(k))
+                    let _ = r.eat(',')
+                }
+                rule.to.n = s.refs.len().to_u32() - rule.to.a
+                let _ = r.eat('\t')
+                rule.with = r.link(k)
+                let _ = r.eat('\t')
+                rule.backs = r.eat('b')
+                s.rules.push(rule)
+            }
+        }
+        if (kind == 'i' || kind == 'm') && !s.contexts.is_empty() { s.contexts[s.contexts.len() - 1].rules.n += 1 }
+        while r.p < r.t.len() && r.t[r.p] != '\n' { r.p += 1 }
+        r.p += 1
+    }
+    s.grammars[g].count = s.contexts.len().to_u32() - s.grammars[g].first
+    s.grammars[g].text = move r.t
+}
+/// Where context `link` is in `contexts`; the empty one when it is nowhere.
+fn Syntaxes.context(mut s: Syntaxes, link: u32) -> u32 needs { eb.Io } {
+    let k = link >> 16
+    if k >= s.grammars.len() { return 0 }
+    s.load(k)
+    let g = s.grammars[k.to_u64()]
+    if (link & 0xffff) < g.count { g.first + (link & 0xffff) } else { 0 }
+}
+/// The rules of context `c`, those of the contexts it includes in their places.
+fn Syntaxes.rules_of(mut s: Syntaxes, c: u32) -> Run needs { eb.Io } {
+    let have = s.contexts[c.to_u64()].flat
+    if have.a != NIL { return have }
+    let out: Vec<u32> = []
+    let todo: Vec<Run> = [s.contexts[c.to_u64()].rules]
+    while todo.len() > 0 && out.len() < 20_000 {
+        let top = todo.len() - 1
+        let i = todo[top].a
+        if todo[top].n == 0 {
+            todo.truncate(top)
+            continue
+        }
+        todo[top].a += 1
+        todo[top].n -= 1
+        let r = s.rules[i.to_u64()]
+        if r.op != R_INCLUDE { out.push(i) } else if todo.len() < 100 {
+            let to = s.context(s.refs[r.to.a.to_u64()])
+            todo.push(s.contexts[to.to_u64()].rules)
+        }
+    }
+    let run = Run { a: s.flat.len().to_u32(), n: out.len().to_u32() }
+    for i in out { s.flat.push(i) }
+    s.contexts[c.to_u64()].flat = run
+    run
+}
+
+/// Which grammar has extension or name `token`: the last one that does, extensions first.
+fn Syntaxes.named(s: Syntaxes, token: str) -> u32 {
+    for name in [false, true] {
+        for i in 0..s.grammars.len() {
+            let k = s.grammars.len() - 1 - i
+            let n = s.grammars[k].names.len() - 1
+            for j in 0..=n { if (j == n) == name && s.grammars[k].names[j] == token { return k.to_u32() } }
+        }
+    }
+    NIL
+}
+/// The grammar of a fence's name, by Mattermost's (highlight.js) aliases; NIL when there is none.
+fn Syntaxes.find(s: Syntaxes, lang: str) -> u32 {
+    let lang = lang.lower()
+    let alias = match lang {
+        "text" | "plain" | "plaintext" | "txt" => { return NIL }
+        "sh" | "shell" | "zsh" => "bash"
+        "js" | "jsx" | "javascript" => "js"
+        "ts" | "typescript" => "ts"
+        "py" => "python"
+        "rb" => "ruby"
+        "rs" => "rust"
+        "yml" => "yaml"
+        "c++" => "cpp"
+        "csharp" | "c#" => "cs"
+        "md" => "markdown"
+        "golang" => "go"
+        "kt" | "kts" => "kotlin"
+        "make" => "makefile"
+        _ => ""
+    }
+    let k = s.named(lang)
+    if k == NIL && alias != "" { k = s.named(alias) }
+    if k != NIL && s.grammars[k.to_u64()].file == "plain-text" { NIL } else { k }
+}
+fn Syntaxes.start(mut s: Syntaxes) needs { eb.Io } {
+    s.contexts.push(Context {})
+    s.machine.read_classes(eb.asset("syntax/unicode.txt"))
+    let index = eb.native.text(eb.asset("syntax/index.txt"))
+    for l in index.lines() {
+        let names: Vec<str> = []
+        let file = ""
+        let name = ""
+        let i: u64 = 0
+        for w in l.split("\t") {
+            if i == 0 { file = w.clone() } else if i == 1 { name = w.lower() } else if !w.is_empty() { names.push(w.lower()) }
+            i += 1
+        }
+        names.push(name)
+        s.grammars.push(Grammar { file, names })
+    }
+}
+
+/// The expression of slot `k`, made ready when first needed.
+fn Syntaxes.regex(mut s: Syntaxes, k: u32) -> u64 {
+    let x = s.slots[k.to_u64()]
+    if x.regex != NIL { return x.regex.to_u64() }
+    // The assets keep a line break in an expression as this sign.
+    let src = eb.native.text(s.grammars[x.file.to_u64()].text[x.a.to_u64()..x.b.to_u64()]).replace("⏎", "\n")
+    s.add_regex(k, src)
+}
+fn Syntaxes.add_regex(mut s: Syntaxes, k: u32, src: str) -> u64 {
+    s.regexes.push(s.machine.compile(src))
+    s.slots[k.to_u64()].regex = s.regexes.len().to_u32() - 1
+    s.regexes.len() - 1
+}
+/// The slot of rule `r`'s expression with `groups` in place of its `\1`s.
+fn Syntaxes.fill(mut s: Syntaxes, r: Rule, groups: [str]) -> u32 {
+    let x = s.slots[r.slot.to_u64()]
+    let src = eb.native.text(s.grammars[x.file.to_u64()].text[x.a.to_u64()..x.b.to_u64()]).replace("⏎", "\n")
+    let out = ""
+    let escaped = false
+    for c in src.chars() {
+        if escaped && c >= '0' && c <= '9' {
+            let g = (c - '0').to_u64()
+            if g < groups.len { for d in groups[g].chars() {
+                if d < 128 && "\\.+*?()|[]{}^$$#&-~".contains(std.text.from_scalar(d)) { out.push("\\") }
+                std.text.push_scalar(mut out, d)
+            } }
+        } else if escaped {
+            out.push("\\")
+            std.text.push_scalar(mut out, c)
+        } else if c != '\\' { std.text.push_scalar(mut out, c) }
+        escaped = c == '\\' && !escaped
+    }
+    if s.filled.lookup(out) is .Some(k) { return k }
+    let k = s.slots.len().to_u32()
+    s.slots.push(Slot {})
+    let _ = s.add_regex(k, out)
+    s.filled.insert(out, k)
+    k
+}
+/// The first match of slot `k` from `start` on, unless it begins after `most`: where it is, NIL for none.
+fn Syntaxes.search(mut s: Syntaxes, k: u32, line: [u8], start: u32, most: u32) -> (u32, u32) needs { eb.Io } {
+    let i = k.to_u64()
+    let x = s.slots[i]
+    if x.line != s.line {
+        x.line = s.line
+        x.to = start
+        x.at = NIL
+    }
+    if x.at != NIL {
+        if x.at >= start { return (x.at, x.end) }
+        x.at = NIL
+        x.to = start
+    }
+    let from = std.num.max(x.to, start)
+    if from > most { return (NIL, 0) }
+    let slow = x.regex == NIL
+    let r = s.regex(k)
+    x.regex = r.to_u32()
+    // `\G` is where the search began: that one cannot go on from where it stopped.
+    let to = if s.regexes[r].from { line.len.to_u32() } else { most }
+    x.from = from
+    x.to = NIL
+    if !s.regexes[r].hopeless(s.bytes) {
+        let fuel = std.num.min(s.fuel, FUEL_PER_SEARCH)
+        s.machine.fuel = fuel
+        if s.machine.find(s.regexes[r], line, from.to_u64(), to.to_u64()) {
+            let p = s.machine.span(0)
+            x.at = p.0
+            x.end = p.1
+        } else if s.machine.fuel > 0 { x.to = to + 1 }
+        s.fuel -= fuel - s.machine.fuel
+        slow = slow || fuel - s.machine.fuel > 10_000
+    }
+    if slow && clock() >= s.until { s.fuel = 0 }
+    s.slots[i] = x
+    (x.at, x.end)
+}
+
+/// The scopes at a place, as roles.
+struct Scopes {
+    /// Of the scope, and of the innermost one up to it that has one.
+    list: Vec<(u8, u8)> = []
+    hidden: Vec<Vec<u8>> = []
+    /// Up to where the code has its pieces, and where its line begins.
+    at: u32 = 0
+    line: u32 = 0
+    out: Vec<Piece> = []
+}
+/// The code up to `p` of the line has the scopes so far.
+fn Scopes.reach(mut c: Scopes, p: u32) {
+    let role = if c.list.is_empty() { NO_ROLE } else { c.list[c.list.len() - 1].1 }
+    let a = c.line + c.at
+    let b = c.line + p
+    c.at = p
+    if a >= b || role == NO_ROLE || role == eb.C_PLAIN { return }
+    let n = c.out.len()
+    if n > 0 && c.out[n - 1].b == a && c.out[n - 1].role == role { c.out[n - 1].b = b } else { c.out.push(Piece { a, b, role }) }
+}
+fn Scopes.push(mut c: Scopes, role: u8) {
+    let up = if c.list.is_empty() { NO_ROLE } else { c.list[c.list.len() - 1].1 }
+    c.list.push((role, if role == NO_ROLE { up } else { role }))
+}
+fn Scopes.push_all(mut c: Scopes, s: Syntaxes, r: Run) { for i in r.a..r.a + r.n { c.push(s.roles[i.to_u64()]) } }
+fn Scopes.pop(mut c: Scopes, n: u32) { c.list.truncate(c.list.len() - std.num.min(n.to_u64(), c.list.len())) }
+fn Scopes.hide(mut c: Scopes, n: u32) {
+    if n == 0 { return }
+    let keep = if n == CLEAR_ALL { 0 } else { c.list.len() - std.num.min(n.to_u64(), c.list.len()) }
+    let gone: Vec<u8> = []
+    for i in keep..c.list.len() { gone.push(c.list[i].0) }
+    c.list.truncate(keep)
+    c.hidden.push(gone)
+}
+fn Scopes.unhide(mut c: Scopes) { for r in c.hidden.pop() ?? [] { c.push(r) } }
+
+/// Deeper than this nothing opens any more.
+const DEEP: u64 = 100
+
+/// syntect's `ParseState`, with the scopes it leads to.
+struct Parser {
+    stack: Vec<Level> = []
+    /// Depths a rule of `Level.with` opened something at: those below do not count above.
+    starts: Vec<u64> = []
+    c: Scopes = Scopes {}
+}
+@derive(Copy)
+struct Best { rule: u32 = NIL, slot: u32 = 0, at: u32 = NIL, end: u32 = 0, with: bool = false, loops: bool = false }
+
+/// The rule that matches first from `start` on; `.rule` NIL for none.
+fn Syntaxes.best(mut s: Syntaxes, x: Parser, line: [u8], start: u32, check_loop: bool) -> Best needs { eb.Io } {
+    let best = Best {}
+    let none = Best {}
+    let len = line.len.to_u32()
+    let depth = x.stack.len()
+    let top = depth - 1
+    let first = if x.starts.is_empty() { 0 } else { x.starts[x.starts.len() - 1] }
+    // The levels' own rules from the bottom up, then the context's prototype, then the context.
+    let level = first
+    let i: u64 = 0
+    while level <= depth + 1 {
+        let with = level < depth
+        if with && i >= x.stack[level].with.len() {
+            level += 1
+            i = 0
+            continue
+        }
+        let own = if with { level } else { top }
+        let context = if with { x.stack[level].with[i] } else if level == depth { s.contexts[x.stack[top].context.to_u64()].proto } else { x.stack[top].context }
+        if level == depth && context != NIL { context = s.context(context) }
+        i += 1
+        let fills = level != depth && x.stack[own].groups.is_some()
+        if !with { level += 1 }
+        if context == NIL { continue }
+        let run = s.rules_of(context)
+        for j in run.a..run.a + run.n {
+            let k = s.flat[j.to_u64()]
+            let r = s.rules[k.to_u64()]
+            let slot = r.slot
+            if fills && r.backs { if x.stack[own].groups is .Some(g) { slot = s.fill(r, g) } }
+            let deep = r.op == R_PUSH && depth >= DEEP
+            let from = start
+            if deep {
+                // Only what the line found before it got this deep still counts, and then ends it.
+                let x = s.slots[slot.to_u64()]
+                if slot != r.slot || x.line != s.line { continue }
+                from = if x.at != NIL { x.at } else { x.to }
+            }
+            let most = if best.rule == NIL { len } else if best.loops { best.at } else { best.at - 1 }
+            let m = s.search(slot, line, from, most)
+            if deep && m.0 < start { continue }
+            if s.fuel == 0 { return none }
+            if m.0 == NIL || m.0 > most || (r.op == R_KEEP && m.0 == m.1) { continue }
+            if deep { return none }
+            best = Best { rule: k, slot, at: m.0, end: m.1, with, loops: check_loop && m.1 <= start && r.op == R_POP }
+            if m.0 == start && !best.loops { return best }
+        }
+    }
+    best
+}
+/// Changes the scopes and the stack as rule `b` says.
+fn Syntaxes.apply(mut s: Syntaxes, mut x: Parser, line: [u8], b: Best) needs { eb.Io } {
+    let r = s.rules[b.rule.to_u64()]
+    let top = x.stack.len() - 1
+    let cur = s.contexts[x.stack[top].context.to_u64()]
+    let set = r.op == R_SET
+    let opened: Vec<u32> = []
+    if r.op == R_PUSH || set { for i in r.to.a..r.to.a + r.to.n { opened.push(s.context(s.refs[i.to_u64()])) } }
+    let with = if r.with == NIL { NIL } else { s.context(r.with) }
+
+    x.c.reach(b.at)
+    if r.op == R_POP { x.c.pop(cur.inner.n) }
+    if set && cur.clear != 0 { x.c.unhide() }
+    for o in opened {
+        let c = s.contexts[o.to_u64()]
+        if !set { x.c.hide(c.clear) }
+        x.c.push_all(s, c.meta)
+    }
+    x.c.push_all(s, r.scope)
+    let names = with != NIL && s.contexts[with.to_u64()].backs
+    for o in opened { names = names || s.contexts[o.to_u64()].backs }
+    if set { for w in x.stack[top].with { names = names || s.contexts[w.to_u64()].backs } }
+    let groups: Vec<str> = []
+    if r.caps.n > 0 || names {
+        let slot = s.slots[b.slot.to_u64()]
+        s.machine.fuel = FUEL_PER_SEARCH
+        let _ = s.machine.run(s.regexes[slot.regex.to_u64()], line, b.at.to_u64(), slot.from.to_u64())
+        if names { for g in 0u32..10 {
+            let p = s.machine.span(g)
+            groups.push(if p.0 == NIL || p.0 > p.1 { "" } else { eb.native.text(line[p.0.to_u64()..p.1.to_u64()]) })
+        } }
+        // Where scopes of groups begin and end: outer ones first, ends before beginnings.
+        let marks: Vec<(u32, u32, Run)> = []
+        for i in r.caps.a..r.caps.a + r.caps.n {
+            let c = s.caps[i.to_u64()]
+            let p = s.machine.span(c.group)
+            if p.0 == NIL || p.0 >= p.1 { continue }
+            marks.push((p.0, NIL - (p.1 - p.0), c.scope))
+            marks.push((p.1, 0, c.scope))
+        }
+        marks.sort_by { a, b => if a.0 != b.0 { a.0.cmp(b.0) } else { a.1.cmp(b.1) } }
+        for m in marks {
+            x.c.reach(m.0)
+            if m.1 == 0 { x.c.pop(m.2.n) } else { x.c.push_all(s, m.2) }
+        }
+    }
+    x.c.reach(b.end)
+    x.c.pop(r.scope.n)
+    if r.op == R_POP {
+        x.c.pop(cur.meta.n)
+        if cur.clear != 0 { x.c.unhide() }
+        x.stack.truncate(top)
+    }
+    if opened.is_empty() { return }
+    // The scopes of what was opened again, now with the inner ones.
+    let again = set && cur.meta.n + cur.inner.n > 0
+    let n = if set { cur.meta.n + cur.inner.n } else { 0 }
+    for o in opened {
+        let c = s.contexts[o.to_u64()]
+        n += c.meta.n
+        again = again || c.inner.n > 0 || (set && c.clear != 0)
+    }
+    if again {
+        x.c.pop(n)
+        for o in opened {
+            let c = s.contexts[o.to_u64()]
+            if set { x.c.hide(c.clear) }
+            x.c.push_all(s, c.meta)
+            x.c.push_all(s, c.inner)
+        }
+    }
+    // What came with a context stays until its place in the stack goes.
+    let carried: Vec<u32> = if set { x.stack[top].with.clone() } else { [] }
+    if set { x.stack.truncate(top) }
+    for i in 0..opened.len() {
+        let l = Level { context: opened[i], with: std.mem.take(mut carried) }
+        if i == opened.len() - 1 && with != NIL { l.with.push(with) }
+        let own = s.contexts[l.context.to_u64()].backs
+        for w in l.with { own = own || s.contexts[w.to_u64()].backs }
+        if own { l.groups = .Some(groups.clone()) }
+        x.stack.push(l)
+    }
+}
+
+/// One line, its `\n` included; false when the time or the steps are up.
+fn Syntaxes.read_line(mut s: Syntaxes, mut x: Parser, line: [u8]) -> bool needs { eb.Io } {
+    s.line += 1
+    s.bytes = [0, 0, 0, 0]
+    for b in line { s.bytes[(b >> 6).to_u64()] |= 1u64 << (b & 63) }
+    let start: u32 = 0
+    // Where a push took no character and how deep it led: a pop that takes none there would go round for ever.
+    let pushed: (u32, u64) = (0, 0)
+    while !x.stack.is_empty() {
+        let check = pushed.0 == start && pushed.1 == x.stack.len()
+        while x.starts.len() > 0 && x.starts[x.starts.len() - 1] >= x.stack.len() { x.starts.truncate(x.starts.len() - 1) }
+        let b = s.best(x, line, start, check)
+        if s.fuel == 0 || clock() >= s.until { return false }
+        if b.rule == NIL { break }
+        if b.loops {
+            // A character on, as Sublime Text does.
+            start += 1
+            while start < line.len && (line[start.to_u64()] & 0xc0) == 0x80 { start += 1 }
+            if start >= line.len { break }
+            continue
+        }
+        if b.end <= start && s.rules[b.rule.to_u64()].op == R_PUSH { pushed = (b.end, x.stack.len() + 1) }
+        start = b.end
+        if b.with { x.starts.push(x.stack.len()) }
+        s.apply(mut x, line, b)
+    }
+    x.c.reach(line.len.to_u32())
+    true
+}
+fn clock() -> u64 needs { eb.Io } { ui.WindowHost.now_ns() }
+
+/// The pieces of `code` by grammar `k`; the rest stays plain when it is `until`.
+fn Syntaxes.spans(mut s: Syntaxes, k: u32, code: str, until: u64) -> Vec<Piece> needs { eb.Io } {
+    // Texts between hostile here-documents' marks each make expressions of their own.
+    if s.filled.len() > 500 {
+        s = Syntaxes { second: s.second, spent: s.spent, line: s.line }
+        s.start()
+    }
+    s.fuel = FUEL
+    s.until = until
+    let main = s.context(k << 16)
+    let x = Parser { stack: [Level { context: main }] }
+    let inner = s.contexts[main.to_u64()].inner
+    x.c.push_all(s, Run { a: inner.a, n: std.num.min(inner.n, 1) })
+    let t: [u8] = code
+    let a: u64 = 0
+    while a < t.len {
+        let b = a
+        while b < t.len && t[b] != '\n' { b += 1 }
+        if b < t.len { b += 1 }
+        x.c.line = a.to_u32()
+        x.c.at = 0
+        if !s.read_line(mut x, t[a..b]) { break }
+        a = b
+    }
+    std.mem.take(mut x.c.out)
+}
+fn Syntaxes.pieces(mut s: Syntaxes, lang: str, code: str) -> Vec<Piece> needs { eb.Io } {
+    for l in code.lines() { if l.len() > MAX_LINE { return [] } }
+    let now = clock()
+    if now >= s.second + 1_000_000_000 {
+        s.second = now
+        s.spent = 0
+    }
+    if s.spent >= BUDGET_PER_SECOND { return [] }
+    if s.grammars.is_empty() { s.start() }
+    let k = s.find(lang)
+    if k == NIL { return [] }
+    let out = s.spans(k, code, now + std.num.min(BUDGET, BUDGET_PER_SECOND - s.spent))
+    s.spent += clock() - now
+    out
+}
+
+/// The coloured pieces of `code` in language `lang` (a fence's first word or a file's extension), in order; none when the language is unknown.
+pub fn gx.Ui.highlight(mut u: gx.Ui, lang: str, code: str) -> Vec<Piece> needs { eb.Io } {
+    if code.len() > MAX_BLOCK { [] } else { u.x.syntax.pieces(lang, code) }
+}
+/// The same for a file being looked at, of any size: as much of it as the time allows.
+pub fn gx.Ui.highlight_file(mut u: gx.Ui, extension: str, text: str) -> Vec<Piece> needs { eb.Io } { u.x.syntax.pieces(extension, text) }
+
+priv fn shown(mut s: Syntaxes, lang: str, code: str) -> str needs { eb.Io } {
+    let out = ""
+    for p in s.pieces(lang, code) { out.push("${code[p.a.to_u64()..p.b.to_u64()]}:${p.role}|") }
+    out
+}
+test "fences find grammars and roles" {
+    provide { eb.Io } {
+        let s = Syntaxes {}
+        s.start()
+        for l in ["rust", "rs", "js", "TS", "py", "sh", "json", "yaml", "sql", "go", "dockerfile", "make", "c++", "C#", "xml"] { assert s.find(l) != NIL }
+        assert s.find("text") == NIL && s.find("Plain Text") == NIL && s.find("nope") == NIL && s.find("") == NIL
+        assert shown(mut s, "rust", "fn main() { let s = \"x\"; } // hi\n") == "fn:1|main:6|let:1|\"x\":3|// hi\n:11|"
+        // The mark of a here-document stands in an expression of its own.
+        assert shown(mut s, "sh", "cat <<EOF\nif\nEOFX\nEOF\nif\n") == "cat:6|EOF:1|\nif\nEOFX\n:3|EOF:1|if:1|"
+    }
+}
+
+test "roles of scopes: the first match wins" {
+    assert role_of("comment.line.documentation.rust") == eb.C_COMMENT && role_of("constant.character.escape.rust") == eb.C_REGEX
+    assert role_of("storage.type.rust") == eb.C_KEYWORD && role_of("keyword.operator") == eb.C_PLAIN
+    // Containers leave it to the scope inside, and a prefix goes up to a dot only.
+    assert role_of("meta.function-call.rust") == NO_ROLE && role_of("stringly.typed") == NO_ROLE
+}
+
+test "slow code gives up" {
+    provide { eb.Io } {
+        let s = Syntaxes {}
+        let long = ""
+        let line = ""
+        for i in 0..2000 { if i < 149 { line.push("a(") } else { long.push("a(") } }
+        line.push("\n")
+        let block = ""
+        for _ in 0..66 { block.push(line) }
+        assert s.pieces("sv", long).is_empty()
+        let t = clock()
+        let _ = s.pieces("sv", block)
+        // The original never ends on this one.
+        let _ = s.pieces("javascript", "''*/</ /*")
+        assert clock() - t < 1_000_000_000
+    }
+}

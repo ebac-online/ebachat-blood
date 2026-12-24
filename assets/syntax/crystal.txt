@@ -1,0 +1,627 @@
+s	source.crystal
+s	keyword.control.class.crystal
+s	entity.name.type.class.crystal
+s	punctuation.separator.crystal
+s	support.class.other.type-param.crystal
+s	entity.other.inherited-class.crystal
+s	punctuation.definition.variable.crystal
+s	meta.class.crystal
+s	keyword.control.module.crystal
+s	entity.name.type.module.crystal
+s	entity.other.inherited-class.module.first.crystal
+s	punctuation.separator.inheritance.crystal
+s	entity.other.inherited-class.module.second.crystal
+s	entity.other.inherited-class.module.third.crystal
+s	meta.module.crystal
+s	keyword.control.lib.crystal
+s	entity.name.type.lib.crystal
+s	entity.other.inherited-class.lib.first.crystal
+s	entity.other.inherited-class.lib.second.crystal
+s	entity.other.inherited-class.lib.third.crystal
+s	meta.lib.crystal
+s	invalid.deprecated.crystal
+s	keyword.control.primary.crystal
+s	keyword.control.secondary.crystal
+s	keyword.control.secondary.end.crystal
+s	keyword.control.start-block.crystal
+s	meta.syntax.crystal.start-block
+s	keyword.operator.logical.crystal
+s	keyword.control.pseudo-method.crystal
+s	constant.language.crystal
+s	variable.language.crystal
+s	keyword.control.special-method.crystal
+s	variable.other.readwrite.instance.crystal
+s	variable.other.readwrite.class.crystal
+s	variable.other.readwrite.global.crystal
+s	variable.other.readwrite.global.pre-defined.crystal
+s	variable.other.constant.crystal
+s	support.class.crystal
+s	keyword.control.def.crystal
+s	entity.name.function.crystal
+s	punctuation.definition.parameters.crystal
+s	meta.function.method.without-arguments.crystal
+s	constant.numeric.crystal
+s	punctuation.definition.constant.crystal
+s	keyword.operator.assignment.augmented.crystal
+s	punctuation.definition.string.begin.crystal
+s	string.regexp.classic.crystal
+s	punctuation.definition.string.crystal
+s	constant.other.symbol.crystal
+s	constant.other.symbol.crystal.19syntax
+s	punctuation.definition.comment.crystal
+s	comment.line.number-sign.crystal
+s	string.unquoted.program-block.crystal
+s	punctuation.separator.variable.crystal
+s	punctuation.separator.key-value
+s	keyword.operator.comparison.crystal
+s	keyword.operator.macro.crystal
+s	keyword.operator.arithmetic.crystal
+s	keyword.operator.assignment.crystal
+s	keyword.operator.other.crystal
+s	punctuation.separator.other.crystal
+s	punctuation.separator.statement.crystal
+s	punctuation.separator.object.crystal
+s	punctuation.separator.method.crystal
+s	punctuation.section.scope.crystal
+s	punctuation.section.array.crystal
+s	punctuation.section.function.crystal
+s	meta.require.crystal
+s	meta.environment-variable.crystal
+s	meta.function.method.with-arguments.crystal
+s	variable.parameter.function.crystal
+s	constant.other.symbol.single-quoted.crystal
+s	constant.character.escape.crystal
+s	constant.other.symbol.double-quoted.crystal
+s	string.quoted.single.crystal
+s	punctuation.definition.string.end.crystal
+s	string.quoted.double.crystal
+s	string.interpolated.crystal
+s	string.regexp.mod-r.crystal
+s	string.quoted.other.literal.upper.crystal
+s	string.quoted.double.crystal.mod
+s	string.quoted.other.literal.lower.crystal
+s	text.plain
+s	string.unquoted.embedded.html.crystal
+s	text.html.embedded.crystal
+s	string.unquoted.embedded.sql.crystal
+s	text.sql.embedded.crystal
+s	string.unquoted.embedded.css.crystal
+s	text.css.embedded.crystal
+s	string.unquoted.embedded.cplusplus.crystal
+s	text.c++.embedded.crystal
+s	string.unquoted.embedded.c.crystal
+s	text.c.embedded.crystal
+s	string.unquoted.embedded.js.crystal
+s	text.js.embedded.crystal
+s	string.unquoted.embedded.shell.crystal
+s	text.shell.embedded.crystal
+s	string.unquoted.embedded.crystal.crystal
+s	text.crystal.embedded.crystal
+s	string.unquoted.heredoc.crystal
+s	variable.other.block.crystal
+s	punctuation.section.embedded.crystal
+s	source.crystal.embedded.source.empty
+s	source.crystal.embedded.source
+s	punctuation.definition.arbitrary-repitition.crystal
+s	string.regexp.arbitrary-repitition.crystal
+s	punctuation.definition.character-class.crystal
+s	punctuation.definition.group.crystal
+s	string.regexp.character-class.crystal
+s	string.regexp.group.crystal
+r	
+r	(?x)⏎  ^⏎  \s*⏎  (abstract)?⏎  \s*⏎  (class|struct|union)⏎  \s+⏎  (⏎    (⏎      [.A-Z_:\x{80}-\x{10FFFF}][.\w:\x{80}-\x{10FFFF}]*⏎      (\(([,\s.a-zA-Z0-9_:\x{80}-\x{10FFFF}]+)\))?⏎      (⏎        \s*(<)\s*⏎        [.:A-Z\x{80}-\x{10FFFF}][.:\w\x{80}-\x{10FFFF}]*⏎        (\(([.a-zA-Z0-9_:]+\s,)\))?⏎      )?⏎    )|(⏎      (<<)⏎      \s*⏎      [.A-Z0-9_:\x{80}-\x{10FFFF}]+⏎    )⏎  )
+r	^\s*(module)\s+(([A-Z\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(::))?([A-Z\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(::))?([A-Z\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(::))*[A-Z\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*)
+r	^\s*(lib)\s+(([A-Z]\w*(::))?([A-Z]\w*(::))?([A-Z]\w*(::))*[A-Z]\w*)
+r	(?<!\.)\belse(\s)+if\b
+r	(?<!\.)\b(BEGIN|alias|as|begin|case|select|abstract|class|END|ensure|for|fun|if|ifdef|in|lib|module|of|out|private|protected|rescue|struct|with|union|enum|macro|then|unless|until|while)\b(?![?!])|(?<!\.)\btype\b\s*(?=[A-Z])
+r	(?<!\.)\b(when|else|elsif)\b(?![?!])
+r	(?<!\.)\b(end)\b(?![?!])
+r	(?<!\.)\bdo\b\s*
+r	(?<=\{)(\s+)
+r	(?<!\.)\b(and|not|or)\b
+r	(?<!\.)\b(alias|alias_method|break|next|pointerof|typeof|sizeof|instance_sizeof|return|super|yield|uninitialized|forall)\b(?![?!])
+r	\b(nil|true|false)\b(?![?!])
+r	\b(__(DIR|FILE|LINE|END_LINE)__|self)\b(?![?!])|self[?]
+r	\b(initialize|new|loop|include|extend|raise|getter|setter|property|class_getter|class_setter|class_property|describe|context|it|with|delegate|def_hash|def_equals|def_equals_and_hash|forward_missing_to|record|assert_responds_to|spawn|annotation|verbatim)\b[!?]?
+r	\b(require)\b
+r	(@)[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*[?!=]?
+r	(@@)[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*[?!=]?
+r	(\$)[a-zA-Z_]\w*
+r	(\$)(!|@|&|`|'|\+|\d+|~|=|/|\\|,|;|\.|<|>|_|\*|\$|\?|:|"|-[0adFiIlpv])
+r	\b(ENV)\[
+r	\b[A-Z\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*
+r	\b[A-Z\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*\b
+r	(?x)⏎ (?=def\b)                                                      # an optimization to help Oniguruma fail fast⏎ (?<=^|\s)(def)\s+                                              # the def keyword⏎ ( (?>[a-zA-Z_\x{80}-\x{10FFFF}][\x{80}-\x{10FFFF}\w]*(?>\.|::))?                                   # a method name prefix⏎   (?>[a-zA-Z_\x{80}-\x{10FFFF}][\x{80}-\x{10FFFF}\w]*(?>[?!]|=(?!>))?                              # the method name⏎   |===?|>[>=]?|<=>|<[<=]?|[%&`/\|]|\*\*?|=?~|[-+]@?|\[\](?:=|\?)?) )  # …or an operator method⏎ \s*(\()                                                        # the openning parenthesis for arguments
+r	(?x)⏎ (?=def\b)                                                      # an optimization to help Oniguruma fail fast⏎ (?<=^|\s)(def)\s+                                              # the def keyword⏎ ( (?>[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(?>\.|::))?                                   # a method name prefix⏎   (?>[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(?>[?!]|=(?!>))?                              # the method name⏎   |===?|>[>=]?|<=>|<[<=]?|[%&`/\|]|\*\*?|=?~|[-+]@?|\[\](?:=|\?)?) )  # …or an operator method⏎ [ \t]                                                          # the space separating the arguments⏎ (?=[ \t]*[^\s#;])                                              # make sure arguments and not a comment follow
+r	(?x)⏎ (?=def\b)                                                           # an optimization to help Oniguruma fail fast⏎ (?<=^|\s)(def)\b                                                    # the def keyword⏎ ( \s+                                                               # an optional group of whitespace followed by…⏎   ( (?>[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(?>\.|::))?                                      # a method name prefix⏎     (?>[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(?>[?!]|=(?!>))?                                 # the method name⏎     |===?|>[>=]?|<=>|<[<=]?|[%&`/\|]|\*\*?|=?~|[-+]@?|\[\](?:=|\?)?) ) )?  # …or an operator method
+r	\b(0[xX]\h(?>_?\h)*|\d(?>_?\d)*(\.(?![^[:space:]\p{Nd}])(?>_?\d)*)?([eE][-+]?\d(?>_?\d)*)?|0[bB][01]+|0o[0-7]+)(_?(u8|u16|u32|u64|i8|i16|i32|i64|f32|f64))?\b
+r	:'
+r	:"
+r	/=
+r	'
+r	"
+r	`
+r	%x\{
+r	%x\[
+r	%x\<
+r	%x\(
+r	%x([^\w])
+r	(?x)⏎   (?:⏎     ^                      # beginning of line⏎   | (?<=                   # or look-behind on:⏎       [=>~(?:\[,|&;]⏎     | [\s;]if\s      # keywords⏎     | [\s;]elsif\s⏎     | [\s;]while\s⏎     | [\s;]unless\s⏎     | [\s;]when\s⏎     | [\s;]assert_match\s⏎     | [\s;]or\s      # boolean opperators⏎     | [\s;]and\s⏎     | [\s;]not\s⏎     | [\s.]index\s     # methods⏎     | [\s.]scan\s⏎     | [\s.]sub\s⏎     | [\s.]sub!\s⏎     | [\s.]gsub\s⏎     | [\s.]gsub!\s⏎     | [\s.]match\s⏎     )⏎   | (?<=                  # or a look-behind with line anchor:⏎        ^when\s            # duplication necessary due to limits of regex⏎      | ^if\s⏎      | ^elsif\s⏎      | ^while\s⏎      | ^unless\s⏎      )⏎   )⏎   \s*((/))(?![*+{}?])
+r	%r\{
+r	%r\[
+r	%r\(
+r	%r\<
+r	%r([^\w])
+r	%[QWSR]?\(
+r	%[QWSR]?\[
+r	%[QWSR]?\<
+r	%[QWSR]?\{
+r	%[QWSR]([^\w])
+r	%[qws]\(
+r	%[qws]\<
+r	%[qws]\[
+r	%[qws]\{
+r	%[qws]([^\w])
+r	(?<!:)(:)(?>[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(?>[?!]|=(?![>=]))?|===?|>[>=]?|<[<=]?|<=>|[%&`/\|]|\*\*?|=?~|[-+]@?|\[\](?:=|\?)?|@@?[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*|!=?(?![?!]))
+r	(?>[a-zA-Z_\x{80}-\x{10FFFF}][\w\x{80}-\x{10FFFF}]*(?>[?!])?)(:)(?!:)
+r	(?:^[ \t]+)?(#).*(?m:$)\n?
+r	^__END__\n
+r	(?><<-("?)((?:[_\w]+_|)HTML)\b\1)
+r	(?><<-("?)((?:[_\w]+_|)SQL)\b\1)
+r	(?><<-("?)((?:[_\w]+_|)CSS)\b\1)
+r	(?><<-("?)((?:[_\w]+_|)CPP)\b\1)
+r	(?><<-("?)((?:[_\w]+_|)C)\b\1)
+r	(?><<-("?)((?:[_\w]+_|)(?:JS|JAVASCRIPT))\b\1)
+r	(?><<-("?)((?:[_\w]+_|)JQUERY)\b\1)
+r	(?><<-("?)((?:[_\w]+_|)(?:SH|SHELL))\b\1)
+r	(?><<-("?)((?:[_\w]+_|)RUBY)\b\1)
+r	(?>\=\s*<<(\w+))
+r	(?><<-(\w+))
+r	(?<=\{|do|\{\s|do\s)(\|)
+r	=>
+r	<<=|%=|&=|\*=|\*\*=|\+=|\-=|\^=|\|{1,2}=|<<
+r	<=>|<(?!<|=)|>(?!<|=|>)|<=|>=|===|==|=~|!=|!~|(?<=[ \t])\?
+r	(?<=[ \t])!+|\bnot\b|&&|\band\b|\|\||\bor\b|\^
+r	(\{\%|\%\}|\{\{|\}\})
+r	(%|&|\*\*|\*|\+|\-|/)
+r	=
+r	\||~|>>
+r	:
+r	\;
+r	,
+r	\.|::
+r	\{|\}
+r	\[|\]
+r	\(|\)
+r	(?m:$)|(?=#)
+r	\]
+r	\)
+r	(?m:$)
+r	\\['\\]
+r	\\'|\\\\
+r	\}
+r	\>
+r	\1
+r	((/[eimnosux]*))
+r	\}[eimnosux]*
+r	\][eimnosux]*
+r	\)[eimnosux]*
+r	\>[eimnosux]*
+r	\1[eimnosux]*
+r	\\\)|\\\\
+r	\\\>|\\\\
+r	\\\]|\\\\
+r	\\\}|\\\\
+r	\\.
+r	(?=not)impossible
+r	(?=<?xml|<(?i:html\b)|!DOCTYPE (?i:html\b))
+r	\s*\2(?m:$)
+r	^\1(?m:$)
+r	\s*\1(?m:$)
+r	(\|)
+r	[_a-zA-Z][_a-zA-Z0-9]*
+r	#\{(\})
+r	#\{
+r	(#@)[a-zA-Z_]\w*
+r	(#@@)[a-zA-Z_]\w*
+r	(#\$)[a-zA-Z_]\w*
+r	\\(?:[0-7]{1,3}|x[\da-fA-F]{1,2}|.)
+r	\{
+r	\[
+r	\<
+r	\(
+r	(\{)\d+(,\d+)?(\})
+r	\[(?:\^?\])?
+r	(?<=^|\s)(#)\s[[a-zA-Z0-9,. \t?!-][^\x{00}-\x{7F}]]*(?m:$)
+r	^<<-?\w+
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	7	1=1;2=1;3=2;5=3;6=4;7=5;8=3;9=3;10=4;11=6			
+m	2	14	1=8;2=9;3=10;4=11;5=12;6=11;7=13;8=11			
+m	3	20	1=15;2=16;3=17;4=11;5=18;6=11;7=19;8=11			
+m	4	21				
+m	5	22				
+m	6	23				
+m	7	24				
+m	8	25				
+m	9	26				
+m	10	27				
+m	11	28				
+m	12	29				
+m	13	30				
+m	14	31				
+m	15		1=31	+3		
+m	16	32	1=6			
+m	17	33	1=6			
+m	18	34	1=6			
+m	19	35	1=6			
+m	20		1=36	+4		
+m	21	37				
+m	22	36				
+m	23		1=38;2=39;3=40	+5		
+m	24		1=38;2=39	+6		
+m	25	41	1=38;3=39			
+m	26	42				
+m	27		0=43	+7		
+m	28		0=43	+8		
+m	29	44				
+m	30		0=45	+9		
+m	31		0=45	+10		
+m	32		0=45	+11		
+m	33		0=45	+12		
+m	34		0=45	+13		
+m	35		0=45	+14		
+m	36		0=45	+15		
+m	37		0=45	+16		
+m	38		1=46;2=47	+17		
+m	39		0=45	+18		
+m	40		0=45	+19		
+m	41		0=45	+20		
+m	42		0=45	+21		
+m	43		0=45	+22		
+m	44		0=45	+23		
+m	45		0=45	+24		
+m	46		0=45	+25		
+m	47		0=45	+26		
+m	48		0=45	+27		
+m	49		0=45	+28		
+m	50		0=45	+29		
+m	51		0=45	+30		
+m	52		0=45	+31		
+m	53		0=45	+32		
+m	54	48	1=43			
+m	55	49	1=43			
+m	56	51	1=50			
+m	57		0=52	+33		
+m	58		0=45	+34		
+m	59		0=45	+35		
+m	60		0=45	+36		
+m	61		0=45	+37		
+m	62		0=45	+38		
+m	63		0=45	+39		
+m	64		0=45	+40		
+m	65		0=45	+41		
+m	66		0=45	+42		
+m	67		0=45	+43		
+m	68		0=45	+44		
+m	69		1=53	+45		
+m	70	54				
+m	71	44				
+m	72	55				
+m	73	27				
+m	74	56				
+m	75	57				
+m	76	58				
+m	77	59				
+m	78	60				
+m	79	61				
+m	80	62				
+m	81	63				
+m	82	64				
+m	83	65				
+m	84	66				
+c	67					
+m	85			<		
+i	2
+c	68					
+m	86			<		
+i	2
+c	69	70				
+m	87		0=40	<		
+i	2
+c	69	70				
+m	88			<		
+i	2
+c	71					
+m	30		0=43	<		
+m	89	72				
+c	73					
+m	31		0=43	<		
+i	46
+i	47
+c	74					
+m	30		0=75	<		
+m	90	72				
+c	76					
+m	31		0=75	<		
+i	46
+i	47
+c	77					
+m	32		0=75	<		
+i	46
+i	47
+c	77					
+m	91		0=75	<		
+i	46
+i	47
+i	48
+c	77					
+m	86		0=75	<		
+i	46
+i	47
+i	49
+c	77					
+m	92		0=75	<		
+i	46
+i	47
+i	50
+c	77					
+m	87		0=75	<		
+i	46
+i	47
+i	51
+c	77				b	
+m	93		0=75	<		b
+i	46
+i	47
+c		46				
+m	94		1=46;2=47	<		
+i	52
+c	78					
+m	95		0=75	<		
+i	52
+i	53
+c	78					
+m	96		0=75	<		
+i	52
+i	54
+c	78					
+m	97		0=75	<		
+i	52
+i	55
+c	78					
+m	98		0=75	<		
+i	52
+i	56
+c	78				b	
+m	99		0=75	<		b
+i	52
+c	79					
+m	87		0=75	<		
+i	46
+i	47
+i	51
+c	79					
+m	86		0=75	<		
+i	46
+i	47
+i	49
+c	79					
+m	92		0=75	<		
+i	46
+i	47
+i	50
+c	80					
+m	91		0=75	<		
+i	46
+i	47
+i	48
+c	79				b	
+m	93		0=75	<		b
+i	46
+i	47
+c	81					
+m	87		0=75	<		
+m	100	72				
+i	57
+c	81					
+m	92		0=75	<		
+m	101	72				
+i	58
+c	81					
+m	86		0=75	<		
+m	102	72				
+i	59
+c	81					
+m	91		0=75	<		
+m	103	72				
+i	60
+c	81				b	
+m	93		0=75	<		b
+m	104					
+c		82				
+m	105		0=52	<		
+m	106			+61		
+c	83	84			b	
+m	107		0=75	<		b
+i	62
+i	29:2
+i	46
+i	47
+c	85	86			b	
+m	107		0=75	<		b
+i	62
+i	76:2
+i	46
+i	47
+c	87	88			b	
+m	107		0=75	<		b
+i	62
+i	10:2
+i	46
+i	47
+c	89	90			b	
+m	107		0=75	<		b
+i	62
+i	8:2
+i	46
+i	47
+c	91	92			b	
+m	107		0=75	<		b
+i	62
+i	9:2
+i	46
+i	47
+c	93	94			b	
+m	107		0=75	<		b
+i	62
+i	29:2
+i	133:2
+i	46
+i	47
+c	93	94			b	
+m	107		0=75	<		b
+i	62
+i	133:2
+i	46
+i	47
+c	95	96			b	
+m	107		0=75	<		b
+i	62
+i	79:2
+i	46
+i	47
+c	97	98			b	
+m	107		0=75	<		b
+i	62
+i	2
+i	46
+i	47
+c	99				b	
+m	108		0=75	<		b
+i	62
+i	46
+i	47
+c	99				b	
+m	109		0=75	<		b
+i	62
+i	46
+i	47
+c						
+m	110		1=53	<		
+m	111	100				
+m	80	53				
+c						interpolated_crystal
+m	112	103	0=101;1=102			
+m	113		0=101	+63		
+m	114	32	1=6			
+m	115	33	1=6			
+m	116	34	1=6			
+c						escaped_char
+m	117	72				
+c						nest_curly_i
+m	118		0=64	+64		
+c						nest_brackets_i
+m	119		0=64	+65		
+c						nest_ltgt_i
+m	120		0=64	+66		
+c						nest_parens_i
+m	121		0=64	+67		
+c						regex_sub
+i	46
+i	47
+m	122	105	1=104;3=104			
+m	123		0=106	+68		
+m	121		0=107	+69		
+m	124	51	1=50			
+c						nest_curly_r
+m	118		0=64	+70		
+c						nest_brackets_r
+m	119		0=64	+71		
+c						nest_parens_r
+m	121		0=64	+72		
+c						nest_ltgt_r
+m	120		0=64	+73		
+c						nest_parens
+m	121		0=64	+74		
+c						nest_ltgt
+m	120		0=64	+75		
+c						nest_brackets
+m	119		0=64	+76		
+c						nest_curly
+m	118		0=64	+77		
+c	84					
+m	105			<		
+i	29:2
+c						heredoc
+m	125			+78		
+c	103					
+m	91		0=101	<		
+i	79
+i	2
+c						
+m	91		0=64	<		
+i	46
+i	47
+i	48
+c						
+m	86		0=64	<		
+i	46
+i	47
+i	49
+c						
+m	92		0=64	<		
+i	46
+i	47
+i	50
+c						
+m	87		0=64	<		
+i	46
+i	47
+i	51
+c	108					
+m	86		0=106	<		
+i	47
+c	109					
+m	87		0=107	<		
+i	52
+c						
+m	91		0=64	<		
+i	52
+i	53
+c						
+m	86		0=64	<		
+i	52
+i	54
+c						
+m	87		0=64	<		
+i	52
+i	55
+c						
+m	92		0=64	<		
+i	52
+i	56
+c						
+m	87		0=64	<		
+i	57
+c						
+m	92		0=64	<		
+i	58
+c						
+m	86		0=64	<		
+i	59
+c						
+m	91		0=64	<		
+i	60
+c						
+m	88			<		
+i	2
+c						nest_curly_and_self
+m	118		0=64	+80		
+i	2
+c						
+m	91		0=64	<		
+i	79

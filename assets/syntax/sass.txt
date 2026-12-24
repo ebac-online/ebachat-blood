@@ -1,0 +1,1787 @@
+s	source.sass
+s	invalid.illegal.sass
+s	punctuation.separator.css
+s	frontmatter.jekyll
+s	punctuation.section.frontmatter.begin.jekyll
+s	punctuation.definition.comment.css
+s	entity.name.tag.wildcard.css
+s	keyword.operator.ampersand.sass
+s	entity.name.tag.css
+s	entity.other.attribute-name.class.css
+s	punctuation.definition.entity.css
+s	entity.other.attribute-name.id.css
+s	entity.other.attribute-name.placeholder.sass
+s	punctuation.definition.entity.sass
+s	meta.selector.css
+s	punctuation.separator.combinator.css
+s	keyword.keyframe-selector.css
+s	punctuation.definition.variable.sass
+s	entity.name.tag.custom.css
+s	punctuation.separator.sequence.css
+s	entity.name.function.sass
+s	punctuation.definition.keyword.sass
+s	variable.function.sass
+s	punctuation.separator.key-value.css
+s	meta.property-name.css
+s	support.type.property-name.css
+s	support.type.vendor-prefix.css
+s	variable.declaration.sass
+s	support.type.custom-property.css
+s	punctuation.definition.custom-property.css
+s	support.type.custom-property.name.css
+s	support.type.property-name
+s	meta.group.interpolation.sass
+s	punctuation.definition.group.begin.sass
+s	variable.other.sass
+s	punctuation.definition.group.end.sass
+s	meta.property-name.css-modules.css
+s	keyword.control.flow.sass
+s	keyword.control.flow.conditional.sass
+s	keyword.control.at-rule.warn.sass
+s	keyword.control.at-rule.debugger.sass
+s	keyword.control.at-rule.at-root.sass
+s	keyword.control.at-rule.extend.sass
+s	keyword.control.at-rule.sass
+s	entity.name.namespace.sass
+s	punctuation.separator.namespace.sass
+s	keyword.control.at-rule.return.sass
+s	keyword.control.at-rule.module.sass
+s	keyword.control.at-rule.css
+s	punctuation.definition.keyword.css
+s	keyword.control.at-rule.counter-style.css
+s	invalid.illegal.counter-style-name.css
+s	entity.other.counter-style-name.css
+s	keyword.control.at-rule.document.css
+s	keyword.control.at-rule.import.css
+s	keyword.control.at-rule.keyframe.css
+s	keyword.control.at-rule.media.css
+s	keyword.control.at-rule.namespace.css
+s	entity.other.namespace-prefix.css
+s	keyword.control.at-rule.page.css
+s	entity.other.pseudo-class.css
+s	keyword.control.at-rule.supports.css
+s	keyword.control.at-rule.content.sass
+s	entity.other.pseudo-class.css-modules.css
+s	punctuation.section.frontmatter.end.jekyll
+s	comment.block.css
+s	comment.line.double-slash.sass
+s	entity.other.attribute-name.css
+s	entity.other.attribute-name.placeholder.css
+s	entity.other.pseudo-element.css
+s	meta.function.declaration.sass
+s	meta.function-call.sass
+s	meta.property-value.css
+s	meta.at-rule.each.sass
+s	keyword.operator.sass
+s	meta.at-rule.sass
+s	meta.at-rule.extend.sass
+s	keyword.other.sass
+s	meta.at-rule.module.sass
+s	punctuation.terminator.rule.sass
+s	keyword.control.as.sass
+s	meta.generic-name.sass
+s	constant.language.import-all.sass
+s	keyword.control.show-hide.sass
+s	keyword.control.with.sass
+s	meta.at-rule.css
+s	meta.function-call.css
+s	support.function.url.css
+s	punctuation.definition.group.begin.css
+s	meta.at-rule.counter-style.css
+s	keyword.control.at-rule.custom-media.css
+s	meta.at-rule.document.css
+s	meta.at-rule.import.css
+s	meta.at-rule.arguments.sass
+s	constant.other.sass
+s	meta.at-rule.keyframe.css
+s	entity.other.animation-name.css
+s	punctuation.definition.arbitrary-repetition.css
+s	meta.at-rule.media.css
+s	meta.at-rule.namespace.css
+s	meta.at-rule.page.css
+s	meta.at-rule.supports.css
+s	meta.attribute-selector.css
+s	keyword.operator.attribute-selector.css
+s	keyword.other.css
+s	keyword.operator.arithmetic.css
+s	constant.numeric.value.css
+s	punctuation.separator.decimal.css
+s	constant.numeric.suffix.css
+s	meta.number.float.decimal.css
+s	meta.number.integer.decimal.css
+s	constant.language.sass
+s	keyword.other.important.css
+s	string.unquoted.css
+s	punctuation.definition.string.begin.css
+s	support.function.url-prefix.css
+s	support.function.domain.css
+s	support.function.regexp.css
+s	keyword.operator.logic.css
+s	meta.function.parameters.sass
+s	variable.parameter.sass
+s	meta.function-call.arguments.sass
+s	string.unquoted.sass
+s	meta.group.css
+s	punctuation.definition.group.end.css
+s	meta.at-rule.custom-media.css
+s	support.constant.media.css
+s	keyword.operator.logic.media.css
+s	entity.name.namespace.wildcard.css
+s	punctuation.separator.namespace.css
+s	keyword.other.pseudo-class.css
+s	invalid.illegal.numeric.css
+s	support.constant.property-value.css
+s	support.constant.font-name.css
+s	support.function.var.css
+s	support.function.sass
+s	keyword.operator.arithmetic.sass
+s	invalid.illegal.operator.css
+s	support.constant.color.w3c-standard-color-name.css
+s	support.constant.color.w3c-extended-color-keywords.css
+s	support.constant.color.w3c-special-color-keyword.css
+s	support.function.filter.css
+s	support.function.counter.css
+s	support.function.font-face.css
+s	support.function.transform.css
+s	support.function.timing.css
+s	support.function.shape.css
+s	support.function.toggle.css
+s	support.function.grid.css
+s	punctuation.section.begin.css
+s	support.constant.unicode-range.prefix.css
+s	constant.codepoint-range.css
+s	punctuation.section.range.css
+s	support.unicode-range.css
+s	string.quoted.single.css
+s	punctuation.definition.string.end.css
+s	string.quoted.double.css
+s	support.type.property-name.media.css
+s	meta.map.arguments.css
+s	support.function.color.css
+s	punctuation.definition.constant.css
+s	constant.other.color.rgb-value.css
+s	constant.other.color.rgba-value.css
+s	support.function.attr.css
+s	support.function.calc.css
+s	support.function.image.css
+s	support.function.gradient.css
+s	string.unquoted.line-name.css
+s	punctuation.section.end.css
+s	invalid.illegal.newline.css
+s	constant.character.escape.newline.css
+s	constant.character.escape.css
+s	punctuation.section.group.begin.css
+s	entity.other.counter-name.css
+s	support.constant.symbol-type.css
+s	support.keyword.timing-direction.css
+s	support.keyword.repetitions.css
+s	meta.function-call.arguments.css
+s	keyword.other.gradient.css
+s	keyword.other.color-space.css
+s	support.constant.property-value.counter-style.css
+r	
+r	\{|\}|;
+r	\s*(,)\s*
+r	^---(?m:$)
+r	/\*
+r	//
+r	\s*(\*)
+r	\s*(&)
+r	\s*(\b(a|abbr|acronym|address|applet|area|article|aside|audio|b|base|basefont|bdi|bdo|big|blockquote|body|br|button|canvas|caption|cite|code|col|colgroup|content|data|datalist|dd|del|details|dfn|dir|dialog|div|dl|dt|element|em|embed|eventsource|fieldset|figure|figcaption|footer|form|frame|frameset|h[1-6]|head|header|hgroup|hr|html|i|iframe|img|input|ins|isindex|kbd|keygen|label|legend|li|link|main|map|mark|menu|meta|meter|nav|noframes|noscript|object|ol|optgroup|option|output|p|param|picture|pre|progress|q|rp|rt|rtc|s|samp|script|section|select|shadow|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|title|tr|track|tt|u|ul|var|video|wbr|xmp|circle|clipPath|defs|ellipse|filter|foreignObject|g|glyph|glyphRef|image|line|linearGradient|marker|mask|path|pattern|polygon|polyline|radialGradient|rect|stop|switch|symbol|text|textPath|tref|tspan|use)\b)(?=(?x:⏎    (:{1,2})(?:before|after|first-line|first-letter) # CSS1 & CSS2 require : or ::⏎  | (::)(-(?:moz|ms|webkit)-)?(?:(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)) # CSS3 requires ::⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))
+r	\s*(\b(a|abbr|acronym|address|applet|area|article|aside|audio|b|base|basefont|bdi|bdo|big|blockquote|body|br|button|canvas|caption|cite|code|col|colgroup|content|data|datalist|dd|del|details|dfn|dir|dialog|div|dl|dt|element|em|embed|eventsource|fieldset|figure|figcaption|footer|form|frame|frameset|h[1-6]|head|header|hgroup|hr|html|i|iframe|img|input|ins|isindex|kbd|keygen|label|legend|li|link|main|map|mark|menu|meta|meter|nav|noframes|noscript|object|ol|optgroup|option|output|p|param|picture|pre|progress|q|rp|rt|rtc|s|samp|script|section|select|shadow|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|title|tr|track|tt|u|ul|var|video|wbr|xmp|circle|clipPath|defs|ellipse|filter|foreignObject|g|glyph|glyphRef|image|line|linearGradient|marker|mask|path|pattern|polygon|polyline|radialGradient|rect|stop|switch|symbol|text|textPath|tref|tspan|use)\b)(?=:\b(active|any-link|blank|checked|current|default|defined|disabled|drop|empty|enabled|first|first-child|first-of-type|fullscreen|future|focus|focus-visible|focus-within|host|hover|indeterminate|in-range|invalid|last-child|last-of-type|left|link|local-link|only-child|only-of-type|optional|out-of-range|past|placeholder-shown|read-only|read-write|required|right|root|scope|target|target-within|user-invalid|valid|visited)\b(?![-]))
+r	\s*(\b(a|abbr|acronym|address|applet|area|article|aside|audio|b|base|basefont|bdi|bdo|big|blockquote|body|br|button|canvas|caption|cite|code|col|colgroup|content|data|datalist|dd|del|details|dfn|dir|dialog|div|dl|dt|element|em|embed|eventsource|fieldset|figure|figcaption|footer|form|frame|frameset|h[1-6]|head|header|hgroup|hr|html|i|iframe|img|input|ins|isindex|kbd|keygen|label|legend|li|link|main|map|mark|menu|meta|meter|nav|noframes|noscript|object|ol|optgroup|option|output|p|param|picture|pre|progress|q|rp|rt|rtc|s|samp|script|section|select|shadow|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|title|tr|track|tt|u|ul|var|video|wbr|xmp|circle|clipPath|defs|ellipse|filter|foreignObject|g|glyph|glyphRef|image|line|linearGradient|marker|mask|path|pattern|polygon|polyline|radialGradient|rect|stop|switch|symbol|text|textPath|tref|tspan|use)\b)(?=:(\b(dir|lang|matches|not|has|drop|nth-last-child|nth-child|nth-last-of-type|nth-of-type)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))\()
+r	\s*(\b(a|abbr|acronym|address|applet|area|article|aside|audio|b|base|basefont|bdi|bdo|big|blockquote|body|br|button|canvas|caption|cite|code|col|colgroup|content|data|datalist|dd|del|details|dfn|dir|dialog|div|dl|dt|element|em|embed|eventsource|fieldset|figure|figcaption|footer|form|frame|frameset|h[1-6]|head|header|hgroup|hr|html|i|iframe|img|input|ins|isindex|kbd|keygen|label|legend|li|link|main|map|mark|menu|meta|meter|nav|noframes|noscript|object|ol|optgroup|option|output|p|param|picture|pre|progress|q|rp|rt|rtc|s|samp|script|section|select|shadow|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|title|tr|track|tt|u|ul|var|video|wbr|xmp|circle|clipPath|defs|ellipse|filter|foreignObject|g|glyph|glyphRef|image|line|linearGradient|marker|mask|path|pattern|polygon|polyline|radialGradient|rect|stop|switch|symbol|text|textPath|tref|tspan|use)\b)(?=:(-(moz|ms|webkit)-)(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))
+r	\s*(\b(a|abbr|acronym|address|applet|area|article|aside|audio|b|base|basefont|bdi|bdo|big|blockquote|body|br|button|canvas|caption|cite|code|col|colgroup|content|data|datalist|dd|del|details|dfn|dir|dialog|div|dl|dt|element|em|embed|eventsource|fieldset|figure|figcaption|footer|form|frame|frameset|h[1-6]|head|header|hgroup|hr|html|i|iframe|img|input|ins|isindex|kbd|keygen|label|legend|li|link|main|map|mark|menu|meta|meter|nav|noframes|noscript|object|ol|optgroup|option|output|p|param|picture|pre|progress|q|rp|rt|rtc|s|samp|script|section|select|shadow|small|source|span|strike|strong|style|sub|summary|sup|svg|table|tbody|td|template|textarea|tfoot|th|thead|time|title|tr|track|tt|u|ul|var|video|wbr|xmp|circle|clipPath|defs|ellipse|filter|foreignObject|g|glyph|glyphRef|image|line|linearGradient|marker|mask|path|pattern|polygon|polyline|radialGradient|rect|stop|switch|symbol|text|textPath|tref|tspan|use)\b)(?![-:])
+r	\s*(\.)(?=(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)|#)
+r	\s*(\#)(?=(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)|#)
+r	\s*(%)(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)*
+r	\s*(?=\[)
+r	^\s*((?:>{1,3}|[~+]))(?![>~+])\s*
+r	\b(from|to)\b
+r	\s*(#)(?={.*}(?x:⏎    (:{1,2})(?:before|after|first-line|first-letter) # CSS1 & CSS2 require : or ::⏎  | (::)(-(?:moz|ms|webkit)-)?(?:(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)) # CSS3 requires ::⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))
+r	\s*(#)(?={.*}:\b(active|any-link|blank|checked|current|default|defined|disabled|drop|empty|enabled|first|first-child|first-of-type|fullscreen|future|focus|focus-visible|focus-within|host|hover|indeterminate|in-range|invalid|last-child|last-of-type|left|link|local-link|only-child|only-of-type|optional|out-of-range|past|placeholder-shown|read-only|read-write|required|right|root|scope|target|target-within|user-invalid|valid|visited)\b(?![-]))
+r	\s*(#)(?={.*}:(\b(dir|lang|matches|not|has|drop|nth-last-child|nth-child|nth-last-of-type|nth-of-type)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))\()
+r	\s*(#)(?={.*}:(-(moz|ms|webkit)-)(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))
+r	\s*(#)(?={.*}(?![-:]))
+r	\s*(\b([a-z](?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*-(?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*)\b(?!(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)))(?=(?x:⏎    (:{1,2})(?:before|after|first-line|first-letter) # CSS1 & CSS2 require : or ::⏎  | (::)(-(?:moz|ms|webkit)-)?(?:(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)) # CSS3 requires ::⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))
+r	\s*(\b([a-z](?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*-(?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*)\b(?!(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)))(?=:\b(active|any-link|blank|checked|current|default|defined|disabled|drop|empty|enabled|first|first-child|first-of-type|fullscreen|future|focus|focus-visible|focus-within|host|hover|indeterminate|in-range|invalid|last-child|last-of-type|left|link|local-link|only-child|only-of-type|optional|out-of-range|past|placeholder-shown|read-only|read-write|required|right|root|scope|target|target-within|user-invalid|valid|visited)\b(?![-]))
+r	\s*(\b([a-z](?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*-(?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*)\b(?!(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)))(?=:(\b(dir|lang|matches|not|has|drop|nth-last-child|nth-child|nth-last-of-type|nth-of-type)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))\()
+r	\s*(\b([a-z](?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*-(?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*)\b(?!(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)))(?=:(-(moz|ms|webkit)-)(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))
+r	\s*(\b([a-z](?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*-(?:(?x:⏎  [-_a-z0-9\x{00B7}]⏎| [\x{00C0}-\x{00D6}]⏎| [\x{00D8}-\x{00F6}]⏎| [\x{00F8}-\x{02FF}]⏎| [\x{0300}-\x{037D}]⏎| [\x{037F}-\x{1FFF}]⏎| [\x{200C}-\x{200D}]⏎| [\x{203F}-\x{2040}]⏎| [\x{2070}-\x{218F}]⏎| [\x{2C00}-\x{2FEF}]⏎| [\x{3001}-\x{D7FF}]⏎| [\x{F900}-\x{FDCF}]⏎| [\x{FDF0}-\x{FFFD}]⏎| [\x{10000}-\x{EFFFF}]⏎))*)\b(?!(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)))(?!-|\s*:)
+r	\s*((\=)([\w-]+))
+r	\s*((\+)([\w-]+))
+r	^\s+(:)(\b(?x)(⏎    display|width|background-color|height|position|font-family|font-weight⏎  | top|opacity|cursor|background-image|right|visibility|box-sizing⏎  | user-select|left|float|margin-left|margin-top|line-height⏎  | padding-left|z-index|margin-bottom|margin-right|margin⏎  | vertical-align|padding-top|white-space|border-radius|padding-bottom⏎  | padding-right|padding|bottom|clear|max-width|box-shadow|content⏎  | border-color|min-height|min-width|font-style|border-width⏎  | border-collapse|background-size|text-overflow|max-height|text-transform⏎  | text-shadow|text-indent|border-style|overflow-y|list-style-type⏎  | word-wrap|border-spacing|appearance|zoom|overflow-x|border-top-left-radius⏎  | border-bottom-left-radius|border-top-color|pointer-events⏎  | border-bottom-color|align-items|justify-content|letter-spacing⏎  | border-top-right-radius|border-bottom-right-radius|border-right-width⏎  | font-smoothing|border-bottom-width|border-right-color|direction⏎  | border-top-width|src|border-left-color|border-left-width⏎  | tap-highlight-color|table-layout|background-clip|word-break⏎  | transform-origin|resize|filter|backdrop-filter|backface-visibility|text-rendering⏎  | box-orient|transition-property|transition-duration|word-spacing⏎  | quotes|outline-offset|animation-timing-function|animation-duration⏎  | animation-name|transition-timing-function|border-bottom-style⏎  | border-bottom|transition-delay|transition|unicode-bidi|border-top-style⏎  | border-top|unicode-range|list-style-position|orphans|outline-width⏎  | line-clamp|order|flex-direction|box-pack|animation-fill-mode⏎  | outline-color|list-style-image|list-style|touch-action|flex-grow⏎  | border-left-style|border-left|animation-iteration-count⏎  | page-break-inside|box-flex|box-align|page-break-after|animation-delay⏎  | widows|border-right-style|border-right|flex-align|outline-style⏎  | outline|background-origin|animation-direction|fill-opacity⏎  | background-attachment|flex-wrap|transform-style|counter-increment⏎  | overflow-wrap|counter-reset|animation-play-state|animation⏎  | will-change|box-ordinal-group|image-rendering|mask-image|flex-flow⏎  | background-position-y|stroke-width|background-position-x|background-position⏎  | background-blend-mode|flex-shrink|flex-basis|flex-order|flex-item-align⏎  | flex-line-pack|flex-negative|flex-pack|flex-positive|flex-preferred-size⏎  | flex|user-drag|font-stretch|column-count|empty-cells|align-self⏎  | caption-side|mask-size|column-gap|mask-repeat|box-direction⏎  | font-feature-settings|mask-position|align-content|object-fit⏎  | columns|text-fill-color|clip-path|stop-color|font-kerning⏎  | page-break-before|stroke-dasharray|size|fill-rule|border-image-slice⏎  | column-width|break-inside|column-break-before|border-image-width⏎  | stroke-dashoffset|border-image-repeat|border-image-outset|line-break⏎  | stroke-linejoin|stroke-linecap|stroke-miterlimit|stroke-opacity⏎  | stroke|shape-rendering|border-image-source|border-image|border⏎  | tab-size|writing-mode|perspective-origin-y|perspective-origin-x⏎  | perspective-origin|perspective|text-align-last|text-align|clip-rule⏎  | clip|text-anchor|column-rule-color|box-decoration-break|column-fill⏎  | fill|column-rule-style|mix-blend-mode|text-emphasis-color⏎  | baseline-shift|dominant-baseline|page|alignment-baseline⏎  | column-rule-width|column-rule|break-after|font-variant-ligatures⏎  | transform-origin-y|transform-origin-x|transform|object-position⏎  | break-before|column-span|isolation|shape-outside|all⏎  | color-interpolation-filters|marker|marker-end|marker-start⏎  | marker-mid|color-rendering|color-interpolation|background-repeat-x⏎  | background-repeat-y|background-repeat|background|mask-type⏎  | flood-color|flood-opacity|text-orientation|mask-composite⏎  | text-emphasis-style|paint-order|lighting-color|shape-margin⏎  | text-emphasis-position|text-emphasis|shape-image-threshold⏎  | mask-clip|mask-origin|mask|font-variant-caps|font-variant-alternates⏎  | font-variant-east-asian|font-variant-numeric|font-variant-position⏎  | font-variant|font-size-adjust|font-size|font-language-override⏎  | font-display|font-synthesis|font|line-box-contain|text-justify⏎  | text-decoration-color|text-decoration-style|text-decoration-line⏎  | text-decoration|text-underline-position|grid-template-rows⏎  | grid-template-columns|grid-template-areas|grid-template|rotate|scale⏎  | translate|scroll-behavior|grid-column-start|grid-column-end⏎  | grid-column-gap|grid-row-start|grid-row-end|grid-auto-rows⏎  | grid-area|grid-auto-flow|grid-auto-columns|image-orientation⏎  | hyphens|overflow-scrolling|overflow|color-profile|kerning⏎  | nbsp-mode|color|image-resolution|grid-row-gap|grid-row|grid-column⏎  | blend-mode|azimuth|pause-after|pause-before|pause|pitch-range|pitch⏎  | text-height|system|negative|prefix|suffix|range|pad|fallback⏎  | additive-symbols|symbols|speak-as|speak|grid-gap|grid⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))(?=\s)
+r	\b(font-family|font|family)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)(?=\s*:)
+r	\b(?x)(⏎    display|width|background-color|height|position|font-family|font-weight⏎  | top|opacity|cursor|background-image|right|visibility|box-sizing⏎  | user-select|left|float|margin-left|margin-top|line-height⏎  | padding-left|z-index|margin-bottom|margin-right|margin⏎  | vertical-align|padding-top|white-space|border-radius|padding-bottom⏎  | padding-right|padding|bottom|clear|max-width|box-shadow|content⏎  | border-color|min-height|min-width|font-style|border-width⏎  | border-collapse|background-size|text-overflow|max-height|text-transform⏎  | text-shadow|text-indent|border-style|overflow-y|list-style-type⏎  | word-wrap|border-spacing|appearance|zoom|overflow-x|border-top-left-radius⏎  | border-bottom-left-radius|border-top-color|pointer-events⏎  | border-bottom-color|align-items|justify-content|letter-spacing⏎  | border-top-right-radius|border-bottom-right-radius|border-right-width⏎  | font-smoothing|border-bottom-width|border-right-color|direction⏎  | border-top-width|src|border-left-color|border-left-width⏎  | tap-highlight-color|table-layout|background-clip|word-break⏎  | transform-origin|resize|filter|backdrop-filter|backface-visibility|text-rendering⏎  | box-orient|transition-property|transition-duration|word-spacing⏎  | quotes|outline-offset|animation-timing-function|animation-duration⏎  | animation-name|transition-timing-function|border-bottom-style⏎  | border-bottom|transition-delay|transition|unicode-bidi|border-top-style⏎  | border-top|unicode-range|list-style-position|orphans|outline-width⏎  | line-clamp|order|flex-direction|box-pack|animation-fill-mode⏎  | outline-color|list-style-image|list-style|touch-action|flex-grow⏎  | border-left-style|border-left|animation-iteration-count⏎  | page-break-inside|box-flex|box-align|page-break-after|animation-delay⏎  | widows|border-right-style|border-right|flex-align|outline-style⏎  | outline|background-origin|animation-direction|fill-opacity⏎  | background-attachment|flex-wrap|transform-style|counter-increment⏎  | overflow-wrap|counter-reset|animation-play-state|animation⏎  | will-change|box-ordinal-group|image-rendering|mask-image|flex-flow⏎  | background-position-y|stroke-width|background-position-x|background-position⏎  | background-blend-mode|flex-shrink|flex-basis|flex-order|flex-item-align⏎  | flex-line-pack|flex-negative|flex-pack|flex-positive|flex-preferred-size⏎  | flex|user-drag|font-stretch|column-count|empty-cells|align-self⏎  | caption-side|mask-size|column-gap|mask-repeat|box-direction⏎  | font-feature-settings|mask-position|align-content|object-fit⏎  | columns|text-fill-color|clip-path|stop-color|font-kerning⏎  | page-break-before|stroke-dasharray|size|fill-rule|border-image-slice⏎  | column-width|break-inside|column-break-before|border-image-width⏎  | stroke-dashoffset|border-image-repeat|border-image-outset|line-break⏎  | stroke-linejoin|stroke-linecap|stroke-miterlimit|stroke-opacity⏎  | stroke|shape-rendering|border-image-source|border-image|border⏎  | tab-size|writing-mode|perspective-origin-y|perspective-origin-x⏎  | perspective-origin|perspective|text-align-last|text-align|clip-rule⏎  | clip|text-anchor|column-rule-color|box-decoration-break|column-fill⏎  | fill|column-rule-style|mix-blend-mode|text-emphasis-color⏎  | baseline-shift|dominant-baseline|page|alignment-baseline⏎  | column-rule-width|column-rule|break-after|font-variant-ligatures⏎  | transform-origin-y|transform-origin-x|transform|object-position⏎  | break-before|column-span|isolation|shape-outside|all⏎  | color-interpolation-filters|marker|marker-end|marker-start⏎  | marker-mid|color-rendering|color-interpolation|background-repeat-x⏎  | background-repeat-y|background-repeat|background|mask-type⏎  | flood-color|flood-opacity|text-orientation|mask-composite⏎  | text-emphasis-style|paint-order|lighting-color|shape-margin⏎  | text-emphasis-position|text-emphasis|shape-image-threshold⏎  | mask-clip|mask-origin|mask|font-variant-caps|font-variant-alternates⏎  | font-variant-east-asian|font-variant-numeric|font-variant-position⏎  | font-variant|font-size-adjust|font-size|font-language-override⏎  | font-display|font-synthesis|font|line-box-contain|text-justify⏎  | text-decoration-color|text-decoration-style|text-decoration-line⏎  | text-decoration|text-underline-position|grid-template-rows⏎  | grid-template-columns|grid-template-areas|grid-template|rotate|scale⏎  | translate|scroll-behavior|grid-column-start|grid-column-end⏎  | grid-column-gap|grid-row-start|grid-row-end|grid-auto-rows⏎  | grid-area|grid-auto-flow|grid-auto-columns|image-orientation⏎  | hyphens|overflow-scrolling|overflow|color-profile|kerning⏎  | nbsp-mode|color|image-resolution|grid-row-gap|grid-row|grid-column⏎  | blend-mode|azimuth|pause-after|pause-before|pause|pitch-range|pitch⏎  | text-height|system|negative|prefix|suffix|range|pad|fallback⏎  | additive-symbols|symbols|speak-as|speak|grid-gap|grid⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	(-(?:webkit|moz|ms|o)-)((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))(?=\s*:)
+r	(\$)([a-zA-Z0-9_-][\w-]*)
+r	(--)((?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+)
+r	\b(z|y|x|writing|wrap|word|will|width|white|weight|visibility|vertical|variant-position|variant-numeric|variant-ligatures|variant-east-asian|variant-caps|variant-alternates|variant|user|unicode|underline-position|underline|type|transition|transform|touch|top-width|top-style|top-right-radius|top-left-radius|top-color|top|timing-function|timing|threshold|text|template-rows|template-columns|template-areas|template|tap|table|tab|synthesis|symbols|style-type|style-position|style-image|style|stroke|stretch|stop|state|start|speak|span|spacing|space|source|smoothing|slice|sizing|size-adjust|size|side|shrink|shift|shape|shadow|settings|self|select|scrolling|scroll|rule-width|rule-style|rule-color|rule|rows|row-start|row-gap|row-end|row|right-width|right-style|right-radius|right-color|right|resolution|reset|repeat-y|repeat-x|repeat|rendering|range|radius|property|profile|preferred-size|preferred|positive|position-y|position-x|position|pointer|play-state|play|pitch|perspective|pause|path|paint|page|padding|pack|override|overflow|outside|outset|outline|origin-y|origin-x|origin|orientation|orient|ordinal-group|ordinal|order|opacity|offset|object|numeric|negative|nbsp|name|mode|mix|miterlimit|min|mid|max|mask|marker|margin|list|linejoin|linecap|line-pack|line|lighting|ligatures|letter|left-width|left-style|left-radius|left-color|left|layout|last|language-override|language|kerning|justify|iteration-count|iteration|items|item-align|item|interpolation-filters|interpolation|inside|index|indent|increment|image-width|image-threshold|image-source|image-slice|image-repeat|image-outset|image|highlight-color|highlight|height|grow|group|grid|gap|function|font|flow|flood|flex|fit|filters|fill-mode|fill-color|fill|feature-settings|feature|family|events|end|empty|emphasis-style|emphasis-position|emphasis-color|emphasis|duration|drag|dominant|display|direction|delay|decoration-style|decoration-line|decoration-color|decoration-break|decoration|dashoffset|dasharray|counter|count|content|contain|composite|columns|column-start|column-gap|column-end|column|color|collapse|clip|clamp|change|cells|caption|caps|break-inside|break-before|break-after|break|box-contain|box|bottom-width|bottom-style|bottom-color|bottom|border|blend-mode|blend|bidi|behavior|before|basis|baseline|background|backface|auto-rows|auto-flow|auto-columns|auto|attachment|as|areas|area|animation|anchor|alternates|alignment|align-last|align|after|adjust|additive|action)\b
+r	[a-zA-Z0-9_-]*((#)({)((\$)([a-zA-Z0-9_-][\w-]*))(}))[a-zA-Z0-9_-]*
+r	\b(composes)\b
+r	(@)(each)\b
+r	(@)(for|while)\b
+r	(@)(if|else if|else)\b
+r	(@)(warn|error)\b
+r	(@)(debug)\b
+r	(@)(at-root)\b
+r	(@)(extend)\b
+r	((@)(mixin|function))\s+([\w-]+)
+r	((@)(include))\s+(([a-z]+)(\.))?([\w-]+)
+r	(@)(return)\b
+r	\s*((@)(use|forward)\b)\s*
+r	((@)(?:-(?:webkit|moz|o)-)?(charset|namespace|font-face)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z))
+r	\s*((@)counter-style\b)\s+(?:(?i:\b(decimal|none)\b)|((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)))?\s*(?=\{|(?m:$))
+r	(?=\s*@custom-media)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	((@)document)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\s*((@)import)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)\s*
+r	\s*((@)(-webkit-|-moz-|-o-)?keyframes)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\s*((@)media)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\s*((@)namespace)\s+((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)(?!(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))|\())?
+r	\s*((@)page)\s*(?:(:)(first|left|right))?\s*
+r	((@)supports)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	((@)content)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\s*(:)(import|export)
+r	(?=^---(?m:$))
+r	\*/
+r	^\s*(\*)(?!/)
+r	\n
+r	[-_]+
+r	(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)
+r	\[
+r	\s*(?x:⏎    (:{1,2})(?:before|after|first-line|first-letter) # CSS1 & CSS2 require : or ::⏎  | (::)(-(?:moz|ms|webkit)-)?(?:(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)) # CSS3 requires ::⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\s*(:)(dir|lang)(?=\()
+r	\s*(:)(matches|is|where|not|has)(?=\()
+r	\s*(:)(drop)(?=\()
+r	\s*(:)(nth-last-child|nth-child|nth-last-of-type|nth-of-type)(?=\()
+r	\s*(:)(-(moz|ms|webkit)-)(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)
+r	\s*(:)(\b(active|any-link|blank|checked|current|default|defined|disabled|drop|empty|enabled|first|first-child|first-of-type|fullscreen|future|focus|focus-visible|focus-within|host|hover|indeterminate|in-range|invalid|last-child|last-of-type|left|link|local-link|only-child|only-of-type|optional|out-of-range|past|placeholder-shown|read-only|read-write|required|right|root|scope|target|target-within|user-invalid|valid|visited)\b(?![-]))
+r	\s*(:)(local|global)(?=\()
+r	\s*(:)(local|global)
+r	(?=(?m:$))
+r	\s*(?=(?m:$))
+r	(?=\s*[)])
+r	:
+r	\b(in)\b
+r	\!\s*(default|global|optional)
+r	\(
+r	\b(as)\b\s+([a-zA-Z0-9_-]*(\*)?)
+r	\b(show|hide)\b
+r	(with)\s+(\()
+r	(url)(\()
+r	\s*((@)custom-media)
+r	(\()(reference|inline|less|css|once|multiple|optional)(\))
+r	\s*((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))?
+r	\s*(?:(,)|(?=[{]))
+r	\s*((?:>{1,3}|[~+]))(?![>~+])\s*
+r	\s*(?=\{)
+r	(?=[.#\[&])
+r	(?=\))
+r	\s*(?=(?m:$)|//|/\*)
+r	\s*(?=\b)
+r	(#)({)
+r	\]
+r	((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))
+r	\s*([~*|^$]?=)\s*
+r	(?:\s+([iI]))?
+r	([-+]?)(\d*(\.)\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)((?i:deg|grad|rad|turn))\b
+r	([-+]?)(\d+)((?i:deg|grad|rad|turn))\b
+r	0\b(?!%)
+r	([-+]?)(\d*(\.)\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)((?i:Hz|kHz))\b
+r	([-+]?)(\d+)((?i:Hz|kHz))\b
+r	([-+]?)(\d*(\.)\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)((?i:em|ex|ch|rem)|(?i:vw|vh|vmin|vmax)|(?i:cm|mm|q|in|pt|pc|px|fr))\b
+r	([-+]?)(\d+)((?i:em|ex|ch|rem)|(?i:vw|vh|vmin|vmax)|(?i:cm|mm|q|in|pt|pc|px|fr))\b
+r	([-+]?)(\d*(\.)\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)((?i:dpi|dpcm|dppx))\b
+r	([-+]?)(\d+)((?i:dpi|dpcm|dppx))\b
+r	([-+]?)(\d*(\.)\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)((?i:s|ms))\b
+r	([-+]?)(\d+)((?i:s|ms))\b
+r	([-+]?)(\d*(\.)\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)(%)
+r	([-+]?)(\d+)(%)
+r	({)
+r	(((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))(\.))?(\$)([a-zA-Z0-9_-][\w-]*)
+r	\b(false|true|null)\b
+r	;
+r	\!\s*important(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	/
+r	\'
+r	\"
+r	\b(url)(?=\()
+r	\b(url-prefix)(?=\()
+r	\b(domain)(?=\()
+r	\b(regexp)(?=\()
+r	\b(?i:and|or|not)\b
+r	(?=\s*([)]))
+r	(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*)(\s+(?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))*\b(?!:)
+r	(\s*)((?m:$))
+r	(?=\s*\))
+r	\s*(:)
+r	\)
+r	\)(?=(?m:$))
+r	\b(?i:all|aural|braille|embossed|handheld|print|projection|screen|speech|tty|tv)\b
+r	\b(?i:and|or|not|only)\b
+r	,
+r	(})
+r	(?:((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))|(\*))?([|])(?!=)
+r	[^\s\]\['"]
+r	(?=(\s|\]))
+r	\b(active|valid|invalid)\b
+r	\b(even|odd)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	(([-+]?)(\d*)(n))\s*(([-+])(\s*\d+))?
+r	[-+]\s+\d+n?|[-+]?\d+\s+n
+r	(?x)\b(⏎    absolute|active|add⏎  | all(-(petite|small)-caps|-scroll)?⏎  | alpha(betic)?⏎  | alternate(-reverse)?⏎  | always|annotation|antialiased|at⏎  | auto(hiding-scrollbar|-flow)?⏎  | avoid(-column|-page|-region)?⏎  | background(-color|-image|-position|-size)?⏎  | backwards|balance|baseline|below|bevel|bicubic|bidi-override|blink⏎  | block(-line-height)?⏎  | blur⏎  | bold(er)?⏎  | border(-bottom|-left|-right|-top)?-(color|radius|width|style)⏎  | border-(bottom|top)-(left|right)-radius⏎  | border-image(-outset|-repeat|-slice|-source|-width)?⏎  | border(-bottom|-left|-right|-top|-collapse|-spacing|-box)?⏎  | both|bottom⏎  | box(-shadow)?⏎  | break-(all|word)⏎  | brightness⏎  | butt(on)?⏎  | capitalize⏎  | cent(er|ral)⏎  | char(acter-variant)?⏎  | cjk-ideographic|clip|clone|close-quote⏎  | closest-(corner|side)⏎  | col-resize|collapse⏎  | color(-stop|-burn|-dodge)?⏎  | column((-count|-gap|-reverse|-rule(-color|-width)?|-width)|s)?⏎  | common-ligatures|condensed|consider-shifts|contain⏎  | content(-box|s)?⏎  | contextual|contrast|cover⏎  | crisp(-e|E)dges⏎  | crop⏎  | cross(hair)?⏎  | da(rken|shed)⏎  | default|dense|diagonal-fractions|difference|disabled⏎  | discretionary-ligatures|disregard-shifts⏎  | distribute(-all-lines|-letter|-space)?⏎  | dotted|double|drop-shadow⏎  | (nwse|nesw|ns|ew|sw|se|nw|ne|w|s|e|n)-resize⏎  | ease(-in-out|-in|-out)?⏎  | element|ellipsis|embed|end|EndColorStr|evenodd⏎  | exclu(de(-ruby)?|sion)⏎  | expanded⏎  | (extra|semi|ultra)-(condensed|expanded)⏎  | farthest-(corner|side)?⏎  | fill(-box|-opacity)?⏎  | filter|first|fixed|flat⏎  | fit-content⏎  | flex((-basis|-end|-grow|-shrink|-start)|box)?⏎  | flip|flood-color⏎  | font(-size(-adjust)?|-stretch|-weight)?⏎  | forwards⏎  | from(-image)?⏎  | full-width|geometricPrecision|glyphs|gradient|grayscale⏎  | grid(-height)?⏎  | groove|hand|hanging|hard-light|height|help|hidden|hide⏎  | historical-(forms|ligatures)⏎  | horizontal(-tb)?⏎  | hue⏎  | ideograph(-alpha|-numeric|-parenthesis|-space|ic)⏎  | inactive|include-ruby|infinite|inherit|initial⏎  | inline(-block|-box|-flex(box)?|-line-height|-table)?⏎  | inset|inside⏎  | inter(-ideograph|-word|sect)⏎  | invert|isolat(e|ion)|italic⏎  | jis(04|78|83|90)⏎  | justify(-all)?⏎  | keep-all⏎  | large[r]?⏎  | last|left|letter-spacing⏎  | light(e[nr]|ing-color)⏎  | line(-edge|-height|-through)?⏎  | linear(-gradient|RGB)?⏎  | lining-nums|list-item|local|loose|lowercase|lr-tb|ltr⏎  | lumin(osity|ance)|manual⏎  | margin(-bottom|-box|-left|-right|-top)?⏎  | marker(-offset|s)?⏎  | mathematical⏎  | max-(content|height|lines|size|width)⏎  | medium|middle⏎  | min-(content|height|width)⏎  | miter|mixed|move|multiply|newspaper⏎  | no-(change|clip|(close|open)-quote|(common|discretionary|historical)-ligatures|contextual|drop|repeat)⏎  | none|nonzero|normal|not-allowed|nowrap|oblique⏎  | offset(-after|-before|-end|-start)?⏎  | oldstyle-nums|opacity|open-quote⏎  | optimize(Legibility|Precision|Quality|Speed)⏎  | order|ordinal|ornaments⏎  | outline(-color|-offset|-width)?⏎  | outset|outside|over(line|-edge|lay)⏎  | padding(-bottom|-box|-left|-right|-top)?⏎  | page|painted|paused⏎  | perspective-origin⏎  | petite-caps|pixelated|pointer⏎  | pre(-line|-wrap)?⏎  | preserve-3d⏎  | progid:DXImageTransform.Microsoft.(Alpha|Blur|dropshadow|gradient|Shadow)⏎  | progress⏎  | proportional-(nums|width)⏎  | radial-gradient|recto|region|relative⏎  | repeat(-[xy])?⏎  | repeating-(linear|radial)-gradient⏎  | replaced|reset-size|reverse|ridge|right⏎  | round⏎  | row(-resize|-reverse)?⏎  | run-in⏎  | ruby(-base|-text)?(-container)?⏎  | rtl|running|saturat(e|ion)|screen⏎  | safe⏎  | scroll(-position|bar)?⏎  | separate|sepia⏎  | scale-down⏎  | shape-(image-threshold|margin|outside)⏎  | show⏎  | sideways(-lr|-rl)?⏎  | simplified⏎  | slashed-zero|slice⏎  | small(-caps|er)?⏎  | smooth|snap|solid|soft-light⏎  | space(-around|-between|-evenly)?⏎  | span|sRGB⏎  | stack(ed-fractions)?⏎  | start(ColorStr)?⏎  | static⏎  | step-(end|start)⏎  | sticky⏎  | stop-(color|opacity)⏎  | stretch|strict⏎  | stroke(-box|-dash(array|offset)|-miterlimit|-opacity|-width)?⏎  | style(set)?⏎  | stylistic⏎  | sub(grid|pixel-antialiased|tract)?⏎  | super|swash⏎  | table(-caption|-cell|(-column|-footer|-header|-row)-group|-column|-row)?⏎  | tabular-nums|tb-rl⏎  | text((-bottom|-(decoration|emphasis)-color|-indent|-(over|under|after|before)-edge|-shadow|-size(-adjust)?|-top)|field)?⏎  | thi(ck|n)⏎  | titling-ca(ps|se)⏎  | to[p]?⏎  | touch|traditional⏎  | transform(-origin)?⏎  | under(-edge|line)?⏎  | unicase|unsafe|unset|uppercase|upright⏎  | use-(glyph-orientation|script)⏎  | verso⏎  | vertical(-align|-ideographic|-lr|-rl|-text)?⏎  | view-box⏎  | viewport-fill(-opacity)?⏎  | visibility⏎  | visible(Fill|Painted|Stroke)?⏎  | wait|wavy|weight|whitespace|width|word-spacing⏎  | wrap(-reverse)?⏎  | x{1,2}-(large|small)⏎  | z-index|zero⏎  | zoom(-in|-out)?⏎  | ((?xi:⏎    arabic-indic | armenian | bengali | cambodian | circle⏎  | cjk-decimal | cjk-earthly-branch | cjk-heavenly-stem | decimal-leading-zero⏎  | decimal | devanagari | disclosure-closed | disclosure-open | disc⏎  | ethiopic-numeric | georgian | gujarati | gurmukhi | hebrew⏎  | hiragana-iroha | hiragana | japanese-formal | japanese-informal⏎  | kannada | katakana-iroha | katakana | khmer⏎  | korean-hangul-formal | korean-hanja-formal | korean-hanja-informal | lao⏎  | lower-alpha | lower-armenian | lower-greek | lower-latin | lower-roman⏎  | malayalam | mongolian | myanmar | oriya | persian⏎  | simp-chinese-formal | simp-chinese-informal⏎  | square | tamil | telugu | thai | tibetan⏎  | trad-chinese-formal | trad-chinese-informal⏎  | upper-alpha | upper-armenian | upper-latin | upper-roman⏎))⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)(?=[\s;{),/])
+r	\b(?i:sans-serif|serif|monospace|fantasy|cursive|system-ui)\b(?=\s*[;,\n}{])
+r	\b(true|false|null)\b
+r	\b(var)(?=\()
+r	\b(zip|variable-exists|unquote|unitless|unit|unique-id|type-of|transparentize|to-upper-case|to-lower-case|tan|str-slice|str-length|str-insert|str-index|sqrt|spin|softlight|sin|simple-selectors|set-nth|selector-unify|selector-replace|selector-parse|selector-nest|selector-extend|selector-append|screen|scale-color|saturation|saturate|round|rgba|rgb|replace|red|random|quote|pow|pi|percentage|overlay|opacify|nth|negation|multiply|mod|mixin-exists|mix|min|max|map-values|map-remove|map-merge|map-keys|map-has-key|map-get|luma|list-separator|lightness|lighten|length|keywords|join|isnumber|is-superselector|is-bracketed|invert|inspect|index|if|ie-hex-str|hue|hsvvalue|hsvsaturation|hsvhue|hsva|hsv|hsla|hsl|hardlight|greyscale|green|grayscale|global-variable-exists|get-function|function-exists|format|floor|feature-exists|fadeout|fadein|fade|extract|exclusion|escape|e|difference|desaturate|data-uri|darken|cos|convert|contrast|content-exists|complement|comparable|color|change-color|ceil|call|calc|blue|average|atan|asin|argb|append|alpha|adjust-hue|adjust-color|acos|abs)(?=\()
+r	\b(((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))(\.))?([a-z_-]+)(?=\()
+r	([a-zA-Z_-]+)\s+(\+)\s+([a-zA-Z_-]+(?=\s|(?m:$)|;))|(\+)\s+([a-zA-Z_-]+(?=\s|(?m:$)|;))|([a-zA-Z_-]+)\s+(\+)
+r	/|\*|\-\-|\-|\+\+|\+|~
+r	(?m:$)|%|~|===|==|=|!=|!==|<=|>=|<<=|>>=|>>>=|<>|<|>|!|&&|\|\||\?\:|%=|\+=|\-=|&=|\bnot\b|\bor\b|\band\b|\bwhen\b
+r	(?:\s*)\b(not|or|and|when|from|to|through|in)(?=\s)
+r	[-+](?=\s*\d)
+r	\s*([-+])(?=\d)
+r	([-+]?)(\d*(\.)\d+(?:[eE][-+]?\d+)?|\d+[eE][-+]?\d+)
+r	([-+]?)(\d+)
+r	\b[^\s'"]+\b
+r	\b(?i:aqua|black|blue|fuchsia|gray|green|lime|maroon|navy|olive|orange|purple|red|silver|teal|white|yellow)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(?i:aliceblue|antiquewhite|aquamarine|azure|beige|bisque|blanchedalmond|blueviolet|brown|burlywood|cadetblue|chartreuse|chocolate|coral|cornflowerblue|cornsilk|crimson|cyan|darkblue|darkcyan|darkgoldenrod|darkgray|darkgreen|darkgrey|darkkhaki|darkmagenta|darkolivegreen|darkorange|darkorchid|darkred|darksalmon|darkseagreen|darkslateblue|darkslategray|darkslategrey|darkturquoise|darkviolet|deeppink|deepskyblue|dimgray|dimgrey|dodgerblue|firebrick|floralwhite|forestgreen|gainsboro|ghostwhite|gold|goldenrod|greenyellow|grey|honeydew|hotpink|indianred|indigo|ivory|khaki|lavender|lavenderblush|lawngreen|lemonchiffon|lightblue|lightcoral|lightcyan|lightgoldenrodyellow|lightgray|lightgreen|lightgrey|lightpink|lightsalmon|lightseagreen|lightskyblue|lightslategray|lightslategrey|lightsteelblue|lightyellow|limegreen|linen|magenta|mediumaquamarine|mediumblue|mediumorchid|mediumpurple|mediumseagreen|mediumslateblue|mediumspringgreen|mediumturquoise|mediumvioletred|midnightblue|mintcream|mistyrose|moccasin|navajowhite|oldlace|olivedrab|orangered|orchid|palegoldenrod|palegreen|paleturquoise|palevioletred|papayawhip|peachpuff|peru|pink|plum|powderblue|rebeccapurple|rosybrown|royalblue|saddlebrown|salmon|sandybrown|seagreen|seashell|sienna|skyblue|slateblue|slategray|slategrey|snow|springgreen|steelblue|tan|thistle|tomato|turquoise|violet|wheat|whitesmoke|yellowgreen)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(?i:currentColor|transparent)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	-(?:webkit|moz|ms|o)-
+r	\b(filter)(?=\()
+r	\b(counter)(?=\()
+r	\b(counters)(?=\()
+r	\b(symbols)(?=\()
+r	\b(format)(?=\()
+r	\b(local)(?=\()
+r	\b(matrix3d|scale3d|matrix|scale)(?=\()
+r	\b(translate(3d)?)(?=\()
+r	\b(translate[XY])(?=\()
+r	\b(rotate[XYZ]?|skew[XY])(?=\()
+r	\b(skew)(?=\()
+r	\b(translateZ|perspective)(?=\()
+r	\b(rotate3d)(?=\()
+r	\b(scale[XYZ])(?=\()
+r	\b(cubic-bezier)(?=\()
+r	\b(steps)(?=\()
+r	\b(rect)(?=\()
+r	\b(inset)(?=\()
+r	\b(circle|ellipse)(?=\()
+r	\b(polygon)(?=\()
+r	\b(toggle)(?=\()
+r	\b(repeat)(?=\()
+r	(?xi)⏎    (u\+)⏎    ([0-9a-f?]{1,6}⏎    (?:(-)[0-9a-f]{1,6})?)
+r	(?=\s*(\)|(?m:$)))
+r	(?=[,\)])
+r	(?x)⏎(⏎  (?:⏎    (-webkit-|-o-)?⏎    (?:min-|max-)?⏎    (-moz-)?⏎    (?:⏎      (?:device-)?(?:height|width|aspect-ratio|pixel-ratio)⏎      |color(?:-index)?|monochrome|resolution⏎    )⏎  )⏎  |grid|scan|orientation⏎)\s*(:)?
+r	\b(portrait|landscape|progressive|interlace)
+r	\s*(\d+)(/)(\d+)
+r	(\$)([a-zA-Z0-9_-][\w-]*)\s*(:)
+r	((?:--(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))+|-?(?:[[_a-zA-Z][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))(?:[[-\w][\p{L}\p{M}\p{S}\p{N}&&[[:^ascii:]]]]|(?:\\\h{1,6}[ \t\n\f]?|\\[^\n\f\h]))*))\s*(:)
+r	\b(rgba?)(?=\()
+r	\b(hsla?|hwb)(?=\()
+r	\b(gray)(?=\()
+r	\b(device-cmyk)(?=\()
+r	\b(color)(?=\()
+r	(#)(\h{3}|\h{6})\b
+r	(#)(\h{4}|\h{8})\b
+r	\b(attr)(?=\()
+r	\b(calc)(?=\()
+r	\b(?i:clamp|max|min)(?=\()
+r	\b(cross-fade)(?=\()
+r	\b(blur)(?=\()
+r	\b(brightness|contrast|grayscale|invert|opacity|saturate|sepia)(?=\()
+r	\b(drop-shadow)(?=\()
+r	\b(hue-rotate)(?=\()
+r	\b((?:repeating-)?conic-gradient)(?=\()
+r	\b((?:repeating-)?linear-gradient)(?=\()
+r	\b((?:repeating-)?radial-gradient)(?=\()
+r	\b(image)(?=\()
+r	\b(image-set)(?=\()
+r	\b(minmax)(?=\()
+r	\b(red|green|blue|alpha|a)(?=\()
+r	\b(hue|h)(?=\()
+r	\b(saturation|lightness|whiteness|blackness|[slwb])(?=\()
+r	\b(tint|shade)(?=\()
+r	\b(blenda|blend)(?=\()
+r	\\\s*\n
+r	\\(?:\h{1,6}|.)
+r	(https?|ftp)://
+r	(?=,)
+r	\b(cyclic|numeric|alphabetic|symbolic|fixed)\b
+r	\b(end|middle|start)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\bauto(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\bround(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\bat(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(top|right|bottom|left|center|closest-side|farthest-side)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(nonzero|evenodd)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(auto-fill|auto-fit)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(max-content|min-content|auto)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b[^\s'"\(\)]+\b
+r	[-+*/]
+r	\b(?i:at|from)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(?i:bottom|center|left|right|top)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\bto(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(bottom|left|right|top)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(at|circle|ellipse)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	(?x)\b(⏎    left⏎  | center⏎  | right⏎  | top⏎  | bottom⏎  | closest-corner⏎  | closest-side⏎  | farthest-corner⏎  | farthest-side⏎)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	([0-9]+)(x)
+r	\b(auto|max-content|min-content)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b(?i:rgb|hsl|hwb)(?=[[^-_\p{L}\p{N}\\]&&[[:ascii:]]]|\Z)
+r	\b((?xi:⏎    arabic-indic | armenian | bengali | cambodian | circle⏎  | cjk-decimal | cjk-earthly-branch | cjk-heavenly-stem | decimal-leading-zero⏎  | decimal | devanagari | disclosure-closed | disclosure-open | disc⏎  | ethiopic-numeric | georgian | gujarati | gurmukhi | hebrew⏎  | hiragana-iroha | hiragana | japanese-formal | japanese-informal⏎  | kannada | katakana-iroha | katakana | khmer⏎  | korean-hangul-formal | korean-hanja-formal | korean-hanja-informal | lao⏎  | lower-alpha | lower-armenian | lower-greek | lower-latin | lower-roman⏎  | malayalam | mongolian | myanmar | oriya | persian⏎  | simp-chinese-formal | simp-chinese-informal⏎  | square | tamil | telugu | thai | tibetan⏎  | trad-chinese-formal | trad-chinese-informal⏎  | upper-alpha | upper-armenian | upper-latin | upper-roman⏎)|none)\b
+r	[-+*](?=\s)
+r	(?x)\b(⏎    (?i:em|ex|ch|rem)⏎  | (?i:vw|vh|vmin|vmax)⏎  | (?i:cm|mm|q|in|pt|pc|px|fr)⏎  | (?i:deg|grad|rad|turn)⏎  | (?i:s|ms)⏎  | (?i:Hz|kHz)⏎  | (?i:dpi|dpcm|dppx)⏎)\b
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+i	3
+i	4
+i	5
+i	11
+i	6
+i	12
+i	7
+i	8
+i	9
+i	13
+i	14
+m	2		1=2			
+c						frontmatter
+m	3	3,4		+15,85:2	16	
+c						comment-block
+m	4	5		+17		
+c						comment-line
+m	5	5		+18		
+c						selectors
+m	6		1=6	+19		
+m	7		1=7	+20		
+m	8		1=8	+21		
+m	9		1=8	+22		
+m	10		1=8	+23		
+m	11		1=8	+24		
+m	12		1=8	+25		
+m	13		1=9,10	+26		
+m	14		1=11,10	+27		
+m	15		0=12;1=13	+28		
+m	16			+29		
+i	30
+i	31
+m	17		0=14;1=15			
+c						keyframe-operators
+m	18	16				
+i	10
+i	32
+c						interpolated-selectors
+m	19		1=17	+33		
+m	20		1=17	+34		
+m	21		1=17	+35		
+m	22		1=17	+36		
+m	23		1=17	+37		
+c						custom-element-selectors
+m	24		1=18	+38		
+m	25		1=18	+39		
+m	26		1=18	+40		
+m	27		1=8	+41		
+m	28		1=18	+42		
+c						comma-delimiter
+m	2		1=19			
+c						sass-mixin-directives
+m	29		1=20;2=21	+43		
+m	30		1=22;2=21	+44		
+c						properties
+i	5
+i	4
+m	31		1=23;2=24,25	+45		
+m	32	24,25		+46		
+m	33	24,25		+47		
+m	34		0=24;1=26;2=25	+48		
+m	35		0=27;1=17	+49		
+m	36		0=24,28;1=29;2=30	+50		
+m	37	24,25		+51		
+m	38		0=24,31;1=32;2=17;3=33;4=34;5=17;7=35	+52		
+m	39	36,31		+53		
+c						at-rules
+m	40	37	1=21	+54		
+m	41	37	1=21	+55		
+m	42	38	1=21	+56		
+m	43	39	1=21	+57		
+m	44	40	1=21	+58		
+m	45	41	1=21			
+m	46	42	1=21	+59		
+m	47		1=43;2=21;4=20	+60		
+m	48		0=22;1=43;2=21;5=44;6=45	+61		
+m	49	46	1=21	+62		
+m	50		1=47;2=21	+63		
+m	51		1=48;2=49	+64		
+m	52		1=50;2=49;3=51;4=52	+65		
+m	53			+66		
+m	54		1=53;2=49	+67		
+m	55		1=54;2=49	+68		
+m	56		1=55;2=49	+69		
+m	57		1=56;2=49	+70		
+m	58		1=57;2=49;3=58	+71		
+m	59		1=59;2=49;3=10;4=60	+72		
+m	60		1=61;2=49	+73		
+m	61		1=62;2=21	+74		
+c						css-modules
+m	62	14,63	1=10	+75		
+c		3				
+m	3		0=3,64	<		
+c						
+m	63			<		
+c	65					
+m	64	5		<		
+m	65		1=5			
+c	66					
+m	66			<		
+c	14					
+i	76
+c	14					
+m	67	67		+77		
+i	76
+c	14					
+i	76
+c	14					
+i	76
+c	14					
+i	76
+c	14					
+i	76
+c	14					
+i	76
+c	14					
+m	68	9				
+i	78
+i	76
+c	14					
+m	68	11				
+i	78
+i	76
+c	14					
+m	68	68				
+i	78
+i	76
+c	14					
+m	69	10		+79		
+i	76
+c						pseudo-elements
+m	70	69	1=10;2=10;3=26			
+c						pseudo-classes
+m	71	60	1=10	+80		
+m	72	60	1=10	+81		
+m	73	60	1=10	+82		
+m	74	60	1=10	+83		
+m	75	60	1=10;2=26	+84		
+m	76	14,60	1=10			
+m	77	14,63	1=10	+85		
+m	78	14,63	1=10			
+c						numeric-values
+i	86
+i	87
+i	88
+i	89
+i	90
+i	91
+i	92
+c	14,32					
+i	93
+c	14,32					
+i	93
+c	14,32					
+i	93
+c	14,32					
+i	93
+c	14,32					
+i	93
+c	14					
+i	76
+c	14					
+i	76
+c	14					
+i	76
+c	14					
+i	76
+c	14					
+i	76
+c	70					
+m	79			<		
+i	103
+c	71					
+m	79			<		
+i	104
+c	72					
+m	80			<		
+i	96
+c						
+m	81			<		
+m	82	23		+105		
+m	0			<		
+c						
+i	106
+c						
+i	106
+c						
+i	106
+c						
+i	106
+c						
+i	106
+c						
+i	106
+c						
+i	106
+c	73					
+i	94
+i	10
+m	79			<		
+m	83	74		+107		
+c	75					
+m	79			<		
+i	95
+c	75					
+m	79			<		
+i	95
+c	75					
+m	79			<		
+i	95
+c	75					
+m	79			<		
+i	95
+c	76					
+m	79			<		
+m	84	77				
+i	6
+i	9
+c	70					
+m	80			<		
+m	85	33		+108		
+c	71					
+m	80			<		
+m	85	33		+109		
+c	75					
+m	80			<		
+i	96
+c	78					
+m	80	79		<		
+m	86		1=80;2=81;3=82			
+m	87	83		+110		
+m	88		1=84;2=33	+111		
+i	4
+i	5
+i	97
+c	85					
+m	80			<		
+m	89		1=86,87;2=88	+112		
+i	4
+i	5
+i	97
+c	89					
+i	4
+i	5
+m	79			<		
+c						
+m	79			<		
+m	90		1=90;2=49	+113		
+c	91					
+m	79			<		
+i	4
+i	5
+i	98
+i	99
+i	100
+i	101
+i	10
+c	92					
+m	79			<		
+m	91		0=93;1=33;2=94;3=35			
+i	4
+i	5
+i	97
+i	98
+i	114
+c	95					
+m	80			<		
+i	4
+i	5
+i	78
+m	92		1=96			
+m	93		1=97			
+c	98					
+i	114
+m	79			<		
+c	99					
+m	79			<		
+i	97
+i	98
+i	4
+i	5
+c	100					
+i	4
+i	5
+m	80			<		
+c	101					
+m	79			<		
+i	102
+i	115
+c						
+m	79			<		
+c	14,86					
+m	85	88		+116		
+m	80	79		<		
+c						selector-parts
+m	2		1=2	<		
+m	94		1=15	<		
+m	95			<		
+m	96			<		
+m	97			<		
+i	4
+i	30
+i	31
+m	98			<		
+m	99			<		
+c						
+m	68	67				
+i	78
+i	76
+c						sass-interpolation
+m	100		1=17;2=33	+117		
+c	102					
+m	101	10		<		
+i	118
+m	102	67				
+m	103		1=103	+119		
+m	104		1=104			
+c	14,86					
+m	85	88		+120		
+m	0			<		
+i	76
+c	14,86					
+m	85	88		+121		
+m	0			<		
+i	76
+c	14,86					
+m	85	88		+122		
+m	0			<		
+i	76
+c	14,86					
+m	85	88		+123		
+m	0			<		
+i	76
+c	14					
+i	76
+c	14,86					
+m	85	88		+124		
+m	0			<		
+c						angle-type
+m	105	109	1=105;2=106;3=107;4=108	+132		
+m	106	110	1=105;2=106;3=108	+132		
+m	107	110,106		+132		
+c						frequency-type
+m	108	109	1=105;2=106;3=107;4=108	+132		
+m	109	110	1=105;2=106;3=108	+132		
+c						length-type
+m	110	109	1=105;2=106;3=107;4=108	+132		
+m	111	110	1=105;2=106;3=108	+132		
+m	107	110,106		+132		
+c						resolution-type
+m	112	109	1=105;2=106;3=107;4=108	+132		
+m	113	110	1=105;2=106;3=108	+132		
+c						time-type
+m	114	109	1=105;2=106;3=107;4=108	+132		
+m	115	110	1=105;2=106;3=108	+132		
+c						percentage-type
+m	116	109	1=105;2=106;3=107;4=108	+132		
+m	117	110	1=105;2=106;3=108	+132		
+c						number-type
+i	133
+i	134
+c						interpolated-selector-body
+m	118	33		+135		
+i	76
+c						sass-variables
+m	119	34	2=44;3=45;4=17			
+i	78
+c						sass-script-expression
+i	5
+i	4
+i	10
+i	127
+i	137
+i	32
+i	94
+i	128
+i	129
+i	131
+i	78
+m	120	111				
+i	97
+i	136
+c						property-values
+m	121	1				
+m	122	112				
+m	84	77				
+m	123	105				
+i	10
+i	138
+i	5
+i	4
+i	139
+i	140
+i	141
+i	32
+i	137
+i	125
+i	97
+i	127
+i	94
+i	128
+i	129
+i	78
+i	130
+i	131
+m	2		1=2			
+m	68	113				
+c						literal-string
+m	124	114		+142		
+m	125	114		+143		
+c						url-function
+m	126	87		+144		
+c						url-prefix-function
+m	127	115		+145		
+c						domain-function
+m	128	116		+146		
+c						regexp-function
+m	129	117		+147		
+c						at-supports-operators
+m	130	118				
+c						sass-mixin-def
+m	85	33		+148		
+c						sass-mixin-call
+m	85	33		+149		
+c		72				
+m	131			<		
+i	5
+i	4
+i	32
+i	125
+i	126
+i	127
+i	94
+i	128
+i	129
+m	132	113				
+i	97
+i	130
+i	131
+i	10
+m	79			<		
+c						property-value-wrapper
+m	133		1=72	<		
+m	134			<		
+m	135		1=23	+150		
+m	0			<		
+c						
+m	79			<		
+i	4
+i	5
+i	10
+i	126
+i	94
+i	128
+i	129
+i	78
+i	127
+i	136
+i	131
+c	119					
+m	136	35		<		
+i	10
+m	35	120	1=17	+151		
+c	121					
+i	4
+i	5
+i	94
+i	128
+i	131
+i	10
+i	96
+i	97
+m	68	122				
+i	6
+i	9
+m	136	35		<		
+c						
+m	79			<		
+i	4
+i	94
+i	128
+i	131
+i	10
+m	68	81				
+c						
+m	137	35		<		
+m	82	23				
+i	4
+i	5
+i	94
+i	128
+i	131
+i	10
+i	96
+c	123					
+m	136	124		<		
+i	97
+i	136
+c	125					
+m	80			<		
+i	114
+c						media-query
+i	4
+i	5
+m	138	126				
+m	139	127				
+m	140	97				
+m	85	88		+152		
+c						at-supports-parens
+m	85	88		+153		
+c	123					
+m	136	124		<		
+i	97
+c	32					
+m	141	35		<		
+i	95
+c						qualified-name
+m	142		1=58;2=128;3=129			
+c						
+m	143	113				
+i	97
+m	144			<		
+c	123					
+m	136	124		<		
+i	126
+i	136
+c	123					
+m	136	124		<		
+m	140	2				
+i	6
+i	9
+c	123					
+m	136	124		<		
+m	145	130				
+i	126
+c	123					
+m	136	124		<		
+m	146	130				
+m	147		1=110;2=105;3=106;4=108;5=110;6=105;7=106			
+m	148	131				
+i	126
+i	134
+c	123					
+m	136	124		<		
+i	6
+i	97
+c						property-value-constants
+m	149	132				
+m	150	133				
+m	151	111				
+c						var-function
+m	152	134		+154		
+c						sass-maps
+m	85		0=33	+155		
+c						sass-functions
+m	153		1=135	+156		
+c						sass-custom-functions
+m	154	135	2=44;3=45	+157		
+c						unquoted-concatenated-string
+m	155		1=113;2=74;3=113;4=74;5=113;6=113;7=74			
+c						sass-operators
+m	156	136				
+m	157	74				
+m	158		1=74			
+c						maybe-illegal-operator
+m	159	137		<		
+m	160		1=137	<		
+m	0			<		
+c						float-type
+m	161	109	1=105;2=106;3=107	+132		
+c						integer-type
+m	162	110	1=105;2=106	+132		
+c						
+m	141	35		<		
+i	95
+c						unquoted-string
+m	163	113				
+c						color-values
+i	158
+i	159
+m	164	138				
+m	165	139				
+m	166	140				
+c						vendor-prefix
+m	167	26				
+c						builtin-functions
+i	160
+i	161
+i	162
+i	163
+i	164
+i	165
+i	166
+i	167
+i	98
+i	126
+i	168
+m	168	141		+169		
+m	169	142		+170		
+m	170	142		+171		
+m	171	142		+172		
+m	172	143		+173		
+m	173	143		+174		
+m	174	144		+175		
+m	175	144		+176		
+m	176	144		+177		
+m	177	144		+178		
+m	178	144		+179		
+m	179	144		+180		
+m	180	144		+181		
+m	181	144		+182		
+m	182	145		+183		
+m	183	145		+184		
+m	184	146		+185		
+m	185	146		+186		
+m	186	146		+187		
+m	187	146		+188		
+m	188	147		+189		
+m	189	148		+190		
+c						line-names
+m	69	149		+191		
+c						unicode-range
+m	190	153	1=150;2=151;3=152			
+c	154					
+m	124	155		<		
+i	192
+c	156					
+m	125	155		<		
+i	192
+c	86					
+i	193
+m	85	88		+194		
+c	86					
+i	193
+m	85	88		+195		
+c	86					
+i	193
+m	85	88		+196		
+c	86					
+i	193
+m	85	88		+197		
+c	119					
+m	136	35		<		
+i	10
+m	35	120	1=17	+199		
+c	121					
+i	198
+i	10
+i	96
+i	97
+m	68	122				
+i	6
+m	136	35		<		
+c		72				
+m	191			<		
+i	96
+c						
+m	192			<		
+m	82	23				
+m	120	111				
+i	96
+c						
+m	136	124		<		
+i	4
+i	5
+m	193		1=157;2=26;3=26;4=23			
+m	194	132				
+m	195		1=110,106;2=105;3=110,106			
+i	198
+i	32
+c	123					
+m	136	124		<		
+i	102
+i	115
+i	4
+i	5
+i	12
+c	86					
+i	193
+m	85	88		+200		
+c	123,158					
+m	136		0=35	<		
+m	196		0=34;1=17;3=23			
+m	197		1=120;2=23			
+i	96
+c	71					
+i	201
+c	86					
+i	201
+c						color-functions
+m	198	159		+202		
+m	199	159		+203		
+m	200	159		+204		
+m	201	159		+205		
+m	202	159		+206		
+c						color-hex-values
+m	203	161	1=160			
+m	204	162	1=160			
+c						attr-function
+m	205	163		+207		
+c						calc-function
+m	206	164		+208		
+m	207	164		+209		
+c						cross-fade-function
+m	208	165		+210		
+c						filter-functions
+m	209	141		+211		
+m	210	141		+212		
+m	211	141		+213		
+m	212	141		+214		
+c						gradient-functions
+m	213	166		+215		
+m	214	166		+216		
+m	215	166		+217		
+c						image-function
+m	216	165		+218		
+c						image-set-function
+m	217	165		+219		
+c						minmax-function
+m	218	148		+220		
+c						color-adjuster-functions
+m	219	159		+221		
+m	220	159		+222		
+m	221	159		+223		
+m	222	159		+224		
+m	223	159		+225		
+c	86					
+i	193
+m	85	88		+226		
+c	86					
+i	193
+m	85	88		+227		
+c	86					
+i	193
+m	85	88		+228		
+c	86					
+i	193
+m	85	88		+229		
+c	86					
+i	193
+m	85	88		+230		
+c	86					
+i	193
+m	85	88		+231		
+c	86					
+i	193
+m	85	88		+232		
+c	86					
+i	193
+m	85	88		+233		
+c	86					
+i	193
+m	85	88		+234		
+c	86					
+i	193
+m	85	88		+235		
+c	86					
+i	193
+m	85	88		+236		
+c	86					
+i	193
+m	85	88		+237		
+c	86					
+i	193
+m	85	88		+238		
+c	86					
+i	193
+m	85	88		+239		
+c	86					
+i	193
+m	85	88		+240		
+c	86					
+i	193
+m	85	88		+241		
+c	86					
+i	193
+m	85	88		+242		
+c	86					
+i	193
+m	85	88		+243		
+c	86					
+i	193
+m	85	88		+244		
+c	86					
+i	193
+m	85	88		+245		
+c	86					
+i	193
+m	85	88		+246		
+c	86					
+i	193
+m	85	88		+247		
+c						
+m	68	167				
+m	101	168		<		
+c						string-content
+m	66	169		<		
+m	224	170				
+m	225	171				
+i	78
+c						function-notation-terminator
+m	136	123,124		<		
+c	123					
+m	97			<		
+i	126
+i	97
+m	226	113				
+i	198
+i	136
+c	123					
+m	97			<		
+i	126
+i	97
+m	226	113				
+i	198
+i	136
+c	123					
+m	97			<		
+i	126
+i	97
+m	226	113				
+i	198
+i	136
+c	123					
+m	97			<		
+i	126
+i	97
+i	198
+c						sass-value-expression
+i	5
+i	4
+i	10
+i	126
+i	94
+i	128
+i	129
+i	78
+i	131
+c						
+m	192			<		
+m	82	23				
+i	96
+c	123					
+m	97			<		
+i	126
+i	248
+m	227			+249		
+i	198
+c						function-arguments
+i	193
+m	85	88		+250		
+c	86					
+i	193
+m	85	88		+251		
+c	86					
+i	193
+m	85	88		+252		
+c	86					
+i	193
+m	85	88		+253		
+c	86					
+i	193
+m	85	88		+254		
+c	86					
+i	193
+m	85	88		+255		
+c	86					
+i	193
+m	85	88		+256		
+c	86					
+m	85	88		+257		
+m	0			<		
+c	86					
+m	85	88		+257		
+m	0			<		
+c	86					
+i	193
+m	85	88		+258		
+c	86					
+i	193
+m	85	88		+259		
+c	86					
+i	193
+m	85	88		+260		
+c	86					
+i	193
+m	85	88		+261		
+c	86					
+i	193
+m	85	88		+262		
+c	86					
+i	193
+m	85	172		+263		
+c	86					
+i	193
+m	85	88		+264		
+c	86					
+i	193
+m	85	88		+265		
+c	86					
+i	193
+m	85	88		+266		
+c	86					
+i	193
+m	85	88		+267		
+c	86					
+i	193
+m	85	88		+268		
+c	86					
+i	193
+m	85	88		+269		
+c	86					
+i	193
+m	85	88		+270		
+c	86					
+i	193
+m	85	88		+271		
+c	86					
+i	193
+m	85	88		+272		
+c	86					
+i	193
+m	85	88		+273		
+c	123					
+m	97			<		
+i	10
+i	126
+i	274
+i	97
+i	163
+i	198
+c	123					
+m	97			<		
+m	102	173,113				
+m	227			+275		
+i	126
+c	123					
+m	97			<		
+m	102	173,113				
+m	227			+276		
+i	126
+c	123					
+m	97			<		
+m	228	174				
+i	10
+i	126
+i	97
+i	274
+i	198
+c	123					
+m	97			<		
+i	126
+i	97
+i	198
+c	123					
+m	97			<		
+i	126
+i	198
+i	97
+i	136
+c	123					
+m	97			<		
+i	10
+i	161
+i	92
+i	126
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	161
+i	91
+i	88
+i	92
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	91
+i	88
+i	92
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	86
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	161
+i	86
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	88
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	161
+i	86
+i	92
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	161
+i	92
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	161
+i	92
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	161
+i	134
+m	229	175				
+i	198
+c	123					
+m	97			<		
+m	230	132				
+i	126
+i	161
+i	88
+i	198
+c	123					
+m	97			<		
+m	231	104				
+i	126
+i	161
+i	88
+i	91
+i	198
+c	123					
+m	97			<		
+m	232	104				
+m	233	132				
+i	126
+i	161
+i	88
+i	91
+i	198
+c	123					
+i	4
+m	97			<		
+i	10
+i	126
+i	88
+i	91
+i	161
+m	234	132				
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	161
+i	138
+i	125
+i	32
+i	137
+i	97
+i	198
+c	123					
+m	97			<		
+i	10
+i	161
+i	126
+i	88
+i	91
+i	167
+i	134
+i	140
+m	235	176				
+m	236	132				
+i	198
+c						custom-property-name
+m	36	28	1=29;2=30			
+c						
+m	97			<		
+i	96
+c	123,177					
+m	97			<		
+m	85	88		+277		
+i	4
+i	5
+i	10
+m	82	2				
+i	126
+i	167
+i	278
+i	168
+i	158
+i	159
+i	32
+i	134
+i	274
+i	97
+i	94
+i	128
+i	129
+i	78
+i	131
+m	237	113				
+c	123					
+m	97			<		
+i	10
+i	161
+i	126
+i	91
+i	92
+i	137
+i	198
+c	123					
+m	97			<		
+i	10
+i	161
+i	126
+i	86
+i	91
+i	92
+i	198
+c	123					
+m	97			<		
+i	10
+i	161
+i	126
+i	91
+i	92
+i	198
+c	123					
+m	97			<		
+i	10
+i	161
+i	168
+i	126
+i	137
+i	91
+i	92
+i	198
+c	123					
+m	97			<		
+i	10
+i	161
+i	168
+i	126
+i	137
+i	86
+i	92
+i	198
+c	123					
+m	97			<		
+i	126
+i	118
+i	97
+i	198
+m	102	67		+279		
+c	123					inside-calc-parens
+m	136	124		=132		
+i	4
+i	160
+i	161
+i	126
+i	32
+m	238	105				
+i	198
+m	85	88		+257		
+c	123					
+m	97			<		
+i	10
+i	126
+i	137
+i	274
+i	91
+i	97
+i	198
+i	136
+c	123					
+m	97			<		
+i	126
+i	161
+i	88
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	91
+i	92
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	88
+i	137
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	86
+i	198
+c	123					
+m	97			<		
+i	10
+m	239	178				
+m	240	132				
+i	137
+i	86
+i	88
+i	91
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	137
+i	86
+i	88
+i	91
+m	241	104				
+m	242	132				
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	137
+i	86
+i	88
+i	91
+m	243	104				
+m	244	132				
+i	198
+c	123					
+m	97			<		
+i	10
+i	126
+i	137
+i	274
+i	97
+i	198
+i	136
+c	123					
+m	97			<		
+i	10
+i	126
+i	137
+i	274
+i	89
+m	245	110	1=106;2=108			
+i	198
+i	97
+i	136
+c	123					
+m	97			<		
+i	10
+i	161
+i	126
+i	91
+i	88
+m	246	132				
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	278
+i	91
+i	92
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	278
+i	86
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	278
+i	91
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	91
+i	198
+c	123					
+m	97			<		
+i	126
+i	161
+i	137
+i	91
+m	247	179				
+i	198
+c						image-type
+i	162
+i	164
+i	165
+i	166
+i	98
+c						
+m	97			<		
+i	10
+i	126
+m	248	180				
+i	198
+c						
+m	97			<		
+i	10
+i	126
+i	97
+m	248	180				
+i	198
+c	123					
+m	136	124		<		
+i	95
+c						color-adjuster-operators
+m	249	105				
+m	238	137				
+c						
+m	250	108				
+m	97			<		
+i	10
+i	126
+i	125
+i	32
+i	137
+i	198

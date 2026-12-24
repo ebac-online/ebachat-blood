@@ -1,0 +1,100 @@
+s	source.vimhelp
+s	comment.line.modeline.vimhelp
+s	markup.heading.headline.vimhelp
+s	punctuation.definition.heading.1.setext.vimhelp
+s	punctuation.definition.heading.2.setext.vimhelp
+s	punctuation.definition.blockquote.begin.vimhelp
+s	punctuation.definition.link.begin.vimhelp
+s	markup.underline.link.vimhelp
+s	punctuation.definition.link.end.vimhelp
+s	punctuation.definition.constant.begin.vimhelp
+s	entity.name.reference.link.vimhelp
+s	punctuation.definition.constant.end.vimhelp
+s	variable.language.vimhelp
+s	punctuation.definition.link.option.begin.vimhelp
+s	markup.underline.link.option.vimhelp
+s	punctuation.definition.link.option.end.vimhelp
+s	punctuation.definition.link.command.begin.vimhelp
+s	markup.underline.link.command.vimhelp
+s	punctuation.definition.link.command.end.vimhelp
+s	markup.heading.header.vimhelp
+s	punctuation.definition.keyword.vimhelp
+s	variable.other.graphic.vimhelp
+s	constant.other.note.vimhelp
+s	constant.other.warning.vimhelp
+s	constant.other.deprecated.vimhelp
+s	constant.numeric.vimhelp
+s	markup.underline.link.key.vimhelp
+s	markup.underline.link.url.vimhelp
+s	markup.heading.1.setext.vimhelp
+s	markup.heading.2.setext.vimhelp
+s	markup.quote.vimhelp
+s	punctuation.definition.blockquote.end.vimhelp
+r	
+r	(?<=^\s*)(vim?|ex):\s*([a-z]+(=[^\s:]+)?(\s+|:))+
+r	^[-A-Z .][-A-Z0-9 .()_]*(?=\s+\*|(?m:$))
+r	^(===.*===)(?m:$)
+r	^(---.*---)(?m:$)
+r	(?:^| )(>)(?m:$)
+r	(?<!\\)(\|)([#-)!+-~]+)(\|)
+r	(\*)([#-)!+-~]+)(\*)(?:\s|(?m:$))
+r	\bVim version [0-9][0-9.a-z]*
+r	N?VIM REFERENCE.*
+r	(')([a-z]{2,}|t_..)(')
+r	(`)([^` \t]+)(`)
+r	(?<=^|[^a-z"\[])(`)([^`]+)(`)(?=[^a-z\t."']|(?m:$))
+r	(?<=\s*)(.*?)(?=\s?)(~)(?m:$)
+r	(.*) (?=`(?m:$))
+r	\b(note:?|Note:?|NOTE:?|Notes:?)\b
+r	\b(WARNING:?|Warning:)\b
+r	\b(DEPRECATED:?|Deprecated:)\b
+r	(\{)([-_a-zA-Z0-9'"*+/:%#=\[\]<>.,]+)(\})
+r	\[(range|line|count|offset|\+?cmd|(\+|-|)num|\+\+opt)\]
+r	\[(arg(uments)?|ident|addr|group)\]
+r	\[(readonly|fifo|socket|converted|crypted)\]
+r	<[-a-zA-Z0-9_]+>
+r	<[SCM]-.>
+r	CTRL-((SHIFT-)?.|Break|PageUp|PageDown|Insert|Del|\{char\})
+r	(META|ALT)-.
+r	\b(((https?|ftp|gopher)://|(mailto|file|news):)[^' 	<>"]+|(www|web|w3)[a-z0-9_-]*\.[a-z0-9._-]+\.[^' 	<>"]+)[a-zA-Z0-9/]
+r	\t|  
+r	^(<)
+r	^(?=\S)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+m	3		1=3	+3		
+m	4		1=4	+4		
+m	5		1=5	+5		
+m	6		1=6;2=7;3=8			
+m	7		1=9;2=10;3=11			
+m	8	12				
+m	9	12				
+m	10		1=13;2=14;3=15			
+m	11		1=16;2=17;3=18			
+m	12		1=16;2=17;3=18			
+m	13		1=19;2=20			
+m	14		1=21			
+m	15	22				
+m	16	23				
+m	17	24				
+m	18		1=9;2=25;3=11			
+m	19	25				
+m	20	25				
+m	21	25				
+m	22	26				
+m	23	26				
+m	24	26				
+m	25	26				
+m	26	27				
+c	28					
+m	27			<		
+c	29					
+m	27			<		
+c	30					
+m	28		1=31	<		
+m	29			<		

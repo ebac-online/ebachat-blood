@@ -1,0 +1,321 @@
+s	text.cmd-help
+s	constant.section-heading.cmd-help
+s	markup.heading.cmd-help
+s	string.section-heading.cmd-help
+s	meta.constructor.argument.css.section-heading.cmd-help
+s	keyword.other.argument.cmd-help
+s	constant.section-heading.inline-usage.cmd-help
+s	markup.heading.inline-usage.cmd-help
+s	string.section-heading.inline-usage.cmd-help
+s	meta.constructor.argument.css.section-heading.inline-usage.cmd-help
+s	constant.other.end-of-options.cmd-help
+s	entity.name.function.option.plus.cmd-help
+s	entity.name.function.option.cmd-help
+s	constant.character.escape.pathname.cmd-help
+s	variable.parameter.pathname.cmd-help
+s	meta.function.block.start.handlebars.pathname.cmd-help
+s	constant.other.keyword.cmd-help
+s	keyword.other.variable.cmd-help
+r	
+r	^
+r	(?=^([A-Z-]+)\(([0-9])\)\s.+\s\1\(\2\)(?m:$))
+r	# SYNTAX TEST "cmd-help.sublime-syntax"\n
+r	^\n(?m:$)
+r	(?=.*[\b])
+r	(?m:$)
+r	^(?=\S)
+r	^ {1,2}(?=\S)
+r	^ {3,8}(?=\S)
+r	^\t{1,2}(?=\S)
+r	(?=.*\e\[.*3[0-7].*(?<=[0-9])m)
+r	(?=.*\e\[.*9[0-7].*(?<=[0-9])m)
+r	(?=.*\e\[.*4[0-7].*(?<=[0-9])m)
+r	(?=.*\e\[.*10[0-7].*(?<=[0-9])m)
+r	(?=.*\e\[.*38;5;.*(?<=[0-9])m)
+r	(?=.*\e\[.*48;5;.*(?<=[0-9])m)
+r	(?=.*\e\[.*38;2;.*(?<=[0-9])m)
+r	(?=.*\e\[.*48;2;.*(?<=[0-9])m)
+r	(?=.)
+r	(?=.{1,40}\n)[A-Z][A-Za-z-]*\b( \(?[A-Za-z][A-Za-z-]*\b\)?)*:?\n
+r	---
+r	<[A-Za-z][0-9A-Za-z_-]*\b>(\.\.\.)?
+r	\[[A-Z][0-9A-Z_-]*\b\](\.\.\.)?
+r	{
+r	-(?=  )
+r	([A-Za-z][0-9A-Za-z_-]*\b) (\.\.\.)
+r	\n
+r	(?i:usage):(?=.+\n)
+r	--(?=\s)
+r	\+(?=[\s<\p{L}])
+r	-:(?=[ \t\n,=\[</:|])
+r	-[^[ \t\n,=\[</:|]]+
+r	,|\|
+r	(?=})
+r	(?=or\s)
+r	(?=or:)
+r	(/[0-9a-zA-Z._-]+)+/?(?=   |\t|\n)
+r	[0-9a-zA-Z._-]+(/[0-9a-zA-Z._-]+)+/?(?=   |\t|\n)
+r	~(/[0-9a-zA-Z._-]+)+/?(?=   |\t|\n)
+r	\.[0-9a-zA-Z._-]+(?=   |\t|\n)
+r	[a-z][0-9a-z_-]*\b(?=   |\t|\n)
+r	[a-z][0-9a-z_-]*\b(?=\s+-\s+\S)
+r	[a-z][0-9a-z_-]*\b\*(?=   |\t|\n)
+r	([a-z][0-9a-z_-]*\b), ([a-z][0-9a-z_-]*\b)(?=   |\t|\n)
+r	[A-Z][0-9A-Z_-]*\b(?=  )
+r	[A-Z][0-9A-Z_-]*\b(?=\s*:)
+r	\$[A-Z][0-9A-Z_-]*\b
+r	'[a-z][0-9a-z_-]*\b'
+r	 (bat)
+r	(positional arguments|optional arguments|required arguments|options):\n
+r	<.*?>
+r	[A-Z][0-9A-Z_-]*\b(:[A-Z][0-9A-Z_-]*\b)*
+r	[a-z]+
+r	=
+r	\[=|\[| \[|:\[
+r	:
+r	,
+r	(?=<)
+r	 
+r	(-[^[ \t\n,=\[</:|]]+)\[([^[ \t\n,=\[</:|]]+-)\]([^[ \t\n,=\[</:|]]+)
+r	}
+r	([a-z][0-9a-z_-]*\b) (-[^[ \t\n,=\[</:|]]+)
+r	([a-z][0-9a-z_-]*\b) \[(-[^[ \t\n,=\[</:|]]+)\]
+r	([a-z][0-9a-z_-]*\b) ([A-Z][0-9A-Z_-]*\b)(?= .*   |\t|\n)
+r	([a-z][0-9a-z_-]*\b) \[([A-Z][0-9A-Z_-]*\b)\]
+r	([a-z][0-9a-z_-]*\b) \[([A-Z][0-9A-Z_-]*\b)\[
+r	([a-z][0-9a-z_-]*\b) ([A-Z][0-9A-Z_-]*\b)\[
+r	([a-z][0-9a-z_-]*\b) \[(-[^[ \t\n,=\[</:|]]+) ([A-Z][0-9A-Z_-]*\b)\]
+r	([a-z][0-9a-z_-]*\b)\[(-[A-Z][0-9A-Z_-]*\b)\]
+r	([a-z][0-9a-z_-]*\b) \[([A-Za-z][0-9A-Za-z_-]*\b)\|
+r	([a-z][0-9a-z_-]*\b) <([A-Za-z][0-9A-Za-z_-]*\b)>
+r	([a-z][0-9a-z_-]*\b) \[([a-z][0-9a-z_-]*\b)\]
+r	([a-z][0-9a-z_-]*\b)=([A-Z][0-9A-Z_-]*\b)(?=   |\t|\n)
+r	, (?=\S)
+r	 \| 
+r	\|(?=-)
+r	 / 
+r	 (?=-)
+r	 or 
+r	  or  
+r	/
+r	\s+(?=-)
+r	, {2,3}(?=\S)
+r	[A-Za-z][0-9A-Za-z_-]*\b
+r	\|
+r	(?=])
+r	[A-Z][0-9A-Z_-]*\b\b
+r	[A-Za-z][0-9A-Za-z_-]*\b(?! \p{L})
+r	[A-Za-z][0-9A-Za-z_-]*\b(?= or )
+r	'[A-Za-z][0-9A-Za-z_-]*\b'
+r	[a-z][0-9a-z_-]*\b(?= .*   |\t|\n)
+r	[a-z][0-9a-z_-]*\b(?=.*  (?!.*\S  \S))(?!.*\.  )
+r	(\.\.\.)?
+r	\[=|\[
+r	,\[
+r	]
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1			=4		
+c				7		first-line-specials
+i	5
+m	2			+6		
+c				7		main-b
+m	1			+8,9		
+c				7		ignore-syntax-test-header
+m	3			=2		
+m	4			=2		
+c			*	7		
+i	143:2
+c						prototype
+i	10
+m	5			=11		
+c				7		line
+m	6			<		
+c				7		line-begin
+m	7			=12		
+m	8			=13		
+m	9			=14		
+m	10			=14		
+i	15
+c						color-escape-codes-sink
+m	11			=11		
+m	12			=11		
+m	13			=11		
+m	14			=11		
+m	15			=11		
+m	16			=11		
+m	17			=11		
+m	18			=11		
+c			*			sink
+c				7		indent-0
+i	16
+i	17
+i	18
+i	19
+i	15
+c				7		indent-1-2
+i	17
+i	16
+i	18
+i	19
+i	15
+c				7		indent-3-8
+i	17
+i	18
+i	19
+i	15
+c				7		else-pop
+i	20
+m	19			<		
+c				7		heading
+i	21
+m	20	1,2,3,4		=22		
+c				7		option-def-head
+i	23
+m	21			<		
+i	24
+c				7		argument-def
+m	22	5		=22		
+m	23	5		=22		
+m	24			=25		
+m	25	5		=22		
+m	26		1=5;2=5	=22		
+c				7		other-def
+i	26
+i	27
+i	28
+i	29
+c				7		eol-pop
+m	27			<		
+c				7		heading-specials
+m	28	6,7,8,9		=30		
+i	31
+c				7		then-pop
+m	0			<		
+c				7		option-def-specials
+m	29	10		=22		
+m	30	11		=32		
+m	31	12		=33		
+c				7		option-term
+i	34
+m	32	12		=33		
+c		5		7		curly-bracket-argument-def
+m	33			+35		
+m	34			=36		
+i	20
+c				7		other-def-escapes
+m	35			=22		
+m	36			=22		
+c				7		pathname-def
+m	37	13,14,15		=22		
+m	38	13,14,15		=22		
+m	39	13,14,15		=22		
+m	40	13,14,15		=22		
+c				7		keyword-def
+m	41	16		=22		
+m	42	16		=22		
+m	43	16		=22		
+m	44		1=16;2=16	=22		
+i	37
+c				7		variable-def
+m	45	17		=22		
+m	46	17		=22		
+m	47	17		=22		
+m	48	17		=22		
+c				7		maybe-bat
+m	49		1=16	=22		
+i	15
+c				7		python-argparse-headings
+m	50	1,2,3,4		=22		
+c				7		plus-option-post
+m	51	12,5		=22		
+m	52	12,5		=22		
+m	53	11		=33		
+i	15
+c				7		option-term-post
+i	38
+m	54			=39		
+m	55			=40		
+m	56			=41		
+m	57			=42		
+m	58			=43		
+m	59			=43		
+i	15
+c				7		option-term-optional-bits
+m	60		1=12;2=12;3=12	=33		
+c			2	7		de-scope-option-arg
+i	22
+c				7		
+m	61			=22		
+c				7		keyword-seq-def
+m	62		1=16	=22		
+m	63		1=16	=22		
+m	64		1=16	=22		
+m	65		1=16	=22		
+m	66		1=16	=22		
+m	67		1=16	=22		
+m	68		1=16	=22		
+m	69		1=16	=22		
+m	70		1=16	=22		
+m	71		1=16	=22		
+m	72		1=16	=22		
+m	73		1=16;2=5	=22		
+i	44
+c				7		option-term-connectors
+m	74			=45		
+m	75			=45		
+m	76			=45		
+m	77			=45		
+m	78			=45		
+m	79			=45		
+m	80			=45		
+m	81			=45		
+m	82			=45		
+m	83			=45		
+c				7		option-term+equals
+m	84	12,5		=46		
+m	51	12,5		=46		
+m	24			=47		
+i	15
+c		12,5		7		option-term+square-bracket
+m	85			+35		
+m	86			=48		
+c				7		option-term+colon
+m	51	12,5		=46		
+i	15
+c				7		option-term+comma
+m	51	12,5		=46		
+i	15
+c				7		option-term+space
+m	51	12,5		=46		
+m	87	12,5		=46		
+m	88	12,5		=46		
+m	89	12,5		=46		
+m	90	12,5		=46		
+m	24			=47		
+i	15
+c				7		keyword-def-seq-lax
+m	91	16		=22		
+m	92	16		=22		
+c				7		option-def-alt
+i	24
+i	15
+c				7		option-argument-post
+i	38
+m	93	12,5				
+m	94			=40		
+m	95			=40		
+m	54			=39		
+m	85			=43		
+i	15
+c		12,5		7		option-argument-curly-bracket
+m	33			+35		
+m	34			=49		
+c				7		
+m	96			=46		
+c				7		
+m	61			=46		

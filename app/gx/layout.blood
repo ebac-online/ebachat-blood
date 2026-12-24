@@ -1,0 +1,1073 @@
+/// Flexbox and block layout with Taffy's rules (taffy 0.15 `compute/flexbox.rs`, `block.rs`,
+/// `leaf.rs`), as GPUI runs it: in device pixels, border-box sizes. NaN is Taffy's `None`;
+/// +inf and -inf are the max-content and min-content available space.
+namespace gx
+
+pub const NIL: u32 = 0xffffffff
+priv const NONE: f32 = std.f32.NAN
+pub const MAXC: f32 = std.f32.INFINITY
+pub const MINC: f32 = std.f32.NEG_INFINITY
+
+pub const K_BOX: u8 = 0
+pub const K_TEXT: u8 = 1
+pub const K_FIXED: u8 = 2
+
+@derive(Copy)
+pub struct Size {
+    w: f32 = 0.0
+    h: f32 = 0.0
+}
+
+@derive(Copy)
+priv struct Slot {
+    kw: f32 = 0.0
+    kh: f32 = 0.0
+    aw: f32 = 0.0
+    ah: f32 = 0.0
+    w: f32 = 0.0
+    h: f32 = 0.0
+}
+
+@derive(Copy)
+pub struct Node {
+    parent: u32 = 0xffffffff
+    first: u32 = 0xffffffff
+    last: u32 = 0xffffffff
+    next: u32 = 0xffffffff
+    kids: u32 = 0
+    kind: u8 = 0
+    /// A layer is laid out and painted on its own, after everything else.
+    layer: bool = false
+    /// A virtual list places its items itself.
+    list: bool = false
+    /// A text input.
+    field: bool = false
+    /// The text, picture or input this node shows.
+    aux: u32 = 0
+    /// 1 + the index of its handlers.
+    act: u32 = 0
+    id: u64 = 0
+    x: f32 = 0.0
+    y: f32 = 0.0
+    w: f32 = 0.0
+    h: f32 = 0.0
+    /// Extent of the content, for scrolling.
+    cw: f32 = 0.0
+    ch: f32 = 0.0
+    base: f32 = 0.0
+    /// Snapped absolute box, after scrolling.
+    ax: f32 = 0.0
+    ay: f32 = 0.0
+    aw: f32 = 0.0
+    ah: f32 = 0.0
+    have: u16 = 0
+}
+
+/// The layout half of a `Style`, in device pixels.
+@derive(Copy)
+pub struct Lay {
+    flex: bool = false
+    row: bool = true
+    wraps: bool = false
+    absolute: bool = false
+    none: bool = false
+    justify: u8 = 0
+    items: u8 = 0
+    selfa: u8 = 0
+    content: u8 = 0
+    w: Len = NO_INSET
+    h: Len = NO_INSET
+    min_w: Len = NO_INSET
+    min_h: Len = NO_INSET
+    max_w: Len = NO_INSET
+    max_h: Len = NO_INSET
+    basis: Len = NO_INSET
+    grow: f32 = 0.0
+    shrink: f32 = 1.0
+    gap_x: f32 = 0.0
+    gap_y: f32 = 0.0
+    pt: f32 = 0.0
+    pr: f32 = 0.0
+    pb: f32 = 0.0
+    pl: f32 = 0.0
+    mt: f32 = 0.0
+    mr: f32 = 0.0
+    mb: f32 = 0.0
+    ml: f32 = 0.0
+    bt: f32 = 0.0
+    br: f32 = 0.0
+    bb: f32 = 0.0
+    bl: f32 = 0.0
+    top: Len = NO_INSET
+    right: Len = NO_INSET
+    bottom: Len = NO_INSET
+    left: Len = NO_INSET
+    ratio: f32 = 0.0
+    ox: u8 = 0
+    oy: u8 = 0
+}
+
+/// One flex item; `m` is the main axis, `c` the cross axis, `s`/`e` start and end.
+@derive(Copy)
+priv struct Item {
+    n: u32 = 0
+    size_m: f32 = 0.0
+    size_c: f32 = 0.0
+    min_m: f32 = 0.0
+    min_c: f32 = 0.0
+    max_m: f32 = 0.0
+    max_c: f32 = 0.0
+    ms: f32 = 0.0
+    me: f32 = 0.0
+    cs: f32 = 0.0
+    ce: f32 = 0.0
+    ams: bool = false
+    ame: bool = false
+    acs: bool = false
+    ace: bool = false
+    pb_m: f32 = 0.0
+    pb_c: f32 = 0.0
+    ratio: f32 = 0.0
+    align: u8 = 0
+    stretched: bool = false
+    clips: bool = false
+    grow: f32 = 0.0
+    shrink: f32 = 0.0
+    basis: f32 = 0.0
+    inner_basis: f32 = 0.0
+    basis_def: bool = false
+    auto_min: f32 = 0.0
+    hyp_m: f32 = 0.0
+    hyp_om: f32 = 0.0
+    hyp_c: f32 = 0.0
+    hyp_oc: f32 = 0.0
+    tm: f32 = 0.0
+    tom: f32 = 0.0
+    tc: f32 = 0.0
+    toc: f32 = 0.0
+    frozen: bool = false
+    violation: f32 = 0.0
+    frac: f32 = 0.0
+    base: f32 = 0.0
+    om: f32 = 0.0
+    oc: f32 = 0.0
+    rel_x: f32 = 0.0
+    rel_y: f32 = 0.0
+}
+
+@inline(always)
+fn some(v: f32) -> bool { v == v }
+@inline(always)
+fn or(a: f32, b: f32) -> f32 { if a == a { a } else { b } }
+@inline(always)
+fn fmax(a: f32, b: f32) -> f32 { if a > b { a } else { b } }
+@inline(always)
+fn fmin(a: f32, b: f32) -> f32 { if a < b { a } else { b } }
+/// `v` clamped to the bounds that are there; `None` stays `None`.
+@inline(always)
+fn clampo(v: f32, lo: f32, hi: f32) -> f32 {
+    let r = v
+    if hi == hi && r > hi { r = hi }
+    if lo == lo && r < lo { r = lo }
+    r
+}
+@inline(always)
+fn maxo(v: f32, lo: f32) -> f32 { if lo == lo && v < lo { lo } else { v } }
+@inline(always)
+fn mino(v: f32, hi: f32) -> f32 { if hi == hi && v > hi { hi } else { v } }
+@inline(always)
+fn definite(a: f32) -> bool { a < MAXC && a > MINC }
+/// Available space less `d`, not below zero; the intrinsic kinds stay what they are.
+@inline(always)
+fn less(a: f32, d: f32) -> f32 { if definite(a) { fmax(a - d, 0.0) } else { a } }
+@inline(always)
+fn known_of(a: f32) -> f32 { if definite(a) { a } else { NONE } }
+@inline
+fn clampa(a: f32, lo: f32, hi: f32) -> f32 {
+    if definite(a) { clampo(a, lo, hi) } else { a }
+}
+
+@inline
+fn Len.get(l: Len, basis: f32) -> f32 {
+    if l.k == PX { l.v } else if l.k == PCT { l.v * basis } else { NONE }
+}
+
+/// `Midpoint toward zero`, GPUI's `round_half_toward_zero`.
+@inline
+pub fn snap(v: f32) -> f32 {
+    if v >= 0.0 { (v - 0.5).ceil() } else { (v + 0.5).floor() }
+}
+@inline
+fn snap_stroke(v: f32) -> f32 { if v <= 0.0 { 0.0 } else { fmax(snap(v), 1.0) } }
+@inline
+fn Len.scaled(l: Len, k: f32) -> Len { if l.k == PX { Len { v: snap(l.v * k), k: PX } } else { l } }
+@inline
+fn margin(v: f32, k: f32) -> f32 { if v == MAUTO { v } else { snap(v * k) } }
+
+fn lay_of(s: Style, k: f32) -> Lay {
+    Lay {
+        flex: s.flex
+        row: !s.col
+        wraps: s.wraps
+        absolute: s.absolute
+        none: s.none
+        justify: s.justify
+        items: s.items
+        selfa: s.selfa
+        content: s.content
+        w: s.w.scaled(k)
+        h: s.h.scaled(k)
+        min_w: s.min_w.scaled(k)
+        min_h: s.min_h.scaled(k)
+        max_w: s.max_w.scaled(k)
+        max_h: s.max_h.scaled(k)
+        basis: s.basis.scaled(k)
+        grow: s.grow
+        shrink: s.shrink
+        gap_x: snap(s.gap_x * k)
+        gap_y: snap(s.gap_y * k)
+        pt: snap(s.pt * k)
+        pr: snap(s.pr * k)
+        pb: snap(s.pb * k)
+        pl: snap(s.pl * k)
+        mt: margin(s.mt, k)
+        mr: margin(s.mr, k)
+        mb: margin(s.mb, k)
+        ml: margin(s.ml, k)
+        bt: snap_stroke(s.bt * k)
+        br: snap_stroke(s.br * k)
+        bb: snap_stroke(s.bb * k)
+        bl: snap_stroke(s.bl * k)
+        top: s.top.scaled(k)
+        right: s.right.scaled(k)
+        bottom: s.bottom.scaled(k)
+        left: s.left.scaled(k)
+        ratio: s.ratio
+        ox: s.ox
+        oy: s.oy
+    }
+}
+
+@inline(always)
+priv fn nz(m: f32) -> f32 { if m == MAUTO { 0.0 } else { m } }
+
+/// Taffy's cache slot for one kind of question.
+priv fn slot_ix(kw: f32, kh: f32, aw: f32, ah: f32) -> u64 {
+    if some(kw) && some(kh) { return 0 }
+    if some(kw) { return if ah == MINC { 2 } else { 1 } }
+    if some(kh) { return if aw == MINC { 4 } else { 3 } }
+    if aw == MINC { if ah == MINC { 8 } else { 7 } } else if ah == MINC { 6 } else { 5 }
+}
+
+@inline(always)
+priv fn same(a: f32, b: f32) -> bool { a == b || (a != a && b != b) }
+
+const SIZE_W: u8 = 0
+const SIZE_H: u8 = 1
+const PLACE: u8 = 2
+
+/// The outer size of node `n`; with `PLACE` its subtree is laid out as well.
+fn Ui.compute(mut u: Ui, n: u32, kw: f32, kh: f32, dw: bool, dh: bool, pw: f32, ph: f32, aw: f32, ah: f32, mode: u8, inherent: bool) -> Size {
+    let ix = n.to_u64()
+    let nd = u.nodes[ix]
+    let slot = if mode == PLACE { 9 } else { slot_ix(kw, kh, aw, ah) }
+    let bit: u16 = if mode == SIZE_W { 1u16 << slot.to_u16() } else { 0 }
+    let _ = bit
+    // Width-only answers know no height, so they are kept apart by the parity of the slot row.
+    let row = ix * 20 + slot + (if mode == SIZE_W { 10 } else { 0 })
+    let stamp = u.frame_no
+    if u.stamps[row] == stamp {
+        let c = u.slots[row]
+        if (same(kw, c.kw) || (some(kw) && kw == c.w)) && (same(kh, c.kh) || (some(kh) && kh == c.h))
+            && (some(kw) || same(aw, c.aw)) && (some(kh) || same(ah, c.ah)) {
+            return Size { w: c.w, h: c.h }
+        }
+    }
+    let r = if nd.kids == 0 {
+        u.leaf(n, kw, kh, pw, ph, aw, ah, mode, inherent)
+    } else if u.lays[ix].flex {
+        u.flexbox(n, kw, kh, dw, dh, pw, ph, aw, ah, mode, inherent)
+    } else {
+        u.blocks(n, kw, kh, pw, ph, aw, ah, mode, inherent)
+    }
+    u.slots[row] = Slot { kw, kh, aw, ah, w: r.w, h: r.h }
+    u.stamps[row] = stamp
+    if mode == PLACE {
+        u.nodes[ix].w = r.w
+        u.nodes[ix].h = r.h
+    }
+    r
+}
+
+/// A node without children: a text, a picture or an empty box.
+priv fn Ui.leaf(mut u: Ui, n: u32, kw: f32, kh: f32, pw: f32, ph: f32, aw: f32, ah: f32, mode: u8, inherent: bool) -> Size {
+    let ix = n.to_u64()
+    let s = u.lays[ix]
+    let pbw = s.pl + s.pr + s.bl + s.br
+    let pbh = s.pt + s.pb + s.bt + s.bb
+    let nw = kw
+    let nh = kh
+    let lw = NONE
+    let lh = NONE
+    let hw = NONE
+    let hh = NONE
+    let ratio: f32 = 0.0
+    if inherent {
+        ratio = s.ratio
+        let sw = s.w.get(pw)
+        let sh = s.h.get(ph)
+        if ratio > 0.0 {
+            if some(sw) && !some(sh) { sh = sw / ratio } else if some(sh) && !some(sw) { sw = sh * ratio }
+        }
+        lw = s.min_w.get(pw)
+        lh = s.min_h.get(ph)
+        hw = s.max_w.get(pw)
+        hh = s.max_h.get(ph)
+        nw = or(kw, sw)
+        nh = or(kh, sh)
+    }
+    if mode != PLACE && some(nw) && some(nh) {
+        return Size { w: fmax(clampo(nw, lw, hw), pbw), h: fmax(clampo(nh, lh, hh), pbh) }
+    }
+    let ow = if some(nw) { clampo(nw, lw, hw) - pbw } else if definite(aw) { clampo(aw, lw, hw) - pbw } else { aw }
+    let oh = if some(nh) { clampo(nh, lh, hh) - pbh } else if definite(ah) { clampo(ah, lh, hh) - pbh } else { ah }
+    let m = Size {}
+    let kind = u.nodes[ix].kind
+    if kind == K_TEXT {
+        m = u.measure_text(u.nodes[ix].aux, if mode == PLACE { NONE } else { kw }, ow)
+        u.nodes[ix].base = u.text_baseline(u.nodes[ix].aux)
+    } else if kind == K_FIXED {
+        m = u.measure_fixed(n, ow, oh)
+        u.nodes[ix].base = m.h
+    }
+    let w = clampo(or(nw, m.w + pbw), lw, hw)
+    let h = clampo(or(nh, m.h + pbh), lh, hh)
+    if ratio > 0.0 { h = fmax(h, w / ratio) }
+    if mode == PLACE {
+        u.nodes[ix].cw = m.w + pbw
+        u.nodes[ix].ch = m.h + pbh
+        if kind == K_BOX { u.nodes[ix].base = fmax(h, pbh) }
+    }
+    Size { w: fmax(w, pbw), h: fmax(h, pbh) }
+}
+
+priv fn align_offset(free: f32, count: u64, gap: f32, mode_in: u8, first: bool) -> f32 {
+    let mode = mode_in
+    // Taffy's fallbacks: nothing to distribute, or a single item.
+    if count <= 1 || free <= 0.0 {
+        if mode == A_BETWEEN || mode == A_STRETCH { mode = A_START } else if mode == A_AROUND { mode = A_CENTER }
+        if free <= 0.0 && mode_in == A_AROUND { mode = A_START }
+    }
+    if first {
+        if mode == A_CENTER { free / 2.0 }
+        else if mode == A_END { free }
+        else if mode == A_AROUND { free / count.to_f32() / 2.0 }
+        else { 0.0 }
+    } else {
+        let f = fmax(free, 0.0)
+        gap + (if mode == A_BETWEEN { f / (count - 1).to_f32() } else if mode == A_AROUND { f / count.to_f32() } else { 0.0 })
+    }
+}
+
+/// Asks a child for its size along one axis, given main/cross values.
+@inline
+priv fn Ui.ask(mut u: Ui, row: bool, n: u32, km: f32, kc: f32, dm: bool, dc: bool, pm: f32, pc: f32, am: f32, ac: f32, main: bool) -> f32 {
+    if row {
+        let r = u.compute(n, km, kc, dm, dc, pm, pc, am, ac, if main { SIZE_W } else { SIZE_H }, false)
+        if main { r.w } else { r.h }
+    } else {
+        let r = u.compute(n, kc, km, dc, dm, pc, pm, ac, am, if main { SIZE_H } else { SIZE_W }, false)
+        if main { r.h } else { r.w }
+    }
+}
+
+priv fn Ui.flexbox(mut u: Ui, n: u32, kw: f32, kh: f32, dw: bool, dh: bool, pw: f32, ph: f32, aw: f32, ah: f32, mode: u8, inherent: bool) -> Size {
+    let ix = n.to_u64()
+    let s = u.lays[ix]
+    let pbw = s.pl + s.pr + s.bl + s.br
+    let pbh = s.pt + s.pb + s.bt + s.bb
+    let lw = s.min_w.get(pw)
+    let lh = s.min_h.get(ph)
+    let hw = s.max_w.get(pw)
+    let hh = s.max_h.get(ph)
+    let sw = NONE
+    let sh = NONE
+    if inherent {
+        sw = s.w.get(pw)
+        sh = s.h.get(ph)
+        if s.ratio > 0.0 {
+            if some(sw) && !some(sh) { sh = sw / s.ratio } else if some(sh) && !some(sw) { sw = sh * s.ratio }
+        }
+        sw = clampo(sw, lw, hw)
+        sh = clampo(sh, lh, hh)
+    }
+    if some(lw) && some(hw) && hw <= lw { sw = lw }
+    if some(lh) && some(hh) && hh <= lh { sh = lh }
+    let ow = or(kw, maxo(sw, pbw))
+    let oh = or(kh, maxo(sh, pbh))
+    if mode != PLACE {
+        if some(ow) && some(oh) { return Size { w: ow, h: oh } }
+        if mode == SIZE_W && some(ow) { return Size { w: ow, h: 0.0 } }
+    }
+    let row = s.row
+    let def_w = dw || !some(kw)
+    let def_h = dh || !some(kh)
+    let def_m = if row { def_w } else { def_h }
+    let def_c = if row { def_h } else { def_w }
+    let outer_m = if row { ow } else { oh }
+    let outer_c = if row { oh } else { ow }
+    let pb_m = if row { pbw } else { pbh }
+    let pb_c = if row { pbh } else { pbw }
+    let min_m = if row { lw } else { lh }
+    let max_m = if row { hw } else { hh }
+    let min_c = if row { lh } else { lw }
+    let max_c = if row { hh } else { hw }
+    let inner_m = outer_m - pb_m
+    let inner_c = outer_c - pb_c
+    let gap_m = if row { s.gap_x } else { s.gap_y }
+    let gap_c = if row { s.gap_y } else { s.gap_x }
+    let has_m = def_m && some(outer_m)
+    let has_c = def_c && some(outer_c)
+    let avw = if some(ow) { fmax(ow - pbw, 0.0) } else { less(aw, pbw) }
+    let avh = if some(oh) { fmax(oh - pbh, 0.0) } else { less(ah, pbh) }
+    let av_m = if row { avw } else { avh }
+    let av_c = if row { avh } else { avw }
+    let cross_def = has_c || definite(av_c)
+
+    // The items, on a stack all levels share.
+    let i0 = u.items.len()
+    let iw = ow - pbw
+    let ih = oh - pbh
+    let pcw = if row && !def_m { NONE } else { iw }
+    let pch = if !row && !def_m { NONE } else { ih }
+    let c = u.nodes[ix].first
+    while c != NIL {
+        let cn = u.nodes[c.to_u64()]
+        let cs = u.lays[c.to_u64()]
+        if !cs.absolute && !cs.none && !cn.layer {
+            let zw = cs.w.get(pcw)
+            let zh = cs.h.get(pch)
+            if cs.ratio > 0.0 {
+                if some(zw) && !some(zh) { zh = zw / cs.ratio } else if some(zh) && !some(zw) { zw = zh * cs.ratio }
+            }
+            let al = if cs.selfa != A_NONE { cs.selfa } else if s.items != A_NONE { s.items } else { A_STRETCH }
+            let auto_c = if row { cs.h.k == AUTO } else { cs.w.k == AUTO }
+            let acs = if row { cs.mt == MAUTO } else { cs.ml == MAUTO }
+            let ace = if row { cs.mb == MAUTO } else { cs.mr == MAUTO }
+            let cpw = cs.pl + cs.pr + cs.bl + cs.br
+            let cph = cs.pt + cs.pb + cs.bt + cs.bb
+            let rx = or(cs.left.get(iw), 0.0 - cs.right.get(iw))
+            let ry = or(cs.top.get(ih), 0.0 - cs.bottom.get(ih))
+            u.items.push(Item {
+                n: c
+                size_m: if row { zw } else { zh }
+                size_c: if row { zh } else { zw }
+                min_m: if row { cs.min_w.get(pcw) } else { cs.min_h.get(pch) }
+                min_c: if row { cs.min_h.get(pch) } else { cs.min_w.get(pcw) }
+                max_m: if row { cs.max_w.get(pcw) } else { cs.max_h.get(pch) }
+                max_c: if row { cs.max_h.get(pch) } else { cs.max_w.get(pcw) }
+                ms: nz(if row { cs.ml } else { cs.mt })
+                me: nz(if row { cs.mr } else { cs.mb })
+                cs: nz(if row { cs.mt } else { cs.ml })
+                ce: nz(if row { cs.mb } else { cs.mr })
+                ams: if row { cs.ml == MAUTO } else { cs.mt == MAUTO }
+                ame: if row { cs.mr == MAUTO } else { cs.mb == MAUTO }
+                acs
+                ace
+                pb_m: if row { cpw } else { cph }
+                pb_c: if row { cph } else { cpw }
+                ratio: cs.ratio
+                align: al
+                stretched: !acs && !ace && al == A_STRETCH && auto_c
+                clips: cs.ox != VISIBLE || cs.oy != VISIBLE
+                grow: cs.grow
+                shrink: cs.shrink
+                rel_x: or(rx, 0.0)
+                rel_y: or(ry, 0.0)
+            })
+        }
+        c = cn.next
+    }
+    let i1 = u.items.len()
+    let count = i1 - i0
+
+    // Flex base sizes and automatic minimum sizes.
+    for i in i0..i1 {
+        let it = u.items[i]
+        let cs = u.lays[it.n.to_u64()]
+        let tmin_m = it.min_m
+        let tmax_m = it.max_m
+        let tmin_c = it.min_c
+        let tmax_c = it.max_c
+        if it.ratio > 0.0 {
+            let k = if row { it.ratio } else { 1.0 / it.ratio } // main = cross * k
+            if !some(tmin_m) { tmin_m = tmin_c * k } else if !some(tmin_c) { tmin_c = tmin_m / k }
+            if !some(tmax_m) { tmax_m = tmax_c * k } else if !some(tmax_c) { tmax_c = tmax_m / k }
+        }
+        let ac = if definite(av_c) {
+            clampo(fmax(or(inner_c, av_c) - it.cs - it.ce, 0.0), tmin_c, tmax_c)
+        } else if av_c == MINC {
+            if some(tmin_c) { tmin_c } else { MINC }
+        } else if some(tmax_c) { tmax_c } else { MAXC }
+        let c_def = some(it.size_c)
+        let kc = clampo(it.size_c, tmin_c, tmax_c)
+        if it.align == A_STRETCH && !it.acs && !it.ace && !some(kc) {
+            kc = known_of(ac)
+            c_def = !s.wraps && has_c && some(inner_c)
+        }
+        let pct_m = if def_m { inner_m } else { NONE }
+        let basis = cs.basis.get(pct_m)
+        if !some(basis) && cs.basis.k == AUTO { basis = it.size_m }
+        if some(basis) {
+            it.basis_def = true
+        } else if c_def && it.ratio > 0.0 && some(kc) {
+            it.basis_def = true
+            basis = if row { kc * it.ratio } else { kc / it.ratio }
+        } else {
+            basis = u.ask(row, it.n, NONE, kc, true, true, NONE, inner_c, if av_m == MINC { MINC } else { MAXC }, ac, true)
+        }
+        it.basis = fmax(basis, it.pb_m)
+        it.inner_basis = it.basis - it.pb_m
+        if some(it.min_m) {
+            it.auto_min = it.min_m
+        } else if it.clips {
+            it.auto_min = 0.0
+        } else {
+            let mc = u.ask(row, it.n, NONE, kc, true, true, NONE, inner_c, MINC, ac, true)
+            it.auto_min = fmax(mino(mino(mc, it.size_m), tmax_m), it.pb_m)
+        }
+        let lo = fmax(maxo(it.auto_min, tmin_m), it.pb_m)
+        it.hyp_m = clampo(it.basis, lo, tmax_m)
+        it.hyp_om = it.hyp_m + it.ms + it.me
+        u.items[i] = it
+    }
+
+    // Lines: `u.lines` holds (first item, cross size, cross offset) triples.
+    let l0 = u.lines.len()
+    let limit = MAXC
+    if s.wraps && def_m {
+        limit = if some(max_m) {
+            let a = or(known_of(av_m), max_m)
+            maxo(if has_m { a } else { fmin(a, max_m) }, min_m)
+        } else if !row && !has_m && definite(av_m) { MAXC } else { av_m }
+    }
+    if count > 0 {
+        u.lines.push(Line { from: i0 })
+        let len: f32 = 0.0
+        for i in i0..i1 {
+            let cur = u.lines[u.lines.len() - 1].from
+            len += u.items[i].hyp_om + (if i == cur { 0.0 } else { gap_m })
+            if limit != MAXC && i != cur && (limit == MINC || len > limit) {
+                u.lines.push(Line { from: i })
+                len = u.items[i].hyp_om
+            }
+        }
+    }
+    let l1 = u.lines.len()
+    let nl = l1 - l0
+
+    // The container's main size.
+    if !some(inner_m) {
+        let outer: f32 = 0.0
+        if definite(av_m) || (av_m == MINC && s.wraps) {
+            let longest: f32 = 0.0
+            for l in l0..l1 {
+                let a = u.lines[l].from
+                let b = if l + 1 < l1 { u.lines[l + 1].from } else { i1 }
+                let sum = gap_m * (b - a - 1).to_f32()
+                for i in a..b {
+                    let it = u.items[i]
+                    sum += fmax(maxo(it.basis, it.min_m) + it.ms + it.me, it.pb_m)
+                }
+                longest = fmax(longest, sum)
+            }
+            outer = longest + pb_m
+            if nl > 1 && definite(av_m) { outer = fmax(outer, av_m) }
+        } else {
+            let main: f32 = 0.0
+            for l in l0..l1 {
+                let a = u.lines[l].from
+                let b = if l + 1 < l1 { u.lines[l + 1].from } else { i1 }
+                let sum: f32 = 0.0
+                let largest: f32 = 0.0
+                for i in a..b {
+                    let it = u.items[i]
+                    let msum = it.ms + it.me
+                    let cb = if row { maxo(it.basis, it.size_m) } else { it.basis }
+                    let bmin = if it.shrink == 0.0 { cb } else { NONE }
+                    let bmax = if it.grow == 0.0 { cb } else { NONE }
+                    let lo = fmax(or(maxo(it.min_m, bmin), or(bmin, it.auto_min)), it.auto_min)
+                    let hi = or(or(mino(it.max_m, bmax), bmax), MAXC)
+                    let contrib: f32 = 0.0
+                    if some(it.size_m) && (hi <= lo || hi <= it.size_m) {
+                        contrib = fmax(fmin(it.size_m, hi), lo) + msum
+                    } else if hi <= lo {
+                        contrib = lo + msum
+                    } else if it.clips {
+                        contrib = it.basis + msum
+                    } else if some(it.size_m) {
+                        let inner = fmax(it.size_m, it.pb_m)
+                        contrib = clampo((if row { inner } else { fmax(inner, it.basis) }) + msum, it.min_m, it.max_m)
+                    } else {
+                        let ac = clampa(if definite(av_c) { fmax(or(inner_c, av_c) - it.cs - it.ce, 0.0) } else { av_c }, it.min_c, it.max_c)
+                        let kc = clampo(it.size_c, it.min_c, it.max_c)
+                        if it.align == A_STRETCH && !some(kc) { kc = known_of(ac) }
+                        let got = u.ask(row, it.n, NONE, kc, true, true, inner_m, inner_c, av_m, ac, true)
+                        if it.ratio > 0.0 && some(kc) { got = fmax(got, if row { kc * it.ratio } else { kc / it.ratio }) }
+                        contrib = clampo((if row { got } else { fmax(got, it.basis) }) + msum, it.min_m, it.max_m)
+                    }
+                    let diff = contrib - msum - it.basis
+                    let one = it.basis + msum
+                    if diff > 0.0 {
+                        one += diff
+                    } else if diff < 0.0 {
+                        if fmax(1.0, it.shrink) * it.inner_basis != 0.0 { one += diff }
+                    }
+                    largest = fmax(largest, one)
+                    sum += one
+                }
+                let total = sum + gap_m * (b - a - 1).to_f32()
+                main = fmax(main, if s.wraps && row { fmax(largest, total) } else { total })
+            }
+            outer = main + pb_m
+        }
+        outer = fmax(clampo(outer, min_m, max_m), pb_m)
+        outer_m = outer
+        inner_m = fmax(outer - pb_m, 0.0)
+        if row { iw = inner_m } else { ih = inner_m }
+    }
+    if (row && mode == SIZE_W) || (!row && mode == SIZE_H) {
+        u.items.truncate(i0)
+        u.lines.truncate(l0)
+        return if row { Size { w: outer_m, h: 0.0 } } else { Size { w: 0.0, h: outer_m } }
+    }
+
+    for l in l0..l1 {
+        let a = u.lines[l].from
+        let b = if l + 1 < l1 { u.lines[l + 1].from } else { i1 }
+        u.flex_lengths(a, b, gap_m, inner_m)
+    }
+
+    // Cross sizes of the items.
+    let one_line = !s.wraps && some(outer_c)
+    for i in i0..i1 {
+        let it = u.items[i]
+        if one_line && it.stretched {
+            continue
+        }
+        let kc = maxo(clampo(it.size_c, it.min_c, it.max_c), it.pb_c)
+        if !some(kc) {
+            let ac = maxa(clampa(if definite(av_c) { fmax(av_c - it.cs - it.ce, 0.0) } else { av_c }, it.min_c, it.max_c), it.pb_c)
+            let am = fmax(outer_m - it.ms - it.me, 0.0)
+            let dc = it.stretched || (!row && cross_def)
+            let got = u.ask(row, it.n, it.tm, NONE, has_m || it.basis_def, dc, inner_m, inner_c, am, ac, false)
+            kc = fmax(clampo(got, it.min_c, it.max_c), it.pb_c)
+        }
+        it.hyp_c = kc
+        it.hyp_oc = kc + it.cs + it.ce
+        u.items[i] = it
+    }
+
+    // Baselines, only where two or more items of a row share one.
+    if row {
+        let shared: u64 = 0
+        for i in i0..i1 { if u.items[i].align == A_BASELINE { shared += 1 } }
+        if shared > 1 {
+            for i in i0..i1 {
+                let it = u.items[i]
+                if it.align != A_BASELINE { continue }
+                let _ = u.compute(it.n, it.tm, it.hyp_c, true, true, iw, ih, it.tm, it.hyp_c, PLACE, false)
+                it.base = u.nodes[it.n.to_u64()].base + it.cs
+                u.items[i] = it
+            }
+        }
+    }
+
+    // Cross sizes of the lines.
+    let lines_c: f32 = 0.0
+    for l in l0..l1 {
+        let a = u.lines[l].from
+        let b = if l + 1 < l1 { u.lines[l + 1].from } else { i1 }
+        let size: f32 = 0.0
+        if one_line {
+            size = fmax(clampo(outer_c, min_c, max_c) - pb_c, 0.0)
+        } else {
+            let top: f32 = 0.0
+            for i in a..b { top = fmax(top, u.items[i].base) }
+            for i in a..b {
+                let it = u.items[i]
+                size = fmax(size, if row && it.align == A_BASELINE { top - it.base + it.hyp_oc } else { it.hyp_oc })
+            }
+            if !s.wraps { size = clampo(size, min_c - pb_c, max_c - pb_c) }
+        }
+        u.lines[l].cross = size
+        lines_c += size
+    }
+    let gaps_c = if nl > 1 { gap_c * (nl - 1).to_f32() } else { 0.0 }
+    if (s.content == A_NONE || s.content == A_STRETCH) && nl > 0 {
+        let want = fmax(clampo(or(outer_c, min_c), min_c, max_c) - pb_c, 0.0)
+        if some(want) && lines_c + gaps_c < want {
+            let add = (want - lines_c - gaps_c) / nl.to_f32()
+            for l in l0..l1 { u.lines[l].cross += add }
+            lines_c += add * nl.to_f32()
+        }
+    }
+
+    for l in l0..l1 {
+        let a = u.lines[l].from
+        let b = if l + 1 < l1 { u.lines[l + 1].from } else { i1 }
+        let lc = u.lines[l].cross
+        let used = gap_m * (b - a - 1).to_f32()
+        let autos: u64 = 0
+        let top: f32 = 0.0
+        for i in a..b {
+            let it = u.items[i]
+            it.tc = if it.stretched { clampo(fmax(lc - it.cs - it.ce, 0.0), it.min_c, it.max_c) } else { it.hyp_c }
+            it.toc = it.tc + it.cs + it.ce
+            u.items[i] = it
+            used += it.tom
+            if it.ams { autos += 1 }
+            if it.ame { autos += 1 }
+            top = fmax(top, it.base)
+        }
+        let free = inner_m - used
+        let share: f32 = 0.0
+        if free > 0.0 && autos > 0 {
+            share = free / autos.to_f32()
+            free = 0.0
+        }
+        for i in a..b {
+            let it = u.items[i]
+            if it.ams { it.ms += share }
+            if it.ame { it.me += share }
+            it.om = align_offset(free, b - a, gap_m, s.justify, i == a)
+            let fc = lc - it.toc
+            if it.acs && it.ace {
+                it.cs = fc / 2.0
+                it.ce = fc / 2.0
+            } else if it.acs {
+                it.cs = fc
+            } else if it.ace {
+                it.ce = fc
+            } else if it.align == A_CENTER {
+                it.oc = fc / 2.0
+            } else if it.align == A_END {
+                it.oc = fc
+            } else if it.align == A_BASELINE && row {
+                it.oc = top - it.base
+            }
+            u.items[i] = it
+        }
+    }
+
+    let total_c = fmax(clampo(or(outer_c, lines_c + gaps_c + pb_c), min_c, max_c), pb_c)
+    let out = if row { Size { w: outer_m, h: total_c } } else { Size { w: total_c, h: outer_m } }
+    if mode != PLACE {
+        u.items.truncate(i0)
+        u.lines.truncate(l0)
+        return out
+    }
+    let free_c = fmax(total_c - pb_c, 0.0) - lines_c - gaps_c
+    let x0 = s.pl + s.bl
+    let y0 = s.pt + s.bt
+    let far_x: f32 = 0.0
+    let far_y: f32 = 0.0
+    let at_c: f32 = if row { y0 } else { x0 }
+    let base: f32 = 0.0
+    for l in l0..l1 {
+        let a = u.lines[l].from
+        let b = if l + 1 < l1 { u.lines[l + 1].from } else { i1 }
+        at_c += align_offset(free_c, nl, gap_c, if s.content == A_NONE { A_START } else { s.content }, l == l0)
+        let at_m: f32 = if row { x0 } else { y0 }
+        for i in a..b {
+            let it = u.items[i]
+            let tw = if row { it.tm } else { it.tc }
+            let th = if row { it.tc } else { it.tm }
+            let dm = has_m || it.basis_def
+            let dc = it.stretched || some(it.size_c) || (!row && cross_def)
+            let cw = fmax(out.w - (if row { it.ms + it.me } else { it.cs + it.ce }), 0.0)
+            let ch = fmax(out.h - (if row { it.cs + it.ce } else { it.ms + it.me }), 0.0)
+            let _ = u.compute(it.n, tw, th, if row { dm } else { dc }, if row { dc } else { dm }, iw, or(ih, out.h - pbh), cw, ch, PLACE, false)
+            let pos_m = at_m + it.om + it.ms
+            let pos_c = at_c + it.oc + it.cs
+            let x = (if row { pos_m } else { pos_c }) + it.rel_x
+            let y = (if row { pos_c } else { pos_m }) + it.rel_y
+            let k = it.n.to_u64()
+            u.nodes[k].x = x
+            u.nodes[k].y = y
+            if l == l0 && i == a { base = y - it.rel_y + u.nodes[k].base }
+            if l == l0 && row && it.align == A_BASELINE { base = y - it.rel_y + u.nodes[k].base }
+            let cn = u.nodes[k]
+            let cl = u.lays[k]
+            far_x = fmax(far_x, x + (if cl.ox == VISIBLE { fmax(cn.w, cn.cw) } else { cn.w }) + (if row { it.me } else { it.ce }))
+            far_y = fmax(far_y, y + (if cl.oy == VISIBLE { fmax(cn.h, cn.ch) } else { cn.h }) + (if row { it.ce } else { it.me }))
+            at_m += it.om + it.ms + it.me + it.tm
+        }
+        at_c += u.lines[l].cross
+    }
+    u.items.truncate(i0)
+    u.lines.truncate(l0)
+    u.nodes[ix].cw = far_x + s.pr + s.br
+    u.nodes[ix].ch = far_y + s.pb + s.bb
+    u.nodes[ix].base = if count > 0 { base } else { out.h }
+    u.absolutes(n, s, out, y0)
+    out
+}
+
+@inline
+priv fn maxa(a: f32, lo: f32) -> f32 { if definite(a) { fmax(a, lo) } else { a } }
+
+@derive(Copy)
+struct Line {
+    from: u64 = 0
+    cross: f32 = 0.0
+}
+
+/// "Resolving flexible lengths" of the CSS spec, for items `a..b`.
+priv fn Ui.flex_lengths(mut u: Ui, a: u64, b: u64, gap: f32, inner: f32) {
+    let gaps = gap * (b - a - 1).to_f32()
+    let hyp = gaps
+    for i in a..b { hyp += u.items[i].hyp_om }
+    let growing = hyp < inner
+    let shrinking = hyp > inner
+    let exact = !growing && !shrinking
+    let used = gaps
+    for i in a..b {
+        let it = u.items[i]
+        it.tm = it.hyp_m
+        it.tom = it.hyp_m + it.ms + it.me
+        if exact || (it.grow == 0.0 && it.shrink == 0.0) || (growing && it.basis > it.hyp_m) || (shrinking && it.basis < it.hyp_m) {
+            it.frozen = true
+            used += it.tom
+        } else {
+            it.frozen = false
+            used += it.basis + it.ms + it.me
+        }
+        u.items[i] = it
+    }
+    if exact { return }
+    let initial = inner - used
+    let rounds: u64 = 0
+    while rounds <= b - a {
+        rounds += 1
+        let all = true
+        let space = gaps
+        let sg: f32 = 0.0
+        let ss: f32 = 0.0
+        let scaled: f32 = 0.0
+        for i in a..b {
+            let it = u.items[i]
+            if it.frozen {
+                space += it.tom
+            } else {
+                all = false
+                space += it.basis + it.ms + it.me
+                sg += it.grow
+                ss += it.shrink
+                scaled += it.inner_basis * it.shrink
+            }
+        }
+        if all { break }
+        let free = inner - space
+        if growing && sg < 1.0 { free = fmin(initial * sg - gaps, free) }
+        else if shrinking && ss < 1.0 { free = fmax(initial * ss - gaps, free) }
+        let total: f32 = 0.0
+        for i in a..b {
+            let it = u.items[i]
+            if it.frozen { continue }
+            if free != 0.0 {
+                if growing && sg > 0.0 { it.tm = it.basis + free * (it.grow / sg) }
+                else if shrinking && ss > 0.0 && scaled > 0.0 { it.tm = it.basis + free * (it.inner_basis * it.shrink / scaled) }
+            }
+            let fit = fmax(clampo(it.tm, it.auto_min, it.max_m), 0.0)
+            it.violation = fit - it.tm
+            it.tm = fit
+            it.tom = fit + it.ms + it.me
+            total += it.violation
+            u.items[i] = it
+        }
+        for i in a..b {
+            if u.items[i].frozen { continue }
+            let v = u.items[i].violation
+            u.items[i].frozen = if total > 0.0 { v > 0.0 } else if total < 0.0 { v < 0.0 } else { true }
+        }
+    }
+}
+
+/// Children stacked top to bottom, each as wide as the box unless it says otherwise.
+/// ponytail: sibling margins collapse, a parent's and its first child's do not.
+priv fn Ui.blocks(mut u: Ui, n: u32, kw: f32, kh: f32, pw: f32, ph: f32, aw: f32, ah: f32, mode: u8, inherent: bool) -> Size {
+    let ix = n.to_u64()
+    let s = u.lays[ix]
+    let pbw = s.pl + s.pr + s.bl + s.br
+    let pbh = s.pt + s.pb + s.bt + s.bb
+    let lw = s.min_w.get(pw)
+    let lh = s.min_h.get(ph)
+    let hw = s.max_w.get(pw)
+    let hh = s.max_h.get(ph)
+    let sw = NONE
+    let sh = NONE
+    if inherent {
+        sw = s.w.get(pw)
+        sh = s.h.get(ph)
+        if s.ratio > 0.0 {
+            if some(sw) && !some(sh) { sh = sw / s.ratio } else if some(sh) && !some(sw) { sw = sh * s.ratio }
+        }
+        sw = clampo(sw, lw, hw)
+        sh = clampo(sh, lh, hh)
+    }
+    if some(lw) && some(hw) && hw <= lw { sw = lw }
+    if some(lh) && some(hh) && hh <= lh { sh = lh }
+    let ow = or(kw, maxo(sw, pbw))
+    let oh = or(kh, maxo(sh, pbh))
+    if mode != PLACE && some(ow) && (some(oh) || mode == SIZE_W) { return Size { w: ow, h: or(oh, 0.0) } }
+    if !some(ow) {
+        let avail = less(aw, pbw)
+        let widest: f32 = 0.0
+        let c = u.nodes[ix].first
+        while c != NIL {
+            let cn = u.nodes[c.to_u64()]
+            let cs = u.lays[c.to_u64()]
+            if !cs.absolute && !cs.none && !cn.layer {
+                let mx = nz(cs.ml) + nz(cs.mr)
+                let w = clampo(cs.w.get(NONE), cs.min_w.get(NONE), cs.max_w.get(NONE))
+                if !some(w) {
+                    w = u.compute(c, NONE, clampo(cs.h.get(NONE), cs.min_h.get(NONE), cs.max_h.get(NONE)), true, true, NONE, NONE, less(avail, mx), MINC, SIZE_W, true).w
+                }
+                widest = fmax(widest, fmax(w, cs.pl + cs.pr + cs.bl + cs.br) + mx)
+            }
+            c = cn.next
+        }
+        ow = fmax(clampo(widest + pbw, lw, hw), pbw)
+        if mode == SIZE_W || (mode != PLACE && some(oh)) { return Size { w: ow, h: or(oh, 0.0) } }
+    }
+    let iw = fmax(ow - pbw, 0.0)
+    let ih = oh - pbh
+    let x0 = s.pl + s.bl
+    let y = s.pt + s.bt
+    let margin_up: f32 = 0.0
+    let any = false
+    let far_x: f32 = 0.0
+    let far_y: f32 = 0.0
+    let base: f32 = 0.0
+    let static_y = y
+    let c = u.nodes[ix].first
+    while c != NIL {
+        let k = c.to_u64()
+        let cn = u.nodes[k]
+        let cs = u.lays[k]
+        if cs.absolute {
+            // Its place in the flow, used when it has no insets.
+            u.nodes[k].y = y + margin_up
+        } else if !cs.none && !cn.layer {
+            let mx = nz(cs.ml) + nz(cs.mr)
+            let zw = cs.w.get(iw)
+            let zh = cs.h.get(ih)
+            if cs.ratio > 0.0 {
+                if some(zw) && !some(zh) { zh = zw / cs.ratio } else if some(zh) && !some(zw) { zw = zh * cs.ratio }
+            }
+            let cw = clampo(or(zw, iw - mx), cs.min_w.get(iw), cs.max_w.get(iw))
+            if cs.ratio > 0.0 && !some(zh) { zh = cw / cs.ratio }
+            let ch = clampo(zh, cs.min_h.get(ih), cs.max_h.get(ih))
+            let r = u.compute(c, cw, ch, true, true, iw, ih, fmax(iw - mx, 0.0), MAXC, if mode == PLACE { PLACE } else { SIZE_H }, true)
+            let up = nz(cs.mt)
+            // Adjoining margins collapse to the larger one.
+            y += if any { if up >= 0.0 && margin_up >= 0.0 { fmax(up, margin_up) } else { up + margin_up } } else { up }
+            if mode == PLACE {
+                let free = fmax(iw - cw - mx, 0.0)
+                let left = if cs.ml == MAUTO && cs.mr == MAUTO { free / 2.0 } else if cs.ml == MAUTO { free } else { nz(cs.ml) }
+                let x = x0 + left + or(or(cs.left.get(iw), 0.0 - cs.right.get(iw)), 0.0)
+                let ty = y + or(or(cs.top.get(ih), 0.0 - cs.bottom.get(ih)), 0.0)
+                u.nodes[k].x = x
+                u.nodes[k].y = ty
+                let now = u.nodes[k]
+                if !any { base = y + now.base }
+                far_x = fmax(far_x, x + (if cs.ox == VISIBLE { fmax(now.w, now.cw) } else { now.w }) + nz(cs.mr))
+                far_y = fmax(far_y, ty + (if cs.oy == VISIBLE { fmax(now.h, now.ch) } else { now.h }) + nz(cs.mb))
+            }
+            // An item of a list is as tall as whole pixels make it.
+            y += if u.nodes[ix].list { snap(r.h) } else { r.h }
+            margin_up = nz(cs.mb)
+            any = true
+            static_y = y + margin_up
+        }
+        c = cn.next
+    }
+    let _ = static_y
+    let total = y + (if any { margin_up } else { 0.0 }) + s.pb + s.bb
+    let h = fmax(or(oh, clampo(total, lh, hh)), pbh)
+    let out = Size { w: ow, h }
+    if mode == PLACE {
+        u.nodes[ix].cw = far_x + s.pr + s.br
+        u.nodes[ix].ch = far_y + s.pb + s.bb
+        u.nodes[ix].base = if any { base } else { h }
+        u.absolutes(n, s, out, s.pt + s.bt)
+    }
+    out
+}
+
+/// Places the absolutely positioned children of `n`, whose border box is `out`.
+priv fn Ui.absolutes(mut u: Ui, n: u32, s: Lay, out: Size, y0: f32) {
+    let areaw = out.w - s.bl - s.br
+    let areah = out.h - s.bt - s.bb
+    let c = u.nodes[n.to_u64()].first
+    while c != NIL {
+        let k = c.to_u64()
+        let cn = u.nodes[k]
+        let cs = u.lays[k]
+        if cs.absolute && !cs.none && !cn.layer {
+            let left = cs.left.get(areaw)
+            let right = cs.right.get(areaw)
+            let top = cs.top.get(areah)
+            let bottom = cs.bottom.get(areah)
+            let zw = cs.w.get(areaw)
+            let zh = cs.h.get(areah)
+            let lw = cs.min_w.get(areaw)
+            let lh = cs.min_h.get(areah)
+            let hw = cs.max_w.get(areaw)
+            let hh = cs.max_h.get(areah)
+            let mx = nz(cs.ml) + nz(cs.mr)
+            let my = nz(cs.mt) + nz(cs.mb)
+            if cs.ratio > 0.0 {
+                if some(zw) && !some(zh) { zh = zw / cs.ratio } else if some(zh) && !some(zw) { zw = zh * cs.ratio }
+            }
+            if !some(zw) && some(left) && some(right) { zw = fmax(areaw - left - right - mx, 0.0) }
+            if !some(zh) && some(top) && some(bottom) { zh = fmax(areah - top - bottom - my, 0.0) }
+            zw = clampo(zw, lw, hw)
+            zh = clampo(zh, lh, hh)
+            let availw = clampo(areaw, lw, hw)
+            let availh = clampo(areah, lh, hh)
+            if !some(zw) { zw = clampo(u.compute(c, NONE, zh, true, true, areaw, areah, availw, availh, SIZE_W, false).w, lw, hw) }
+            if !some(zh) { zh = clampo(u.compute(c, zw, NONE, true, true, areaw, areah, availw, availh, SIZE_H, false).h, lh, hh) }
+            let _ = u.compute(c, zw, zh, true, true, areaw, areah, availw, availh, PLACE, false)
+            let x: f32 = 0.0
+            let y: f32 = 0.0
+            if some(left) {
+                x = s.bl + left + nz(cs.ml)
+                if cs.ml == MAUTO && some(right) { x = s.bl + left + fmax(areaw - left - right - zw, 0.0) / (if cs.mr == MAUTO { 2.0 } else { 1.0 }) }
+            } else if some(right) {
+                x = out.w - s.br - right - nz(cs.mr) - zw
+            } else {
+                // The static position: where it would sit as the only item.
+                let al = if !s.flex { A_START } else if s.row { s.justify } else if cs.selfa != A_NONE { cs.selfa } else { s.items }
+                let free = out.w - s.pl - s.pr - s.bl - s.br - zw - mx
+                x = s.pl + s.bl + nz(cs.ml) + (if al == A_CENTER || al == A_AROUND { free / 2.0 } else if al == A_END { free } else { 0.0 })
+            }
+            if some(top) {
+                y = s.bt + top + nz(cs.mt)
+                if cs.mt == MAUTO && some(bottom) { y = s.bt + top + fmax(areah - top - bottom - zh, 0.0) / (if cs.mb == MAUTO { 2.0 } else { 1.0 }) }
+            } else if some(bottom) {
+                y = out.h - s.bb - bottom - nz(cs.mb) - zh
+            } else if !s.flex {
+                y = cn.y + nz(cs.mt)
+            } else {
+                let al = if !s.row { s.justify } else if cs.selfa != A_NONE { cs.selfa } else { s.items }
+                let free = out.h - s.pt - s.pb - s.bt - s.bb - zh - my
+                y = y0 + nz(cs.mt) + (if al == A_CENTER || al == A_AROUND { free / 2.0 } else if al == A_END { free } else { 0.0 })
+            }
+            u.nodes[k].x = x
+            u.nodes[k].y = y
+        }
+        c = cn.next
+    }
+}

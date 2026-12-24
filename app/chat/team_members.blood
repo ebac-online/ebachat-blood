@@ -1,0 +1,266 @@
+/// The dialog with a team's members: search, pages, roles. Ported from `src/chat/team_members.rs`.
+namespace eb.team_members
+
+pub struct State {
+    team: str = ""
+    term: str = ""
+    page: i64 = 0
+    users: Vec<eb.User> = []
+    /// Who of them is an admin of the team.
+    admins: Set<str> = Set.new<str>()
+    total: i64 = 0
+    /// Answers of older questions are dropped.
+    seq: u64 = 0
+    error: str = ""
+    /// The list on its way: shown when its roles are here too.
+    next: Vec<eb.User> = []
+    next_total: i64 = 0
+}
+pub enum Msg {
+    Users(u64)
+    Stats(u64)
+    Roles(u64)
+    Page(i64)
+    Menu(str)
+    Admin(str, bool)
+    Remove(str)
+    AdminSet(str, bool)
+    Removed(str)
+    Invite
+}
+
+const PER_PAGE: i64 = 50
+const SEARCH: str = "team-members-search"
+
+/// What may be done with a member.
+@derive(Copy, Eq)
+struct Options { remove: bool = false, make_admin: bool = false, make_member: bool = false }
+fn Options.any(o: Options) -> bool { o.remove || o.make_admin || o.make_member }
+
+/// Mattermost's `TeamMembersDropdown`: the role's name and what the menu offers.
+fn role_of(x: eb.User, team_admin: bool, me: str, group_constrained: bool) -> (str, Options) {
+    let guest = eb.has_role(x.roles, "system_guest")
+    let system_admin = eb.has_role(x.roles, "system_admin")
+    let remove = x.id != me && (!group_constrained || x.is_bot)
+    if x.delete_at > 0 { return ("Inactive", Options { remove }) }
+    let label = if guest { "Guest" } else if system_admin { "System Admin" } else if team_admin { "Team Admin" } else { "Member" }
+    (label, Options { remove, make_admin: !(guest || team_admin || system_admin), make_member: !guest && team_admin && !system_admin })
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Users(seq) => {
+            if a.s.team_members.seq != seq || a.failed(r) { return }
+            a.s.team_members.next = eb.users.read_users(r)
+            a.get_or("/teams/${a.s.team_members.team}/stats", .TeamMembers(.Stats(seq)))
+        }
+        .Stats(seq) => {
+            if a.s.team_members.seq != seq || a.failed(r) { return }
+            a.s.team_members.next_total = if r.root() is .Some(n) { eb.js.i(n, "active_member_count") } else { 0 }
+            let ids: Vec<str> = []
+            for x in a.s.team_members.next { ids.push(x.id.clone()) }
+            if ids.is_empty() { a.show_members(mut u, Set.new<str>()) } else { a.post_again_or("/teams/${a.s.team_members.team}/members/ids", eb.js.of_strs(ids), .TeamMembers(.Roles(seq))) }
+        }
+        .Roles(seq) => {
+            if a.s.team_members.seq != seq || a.failed(r) { return }
+            let admins = Set.new<str>()
+            if r.root() is .Some(n) {
+                if n.is_array() {
+                    let it = n.elems()
+                    while it.next(n) is .Some(e) { if eb.js.b(e, "scheme_admin") || eb.has_role(eb.js.s(e, "roles"), "team_admin") { let _ = admins.insert(eb.js.s(e, "user_id")) } }
+                }
+            }
+            a.show_members(mut u, admins)
+        }
+        .Page(by) => {
+            a.s.team_members.page = std.num.max(a.s.team_members.page + by, 0)
+            a.load_team_members()
+        }
+        .Menu(uid) => a.menu_here(mut u, .TeamMember(uid))
+        .Admin(uid, on) => a.set_team_member_admin(mut u, uid, on)
+        .Remove(uid) => a.remove_team_member(mut u, uid)
+        .AdminSet(uid, on) => {
+            if on { let _ = a.s.team_members.admins.insert(uid.clone()) } else { let _ = a.s.team_members.admins.remove(uid) }
+            if uid == a.me.id { a.teams_changed(mut u) }
+        }
+        .Removed(uid) => {
+            let left: Vec<eb.User> = []
+            for x in a.s.team_members.users { if x.id != uid { left.push(x.clone()) } }
+            let left_none = left.is_empty()
+            a.s.team_members.users = left
+            a.s.team_members.total = std.num.max(a.s.team_members.total - 1, 0)
+            // The last one of the last page: the page before it.
+            if left_none && a.s.team_members.page > 0 { a.s.team_members.page -= 1; a.load_team_members() }
+        }
+        .Invite => {
+            a.modal = .None
+            a.open_invite(mut u)
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(SEARCH) { return false }
+    if what == gx.F_CHANGE {
+        let term = u.field_text(k).trim()
+        if a.s.team_members.term != term {
+            a.s.team_members.term = term
+            a.s.team_members.page = 0
+            a.load_team_members()
+        }
+    }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn eb.App.open_team_members(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.menu = .None
+    a.s.team_members = State { team: a.team_id.clone(), seq: a.s.team_members.seq }
+    a.modal = .TeamMembers
+    u.field_set(gx.id(SEARCH), "")
+    u.focus_on(gx.id(SEARCH))
+    a.load_team_members()
+    u.dirty = true
+}
+priv fn eb.App.load_team_members(mut a: eb.App) needs { eb.Io } {
+    a.s.team_members.seq += 1
+    let s = a.s.team_members.clone()
+    let to: eb.Msg = .TeamMembers(.Users(s.seq))
+    if s.term.is_empty() { a.get_or("/users?in_team=${s.team}&page=${s.page}&per_page=$PER_PAGE&active=true", to) } else {
+        let w = eb.js.obj()
+        w.str("term", s.term)
+        w.str("team_id", s.team)
+        w.bool("allow_inactive", false)
+        w.int("limit", 100)
+        a.post_or("/users/search", w.done(), to)
+    }
+}
+priv fn eb.App.failed(mut a: eb.App, r: eb.Reply) -> bool {
+    if !r.ok { a.s.team_members.error = r.reason() }
+    !r.ok
+}
+priv fn eb.App.show_members(mut a: eb.App, mut u: gx.Ui, move admins: Set<str>) {
+    a.s.team_members.users = std.mem.take(mut a.s.team_members.next)
+    a.s.team_members.total = a.s.team_members.next_total
+    a.s.team_members.admins = admins
+    a.s.team_members.error = ""
+    for x in a.s.team_members.users.clone() { if a.users.get(x.id) is .None { a.put_user(mut u, x) } }
+}
+
+pub fn eb.App.may_manage_team_members(a: eb.App) -> bool { a.team_can("remove_user_from_team") && a.team_can("manage_team_roles") }
+pub fn eb.App.team_member_items(a: eb.App, uid: str) -> Vec<eb.overlay.Item> {
+    let v: Vec<eb.overlay.Item> = []
+    if a.modal != .TeamMembers || !a.may_manage_team_members() { return v }
+    let s = a.s.team_members
+    let grouped = false
+    for t in a.teams { if t.id == s.team { grouped = t.group_constrained } }
+    for x in s.users {
+        if x.id != uid { continue }
+        let (_, o) = role_of(x, s.admins.contains(uid), a.me.id, grouped)
+        if o.remove { v.push(eb.overlay.item("Remove from Team", "", .TeamMembers(.Remove(uid.clone())))) }
+        if o.make_admin { v.push(eb.overlay.item("Make Team Admin", "", .TeamMembers(.Admin(uid.clone(), true)))) }
+        if o.make_member { v.push(eb.overlay.item("Make Team Member", "", .TeamMembers(.Admin(uid.clone(), false)))) }
+        break
+    }
+    v
+}
+pub fn eb.App.set_team_member_admin(mut a: eb.App, mut u: gx.Ui, uid: str, admin: bool) needs { eb.Io } {
+    if a.modal != .TeamMembers { return }
+    let w = eb.js.obj()
+    w.bool("scheme_user", true)
+    w.bool("scheme_admin", admin)
+    a.put("/teams/${a.s.team_members.team}/members/$uid/schemeRoles", w.done(), .TeamMembers(.AdminSet(uid.clone(), admin)))
+}
+pub fn eb.App.remove_team_member(mut a: eb.App, mut u: gx.Ui, uid: str) needs { eb.Io } {
+    if a.modal != .TeamMembers { return }
+    a.del("/teams/${a.s.team_members.team}/members/$uid", .TeamMembers(.Removed(uid.clone())))
+}
+
+pub fn eb.App.render_team_members(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.team_members
+    let t = a.t
+    let name = ""
+    let grouped = false
+    for x in a.teams { if x.id == a.team_id { name = x.display_name.clone(); grouped = x.group_constrained } }
+    let manage = a.may_manage_team_members()
+    a.modal_head(mut u, 600.0)
+    u.el(gx.hflex().gap(16.0))
+    u.label(gx.div().flex_1().min_w0().truncate(), a.fmt("{team} Members", [("team", name)]))
+    if a.may_invite_people() { a.mm_small(mut u, .Primary, "Invite People", .TeamMembers(.Invite)) }
+    u.end()
+    a.modal_body(mut u, .Modals(.Close))
+    let k = gx.id(SEARCH)
+    u.el(gx.vflex())
+    u.el(gx.div().px(32.0))
+    a.mm_field_begin(mut u)
+    u.el(gx.hflex().h(38.0).px(26.0).text_size(14.0).line_height(20.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), k, a.tr("Search users"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    u.end()
+    a.mm_field_end(mut u, "", u.focus == k, !u.field_empty(k), "")
+    u.end()
+    let shown = s.users.len().to_i64()
+    let start = s.page * PER_PAGE
+    let from = if shown > 0 { start + 1 } else { start }
+    let count = if s.term.is_empty() {
+        a.fmt("{startCount, number} - {endCount, number} {count, plural, one {member} other {members}} of {total, number} total", [("startCount", "$from"), ("endCount", "${start + shown}"), ("count", "$shown"), ("total", "${s.total}")])
+    } else { a.fmt("{count, number} {count, plural, one {member} other {members}} of {total, number} total", [("count", "$shown"), ("total", "${s.total}")]) }
+    // A team is never empty: 0 is "not loaded yet".
+    u.label(gx.div().px(32.0).py(12.0).text_size(14.0).bold(), if s.total > 0 { count } else { " " })
+    if !s.error.is_empty() { u.label(gx.div().px(32.0).pb(8.0).text_size(14.0).text_color(t.error), s.error) }
+    u.el(gx.div().max_h(460.0).scroll_y())
+    u.scrolls(gx.id("team-members-list"))
+    for x in s.users {
+        let (label, o) = role_of(x, s.admins.contains(x.id), a.me.id, grouped)
+        let full = "${x.first_name} ${x.last_name}".trim()
+        u.el(gx.hflex().px(32.0).py(10.0).gap(12.0))
+        a.avatar(mut u, x.id, 32.0, gx.UNSET)
+        u.el(gx.vflex().flex_1().min_w0().text_size(14.0))
+        u.el(gx.hflex().gap(4.0).min_w0())
+        u.label(gx.div().shrink0().semibold(), "@${x.username}")
+        if x.is_bot { u.label(gx.div().shrink0().px(4.0).rounded(2.0).bg(t.fg(0.08)).text_size(10.0).semibold(), a.tr("BOT")) }
+        if !full.is_empty() { u.label(gx.div().min_w0().truncate(), "- $full") }
+        u.end()
+        if !x.email.is_empty() { u.label(gx.div().truncate(), x.email) }
+        u.end()
+        if manage && o.any() {
+            u.el(gx.hflex().shrink0().text_size(14.0).gap(2.0).text_color(t.link).pointer())
+            u.on_click(.TeamMembers(.Menu(x.id.clone())))
+            u.text(a.tr(label))
+            u.icon("chevron-down", 14.0)
+            u.end()
+        } else { u.label(gx.div().shrink0().text_size(14.0).text_color(t.fg(0.64)), a.tr(label)) }
+        u.end()
+    }
+    u.end()
+    let more = s.term.is_empty() && start + PER_PAGE < s.total
+    if s.term.is_empty() && (s.page > 0 || more) {
+        u.el(gx.hflex().px(32.0).py(12.0).justify_between())
+        a.member_step(mut u, "Previous", -1, s.page > 0)
+        a.member_step(mut u, "Next", 1, more)
+        u.end()
+    }
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.member_step(a: eb.App, mut u: gx.Ui, label: str, by: i64, on: bool) needs { eb.Io } {
+    let s = gx.div().text_size(14.0)
+    u.el(if on { s.text_color(a.t.link).pointer().hover_underline() } else { s.text_color(a.t.fg(0.32)) })
+    if on { u.on_click(.TeamMembers(.Page(by))) }
+    u.text(a.tr(label))
+    u.end()
+}
+
+test "roles and their menu, as Mattermost" {
+    let x = eb.User { id: "u", roles: "system_user" }
+    let (label, o) = role_of(x, false, "me", false)
+    assert label == "Member" && o == Options { remove: true, make_admin: true }
+    let (l2, o2) = role_of(x, true, "u", false)
+    assert l2 == "Team Admin" && o2 == Options { make_member: true }
+    x.roles = "system_user system_admin"
+    let (l3, o3) = role_of(x, true, "me", true)
+    assert l3 == "System Admin" && !o3.any()
+    x.delete_at = 5
+    let (l4, o4) = role_of(x, true, "me", false)
+    assert l4 == "Inactive" && o4 == Options { remove: true }
+}

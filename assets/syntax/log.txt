@@ -1,0 +1,166 @@
+s	text.log
+s	variable.parameter.log
+s	keyword.operator.assignment.log
+s	punctuation.definition.string.begin.log
+s	punctuation.definition.string.end.log
+s	string.quoted.single.log
+s	markup.underline.link.scheme.log
+s	meta.annotation.error-line.log
+s	meta.annotation.warning-line.log
+s	meta.annotation.info-line.log
+s	meta.annotation.debug-line.log
+s	string.quoted.double.log
+s	constant.character.escape.log
+s	meta.date.log
+s	meta.number.integer.decimal.log
+s	constant.numeric.value.log
+s	constant.numeric.base.log
+s	punctuation.separator.decimal.log
+s	meta.number.float.hexadecimal.log
+s	meta.number.float.log
+s	meta.number.integer.log
+s	markup.error.log
+s	markup.warning.log
+s	markup.info.log
+s	markup.underline.link.host.log
+s	punctuation.section.brackets.begin.log
+s	meta.time.log
+s	keyword.other.log
+s	meta.ipaddress.v4.log
+s	punctuation.separator.sequence.log
+s	meta.ipaddress.v6.log
+s	meta.number.integer.hexadecimal.log
+s	punctuation.section.brackets.end.log
+s	punctuation.separator.mapping.port.log
+s	markup.underline.link.port.log
+s	punctuation.definition.escape.log
+s	markup.underline.link.path.log
+s	constant.character.escape.url.log
+r	
+r	^(?=.*\b(?i:fail(?:ure|ed)?|error|exception|fatal|critical)\b)
+r	^(?=.*\b(?i:warn(?:ing)?)\b)
+r	^(?=.*\b(?i:info)\b)
+r	^(?=.*\b(?i:debug)\b)
+r	(\w+)(=)
+r	(')([^']*)(')
+r	\"
+r	\b\w+:/{2,3}
+r	\\"
+r	\\n
+r	\b\d{4}-\d{2}-\d{2}(?=\b|T)
+r	\b\d{4}/\d{2}/\d{2}(?=\b|T)
+r	\b(?=(?:[01]\d|2[0-3]):(?:[0-5]\d):(?:[0-5]\d))
+r	\b(?=(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\b)
+r	(?=(?:\h{0,4}:){2,6}\h{1,4}\b)
+r	\b(0x)(\h+)(?:(\.)(\h+))?\b
+r	\b\d+(\.)\d+\b
+r	\b\d+\b
+r	\b(?i:fail(?:ure|ed)?|error|exception|fatal|critical)\b
+r	\b(?i:warn(?:ing)?)\b
+r	\b(?i:info)\b
+r	\b(?i:debug)\b
+r	\[
+r	[^:/\s]+
+r	(?m:$)
+r	T(?=(?:[01]\d|2[0-3]):(?:[0-5]\d):(?:[0-5]\d))
+r	(?:(?:[01]\d|2[0-3]):(?:[0-5]\d):(?:[0-5]\d))(?:(\.)\d{3})?\b
+r	\d+
+r	\.
+r	\h{1,4}
+r	:
+r	\]
+r	(:)(\d+)
+r	(%)\h{2}
+r	(?=[?!.,:*_~]*[\s<])
+r	\(
+r	(?=\)[?!.,:*_~]*[\s<])
+r	[^?!.,:*_~\s<&()%]+|\S
+r	\)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+c						log_level_lines
+m	1			+5,6		
+m	2			+7,6		
+m	3			+8,6		
+m	4			+9,6		
+c						main_without_log_level_line
+m	5		1=1;2=2			
+m	6	5	1=3;3=4			
+m	7			+10		
+i	11
+i	12
+i	13
+i	14
+m	8	6		+15		
+c	7					error_line
+i	16
+c						main_pop_at_eol
+i	4
+i	17
+c	8					warning_line
+i	16
+c	9					info_line
+i	16
+c	10					debug_line
+i	16
+c	11					double_quoted_string
+m	9	12				
+m	10	12				
+m	7	4		<		
+c						dates
+m	11	13,14,15		+18		
+m	12	13,14,15		+18		
+m	13			+19		
+c						ip_addresses
+m	14			+20		
+m	15			+21		
+c						numbers
+m	16	18	1=16;2=15;3=15,17;4=15			
+m	17	19,15	1=17			
+m	18	20,15				
+c						log_levels
+m	19	21				
+m	20	22				
+m	21	23				
+m	22	23				
+c		24				url-host
+m	23	25		+22		
+m	24					
+m	0			=23		
+c						immediately_pop
+m	0			<		
+c						pop_at_eol
+m	25			<		
+c						maybe_date_time_separator
+m	26	13,26,27		=19		
+i	16
+c						time
+m	27	26,14,15	1=17			
+i	16
+c	28,14					
+m	28	15				
+m	29	29				
+i	16
+c	30,31					
+m	30	15				
+m	31	29				
+i	16
+c						
+m	32	32		<		
+i	12
+c						url-after-host
+m	33	34	1=33;2=15			
+m	34	36,37	1=35			
+m	35			<		
+m	36			+24		
+m	37			<		
+m	38	36				
+i	16
+c	36					
+m	35			<		
+m	39			<		

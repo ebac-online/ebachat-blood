@@ -1,0 +1,63 @@
+s	text.git.link
+s	keyword.other.gitdir.git.link
+s	invalid.illegal.gitdir-expected.git.link
+s	meta.mapping.key.git.link
+s	invalid.illegal.separator-expected.git.link
+s	meta.mapping.git.link
+s	punctuation.separator.mapping.key-value.git.link
+s	meta.mapping.value.git.link
+s	meta.path.git.link
+s	string.unquoted.git.link
+s	punctuation.terminator.path.git.link
+s	punctuation.separator.path.git.link
+s	invalid.illegal.path.git.link
+s	punctuation.separator.drive.git.link
+s	variable.language.environment.home.git.link
+s	constant.language.path.parent.git.link
+s	constant.language.path.self.git.link
+r	
+r	\bgitdir\b
+r	\S+
+r	(?=:)
+r	\S
+r	:
+r	\n
+r	(?=\S)
+r	\.?\n
+r	[\\/]
+r	[*?]
+r	[A-Za-z](:)(?=[\\/])
+r	~(?=/)
+r	\.\.(?=[\\/])
+r	\.(?=[\\/])
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	19:3
+i	3
+c						gitdir
+m	1	1		+4		
+m	2	2				
+c	3					expect-separator
+m	3			=5		
+m	4	4				
+c	5					separator
+m	5	6		=6		
+m	6			<		
+c		7				expect-path
+m	7			=7,8		
+m	6			<		
+c		7,8,9				path
+m	8	7,10		<		
+m	9	11		+9		
+m	10	12				
+c						path-start
+m	11		1=13	<		
+m	12	14		<		
+i	9
+c						path-dir-pattern
+m	13	15		<		
+m	14	16		<		
+m	0			<		

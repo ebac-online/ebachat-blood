@@ -1,0 +1,144 @@
+s	source.puppet
+s	storage.type.puppet
+s	entity.name.type.class.puppet
+s	storage.type.function.puppet
+s	entity.name.function.puppet
+s	punctuation.definition.parameters.begin.puppet
+s	entity.name.section.puppet
+s	meta.definition.resource.puppet
+s	keyword.control.puppet
+s	keyword.control.import.include.puppet
+s	constant.other.key.puppet
+s	constant.other.bareword.puppet
+s	support.function.puppet
+s	meta.comment.full-line.puppet
+s	comment.line.number-sign.puppet
+s	punctuation.definition.comment.puppet
+s	comment.block.puppet
+s	meta.definition.class.puppet
+s	storage.modifier.puppet
+s	meta.function.puppet
+s	meta.function.arguments.puppet
+s	variable.other.puppet
+s	punctuation.definition.variable.puppet
+s	meta.function.argument.no-default.puppet
+s	keyword.operator.assignment.puppet
+s	variable.other.readwrite.global.puppet
+s	constant.language.puppet
+s	meta.include.puppet
+s	meta.definition.class.inherits.puppet
+s	support.type.puppet
+s	meta.function.argument.default.puppet
+s	punctuation.definition.string.begin.puppet
+s	keyword.operator.assignment.php
+s	punctuation.definition.array.begin.puppet
+s	string.quoted.double.puppet
+s	punctuation.definition.string.end.puppet
+s	string.quoted.single.puppet
+s	meta.array.php
+s	punctuation.definition.array.end.puppet
+s	constant.character.escape.puppet
+r	
+r	^\s*/\*
+r	(?x)^\s*⏎(node|class)\s+⏎((?:[-_A-Za-z0-9".]+::)*[-_A-Za-z0-9".]+)\s* # identifier
+r	^\s*(define)\s+([a-zA-Z0-9_:]+)\s*(\()
+r	^\s*(\S+)\s*{\s*(\$[a-zA-Z_]+)\s*:
+r	^\s*(\S+)\s*{\s*(['"].+['"])\s*:
+r	\b(case|if|unless|else|elsif)\s+(?!::)
+r	((\$?)"?[a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*"?):(?=\s+|(?m:$))
+r	(?i)\b(import|include|require|contain)\s+([::[a-z]]*)\b\s*
+r	\b\w+\s*(?==>)\s*
+r	(?<={)\s*\w+\s*(?=})
+r	\b(escape|gsub|alert|crit|debug|notice|defined|emerg|err|failed|file|generate|info|realize|search|tag|tagged|template|epp|warning)\b
+r	^\s*(((#).*(?m:$)\n?))
+r	(#).*(?m:$)\n?
+r	\*/
+r	(?={)
+r	\b(inherits)\b\s+
+r	\)
+r	((\$+)[a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)\s*(?=,|\))
+r	((\$+)[a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)(?:\s*(=)\s*)\s*
+r	(\$)([a-zA-Zx7f-xff\$]|::)([a-zA-Z0-9_x7f-xff\$]|::)*\b
+r	(\$\{)(?:[a-zA-Zx7f-xff\$]|::)(?:[a-zA-Z0-9_x7f-xff\$]|::)*(\})
+r	(?i)\b(false|true|running|stopped|undef|present|absent|file|directory|link|installed|purged|latest|held|mounted|unmounted)\b
+r	(?=\s|(?m:$))
+r	\b((?:[-_A-Za-z0-9".]+::)*[-_A-Za-z0-9".]+)\b
+r	(?=,|\))
+r	"
+r	'
+r	=
+r	(\[)
+r	\]
+r	\\.
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1			+4		
+m	2		1=1;2=2	+5		
+m	3		1=3;2=4;3=5	+6		
+m	4	7	1=1;2=6			
+m	5	7	1=1;2=6			
+m	6	8				
+m	7	6				
+i	7
+i	8
+i	9
+m	8		1=9	+10		
+m	9	10				
+m	10	11				
+m	11	12				
+c						line_comment
+m	12		1=13;2=14;3=15			
+m	13	14	1=15			
+c	16					
+m	14			<		
+c	17					
+m	15			<		
+i	9
+i	7
+i	3
+m	16		1=18	+11		
+c	19	20				
+m	17			<		
+m	18	23	1=21;2=22			
+m	19		1=21;2=22;3=24	+12		
+c						strings
+i	13
+i	14
+c						variable
+m	20	25	1=22			
+m	21	25	1=22;2=22			
+c						constants
+m	22	26				
+c	27					
+m	23			<		
+c	28					
+m	15			<		
+m	24	29				
+c	30					
+m	25			<		
+i	15
+c						double-quoted-string
+m	26		0=31	+16		
+c						single-quoted-string
+m	27		0=31	+17		
+c						parameter-default-types
+i	7
+m	28	32				
+m	29		1=33	+18		
+i	9
+c	34					
+m	26		0=35	<		
+i	19
+i	8
+c	36					
+m	27		0=35	<		
+i	19
+c	37					
+m	30		0=38	<		
+i	15
+c						escaped_char
+m	31	39				

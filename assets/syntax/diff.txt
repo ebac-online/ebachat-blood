@@ -1,0 +1,54 @@
+s	source.diff
+s	punctuation.definition.separator.diff
+s	meta.separator.diff
+s	meta.diff.range.normal
+s	meta.range.normal.diff
+s	punctuation.definition.range.diff
+s	meta.toc-list.line-number.diff
+s	entity.name.section.diff
+s	meta.diff.range.unified
+s	meta.range.unified.diff
+s	meta.diff.range.context
+s	meta.range.context.diff
+s	punctuation.definition.from-file.diff
+s	meta.diff.header.from-file
+s	meta.header.from-file.diff
+s	punctuation.definition.to-file.diff
+s	meta.diff.header.to-file
+s	meta.header.to-file.diff
+s	punctuation.definition.inserted.diff
+s	markup.inserted.diff
+s	punctuation.definition.changed.diff
+s	markup.changed.diff
+s	punctuation.definition.deleted.diff
+s	markup.deleted.diff
+s	punctuation.separator.key-value.diff
+s	meta.toc-list.file-name.diff
+s	meta.diff.index
+s	meta.index.diff
+r	
+r	^((\*{15})|(={67})|(-{3}))(?m:$)\n?
+r	^\d+(,\d+)*(a|d|c)\d+(,\d+)*(?m:$)\n?
+r	^(@@)\s*(.+?)\s*(@@)\s*(.*?)\s*(?m:$)\n?
+r	^(((\-{3}) .+ (\-{4}))|((\*{3}) .+ (\*{4})))(?m:$)\n?
+r	(^(((-{3}) .+)|((\*{3}) .+))(?m:$)\n?|^(={4}) .+(?= - ))
+r	(^(\+{3}) .+(?m:$)\n?| (-) .* (={4})(?m:$)\n?)
+r	^(((>)( .*)?)|((\+).*))(?m:$)\n?
+r	^(!).*(?m:$)\n?
+r	^(((<)( .*)?)|((-).*))(?m:$)\n?
+r	^Index(:) (.+)(?m:$)\n?
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1			
+m	2	3,4				
+m	3	8,9	1=5;2=6;3=5;4=7			
+m	4	10,11	3=5;4=5;6=5;7=5			
+m	5	13,14	4=12;6=12;7=12			
+m	6	16,17	2=15;3=15;4=15			
+m	7	19	3=18;6=18			
+m	8	21	1=20			
+m	9	23	3=22;6=22			
+m	10	26,27	1=24;2=25			

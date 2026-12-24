@@ -1,0 +1,7 @@
+s	text.plain
+r	
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main

@@ -1,0 +1,109 @@
+/// A message box's keys: edit the last message, answer it, the messages sent before. Ported from `src/chat/msg_keys.rs`.
+namespace eb.msg_keys
+
+/// Mattermost's history of sent messages: 100 of them, a place in it for each pane.
+pub struct History {
+    msgs: Vec<str> = []
+    ix: [u64; 2] = [0, 0]
+}
+pub fn History.push(mut h: History, msg: str) {
+    if msg.is_empty() { return }
+    h.msgs.push(msg.clone())
+    if h.msgs.len() > 100 { let _ = h.msgs.remove(0) catch { std.NotFound { .. } => "" } }
+    h.ix = [h.msgs.len(), h.msgs.len()]
+}
+/// The message a step away. Only from an empty box, or one that shows the message it stands on.
+pub fn History.step(mut h: History, pane: u64, current: str, up: bool) -> Option<str> {
+    if pane > 1 || h.msgs.is_empty() { return .None }
+    let at = h.ix[pane]
+    if !current.is_empty() && (at >= h.msgs.len() || h.msgs[at] != current) { return .None }
+    let to = if !up { std.num.min(at + 1, h.msgs.len()) } else if at > 0 { at - 1 } else { 0 }
+    h.ix[pane] = to
+    .Some(if to < h.msgs.len() { h.msgs[to].clone() } else { "" })
+}
+
+/// What only this module keeps.
+pub struct State { sent: History = History {} }
+
+pub enum Msg { None }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The newest message a pane shows that somebody wrote; `mine`: that I wrote.
+priv fn eb.App.last_post(a: eb.App, pane: eb.Pane, mine: bool) -> Option<str> {
+    let ids: Vec<str> = []
+    if pane == .Rhs && a.rhs is .Thread(_) { ids = a.thread_ids.clone() }
+    if pane == .Center { if a.chan.get(a.channel_id) is .Some(c) { ids = c.ids.clone() } }
+    let i = ids.len()
+    while i > 0 {
+        i -= 1
+        if a.post_of(ids[i]) is .Some(p) {
+            if p.delete_at == 0 && !p.kind.starts_with("system_") && !eb.sending.is_local(p) && (!mine || p.user_id == a.me.id) { return .Some(ids[i].clone()) }
+        }
+    }
+    .None
+}
+/// Up in an empty box edits my last message.
+pub fn eb.App.key_edit_last(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
+    if !a.box_text(u, pane).is_empty() { return false }
+    let .Some(id) = a.last_post(pane, true) else { return false }
+    let may = false
+    if a.post_of(id) is .Some(p) { may = a.post_rights(p).0 }
+    if may { a.edit_post(mut u, id, pane) }
+    may
+}
+/// Shift+Up opens the thread of the last message.
+pub fn eb.App.key_reply_last(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
+    if pane != .Center || !a.box_text(u, pane).is_empty() { return false }
+    let .Some(id) = a.last_post(pane, false) else { return false }
+    let root = id.clone()
+    if a.post_of(id) is .Some(p) { if !p.root_id.is_empty() { root = p.root_id.clone() } }
+    a.open_thread(mut u, root)
+    a.focus_reply = true
+    true
+}
+/// Ctrl+Up and Ctrl+Down walk through what was sent.
+pub fn eb.App.key_history(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, up: bool) -> bool needs { eb.Io } {
+    let .Some(text) = a.s.msg_keys.sent.step(pane.ix(), a.box_text(u, pane), up) else { return false }
+    a.set_box_text(mut u, pane, text)
+    true
+}
+/// Ctrl+Shift+\: a reaction to the last message.
+pub fn eb.App.key_react_shortcut(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if u.focus == eb.Pane.Edit.box() { return }
+    let pane: eb.Pane = if u.focus == eb.Pane.Rhs.box() { .Rhs } else { .Center }
+    let over = a.menu.is_some() || a.modal != .None || a.emoji_on
+    if u.focus != pane.box() && (over || a.rhs_expanded || a.view != .Channel) { return }
+    if a.last_post(pane, false) is .Some(id) { a.open_emoji(mut u, .React(id), a.picker_at(u, pane)) }
+}
+/// Ctrl+Shift+E: the emoji picker for the box, or away with it.
+pub fn eb.App.key_emoji(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    if a.emoji_on { a.emoji_on = false; u.focus_on(pane.box()); return }
+    a.open_emoji(mut u, .Compose(pane), a.picker_at(u, pane))
+}
+/// Where the picker opens when no button was pressed: over the box, at its right.
+priv fn eb.App.picker_at(a: eb.App, u: gx.Ui, pane: eb.Pane) -> (f32, f32) {
+    let right = if pane == .Center && !(a.rhs is .None) && !a.rhs_over() { a.vw - a.rhs_w() } else { a.vw }
+    (right - PICKER_W - 24.0, u.height - 560.0)
+}
+const PICKER_W: f32 = 350.0
+
+test "the history of sent messages" {
+    let h = History {}
+    assert h.step(0, "", true).is_none()
+    for m in ["one", "", "two"] { h.push(m) }
+    assert h.step(0, "typed", true).is_none()
+    assert h.step(0, "", true) is .Some(x) && x == "two"
+    assert h.step(0, "two", true) is .Some(x) && x == "one"
+    assert h.step(0, "one", true) is .Some(x) && x == "one"
+    assert h.step(0, "one", false) is .Some(x) && x == "two"
+    assert h.step(0, "two", false) is .Some(x) && x == ""
+    // The other pane has its own place; a new message puts both at the end.
+    assert h.step(1, "", true) is .Some(x) && x == "two"
+    for i in 0..150 { h.push("m$i") }
+    assert h.msgs.len() == 100 && h.step(1, "", true) is .Some(x) && x == "m149"
+}

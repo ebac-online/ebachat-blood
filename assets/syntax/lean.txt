@@ -1,0 +1,126 @@
+s	source.lean
+s	keyword.other.definitioncommand.lean
+s	storage.type.lean
+s	storage.modifier.lean
+s	keyword.control.definition.modifier.lean
+s	invalid.illegal.lean
+s	keyword.other.command.lean
+s	keyword.other.lean
+s	keyword.control.lean
+s	punctuation.definition.string.begin.lean
+s	string.quoted.single.lean
+s	constant.character.escape.lean
+s	entity.name.lean
+s	constant.numeric.lean
+s	meta.definitioncommand.lean
+s	string.quoted.double.lean
+s	punctuation.definition.string.end.lean
+s	punctuation.definition.comment.lean
+s	entity.name.function.lean
+s	comment.line.double-dash.lean
+s	comment.block.documentation.lean
+s	comment.block.string.lean
+s	comment.block.lean
+r	
+r	\b(?<!\.)(inductive|coinductive|structure|theorem|axiom|axioms|abbreviation|lemma|definition|def|instance|class|constant)\b\s+(\{[^}]*\})?
+r	\b(Prop|Type|Sort)\b
+r	\battribute\b\s*\[[^\]]*\]
+r	@\[[^\]]*\]
+r	\b(?<!\.)(private|meta|mutual|protected|noncomputable)\b
+r	\b(sorry)\b
+r	#print\s+(def|definition|inductive|instance|structure|axiom|axioms|class)\b
+r	#(print|eval|reduce|check|help|exit|find|where)\b
+r	\b(?<!\.)(import|export|prelude|theory|definition|def|abbreviation|instance|renaming|hiding|exposing|parameter|parameters|begin|constant|constants|lemma|variable|variables|theorem|example|open|axiom|inductive|coinductive|with|structure|universe|universes|alias|precedence|reserve|postfix|prefix|infix|infixl|infixr|notation|end|using|namespace|section|local|set_option|extends|include|omit|class|classes|instances|raw|run_cmd|restate_axiom)(?!\.)\b
+r	\b(?<!\.)(calc|have|this|match|do|suffices|show|by|in|at|let|forall|fun|exists|assume|from|obtain|haveI|λ)(?!\.)\b
+r	«
+r	\b(?<!\.)(if|then|else)\b
+r	"
+r	'[^\\']'
+r	'(\\(x..|u....|.))'
+r	`+[^\[(]\S+
+r	\b([0-9]+|0([xX][0-9a-fA-F]+))\b
+r	(?=\bwith\b|\bextends\b|[:\|\(\[\{⦃<>])
+r	,
+r	»
+r	\\[\\"nt']
+r	\\x[0-9A-Fa-f][0-9A-Fa-f]
+r	\\u[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]
+r	(--)
+r	/--
+r	/-"
+r	/-!
+r	/-
+r	\b[^:«»\(\)\{\}[:space:]=→λ∀?][^:«»\(\)\{\}[:space:]]*
+r	(?m:$)
+r	-/
+r	"-/
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1		1=1	+4		
+m	2	2				
+m	3	3				
+m	4	3				
+m	5	4				
+m	6	5				
+m	7	6				
+m	8	6				
+m	9	7				
+m	10	7				
+m	11			+5		
+m	12	8				
+m	13		0=9	+6		
+m	14	10				
+m	15	10	1=11			
+m	16	12				
+m	17	13				
+c						comments
+i	7
+i	8
+i	9
+i	10
+i	11
+c	14					
+m	18			<		
+i	3
+i	12
+m	19					
+c		12				
+m	20			<		
+c	15					
+m	13		0=16	<		
+m	21	11				
+m	22	11				
+m	23	11				
+c						dashComment
+m	24		0=17	+13		
+c						docComment
+m	25			+14		
+c						stringBlock
+m	26			+15		
+c						modDocComment
+m	27			+16		
+c						blockComment
+m	28			+17		
+c						definitionName
+m	29	18				
+m	11			+18		
+c	19					
+m	30			<		
+c	20					
+m	31			<		
+i	11
+c	21					
+m	32			<		
+i	11
+c	20					
+m	31			<		
+i	11
+c	22					
+m	31			<		
+i	11
+c		18				
+m	20			<		

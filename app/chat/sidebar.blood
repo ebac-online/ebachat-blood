@@ -1,0 +1,1072 @@
+/// The team bar, the channel list and what they are loaded from. Ported from `src/chat/sidebar.rs`.
+namespace eb.sidebar
+
+pub const FAKE_TEAM: str = "fake-team-"
+
+/// A team's channels on their way: three answers that count only together.
+struct Load {
+    no: u64 = 0
+    team: str = ""
+    open_default: bool = false
+    /// For another team, to have it at hand.
+    snap: bool = false
+    left: u64 = 3
+    ok: bool = true
+    channels: Vec<eb.Channel> = []
+    members: Vec<eb.Member> = []
+    cats: Vec<eb.Category> = []
+}
+struct Muted { team: str = "", members: Vec<eb.Member> = [], urgent: Vec<str> = [] }
+
+pub struct State {
+    sync: eb.sync.Sync = eb.sync.Sync {}
+    loads: Vec<Load> = []
+    /// Unread counts of the teams: rows (team, unread, mentions, urgent), then the others' muted channels.
+    unread_no: u64 = 0
+    unread_left: u64 = 0
+    unread_rows: Vec<(str, i64, i64, bool)> = []
+    unread_muted: Vec<Muted> = []
+    prefetched: bool = false
+    /// What the taskbar shows.
+    badge_n: i64 = 0
+    badge_dot: bool = false
+}
+
+pub enum Msg {
+    Threads
+    Drafts
+    Toggle(str)
+    NewDm
+    Channel(str)
+    ChannelMenu(str)
+    ScrollTo(f32)
+    Autoscroll
+    Find
+    Filter
+    TeamMenu
+    PlusMenu
+    Team(str)
+    /// Answers.
+    Channels(u64)
+    Members(u64)
+    Cats(u64)
+    OnlyCats(u64, str)
+    GmNames
+    Teams
+    Unreads(u64)
+    UnreadMembers(u64, str)
+    CatsSaved(Vec<str>)
+    MuteSaved(str)
+    OrderSaved(str)
+    Leave(str)
+    Mute(str)
+    Reload
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Threads => { a.set_view(mut u, .Threads); a.drawer = false; a.load_threads(mut u) }
+        .Drafts => { a.set_view(mut u, .Drafts); a.drawer = false }
+        .Toggle(id) => a.toggle_category(mut u, id)
+        .NewDm => a.open_dm_dialog(mut u)
+        .Channel(id) => {
+            let mods = u.mods
+            if !a.pick_sidebar_channel(mut u, id, mods) {
+                let _ = a.clear_channel_selection(mut u)
+                a.open_channel(mut u, id)
+            }
+        }
+        .ChannelMenu(id) => a.menu_here(mut u, .Channel(id))
+        .ScrollTo(y) => u.scroll_to(eb.Scroller.Sidebar.key(), std.num.max(0.0, std.num.min(y, u.scroll_at(eb.Scroller.Sidebar.key()).max_y / u.scale)))
+        .Autoscroll => { let at = (u.mx / u.scale, u.my / u.scale); a.toggle_autoscroll(mut u, .Sidebar, at) }
+        .Find => a.open_switcher(mut u)
+        .Filter => a.toggle_unread_filter(mut u)
+        .TeamMenu => a.menu_here(mut u, .Team)
+        .PlusMenu => a.menu_here(mut u, .Plus)
+        .Team(id) => {
+            if id.starts_with(FAKE_TEAM) { return }
+            let _ = a.team_unread.remove(id)
+            let _ = a.team_urgent.remove(id)
+            a.switch_team(mut u, id)
+        }
+        .Channels(no) => {
+            let .Some(i) = a.load_of(no) else { return }
+            if r.ok { a.s.sidebar.loads[i].channels = read_channels(r) } else { a.lost(mut u, i, r) }
+            a.load_step(mut u, i)
+        }
+        .Members(no) => {
+            let .Some(i) = a.load_of(no) else { return }
+            if r.ok { a.s.sidebar.loads[i].members = read_members(r) } else { a.lost(mut u, i, r) }
+            a.load_step(mut u, i)
+        }
+        .Cats(no) => {
+            let .Some(i) = a.load_of(no) else { return }
+            a.s.sidebar.loads[i].cats = read_cats(r)
+            a.load_step(mut u, i)
+        }
+        .OnlyCats(no, team) => {
+            if !r.ok { a.fail(mut u, r); return }
+            if team == a.team_id && a.s.sidebar.sync.fresh_categories(no) { a.take_categories(no, read_cats(r)) }
+        }
+        .GmNames => {
+            if !r.ok { a.fail(mut u, r); return }
+            let ids: Vec<str> = []
+            for x in eb.users.read_users(r) { ids.push(x.id.clone()); a.put_user(mut u, x) }
+            a.ensure_users(ids)
+        }
+        .Teams => {
+            if !r.ok { a.fail(mut u, r); return }
+            a.take_teams(mut u, eb.boot.read_teams(r))
+        }
+        .Unreads(no) => a.take_unreads(mut u, no, r)
+        .UnreadMembers(no, team) => {
+            if no != a.s.sidebar.unread_no { return }
+            let x = Muted { team: team.clone() }
+            for m in read_members(r) {
+                if m.muted() { x.members.push(m.clone()) } else if m.urgent_mention_count > 0 { x.urgent.push(m.channel_id.clone()) }
+            }
+            a.s.sidebar.unread_muted.push(x)
+            a.unread_step(mut u)
+        }
+        .CatsSaved(ids) => {
+            a.s.sidebar.sync.categories_sending = false
+            let loads = a.s.sidebar.sync.loads
+            for id in ids { let _ = if r.ok { a.s.sidebar.sync.categories.landed(id, loads) } else { a.s.sidebar.sync.categories.failed(id) } }
+            if !r.ok { a.fail(mut u, r); a.load_categories(mut u) }
+            a.send_categories()
+        }
+        .MuteSaved(ch) => {
+            let loads = a.s.sidebar.sync.loads
+            let again = if r.ok { a.s.sidebar.sync.mutes.landed(ch, loads) } else { a.s.sidebar.sync.mutes.failed(ch) }
+            if !r.ok { a.fail(mut u, r); if !again { a.load_sidebar(mut u, false) } }
+            if again { a.send_mute(ch) }
+        }
+        .OrderSaved(team) => {
+            let loads = a.s.sidebar.sync.loads
+            let again = if r.ok { a.s.sidebar.sync.order.landed(team, loads) } else { a.s.sidebar.sync.order.failed(team) }
+            if !r.ok { a.fail(mut u, r); if !again && team == a.team_id { a.load_categories(mut u) } }
+            if again { a.send_order(team) }
+        }
+        .Leave(ch) => a.leave_channel(mut u, ch)
+        .Mute(ch) => a.toggle_mute(mut u, ch)
+        .Reload => a.load_sidebar(mut u, false)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn read_channels(r: eb.Reply) -> Vec<eb.Channel> {
+    let out: Vec<eb.Channel> = []
+    if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { out.push(eb.Channel.read(e)) } } }
+    out
+}
+pub fn read_members(r: eb.Reply) -> Vec<eb.Member> {
+    let out: Vec<eb.Member> = []
+    if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { out.push(eb.Member.read(e)) } } }
+    out
+}
+priv fn read_cats(r: eb.Reply) -> Vec<eb.Category> {
+    let out: Vec<eb.Category> = []
+    if !r.ok { return out }
+    if r.root() is .Some(n) {
+        if eb.js.get(n, "categories") is .Some(v) { if v.is_array() { let it = v.elems(); while it.next(v) is .Some(e) { out.push(eb.Category.read(e)) } } }
+    }
+    out
+}
+
+// ---- What the list shows --------------------------------------------------------------------------
+
+/// One section of the sidebar with the channels it shows, in order.
+pub struct Section { id: str = "", name: str = "", kind: str = "", collapsed: bool = false, muted: bool = false, sorting: str = "", ids: Vec<str> = [], none: bool = false }
+
+/// Rows in the order of three numbers, the smallest first, then as they stood.
+struct Rank { a: i64 = 0, b: i64 = 0, c: i64 = 0, ix: u64 = 0, id: str = "" }
+fn ranked(mut v: Vec<Rank>) {
+    v.sort_by { x, y =>
+        if x.a != y.a { return if x.a < y.a { .Less } else { .Greater } }
+        if x.b != y.b { return if x.b < y.b { .Less } else { .Greater } }
+        if x.c != y.c { return if x.c < y.c { .Less } else { .Greater } }
+        if x.ix < y.ix { .Less } else if x.ix > y.ix { .Greater } else { .Equal }
+    }
+}
+struct Named { name: str = "", ix: u64 = 0, id: str = "" }
+
+pub fn eb.App.unread(a: eb.App, c: eb.Channel) -> (bool, i64) {
+    let .Some(i) = a.members.find(c.id) else { return (false, 0) }
+    (!a.members.list[i].muted() && c.total_msg_count_root > a.members.list[i].msg_count_root, a.members.list[i].mention_count_root)
+}
+pub fn eb.App.has_unread(a: eb.App, id: str) -> bool {
+    if a.channels.get(id) is .Some(c) { let (n, m) = a.unread(c); return n || m > 0 }
+    false
+}
+pub fn eb.App.is_muted(a: eb.App, ch: str) -> bool { if a.members.get(ch) is .Some(m) { m.muted() } else { false } }
+
+pub fn eb.App.sort_ids(a: eb.App, sorting: str, kind: str, mut ids: Vec<str>) {
+    if sorting == "manual" { return }
+    let old = std.mem.take(mut ids)
+    if sorting == "recent" || (sorting.is_empty() && kind == "direct_messages") {
+        let v: Vec<Rank> = []
+        for i in 0..old.len() {
+            let at: i64 = 0
+            if a.channels.get(old[i]) is .Some(c) { at = std.num.max(c.last_post_at, c.create_at) }
+            v.push(Rank { a: 0 - at, ix: i, id: old[i].clone() })
+        }
+        ranked(mut v)
+        for x in v { ids.push(x.id.clone()) }
+        return
+    }
+    let v: Vec<Named> = []
+    for i in 0..old.len() { v.push(Named { name: a.chan_name_of(old[i]), ix: i, id: old[i].clone() }) }
+    v.sort_by { x, y =>
+        let o = eb.name_order(x.name, y.name)
+        if o != .Equal { return o }
+        if x.ix < y.ix { .Less } else if x.ix > y.ix { .Greater } else { .Equal }
+    }
+    for x in v { ids.push(x.id.clone()) }
+}
+
+/// The preference that shows a direct or group message, if the channel is one.
+priv fn eb.App.show_pref(a: eb.App, c: eb.Channel) -> Option<(str, str)> {
+    if a.dm_user(c) is .Some(x) { return .Some(("direct_channel_show", x)) }
+    if c.kind == "G" { .Some(("group_channel_show", c.id.clone())) } else { .None }
+}
+priv fn eb.App.hidden(a: eb.App, c: eb.Channel) -> bool {
+    if c.delete_at != 0 { return true }
+    let .Some(p) = a.show_pref(c) else { return false }
+    let shown = if a.prefs.get(p.0, p.1) is .Some(v) { v != "false" } else { false }
+    !shown && c.id != a.channel_id && !a.unread(c).0
+}
+
+pub fn eb.App.sidebar(a: eb.App) -> Vec<eb.sidebar.Section> {
+    let out: Vec<Section> = []
+    if a.unread_filter_on() {
+        out.push(Section { id: "unread-filter", name: a.tr("Unreads").to_owned(), kind: "unreads", ids: a.unread_ids(true) })
+        return out
+    }
+    let seen = Set.new<str>()
+    if a.prefs.unread_section() {
+        let ids = a.unread_ids(false)
+        for x in ids { let _ = seen.insert(x.clone()) }
+        out.push(Section { id: "unreads", name: a.tr("Unreads").to_owned(), kind: "unreads", collapsed: a.collapsed.contains("unreads"), ids })
+    }
+    if a.categories.is_empty() {
+        for k in ["channels", "direct_messages"] {
+            let s = Section { id: k.clone(), kind: k.clone(), collapsed: a.collapsed.contains(k) }
+            for c in a.channels.list { if (k == "direct_messages") == c.is_private_talk() { s.ids.push(c.id.clone()) } }
+            out.push(a.filled(move s, mut seen))
+        }
+        return out
+    }
+    for c in a.categories {
+        let s = Section { id: c.id.clone(), name: c.display_name.clone(), kind: c.kind.clone(), collapsed: a.collapsed.contains(c.id), muted: c.muted, sorting: c.sorting.clone(), ids: c.channel_ids.clone(), none: c.channel_ids.is_empty() }
+        let f = a.filled(move s, mut seen)
+        if !(f.kind == "favorites" && f.ids.is_empty()) { out.push(f) }
+    }
+    out
+}
+/// Leaves in a section what it shows, in order.
+priv fn eb.App.filled(a: eb.App, move s: Section, mut seen: Set<str>) -> Section {
+    let ids: Vec<str> = []
+    for x in s.ids { if a.channels.get(x) is .Some(c) { if !a.hidden(c) && seen.insert(x.clone()) { ids.push(x.clone()) } } }
+    a.sort_ids(s.sorting, s.kind, mut ids)
+    if s.kind == "direct_messages" { a.autoclose_dms(mut ids) }
+    match s.kind {
+        "favorites" => s.name = a.tr("Favorites").to_owned()
+        "channels" => s.name = a.tr("Channels").to_owned()
+        "direct_messages" => s.name = a.tr("Direct Messages").to_owned()
+        _ => {}
+    }
+    s.ids = ids
+    s
+}
+/// Keeps the direct messages the user's limit allows: the open one, unread ones, then the latest seen.
+priv fn eb.App.autoclose_dms(a: eb.App, mut ids: Vec<str>) {
+    let v: Vec<Rank> = []
+    let unread: u64 = 0
+    for i in 0..ids.len() {
+        let .Some(c) = a.channels.get(ids[i]) else { continue }
+        let (n, m) = a.unread(c)
+        let new = n || m > 0
+        let open = c.id == a.channel_id
+        let seen: i64 = 0
+        if a.members.get(c.id) is .Some(x) { seen = x.last_viewed_at }
+        for k in ["channel_approximate_view_time", "channel_open_time"] {
+            if a.prefs.get(k, c.id) is .Some(s) { seen = std.num.max(seen, std.num.parse_i64(s) catch { _ => 0 }) }
+        }
+        let gone = false
+        if a.dm_user(c) is .Some(id) { gone = if a.users.get(id) is .Some(x) { x.delete_at > seen } else { true } }
+        if new { unread += 1 }
+        if new || open || !gone { v.push(Rank { a: if open { 0 } else { 1 }, b: if new { 0 } else { 1 }, c: 0 - seen, ix: i, id: c.id.clone() }) }
+    }
+    ranked(mut v)
+    let n = std.num.min(std.num.max(a.prefs.dm_limit(), unread), v.len())
+    let keep = Set.new<str>()
+    for i in 0..n { let _ = keep.insert(v[i].id.clone()) }
+    let old = std.mem.take(mut ids)
+    for x in old { if keep.contains(x) { ids.push(x.clone()) } }
+}
+priv fn eb.App.unread_ids(a: eb.App, filter: bool) -> Vec<str> {
+    let v: Vec<Rank> = []
+    for i in 0..a.channels.len() {
+        let c = a.channels.list[i].clone()
+        let (n, m) = a.unread(c)
+        let open = c.id == a.channel_id
+        let (kept, had) = (false, false)
+        if a.last_unread is .Some(x) { if x.0 == c.id { kept = true; had = x.1 } }
+        if !(n || m > 0 || kept || (filter && open)) || (c.delete_at != 0 && !open) { continue }
+        v.push(Rank { a: if a.is_muted(c.id) { 1 } else { 0 }, b: if m > 0 || had { 0 } else { 1 }, c: 0 - std.num.max(c.last_post_at, c.create_at), ix: i, id: c.id.clone() })
+    }
+    ranked(mut v)
+    let out: Vec<str> = []
+    for x in v { out.push(x.id.clone()) }
+    out
+}
+
+pub fn eb.App.unread_filter_on(a: eb.App) -> bool { a.unread_filter && !a.prefs.unread_section() }
+pub fn eb.App.toggle_unread_filter(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.prefs.unread_section() { return }
+    a.unread_filter = !a.unread_filter
+    u.scroll_to(eb.Scroller.Sidebar.key(), 0.0)
+}
+/// The channels of open sections, from the top down.
+pub fn eb.App.sidebar_order(a: eb.App) -> Vec<str> {
+    let out: Vec<str> = []
+    for s in a.sidebar() { if !s.collapsed { for x in s.ids { out.push(x.clone()) } } }
+    out
+}
+/// The rows as they show: a closed section still shows the open channel and unread ones.
+pub fn eb.App.displayed_order(a: eb.App) -> Vec<str> {
+    let out: Vec<str> = []
+    for s in a.sidebar() {
+        for x in s.ids { if !s.collapsed || (x == a.channel_id && a.view == .Channel) || a.has_unread(x) { out.push(x.clone()) } }
+    }
+    out
+}
+fn wrap(i: i64, n: i64) -> i64 { ((i % n) + n) % n }
+pub fn eb.App.step_channel(mut a: eb.App, mut u: gx.Ui, d: i64) needs { eb.Io } {
+    let order = a.sidebar_order()
+    let i = eb.channel_select.at(order, a.channel_id)
+    if i >= order.len() { return }
+    a.open_channel(mut u, order[wrap(i.to_i64() + d, order.len().to_i64()).to_u64()].clone())
+}
+/// The next of `unread` in `order` from `from_`, around the ends; "" is a row too (Threads).
+pub fn next_unread(order: [str], unread: [str], from_: str, d: i64) -> Option<str> {
+    let n = order.len.to_i64()
+    if n == 0 { return .None }
+    let i = eb.channel_select.at(order, from_).to_i64()
+    if i == n { i = -1 }
+    for step in 1..n {
+        let x = order[wrap(i + step * d, n).to_u64()].clone()
+        if eb.channel_select.has(unread, x) { return .Some(x) }
+    }
+    .None
+}
+pub fn eb.App.step_unread_channel(mut a: eb.App, mut u: gx.Ui, d: i64) needs { eb.Io } {
+    let order: Vec<str> = [""]
+    for x in a.displayed_order() { order.push(x.clone()) }
+    let unread: Vec<str> = []
+    if a.threads_unread > 0 || a.threads_mentions > 0 { unread.push("") }
+    for x in order { if !x.is_empty() && a.has_unread(x) { unread.push(x.clone()) } }
+    let from = if a.view == .Threads { "" } else { a.channel_id.clone() }
+    let .Some(next) = next_unread(order, unread, from, d) else { return }
+    if next.is_empty() { a.set_view(mut u, .Threads); a.load_threads(mut u) } else { a.open_channel(mut u, next) }
+}
+pub fn eb.App.step_team(mut a: eb.App, mut u: gx.Ui, d: i64) needs { eb.Io } {
+    let n = a.teams.len().to_i64()
+    if n < 2 { return }
+    let at: i64 = 0
+    for i in 0..a.teams.len() { if a.teams[i].id == a.team_id { at = i.to_i64() } }
+    a.switch_team(mut u, a.teams[wrap(at + d, n).to_u64()].id.clone())
+}
+pub fn eb.App.team_by_number(mut a: eb.App, mut u: gx.Ui, n: u64) needs { eb.Io } {
+    if n >= a.teams.len() || a.teams[n].id == a.team_id { return }
+    a.switch_team(mut u, a.teams[n].id.clone())
+}
+pub fn eb.App.is_favorite(a: eb.App, ch: str) -> bool {
+    for c in a.categories { if c.kind == "favorites" && c.channel_ids.contains(ch) { return true } }
+    false
+}
+
+// ---- Loading --------------------------------------------------------------------------------------
+
+priv fn eb.App.load_of(a: eb.App, no: u64) -> Option<u64> {
+    for i in 0..a.s.sidebar.loads.len() { if a.s.sidebar.loads[i].no == no { return .Some(i) } }
+    .None
+}
+priv fn eb.App.lost(mut a: eb.App, mut u: gx.Ui, i: u64, r: eb.Reply) needs { eb.Io } {
+    let first = a.s.sidebar.loads[i].ok && !a.s.sidebar.loads[i].snap
+    a.s.sidebar.loads[i].ok = false
+    if first { a.fail(mut u, r) }
+}
+priv fn eb.App.ask_team(mut a: eb.App, move l: Load) needs { eb.Io } {
+    let no = l.no
+    let p = "/users/me/teams/${l.team}/channels"
+    a.s.sidebar.loads.push(l)
+    a.get_or(p, .Sidebar(.Channels(no)))
+    a.get_or("$p/members", .Sidebar(.Members(no)))
+    a.get_or("$p/categories", .Sidebar(.Cats(no)))
+}
+pub fn eb.App.load_sidebar(mut a: eb.App, mut u: gx.Ui, open_default: bool) needs { eb.Io } {
+    if a.team_id.is_empty() { return }
+    let no = a.s.sidebar.sync.started()
+    let team = a.team_id.clone()
+    a.ask_team(Load { no, team, open_default })
+}
+pub fn eb.App.load_categories(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.team_id.is_empty() { return }
+    let no = a.s.sidebar.sync.started()
+    a.get_or("/users/me/teams/${a.team_id}/channels/categories", .Sidebar(.OnlyCats(no, a.team_id.clone())))
+}
+priv fn eb.App.load_step(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
+    a.s.sidebar.loads[i].left -= 1
+    if a.s.sidebar.loads[i].left > 0 { return }
+    let l = a.s.sidebar.loads.remove(i) catch { std.NotFound { .. } => return }
+    if !l.ok { return }
+    let channels = eb.Table<eb.Channel> {}
+    for c in l.channels { if c.delete_at == 0 { channels.put(c.id, c.clone()) } }
+    let members = eb.Table<eb.Member> {}
+    for m in l.members { members.put(m.channel_id, m.clone()) }
+    if l.snap {
+        if a.team_id != l.team && !a.team_snaps.has(l.team) { a.team_snaps.put(l.team, eb.TeamSnap { channels, members, categories: l.cats.clone() }) }
+        return
+    }
+    if l.team != a.team_id { return }
+    a.sidebar_loaded = true
+    if a.s.sidebar.sync.fresh_categories(l.no) { a.take_categories(l.no, l.cats.clone()) }
+    if a.s.sidebar.sync.fresh_channels(l.no) {
+        eb.sync.keep_newer_counts(a.channels, a.members, mut channels, mut members)
+        a.s.sidebar.sync.over_members(l.no, mut members)
+        // An archived channel stays while it is open.
+        if a.channels.get(a.channel_id) is .Some(open) { if open.delete_at != 0 && !channels.has(open.id) { channels.put(open.id, open.to_owned()) } }
+        a.channels = channels
+        a.members = members
+    }
+    let dm: Vec<str> = []
+    let names: Vec<str> = []
+    for c in a.channels.list {
+        if c.kind == "D" { for x in c.name.split("__") { dm.push(x.clone()) } }
+        if c.kind == "G" {
+            for x in c.display_name.split(",") {
+                let n = x.trim()
+                if !n.is_empty() && a.user_named(n).is_none() && !names.contains(n) { names.push(n) }
+            }
+        }
+    }
+    a.fetch_users(dm, !a.s.sidebar.prefetched)
+    let open = a.channel_id.clone()
+    a.show_dm(mut u, open)
+    a.apply_channel_names(mut u)
+    if !names.is_empty() { a.post_again_or("/users/usernames", eb.js.of_strs(names), .Sidebar(.GmNames)) }
+    if !a.s.sidebar.prefetched {
+        a.s.sidebar.prefetched = true
+        a.prefetch_unread(mut u)
+        a.prefetch_teams()
+    }
+    if a.drafts_team != a.team_id { a.load_drafts(mut u) }
+    a.save_start_soon()
+    let gone = !a.channel_id.is_empty() && !a.channels.has(a.channel_id)
+    if l.open_default || gone {
+        let saved = a.session.channel_id.clone()
+        let to = if a.channels.has(saved) && !gone { saved } else { a.town_square() }
+        if to.is_empty() && a.channels.len() > 0 { to = a.channels.keys[0].clone() }
+        // Nobody chose this channel: "Your status is set to…", asked in the meantime, stays open.
+        let asked = a.modal == .StatusReset
+        if !to.is_empty() { a.open_channel(mut u, to) }
+        if asked { a.modal = .StatusReset }
+    }
+    a.update_badge(mut u)
+}
+priv fn eb.App.town_square(a: eb.App) -> str {
+    for c in a.channels.list { if c.name == "town-square" { return c.id.clone() } }
+    ""
+}
+priv fn eb.App.take_categories(mut a: eb.App, no: u64, move cats: Vec<eb.Category>) {
+    let list = cats
+    a.s.sidebar.sync.over_categories(no, mut list)
+    let team = a.team_id.clone()
+    a.s.sidebar.sync.over_order(no, team, mut list)
+    a.use_categories(move list)
+}
+priv fn eb.App.use_categories(mut a: eb.App, move cats: Vec<eb.Category>) {
+    a.collapsed.clear()
+    for c in cats { if c.collapsed { let _ = a.collapsed.insert(c.id.clone()) } }
+    a.categories = cats
+}
+priv fn eb.App.prefetch_teams(mut a: eb.App) needs { eb.Io } {
+    let ids: Vec<str> = []
+    for t in a.teams { if t.id != a.team_id && !t.id.starts_with(FAKE_TEAM) && !a.team_snaps.has(t.id) { ids.push(t.id.clone()) } }
+    for team in ids {
+        let no = a.s.sidebar.sync.started()
+        a.ask_team(Load { no, team: team.clone(), snap: true })
+    }
+}
+
+// ---- Teams ----------------------------------------------------------------------------------------
+
+pub fn eb.App.sort_teams(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let order = (a.prefs.get("teams_order", "") ?? "").split(",")
+    let v: Vec<Named> = []
+    let old = std.mem.take(mut a.teams)
+    for i in 0..old.len() {
+        let at = eb.channel_select.at(order, old[i].id)
+        v.push(Named { name: eb.lower(old[i].display_name), ix: at * 1000 + i })
+    }
+    let ranks: Vec<u64> = []
+    for i in 0..old.len() { ranks.push(i) }
+    ranks.sort_by { x, y =>
+        let p = v[x].ix / 1000
+        let q = v[y].ix / 1000
+        if p != q { return if p < q { .Less } else { .Greater } }
+        if v[x].name != v[y].name { return if v[x].name < v[y].name { .Less } else { .Greater } }
+        if x < y { .Less } else if x > y { .Greater } else { .Equal }
+    }
+    for i in ranks { a.teams.push(old[i].clone()) }
+}
+/// Teams that are not there, to look at the bar with many: `EBACHAT_FAKE_TEAMS=<how many>`.
+pub fn eb.App.add_fake_teams(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let n = std.num.parse_u64(eb.app_env("FAKE_TEAMS").trim()) catch { _ => 0 }
+    let names = ["Research", "Design Team", "Sales", "Marketing", "Ops", "QA", "Support", "HR"]
+    for i in 0..std.num.min(n, names.len) {
+        let id = "$FAKE_TEAM$i"
+        let have = false
+        for t in a.teams { if t.id == id { have = true } }
+        if have { continue }
+        a.teams.push(eb.Team { id: id.clone(), name: eb.lower(names[i]).replace(" ", "-"), display_name: names[i].clone() })
+        let (msgs, mentions): (i64, i64) = if i % 3 == 0 { (3, 2) } else if i % 3 == 1 { (5, 0) } else { (0, 0) }
+        a.team_unread.insert(id, (msgs, mentions))
+    }
+}
+pub fn eb.App.move_team(mut a: eb.App, mut u: gx.Ui, from_: str, to_: str) needs { eb.Io } {
+    if from_.starts_with(FAKE_TEAM) || to_.starts_with(FAKE_TEAM) { return }
+    let order: Vec<str> = []
+    for t in a.teams { order.push(t.id.clone()) }
+    let i = eb.channel_select.at(order, from_)
+    let j = eb.channel_select.at(order, to_)
+    if i >= order.len() { return }
+    let x = a.teams.remove(i) catch { std.NotFound { .. } => return }
+    // Taking it out has moved those after it one up; it lands where the other stood.
+    a.teams.insert(std.num.min(j, a.teams.len()), x) catch { _ => {} }
+    order.clear()
+    for t in a.teams { order.push(t.id.clone()) }
+    a.set_pref(mut u, "teams_order", "", std.text.join(order, ","))
+}
+pub fn eb.App.load_teams(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.get_or("/users/me/teams", .Sidebar(.Teams)) }
+priv fn eb.App.take_teams(mut a: eb.App, mut u: gx.Ui, move teams: Vec<eb.Team>) needs { eb.Io } {
+    for t in teams {
+        for o in a.teams {
+            if o.id == t.id && o.last_team_icon_update != t.last_team_icon_update { u.pic_again("t:${t.id}"); u.pic_again("ti:${t.id}") }
+        }
+    }
+    a.teams = teams
+    a.sort_teams(mut u)
+    a.load_team_unreads(mut u)
+    a.add_fake_teams(mut u)
+    a.teams_changed(mut u)
+    for t in a.teams { if t.id == a.team_id { return } }
+    if a.teams.is_empty() { a.ready = true; a.open_no_team(mut u) } else { a.switch_team(mut u, a.teams[0].id.clone()) }
+}
+pub fn eb.App.load_team_unreads(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.sidebar.unread_no += 1
+    a.get_or("/users/me/teams/unread?include_collapsed_threads=true", .Sidebar(.Unreads(a.s.sidebar.unread_no)))
+}
+priv fn eb.App.take_unreads(mut a: eb.App, mut u: gx.Ui, no: u64, r: eb.Reply) needs { eb.Io } {
+    if no != a.s.sidebar.unread_no { return }
+    if !r.ok { a.fail(mut u, r); return }
+    a.s.sidebar.unread_rows.clear()
+    a.s.sidebar.unread_muted.clear()
+    if r.root() is .Some(n) {
+        if n.is_array() {
+            let it = n.elems()
+            while it.next(n) is .Some(e) {
+                a.s.sidebar.unread_rows.push((eb.js.s(e, "team_id"), eb.js.i(e, "msg_count_root") + eb.js.i(e, "thread_count"),
+                    eb.js.i(e, "mention_count_root") + eb.js.i(e, "thread_mention_count"), eb.js.i(e, "thread_urgent_mention_count") > 0))
+            }
+        }
+    }
+    let others: Vec<str> = []
+    for x in a.s.sidebar.unread_rows { if x.0 != a.team_id { others.push(x.0.clone()) } }
+    a.s.sidebar.unread_left = others.len() + 1
+    for t in others { a.get_or("/users/me/teams/$t/channels/members", .Sidebar(.UnreadMembers(no, t.clone()))) }
+    a.unread_step(mut u)
+}
+priv fn eb.App.unread_step(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.sidebar.unread_left -= 1
+    if a.s.sidebar.unread_left > 0 { return }
+    let muted = std.mem.take(mut a.s.sidebar.unread_muted)
+    let rows = std.mem.take(mut a.s.sidebar.unread_rows)
+    a.team_urgent.clear()
+    a.muted_other.clear()
+    let next = Map.new<str, (i64, i64)>()
+    for t in a.teams { if t.id.starts_with(FAKE_TEAM) { if a.team_unread.lookup(t.id) is .Some(x) { next.insert(t.id.clone(), x) } } }
+    for x in rows {
+        let mentions = x.2
+        if x.3 { let _ = a.team_urgent.insert(x.0.clone()) }
+        for m in muted {
+            if m.team != x.0 { continue }
+            // Muted channels do not count, and direct messages are shown by the open team.
+            for c in m.members { mentions -= c.mention_count_root; let _ = a.muted_other.insert(c.channel_id.clone()) }
+            for id in m.urgent {
+                let dm = if a.channels.get(id) is .Some(c) { c.is_private_talk() } else { false }
+                if !dm { let _ = a.team_urgent.insert(x.0.clone()) }
+            }
+        }
+        next.insert(x.0.clone(), (x.1, std.num.max(mentions, 0)))
+    }
+    a.team_unread = next
+    a.update_badge(mut u)
+}
+pub fn eb.App.switch_team(mut a: eb.App, mut u: gx.Ui, team: str) needs { eb.Io } {
+    let left = a.team_id.clone()
+    a.team_id = team.clone()
+    a.search_team = .None
+    if !left.is_empty() && left != team {
+        a.team_snaps.put(left, eb.TeamSnap { channels: a.channels.clone(), members: a.members.clone(), categories: std.mem.take(mut a.categories) })
+    }
+    a.session.channel_id = a.session.team_channels.get_cloned_str(team) ?? ""
+    a.session.team_id = team.clone()
+    a.channel_id = ""
+    a.set_view(mut u, .Channel)
+    a.apply_theme(mut u)
+    a.load_team_rights(mut u)
+    a.load_team_unreads(mut u)
+    if a.team_snaps.find(team) is .Some(i) {
+        let snap = a.team_snaps.list[i].clone()
+        let _ = a.team_snaps.drop(team)
+        for c in a.channels.list {
+            if !c.is_private_talk() { continue }
+            snap.channels.put(c.id, c.clone())
+            if a.members.get(c.id) is .Some(m) { snap.members.put(c.id, m.to_owned()) }
+        }
+        a.channels = snap.channels
+        a.members = snap.members
+        a.use_categories(snap.categories)
+        a.apply_channel_names(mut u)
+        let to = if a.channels.has(a.session.channel_id) { a.session.channel_id.clone() } else { a.town_square() }
+        if !to.is_empty() { a.open_channel(mut u, to) }
+        let none = a.channel_id.is_empty()
+        a.load_sidebar(mut u, none)
+    } else { a.load_sidebar(mut u, true) }
+    a.load_threads(mut u)
+}
+
+// ---- Changes ----------------------------------------------------------------------------------------
+
+/// Shows a direct message that was closed: it has been opened.
+pub fn eb.App.show_dm(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let p: Option<(str, str)> = .None
+    if a.channels.get(ch) is .Some(c) { p = a.show_pref(c) }
+    if p is .Some(x) { if !a.prefs.is_(x.0, x.1, "true") { a.set_pref(mut u, x.0, x.1, "true") } }
+}
+priv fn eb.App.toggle_category(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let on = !a.collapsed.contains(id)
+    if on { let _ = a.collapsed.insert(id.clone()) } else { let _ = a.collapsed.remove(id) }
+    for i in 0..a.categories.len() {
+        if a.categories[i].id != id { continue }
+        a.categories[i].collapsed = on
+        a.categories[i].seal()
+        a.save_categories(mut u, [id.clone()])
+    }
+}
+pub fn eb.App.save_categories(mut a: eb.App, mut u: gx.Ui, ids: Vec<str>) needs { eb.Io } {
+    for c in a.categories { if ids.contains(c.id) { a.s.sidebar.sync.categories.set(c.id, c.raw) } }
+    u.dirty = true
+    a.send_categories()
+}
+priv fn eb.App.send_categories(mut a: eb.App) needs { eb.Io } {
+    if a.s.sidebar.sync.categories_sending { return }
+    let ids = a.s.sidebar.sync.categories.waiting()
+    if ids.is_empty() { return }
+    let w = eb.js.W.new()
+    w.open_list()
+    for id in ids { if a.s.sidebar.sync.categories.take(id) is .Some(raw) { w.piece(raw) } }
+    w.close_list()
+    a.s.sidebar.sync.categories_sending = true
+    a.put_or("/users/me/teams/${a.team_id}/channels/categories", w.text(), .Sidebar(.CatsSaved(ids)))
+}
+pub fn eb.App.send_order(mut a: eb.App, team: str) needs { eb.Io } {
+    let .Some(order) = a.s.sidebar.sync.order.take(team) else { return }
+    a.put_or("/users/me/teams/$team/channels/categories/order", eb.js.of_strs(order.split(",")), .Sidebar(.OrderSaved(team.clone())))
+}
+pub fn eb.App.toggle_favorite(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let fav = a.is_favorite(ch)
+    let dm = if a.channels.get(ch) is .Some(c) { c.is_private_talk() } else { false }
+    let home = if !fav { "favorites" } else if dm { "direct_messages" } else { "channels" }
+    let changed: Vec<str> = []
+    for i in 0..a.categories.len() {
+        let target = a.categories[i].kind == home
+        if !target && !a.categories[i].channel_ids.contains(ch) { continue }
+        let ids: Vec<str> = []
+        if target { ids.push(ch.clone()) }
+        for x in a.categories[i].channel_ids { if x != ch { ids.push(x.clone()) } }
+        a.categories[i].channel_ids = ids
+        a.categories[i].seal()
+        changed.push(a.categories[i].id.clone())
+    }
+    a.save_categories(mut u, changed)
+}
+/// The server has marked something unread: its counts are right, ours are not.
+pub fn eb.App.viewed_back(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    if a.members.find(ch) is .Some(i) { a.members.list[i].last_viewed_at = 0 }
+    a.load_sidebar(mut u, false)
+}
+pub fn eb.App.toggle_mute(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let muted = a.is_muted(ch)
+    if a.members.find(ch) is .Some(i) { a.members.list[i].notify_props.insert("mark_unread", if muted { "all" } else { "mention" }) }
+    a.s.sidebar.sync.mutes.set(ch, if muted { "false" } else { "true" })
+    a.send_mute(ch)
+    u.dirty = true
+}
+priv fn eb.App.send_mute(mut a: eb.App, ch: str) needs { eb.Io } {
+    let .Some(v) = a.s.sidebar.sync.mutes.take(ch) else { return }
+    let w = eb.js.obj()
+    w.str("mark_unread", if v == "true" { "mention" } else { "all" })
+    a.put_or("/channels/$ch/members/me/notify_props", w.done(), .Sidebar(.MuteSaved(ch.clone())))
+}
+pub fn eb.App.ask_leave_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let .Some(i) = a.channels.find(ch) else { return }
+    let c = a.channels.list[i].clone()
+    let name = a.chan_name(c)
+    if c.kind == "O" && c.policy_enforced {
+        let muted = a.is_muted(ch)
+        let body = a.tr("You're part of this channel's membership policy. If you leave, you will not be automatically re-added.").to_owned()
+        if !muted { body = "$body\n\n${a.tr("To stay a member without notifications, you can mute this channel instead.")}" }
+        a.confirm(mut u, a.fmt("Leave {channel} channel", [("channel", name)]), body, "Leave channel", .Sidebar(.Leave(ch.clone())))
+        if muted { a.confirm_alt("Cancel", .None) } else { a.confirm_alt("Mute instead", .Sidebar(.Mute(ch.clone()))) }
+        return
+    }
+    if c.kind != "P" { a.leave_channel(mut u, ch); return }
+    a.confirm(mut u, a.fmt("Leave Private Channel {channel}", [("channel", name.clone())]),
+        a.fmt("Are you sure you wish to leave the private channel {channel}? You must be re-invited in order to re-join this channel in the future.", [("channel", name)]),
+        "Yes, leave channel", .Sidebar(.Leave(ch.clone())))
+}
+pub fn eb.App.leave_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } { a.del("/channels/$ch/members/${a.me.id}", .Sidebar(.Reload)) }
+
+/// The number on the taskbar button.
+pub fn eb.App.update_badge(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.popout { return }
+    let n: i64 = a.threads_mentions
+    let dot = a.threads_unread > 0
+    for c in a.channels.list {
+        if a.is_muted(c.id) || a.dm_deactivated(c) { continue }
+        let (new, m) = a.unread(c)
+        n += m
+        dot = dot || new
+    }
+    for t in a.teams {
+        if t.id == a.team_id { continue }
+        if a.team_unread.lookup(t.id) is .Some(x) { n += x.1; dot = dot || x.0 > 0 }
+    }
+    if n == a.s.sidebar.badge_n && dot == a.s.sidebar.badge_dot { return }
+    a.s.sidebar.badge_n = n
+    a.s.sidebar.badge_dot = dot
+    // Only news makes the button flash.
+    let news = a.mention_at != 0 && u.now - std.num.min(a.mention_at, u.now) < 30000000000
+    a.show_badge(mut u, n, dot, news)
+}
+
+// ---- Drawing: the team bar --------------------------------------------------------------------------
+
+/// A team's picture or its first letters, `tint` deep.
+pub fn eb.App.team_face(a: eb.App, mut u: gx.Ui, team: eb.Team, tint: f32) needs { eb.Io } {
+    let t = a.t
+    let s = gx.div().size(eb.widgets.TEAM_FACE).rounded(eb.widgets.TEAM_FACE_R)
+    if team.last_team_icon_update > 0 { if u.pic(s, "t:${team.id}", 0) { return } }
+    let letters = ""
+    let n: u64 = 0
+    for c in team.display_name.chars() {
+        if n == 2 { break }
+        if eb.is_space(c) { continue }
+        letters.push(std.text.from_scalar(c))
+        n += 1
+    }
+    u.el(s.bg(t.sidebar_text.alpha(tint)).flex().items_center().justify_center().text_size(13.0).semibold().text_color(t.sidebar_text))
+    u.text(eb.upper(letters))
+    u.end()
+}
+pub fn eb.App.render_team_bar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let rail = eb.darker(t.sidebar_bg, 0.22)
+    let edge = (2.0 * u.scale).to_i64().to_f32() / u.scale
+    let top = (eb.widgets.HEADER_H - eb.widgets.TEAM_FACE - 4.0 * edge) / 2.0
+    u.el(gx.vflex().w(eb.widgets.TEAMBAR_W).shrink0().h_full().bg(rail).items_center().pt(top).gap(8.0))
+    for team in a.teams {
+        let active = team.id == a.team_id
+        let (msgs, mentions): (i64, i64) = a.team_unread.lookup(team.id) ?? (0, 0)
+        let id = gx.id("team-${team.id}")
+        let over = a.team_dragged() && u.dragging && u.is_over(id)
+        u.el(gx.div().relative())
+        let s = gx.div().relative().p(2.0).rounded(eb.widgets.TEAM_TILE_R).border_2().pointer()
+        u.el(if over { s.border_color(t.sidebar_active_border).bg(t.sidebar_active_border.alpha(0.24)) } else { s.border_color(if active { t.sidebar_text } else { t.sidebar_text.alpha(0.0) }) })
+        u.set_id(id)
+        u.tip(team.display_name)
+        u.on_click(.Sidebar(.Team(team.id.clone())))
+        u.on_drag(.SidebarDnd(.Team(team.id.clone())))
+        u.on_drop(.SidebarDnd(.OnTeam(team.id.clone())))
+        a.team_face(mut u, team, 0.16)
+        if !active && mentions > 0 {
+            let urgent = a.team_urgent.contains(team.id)
+            u.el(gx.div().absolute().top(-4.0).right(-6.0).px(3.0).min_w(16.0).h(16.0).rounded(8.0).border_2().border_color(rail).bg(if urgent { t.dnd } else { t.mention_bg })
+                .text_color(if urgent { gx.WHITE } else { t.mention_text }).text_size(10.0).bold().flex().justify_center())
+            if urgent { u.tip("You have an urgent mention") }
+            u.text("$mentions")
+            u.end()
+        }
+        u.end()
+        if !active && msgs > 0 && mentions == 0 { u.leaf_el(gx.div().absolute().top(2.0).right(1.0).size(8.0).rounded_full().bg(t.mention_bg)) }
+        u.end()
+    }
+    a.team_bar_plus(mut u)
+    u.end()
+}
+/// The team's name with its menu and the "+": opened with a style of the caller's row.
+pub fn eb.App.team_header(a: eb.App, mut u: gx.Ui, row: gx.Style) needs { eb.Io } {
+    let fg = a.t.sidebar_header_text
+    let hover = fg.alpha(0.12)
+    let (name, about) = ("", "")
+    for x in a.teams { if x.id == a.team_id { name = x.display_name.clone(); about = if x.description.is_empty() { x.display_name.clone() } else { x.description.clone() } } }
+    u.el(row.gap(4.0).text_color(fg))
+    u.el(gx.div().min_w0().flex())
+    let k = gx.id("team-menu")
+    let s = gx.div().min_w0().h(28.0).px(8.0).ml(-8.0).flex().items_center().rounded(6.0).pointer()
+    u.el(if u.held && u.press_id == k { s.bg(fg.alpha(0.2)) } else { s.hover_bg(hover) })
+    u.set_id(k)
+    u.occlude()
+    u.on_click(.Sidebar(.TeamMenu))
+    u.tip(about)
+    u.label(gx.div().truncate().heading().text_size(16.0).bold(), name)
+    u.end()
+    u.end()
+    u.el(gx.div().relative())
+    u.icon_btn("square-pen", 28.0, fg.alpha(0.64), hover)
+    u.tip("Browse or create channels")
+    u.on_click(.Sidebar(.PlusMenu))
+    u.end()
+    a.tour_anchor(mut u, "plus")
+    u.end()
+    u.end()
+}
+
+// ---- Drawing: the list ------------------------------------------------------------------------------
+
+const GROUP_ROW: u8 = 21
+const GROUP_HEAD: u8 = 22
+
+pub fn eb.App.render_sidebar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let mobile = a.mobile()
+    let filter = a.unread_filter_on()
+    let s = gx.vflex().w(a.lhs_w()).shrink0().h_full().bg(t.sidebar_bg)
+    u.el(if mobile { s } else { s.pt(12.0) })
+    if mobile { a.team_header(mut u, gx.hflex().h(56.0).pl(16.0).pr(12.0)) }
+    u.el(gx.hflex().mx(16.0).gap(4.0))
+    if !a.prefs.unread_section() { a.unread_filter_button(mut u) }
+    a.find_channel_button(mut u)
+    u.end()
+
+    let k = eb.Scroller.Sidebar.key()
+    let area = gx.id("sidebar-area")
+    u.el(gx.div().relative().flex_1().min_h0().mt(8.0))
+    u.set_id(area)
+    u.on_drop(.SidebarDnd(.Dropped))
+    u.on_middle(.Sidebar(.Autoscroll))
+    a.tour_anchor(mut u, "channels")
+    u.el(gx.div().size_full().scroll_y().pb(16.0))
+    u.scrolls_kept(k)
+    // How far down the rows stand, for the "More unreads" buttons.
+    let y: f32 = 32.0
+    let sc = u.scroll_at(k)
+    let (top, seen) = (sc.y / u.scale, sc.vh / u.scale)
+    let (above, below, first): (f32, f32, bool) = (-1.0, -1.0, false)
+    let channels: u64 = 0
+
+    let threads = a.view == .Threads
+    a.top_row(mut u, "message-square-text", a.tr("Threads"), threads, threads || a.threads_unread > 0, .Sidebar(.Threads))
+    if a.threads_mentions > 0 { if a.threads_urgent > 0 { a.urgent_badge(mut u, a.threads_mentions) } else { a.badge(mut u, a.threads_mentions) } }
+    u.end()
+    let drafts = a.team_drafts().len()
+    if drafts > 0 || a.view == .Drafts {
+        y += 32.0
+        a.top_row(mut u, "send", a.tr("Drafts"), a.view == .Drafts, a.view == .Drafts, .Sidebar(.Drafts))
+        if drafts > 0 {
+            u.el(gx.hflex().gap(4.0).text_size(12.0).semibold().text_color(t.sidebar_text.alpha(0.64)))
+            u.icon("pencil", 14.0)
+            u.text("$drafts")
+            u.end()
+        }
+        u.end()
+    }
+
+    let real = !a.categories.is_empty() && !filter
+    let cta = false
+    let n: u64 = 0
+    for sec in a.sidebar() {
+        let closed = sec.collapsed && !filter
+        let own = real && sec.kind != "unreads"
+        let gap: f32 = if n > 0 && !cta { 8.0 } else { 0.0 }
+        cta = false
+        n += 1
+        y += 32.0 + gap
+        a.section_head(mut u, sec, closed, filter, own, gap)
+        if real && sec.kind == "custom" && sec.none && !closed { a.drop_box(mut u, sec.id); y += 48.0 }
+        for id in sec.ids {
+            let .Some(c) = a.channels.get(id) else { continue }
+            let active = id == a.channel_id && a.view == .Channel
+            let (new, mentions) = a.unread(c)
+            if closed && !active && !new && mentions == 0 { continue }
+            channels += 1
+            if (new || mentions > 0) && !active {
+                if above < 0.0 && y + 32.0 < top { above = y; first = channels == 1 }
+                if y > top + seen { below = y + 32.0 }
+            }
+            y += 32.0
+            a.render_channel_item(mut u, c, active, new, mentions, real)
+        }
+        if closed || filter { continue }
+        if sec.kind == "channels" { a.add_channels_cta(mut u); cta = true; y += 32.0 }
+        if sec.kind == "direct_messages" && a.may_invite() { a.invite_members_cta(mut u); cta = true; y += 46.0 }
+    }
+    u.end()
+    a.scroll_bar(mut u, k, u.is_over(area))
+    a.drop_line(mut u)
+    if above >= 0.0 { a.more_unreads(mut u, true, if first { 0.0 } else { above - 42.0 }) }
+    if below >= 0.0 && seen > 0.0 { a.more_unreads(mut u, false, below - seen + 10.0) }
+    u.end()
+    u.end()
+}
+priv fn eb.App.more_unreads(a: eb.App, mut u: gx.Ui, up: bool, to: f32) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().absolute().left(40.0).h(32.0).px(16.0).gap(8.0).rounded(4.0).bg(t.button_bg).text_color(t.button_text).text_size(14.0).semibold().shadow_lg().pointer()
+    u.el(if up { s.top(8.0) } else { s.bottom(8.0) })
+    u.set_id(gx.id(if up { "more-up" } else { "more-down" }))
+    u.occlude_but_wheel()
+    u.on_click(.Sidebar(.ScrollTo(to)))
+    u.icon(if up { "arrow-up" } else { "arrow-down" }, 16.0)
+    u.text(a.tr("More unreads"))
+    u.end()
+}
+/// Opens the row of "Threads" or "Drafts"; what stands at its end follows.
+priv fn eb.App.top_row(a: eb.App, mut u: gx.Ui, icon: str, label: str, active: bool, strong: bool, move m: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().h(32.0).pl(if active { 12.0 } else { 16.0 }).pr(16.0).gap(10.0).mr(8.0).rounded_r(6.0).pointer().text_size(14.0).text_color(if strong { t.sidebar_unread_text } else { t.sidebar_text.alpha(0.72) })
+    if strong { s = s.semibold() }
+    u.el(if active { s.bg(t.sidebar_text.alpha(0.16)).border_l(4.0).border_color(t.sidebar_active_border) } else { s.hover_bg(t.sidebar_hover_bg) })
+    u.on_click(move m)
+    if icon == "send" { u.icon_in(gx.div().text_color(t.sidebar_text.alpha(0.75)), icon, 18.0) } else { u.icon(icon, 18.0) }
+    u.label(gx.div().flex_1(), label)
+}
+priv fn eb.App.section_head(a: eb.App, mut u: gx.Ui, sec: Section, closed: bool, filter: bool, own: bool, gap: f32) needs { eb.Io } {
+    let t = a.t
+    let title = eb.upper(sec.name)
+    let s = gx.hflex().mt(gap).group(GROUP_HEAD).px(12.0).h(32.0).gap(4.0).text_size(12.0).semibold().text_color(t.sidebar_text.alpha(if sec.muted { 0.64 * 0.4 } else { 0.64 }))
+    u.el(if filter { s } else { s.pointer() })
+    u.set_id(gx.id("cat-${sec.id}"))
+    if !filter { u.on_click(.Sidebar(.Toggle(sec.id.clone()))) }
+    if own { u.on_drag(.SidebarDnd(.Category(sec.id.clone(), title.clone()))) }
+    u.icon_in(if filter { gx.div().text_color(t.sidebar_text.alpha(0.0)) } else { gx.div() }, if closed { "chevron-right" } else { "chevron-down" }, 14.0)
+    u.text(title)
+    u.leaf_el(gx.div().flex_1())
+    if own { a.category_menu_button(mut u, sec, GROUP_HEAD) }
+    if sec.kind == "direct_messages" && !filter {
+        u.el(gx.div().flex_none().size(28.0).mr(4.0).flex().items_center().justify_center().rounded(4.0).hover_bg(gx.WHITE.alpha(0.08)).hover_text(t.sidebar_text))
+        u.on_down(.None)
+        u.on_click(.Sidebar(.NewDm))
+        u.tip("Write a direct message")
+        u.icon("plus", 16.0)
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.find_channel_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().flex_1().min_w0().h(32.0).px(10.0).gap(8.0).rounded(4.0).bg(t.sidebar_text.alpha(0.08)).hover_bg(t.sidebar_text.alpha(0.16)).pointer().text_size(14.0).text_color(t.sidebar_text.alpha(0.72)))
+    u.on_click(.Sidebar(.Find))
+    u.icon("search", 16.0)
+    u.label(gx.div().flex_1().truncate(), a.tr("Find channel"))
+    u.label(gx.div().text_size(11.0).text_color(t.sidebar_text.alpha(0.48)), "Ctrl+K")
+    u.end()
+}
+priv fn eb.App.unread_filter_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let s = gx.div().flex_none().size(32.0).rounded(4.0).flex().items_center().justify_center().pointer()
+    u.el(if a.unread_filter { s.bg(t.sidebar_text).text_color(t.sidebar_bg) } else { s.bg(t.sidebar_text.alpha(0.08)).text_color(t.sidebar_text.alpha(0.64)).hover_text(t.sidebar_text.alpha(0.8)) })
+    u.on_click(.Sidebar(.Filter))
+    u.tip(eb.widgets.tip_keys(if a.unread_filter { "Show all channels" } else { "Filter by unread" }, ["Ctrl", "Shift", "U"]))
+    u.icon("list-filter", 18.0)
+    u.end()
+}
+pub fn eb.App.badge(a: eb.App, mut u: gx.Ui, n: i64) needs { eb.Io } { a.count_badge(mut u, n, a.t.mention_bg, a.t.mention_text, "") }
+priv fn eb.App.urgent_badge(a: eb.App, mut u: gx.Ui, n: i64) needs { eb.Io } { a.count_badge(mut u, n, a.t.dnd, gx.WHITE, "You have an urgent mention") }
+priv fn eb.App.count_badge(a: eb.App, mut u: gx.Ui, n: i64, bg: gx.Color, fg: gx.Color, tip: str) needs { eb.Io } {
+    u.el(gx.div().px(5.0).min_w(20.0).h(16.0).rounded(8.0).bg(bg).text_color(fg).text_size(11.0).bold().flex().items_center().justify_center())
+    u.tip(tip)
+    u.text("$n")
+    u.end()
+}
+pub fn eb.App.render_channel_item(a: eb.App, mut u: gx.Ui, c: eb.Channel, active: bool, unread: bool, mentions: i64, draggable: bool) needs { eb.Io } {
+    let t = a.t
+    let name = a.chan_name(c)
+    let picked = !a.selection.is_empty() && a.selection.contains(c.id)
+    let fg = if active { t.sidebar_active_text } else if picked { t.sidebar_text } else if unread { t.sidebar_unread_text } else { t.sidebar_text.alpha(if a.is_muted(c.id) { 0.4 } else { 0.72 }) }
+    let menu = a.menu_is(.Channel(c.id.clone()))
+    let pencil = !active && !menu && a.drafts.has(eb.draft_key(c.id, ""))
+    let s = gx.hflex().group(GROUP_ROW).h(32.0).pl(if active { 12.0 } else { 16.0 }).pr(8.0).gap(10.0).pointer().text_color(fg).text_size(14.0).mr(8.0).rounded_r(6.0)
+    if unread || active { s = s.semibold() }
+    if active { s = s.bg(t.sidebar_text.alpha(0.16)).border_l(4.0).border_color(t.sidebar_active_border) }
+    if picked { s = s.bg(t.sidebar_active_border.alpha(0.64)) } else if !active { s = s.hover_bg(t.sidebar_hover_bg) }
+    u.el(s)
+    u.set_id(gx.id("ch-${c.id}"))
+    u.on_click(.Sidebar(.Channel(c.id.clone())))
+    if draggable { u.on_drag(.SidebarDnd(.Channel(c.id.clone()))) }
+    u.el(gx.div().flex_none())
+    let dm = a.dm_user(c) ?? ""
+    match c.kind {
+        "D" => a.avatar(mut u, dm, 20.0, t.sidebar_bg)
+        "G" => {
+            u.el(gx.div().size(20.0).rounded(4.0).bg(t.sidebar_text.alpha(0.16)).flex().items_center().justify_center().text_size(10.0).semibold())
+            u.text("${c.display_name.split(",").len() - 1}")
+            u.end()
+        }
+        "P" => u.icon("lock", 18.0)
+        _ => u.icon("globe", 18.0)
+    }
+    u.end()
+    a.label_el(mut u, name, 16.0)
+    if c.kind == "D" { a.status_emoji(mut u, dm, 16.0, "ch-status-${c.id}") }
+    u.leaf_el(gx.div().flex_1())
+    if mentions > 0 && !active {
+        let urgent = if a.members.get(c.id) is .Some(m) { m.urgent_mention_count > 0 } else { false }
+        if urgent { a.urgent_badge(mut u, mentions) } else { a.badge(mut u, mentions) }
+    }
+    // The dot and the pencil stand where the menu's button comes on hover.
+    let mark = gx.div().size(24.0).flex().items_center().justify_center().by_group(GROUP_ROW).hover_opacity(0.0)
+    if !menu && a.join_requests_waiting(c) {
+        if !pencil { u.el(gx.div().w(0.0).h(24.0).relative()) }
+        u.el(if pencil { mark.flex_none() } else { mark.absolute().right(-24.0) })
+        u.leaf_el(gx.div().size(6.0).rounded_full().bg(t.sidebar_active_border))
+        u.end()
+        if !pencil { u.end() }
+    }
+    if pencil {
+        u.el(gx.div().w(0.0).h(24.0).relative())
+        u.el(mark.absolute().right(-24.0).text_color(t.sidebar_text.alpha(0.64)))
+        u.icon("pencil", 14.0)
+        u.end()
+        u.end()
+    }
+    u.el((if menu { gx.div() } else { gx.div().invisible().by_group(GROUP_ROW).hover_show() }).size(24.0))
+    u.el(gx.div().size(24.0).rounded(4.0).flex().items_center().justify_center().text_color(t.sidebar_text.alpha(0.72)).hover_bg(t.sidebar_text.alpha(0.16)))
+    u.on_down(.None)
+    u.on_click(.Sidebar(.ChannelMenu(c.id.clone())))
+    u.tip("Channel options")
+    u.icon("ellipsis-vertical", 16.0)
+    u.end()
+    u.end()
+    u.end()
+}
+
+test "the next unread goes round the ends" {
+    assert next_unread(["", "a", "b", "c"], ["a", "c"], "a", 1) is .Some(x) && x == "c"
+    assert next_unread(["", "a", "b", "c"], ["a", "c"], "c", 1) is .Some(y) && y == "a"
+    assert next_unread(["", "a", "b"], ["a"], "a", -1).is_none()
+}

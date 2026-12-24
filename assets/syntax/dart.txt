@@ -1,0 +1,233 @@
+s	source.dart
+s	meta.preprocessor.script.dart
+s	keyword.other.import.dart
+s	meta.declaration.dart
+s	punctuation.terminator.dart
+s	punctuation.definition.comment.dart
+s	comment.block.empty.dart
+s	punctuation.comma.dart
+s	punctuation.dot.dart
+s	storage.type.annotation.dart
+s	keyword.cast.dart
+s	keyword.control.catch-exception.dart
+s	keyword.control.dart
+s	keyword.control.new.dart
+s	keyword.declaration.dart
+s	keyword.operator.dart
+s	keyword.operator.ternary.dart
+s	keyword.operator.bitwise.dart
+s	keyword.operator.assignment.bitwise.dart
+s	keyword.operator.closure.dart
+s	keyword.operator.comparison.dart
+s	keyword.operator.assignment.arithmetic.dart
+s	keyword.operator.assignment.dart
+s	keyword.operator.increment-decrement.dart
+s	keyword.operator.arithmetic.dart
+s	keyword.operator.logical.dart
+s	storage.modifier.dart
+s	storage.type.primitive.dart
+s	constant.language.dart
+s	variable.language.dart
+s	constant.numeric.dart
+s	support.class.dart
+s	entity.name.function.dart
+s	comment.line.double-slash.dart
+s	string.interpolated.triple.double.dart
+s	string.interpolated.triple.single.dart
+s	string.quoted.triple.double.dart
+s	string.quoted.triple.single.dart
+s	string.interpolated.double.dart
+s	invalid.string.newline
+s	string.quoted.double.dart
+s	string.interpolated.single.dart
+s	string.quoted.single.dart
+s	comment.block.documentation.dart
+s	variable.parameter.dart
+s	constant.character.escape.dart
+s	variable.name.source.dart
+s	variable.other.source.dart
+s	comment.block.dart
+r	
+r	^(#!.*)(?m:$)
+r	^\w*\b(library|import|part of|part|export)\b
+r	;
+r	\b(as|show|hide)\b
+r	/\*\*/
+r	,
+r	\.
+r	@[a-zA-Z]+
+r	(?<!\$)\bas\b(?!\$)
+r	(?<!\$)\b(try|on|catch|finally|throw|rethrow)\b(?!\$)
+r	(?<!\$)\b(break|case|continue|default|do|else|for|if|in|return|switch|while)\b(?!\$)
+r	(?<!\$)\b(sync(\*)?|async(\*)?|await|yield(\*)?)\b(?!\$)
+r	(?<!\$)\bassert\b(?!\$)
+r	(?<!\$)\b(new)\b(?!\$)
+r	(?<!\$)\b(abstract|class|enum|extends|external|factory|implements|get|mixin|native|operator|set|typedef|with|covariant)\b(?!\$)
+r	(?<!\$)\b(is\!?)\b(?!\$)
+r	\?|:
+r	(<<|>>>?|~|\^|\||&)
+r	((&|\^|\||<<|>>>?)=)
+r	(=>)
+r	(==|!=|<=?|>=?)
+r	(([+*/%-]|\~)=)
+r	(=)
+r	(\-\-|\+\+)
+r	(\-|\+|\*|\/|\~\/|%)
+r	(!|&&|\|\|)
+r	(?<!\$)\b(static|final|const)\b(?!\$)
+r	(?<!\$)\b(?:void|var)\b(?!\$)
+r	(?<!\$)\b(true|false|null)\b(?!\$)
+r	(?<!\$)\b(this|super)\b(?!\$)
+r	(?<!\$)\b((0(x|X)[0-9a-fA-F]*)|(([0-9]+\.?[0-9]*)|(\.[0-9]+))((e|E)(\+|-)?[0-9]+)?)\b(?!\$)
+r	(?<![a-zA-Z0-9_$])([_$]*[A-Z][a-zA-Z0-9_$]*|bool\b|num\b|int\b|double\b|dynamic\b)
+r	([_$]*[a-z][a-zA-Z0-9_$]*)(<|\(|\s+=>)
+r	(?<!r)"""
+r	(?<!r)'''
+r	r"""
+r	r'''
+r	(?<!\|r)"
+r	r"
+r	(?<!\|r)'
+r	r'
+r	/\*\*
+r	///
+r	((//).*)(?m:$)
+r	"""(?!")
+r	'''(?!')
+r	"
+r	\n
+r	'
+r	\*/
+r	.*
+r	/\*
+r	\$((\w+)|\{([^{}]+)\})
+r	\\.
+r	(\[.*?\])
+r	^ {4,}(?![ \*]).*
+r	```.*?(?m:$)
+r	(`.*?`)
+r	(\* ((    ).*))(?m:$)
+r	(\*    .*)(?m:$)
+r	```
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2		0=2	+3		
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+c	3					
+m	3		0=4	<		
+i	9
+i	4
+m	4	2				
+c						comments
+m	5	6	0=5			
+i	10
+i	11
+i	12
+c						punctuation
+m	6	7				
+m	3	4				
+m	7	8				
+c						annotations
+m	8	9				
+c						keywords
+m	9	10				
+m	10	11				
+m	11	12				
+m	12	12				
+m	13	12				
+m	14	13				
+m	15	14				
+m	16	15				
+m	17	16				
+m	18	17				
+m	19	18				
+m	20	19				
+m	21	20				
+m	22	21				
+m	23	22				
+m	24	23				
+m	25	24				
+m	26	25				
+m	27	26				
+m	28	27				
+c						constants-and-special-vars
+m	29	28				
+m	30	29				
+m	31	30				
+m	32	31				
+m	33		1=32			
+c						strings
+m	34			+13		
+m	35			+14		
+m	36			+15		
+m	37			+16		
+m	38			+17		
+m	39			+18		
+m	40			+19		
+m	41			+20		
+c						comments-doc-oldschool
+m	42			+21		
+c						comments-doc
+m	43			+22		
+c						comments-inline
+i	23
+m	44		1=33			
+c	34					
+m	45			<		
+i	24
+c	35					
+m	46			<		
+i	24
+c	36					
+m	45			<		
+c	37					
+m	46			<		
+c	38					
+m	47			<		
+m	48	39				
+i	24
+c	40					
+m	47			<		
+m	48	39				
+c	41					
+m	49			<		
+m	48	39				
+i	24
+c	42					
+m	49			<		
+m	48	39				
+c	43					
+m	50			<		
+i	10
+i	23
+i	25
+c	43					
+m	51			<		
+i	25
+c						comments-block
+m	52			+26		
+c						string-interp
+m	53		2=44;3=44			
+m	54	45				
+c						dartdoc
+m	55		0=46			
+m	56		0=46			
+m	57			+27		
+m	58		0=47			
+m	58		0=47			
+m	59		2=47			
+m	60					
+c	48					
+m	50			<		
+i	23
+c		47				
+m	61			<		

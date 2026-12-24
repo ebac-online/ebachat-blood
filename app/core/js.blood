@@ -1,0 +1,142 @@
+/// JSON: lenient reads from a parsed document and a small writer.
+/// The server's data is hostile: a wrong type reads as the default, never as a failure.
+namespace eb.js
+
+/// Parses, or answers an empty document.
+pub fn doc(b: [u8]) -> std.json.Doc {
+    // `parse_bytes` keeps a view of `b`; the copy may outlive it.
+    let d = std.json.Doc.new()
+    parse(mut d, b)
+    d
+}
+/// The same into a document at hand, for one that is returned. As deep as it comes: the props of one post must not
+/// take the page it is on (the parser and what reads the answers here don't recurse).
+pub fn parse(mut d: std.json.Doc, b: [u8]) { d.parse_bytes_into_with(b, std.json.ParseOptions { max_depth: 1 << 30 }) catch { std.json.Bad { .. } => {} } }
+
+pub fn root(d: std.json.Doc) -> Option<std.json.DocNode> from { d } { if d.is_empty() { .None } else { .Some(d.root()) } }
+
+pub fn get(n: std.json.DocNode, k: str) -> Option<std.json.DocNode> from { n } { if n.is_object() { n.get(k) } else { .None } }
+
+pub fn s(n: std.json.DocNode, k: str) -> str {
+    if get(n, k) is .Some(v) { return v.as_str() ?? "" }
+    ""
+}
+pub fn i(n: std.json.DocNode, k: str) -> i64 {
+    if get(n, k) is .Some(v) { return int(v) }
+    0
+}
+pub fn int(v: std.json.DocNode) -> i64 {
+    if v.as_i64() is .Some(x) { return x }
+    if v.as_f64() is .Some(x) { if x > -9.0e15 && x < 9.0e15 { return x.to_i64() } }
+    0
+}
+pub fn f(n: std.json.DocNode, k: str) -> f64 {
+    if get(n, k) is .Some(v) { return v.as_f64() ?? 0.0 }
+    0.0
+}
+pub fn b(n: std.json.DocNode, k: str) -> bool {
+    if get(n, k) is .Some(v) { return v.as_bool() ?? false }
+    false
+}
+/// A value that is there and not null.
+pub fn has(n: std.json.DocNode, k: str) -> bool {
+    if get(n, k) is .Some(v) { return !v.is_null() }
+    false
+}
+/// The strings of a list.
+pub fn strs(n: std.json.DocNode, k: str) -> Vec<str> {
+    let out: Vec<str> = []
+    if get(n, k) is .Some(v) { return list(v) }
+    out
+}
+pub fn list(v: std.json.DocNode) -> Vec<str> {
+    let out: Vec<str> = []
+    if !v.is_array() { return out }
+    let it = v.elems()
+    while it.next(v) is .Some(e) { if e.as_str() is .Some(x) { out.push(x) } }
+    out
+}
+/// The string values of an object.
+pub fn map(n: std.json.DocNode, k: str) -> Map<str, str> {
+    let out = Map.new<str, str>()
+    if get(n, k) is .Some(v) {
+        if v.is_object() {
+            let it = v.fields()
+            while it.next(v) is .Some(e) { if e.value.as_str() is .Some(x) { out.insert(e.key_str(), x) } }
+        }
+    }
+    out
+}
+/// The value as JSON text, "" when there is none.
+pub fn raw(n: std.json.DocNode, k: str) -> str {
+    if get(n, k) is .Some(v) { if !v.is_null() { return v.encode() } }
+    ""
+}
+
+/// Builds JSON text: `W.new().open().str("a", "x").int("n", 1).close().done()`.
+pub struct W { b: std.bytes.Bytes, first: bool = true }
+
+pub fn W.new() -> W { W { b: std.bytes.Bytes.new() } }
+/// An object with nothing in it yet.
+pub fn obj() -> W {
+    let w = W.new()
+    w.open()
+    w
+}
+priv fn W.sep(mut w: W) {
+    if !w.first { w.b.push_str(",") }
+    w.first = false
+}
+pub fn W.open(mut w: W) { w.sep(); w.b.push_str("{"); w.first = true }
+pub fn W.close(mut w: W) { w.b.push_str("}"); w.first = false }
+pub fn W.open_list(mut w: W) { w.sep(); w.b.push_str("["); w.first = true }
+pub fn W.close_list(mut w: W) { w.b.push_str("]"); w.first = false }
+/// A key; its value follows.
+pub fn W.key(mut w: W, k: str) {
+    w.sep()
+    std.json.push_str(mut w.b, k)
+    w.b.push_str(":")
+    w.first = true
+}
+pub fn W.val(mut w: W, v: str) { w.sep(); std.json.push_str(mut w.b, v) }
+pub fn W.str(mut w: W, k: str, v: str) { w.key(k); w.val(v) }
+pub fn W.int(mut w: W, k: str, v: i64) { w.key(k); w.sep(); w.b.push_i64(v) }
+pub fn W.num(mut w: W, k: str, v: f64) {
+    w.key(k)
+    w.sep()
+    w.b.push_str(if v == v && v < 1.0e300 && v > -1.0e300 { "$v" } else { "0" })
+}
+pub fn W.bool(mut w: W, k: str, v: bool) { w.key(k); w.sep(); w.b.push_str(if v { "true" } else { "false" }) }
+pub fn W.raw(mut w: W, k: str, v: str) { w.key(k); w.sep(); w.b.push_str(if v.is_empty() { "null" } else { v }) }
+pub fn W.strs(mut w: W, k: str, v: [str]) {
+    w.key(k)
+    w.open_list()
+    for x in v { w.val(x) }
+    w.close_list()
+}
+pub fn W.done(mut w: W) -> str {
+    w.close()
+    std.text.from_utf8_lossy(w.b.view_of())
+}
+/// What is written so far.
+pub fn W.text(w: W) -> str { std.text.from_utf8_lossy(w.b.view_of()) }
+/// A list of strings on its own.
+pub fn of_strs(v: [str]) -> str {
+    let w = W.new()
+    w.open_list()
+    for x in v { w.val(x) }
+    w.close_list()
+    std.text.from_utf8_lossy(w.b.view_of())
+}
+/// One ready piece of JSON as the next item of a list.
+pub fn W.piece(mut w: W, v: str) { w.sep(); w.b.push_str(if v.is_empty() { "null" } else { v }) }
+
+test "json as deep as it comes" {
+    let s = "{\"a\":"
+    for _ in 0..100000 { s.push("[") }
+    for _ in 0..100000 { s.push("]") }
+    s.push(",\"b\":7}")
+    let d = doc(std.bytes.of_str(s))
+    let .Some(n) = root(d) else { assert false; return }
+    assert i(n, "b") == 7 && raw(n, "a").len() == 200000
+}

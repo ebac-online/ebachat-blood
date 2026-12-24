@@ -1,0 +1,267 @@
+s	source.fixedform-fortran
+s	comment.line-continuation.numeric.fortran
+s	use.statement.fortran
+s	keyword.use.fortran
+s	storage.type.module.fortran
+s	optional.group.use.statement.fortran
+s	keyword.only.fortran
+s	implicit.statement.fortran
+s	keyword.implicit.fortran
+s	meta.implicit-specification.fortran
+s	support.other.openmp.fortran
+s	storage.type.program.fortran
+s	entity.name.function.program.fortran
+s	keyword.module.fortran
+s	entity.name.type.fortran
+s	storage.module.fortran
+s	storage.type.fortran
+s	storage.type.function.fortran
+s	entity.name.function.fortran
+s	keyword.control.fortran
+s	meta.loop.fortran
+s	variable.parameter.fortran
+s	keyword.control.programming-units.fortran
+s	keyword.operator.fortran
+s	keyword.operator.c-style.fortran
+s	constant.numeric.floating-point.fortran
+s	keyword.operator.logical.fortran
+s	meta.intent.fortran
+s	keyword.intent.fortran
+s	constant.language.fortran
+s	meta.dimension.fortran
+s	keyword.dimension.fortran
+s	meta.continue-label.fortran
+s	keyword.continue.fortran
+s	keyword.goto.fortran
+s	storage.modifier.fortran
+s	support.function.fortran
+s	format.statement.fortran
+s	constant.numeric.fortran
+s	keyword.format.fortran
+s	variable.other.fortran
+s	keyword.control.import.include.fortran
+s	keyword.control.import.error.fortran
+s	common.statement.fortran
+s	keyword.common.fortran
+s	storage.type.common-block-name.fortran
+s	keyword.data.fortran
+s	storage.data.fortran
+s	keyword.block-data.fortran
+s	storage.block-data.fortran
+s	keyword.call.fortran
+s	meta.subroutine-call.fortran
+s	meta.function-call.fortran
+s	keyword.subroutine-end.fortran
+s	comment.line.fortran
+s	string.quoted.single.fortran
+s	constant.character.escape.apostrophe.fortran
+s	string.quoted.double.fortran
+s	constant.character.escape.quote.fortran
+s	meta.subroutine.fortran
+s	keyword.other.fortran
+s	meta.subroutine-parameter-list.fortran
+s	meta.format-string.fortran
+s	meta.preprocessor.fortran.include
+s	meta.preprocessor.diagnostic.fortran
+s	meta.common-block.fortran
+s	string.quoted.other.lt-gt.include.fortran
+r	
+r	^[Cc]
+r	\!
+r	^\*
+r	^     (\d|\*)
+r	\'
+r	(\")
+r	(?xi:^  \s*  (use)  \s+  (\w+)  ( (,)  \s*  (only)  \s*  (:) )?  )
+r	(?xi:(implicit)  \s+  (none|.*)  )
+r	(?x:^  \s*  ([!]\$)  .*  (?m:$))
+r	^\s*(?i:(program))\b\s+(\p{Alpha}\w*)\s*(?m:$)
+r	(?xi:^  \s*  (module|type)  \s+  (\w+)  \s*  (?m:$))
+r	(?xi:^  \s*  (end)  \s+  (module|type)  \s+  (\w+)?  \s*  (?m:$))
+r	(?xi:^  \s*  ([a-zA-Z\(\)]*)  (?<!end)  \s*  (function|subroutine)\b  \s+  (\p{Alpha}\w*)  \s*  (\(|&) )
+r	(?xi:^  \s*  ([a-zA-Z\(\)]*)  (?<!end)  \s*  (subroutine)\b  \s+  (\p{Alpha}\w*)  \s*  (?m:$))
+r	(?xi:\b  (if|else\s*if|elif|endif)  \b  )
+r	(?xi:^  \s*  (do)  \b  (\s+\d+\s+)?  \s*  )
+r	\b(?i:(assign|to|if|then|else|elseif|elif|select\s*case|case|end\s*select|end\s*if|continue|stop|pause|do|end\s*do|while|cycle))\b
+r	\b(?i:(entry|return|contains|include))\b
+r	=>
+r	(==|<=|>=)
+r	\s=\s
+r	(?xi:(?<!\w)  [-+]?  (\d+ | \d*\.\d+ | \d+\.\d*)  ([ed][-+]?\d+)  \b)
+r	(?x:=  |  -  |  \+  |  /  |  \*  |  //  |  ::)
+r	(?xi:\.  (and|or|eq|lt|le|gt|ge|ne|not|eqv|neqv)  \.)
+r	\b(?i:(integer|real|complex|logical|character|double\s+precision))\b
+r	\b(?i:(operator|assignment))\b
+r	(?xi:\b  (intent)  \s* \(  \s*  (in|out|inout)  \s*  \)  )
+r	(?xi:\b  (dimension)  \s* \(  [^)]*  \)  )
+r	(?xi:^  \s*  (dimension)  \b  )
+r	(?xi:(\w+)  \( (\*) \))
+r	(?xi:^  \s*  (\d+)?  \s*  (continue)  \s*  (?m:$))
+r	^(    \d|   \d\d|  \d\d\d)
+r	(?xi:\b  (go\s*to)  \s+  (\d+))
+r	\b(?i:(allocatable|equivalence|parameter|external|intrinsic|save))\b
+r	(?xi:\b  (close|open)  \s*  \(  )
+r	(?xi:\b  (print|write|rewrite|read)  \s*  \(  )
+r	(?xi:\b  (pause|wait|rewind|flush)  \s*  \(  )
+r	(?xi:^  \s*  (\d+)  \s+  (format)  \(  )
+r	(?xi:\b  (allocate|deallocate)  \b  \s*  \(  \s*  (\w+)  )
+r	(?xi:^  \s*  \#  \s*  (define|if|ifdef|ifndef|else|endif)  \b  .*  (?m:$))
+r	(?xi:^  \s*  \#  \s*  (include|import)  \b  )
+r	(?xi:^  \s*  \#  \s*  (error|warning)  \b  )
+r	(?xi:^  \s*  (common)  \s*  (/\w+/)  \s*  )
+r	(?xi:^  \s*  (common)  \s+  )
+r	(?xi:^  \s*  (data)  \s+  (\w+)  \s*  (/))
+r	(?xi:^  \s*  (block\s*data)  \s+  (\w+)  )
+r	(?i:\.true\.|\.false\.)
+r	\b[0-9.]*\b
+r	(?x:\b  (?i:present)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:abs|aimag|aint|anint|cmplx|conjg|dble|dim|dprod|int|max|min|mod|nint|real|sign)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:ceiling|floor|modulo)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:acos|asin|atan|atan2|cos|cosh|exp|log|log10|sin|sinh|sqrt|tan|tanh)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:achar|adjustl|adjustr|char|iachar|ichar|index|len_trim|lge|lgt|lle|llt|repeat|scan|trim|verify)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:len)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:kind|selected_int_kind|selected_real_kind)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:logical)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:digits|epsilon|huge|maxexponent|minexponent|precision|radix|range|tiny)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:bit_size)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:btest|iand|ibclr|ibits|ibset|ieor|ior|ishft|ishftc|not)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:transfer)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:exponent|fraction|nearest|rrspacing|scale|set_exponent|spacing)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:dot_product|matmul)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:all|any|count|maxval|minval|product|sum)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:allocated|lbound|shape|size|ubound)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:merge)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:reshape)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:cshift|eoshift|transpose)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:maxloc|minloc)  \b  (?=\s*\()  )
+r	(?x:\b  (?i:associated)  \b  (?=\s*\()  )
+r	(?x:\b  (call)  \s+  (?i:date_and_time|system_clock|count_max|mvbits|random_number|random_seed)  \b  (?=\s*\()  )
+r	(?xi:\b  (call)  \s*  (\w+)  \s*  (?=\(|(?m:$))  )
+r	(?x:(\p{Alpha}\w+)  \s*  (?=\()  )
+r	(?xi:^  \s*  (end)  ( (?m:$) | \s*(function|subroutine|module|type) (\s+\p{Alpha}\w*)? )  )
+r	(?xi:^  \s*  (end)  \s*  (?m:$))
+r	(?m:$)\n?
+r	\'\'
+r	(\')
+r	\"\"
+r	(?x:((?i:end))((?m:$)|\s*(?i:program)(\s+\p{Alpha}\w*)?))
+r	\w+
+r	\)
+r	(?xi:(\d+)?  (pe|[aeigfx])  (\d+)?  \.?  (\d+)?  )
+r	(?=(?://|/\*))|(?m:$)\n?
+r	\"
+r	(<)
+r	\b(?i:end)\b
+r	(>)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1			+3		
+m	2			+3		
+m	3			+3		
+m	4	1				
+m	5			+4		
+m	6			+5		
+m	7		0=2;1=3;2=4;3=5;5=6			
+m	8		0=7;1=8;2=9			
+m	9	10				
+m	10		1=11;2=12	+6		
+m	11		1=13;2=14			
+m	12		1=13;2=13;3=15			
+m	13		1=16;2=17;3=18	+7		
+m	14		1=16;2=17;3=18			
+m	15	19				
+m	16		0=20;1=19;2=21			
+m	17	19				
+m	18	22				
+m	19	23				
+m	20	24				
+m	21	23				
+m	22	25				
+m	23	23				
+m	24	26				
+m	25	16				
+m	26	16				
+m	27		0=27;1=28;2=29			
+m	28		0=30;1=31			
+m	29		1=31			
+m	30		1=21;2=21			
+m	31		0=32;1=21;2=33			
+m	32	21				
+m	33		1=34;2=21			
+m	34	35				
+m	35		1=36			
+m	36		1=36			
+m	36		1=36			
+m	37		1=36			
+m	38		0=37;1=38;2=39	+8		
+m	39		1=36;2=40			
+m	40	19				
+m	41	41		+9		
+m	42		1=42	+10		
+m	43		0=43;1=44;2=45	+11		
+m	44		0=43;1=44	+11		
+m	45		1=46;2=47			
+m	46		1=48;2=49	+12		
+m	47	29				
+m	48	38				
+m	49	36				
+m	50	36				
+m	51	36				
+m	52	36				
+m	53	36				
+m	54	36				
+m	55	36				
+m	56	36				
+m	57	36				
+m	58	36				
+m	59	36				
+m	60	36				
+m	61	36				
+m	62	36				
+m	63	36				
+m	64	36				
+m	65	36				
+m	66	36				
+m	67	36				
+m	68	36				
+m	69	36				
+m	70		1=50			
+m	71		1=50;2=51			
+m	72	52				
+m	73		1=53;2=16	<		
+m	74		1=19			
+c	54					comment
+m	75			<		
+c	55					singlestring
+m	76	56				
+m	77			<		
+c	57					doublestring
+m	78	58				
+m	6			<		
+c		59				program
+i	2
+m	79		1=60;2=16	<		
+c		61				subroutine_parameter_list
+m	80	21				
+m	81			<		
+c		62				formatstring
+m	5			+4		
+m	6			+5		
+m	82	38				
+m	81			<		
+c	63					preprocessor_include
+m	83			<		
+m	5			+4		
+m	84			+5		
+m	85			+13		
+c	64					preprocessor_errorwarning
+m	75			<		
+c		65				common
+m	75			<		
+c		65				blockdata
+m	86			<		
+c	66					include_angle_brackets
+m	87			<		

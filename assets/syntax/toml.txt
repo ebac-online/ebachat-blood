@@ -1,0 +1,229 @@
+s	source.toml
+s	comment.line.number-sign.toml
+s	punctuation.definition.comment.toml
+s	invalid.illegal.table.toml
+s	punctuation.definition.table.array.begin.toml
+s	punctuation.definition.table.begin.toml
+s	invalid.illegal.toml
+s	invalid.illegal.trailing.toml
+s	meta.tag.table.array.toml
+s	punctuation.definition.table.array.end.toml
+s	meta.tag.table.toml
+s	punctuation.definition.table.end.toml
+s	punctuation.definition.key-value.toml
+s	invalid.illegal.keyval.toml
+s	meta.tag.key.toml
+s	invalid.illegal.key.toml
+s	invalid.illegal.value.toml
+s	punctuation.separator.key.toml
+s	entity.name.tag.toml
+s	punctuation.separator.table.toml
+s	entity.name.table.toml
+s	punctuation.definition.inline-table.begin.toml
+s	punctuation.definition.array.begin.toml
+s	punctuation.definition.string.begin.toml
+s	constant.other.datetime.toml
+s	constant.numeric.float.toml
+s	keyword.operator.arithmetic.toml
+s	constant.numeric.integer.toml
+s	constant.language.toml
+s	punctuation.definition.inline-table.end.toml
+s	punctuation.definition.array.end.toml
+s	string.quoted.triple.literal.block.toml
+s	punctuation.definition.string.end.toml
+s	string.quoted.triple.basic.block.toml
+s	string.quoted.single.literal.toml
+s	invalid.illegal.inline-sep.toml
+s	punctuation.separator.array.toml
+s	invalid.illegal.array.toml
+s	constant.character.escape.toml
+s	invalid.illegal.string.escape.toml
+s	string.quoted.double.basic.toml
+s	invalid.illegal.string.non-terminated.toml
+s	punctuation.separator.inline-table.toml
+s	invalid.illegal.inline-key.toml
+s	invalid.illegal.table-end.toml
+r	
+r	^[ \t]*
+r	[ \t]*((#).*)
+r	\[?\[[ \t]*\]\]?
+r	(\[\[)[ \t]*
+r	(\[)[ \t]*
+r	(?=[A-Za-z0-9_'"-])
+r	(.*)
+r	(?m:$)
+r	.+
+r	[ \t]*(\]\])
+r	[ \t]*(\])
+r	[ \t]*(=)[ \t]*
+r	[ \t]*(?m:$)
+r	.+(?m:$)
+r	(?=[ \t]*=)
+r	.
+r	[^\]]+\]?
+r	\w+|.
+r	[ \t]*(\.)[ \t]*(?=[A-Za-z0-9_'"-])
+r	(?=[ \t]*(?:=|(?m:$)))
+r	[A-Za-z0-9_-]+
+r	\S+
+r	(?=[ \t]*(?:\]|(?m:$)))
+r	\{
+r	\[
+r	'''
+r	"""
+r	(?x) [0-9]{4} - [0-1][0-9] - [0-3][0-9] [tT ] [0-2][0-9] : [0-5][0-9] : [0-6][0-9] (?: \.[0-9]+ )? (?: [zZ] | [+-] [0-2][0-9] : [0-5][0-9] ) | [0-9]{4} - [0-1][0-9] - [0-3][0-9] [tT ] [0-2][0-9] : [0-5][0-9] : [0-6][0-9] (?: \.[0-9]+ )? | [0-9]{4} - [0-1][0-9] - [0-3][0-9] | [0-2][0-9] : [0-5][0-9] : [0-6][0-9] (?: \.[0-9]+ )?
+r	(?x)⏎  (?<!\w)⏎    ([\+\-]?) (?: [0-9] | [1-9] (?: [0-9] | _ [0-9] )+ )⏎    (?: \. [0-9] (?: [0-9] | _ [0-9] )* | (?: \. [0-9] (?: [0-9] | _ [0-9] )* [eE] [\+\-]? [0-9] (?: [0-9] | _ [0-9] )* ) | [eE] [\+\-]? [0-9] (?: [0-9] | _ [0-9] )* )⏎  (?!\w)
+r	(?<!\w)([+-])?(inf|nan)(?!\w)
+r	(?x)⏎  (?<!\w)⏎    0x[0-9A-Fa-f](?:[0-9A-Fa-f]|_[0-9A-Fa-f])*⏎    |0o[0-7](?:[0-7]|_[0-7])*⏎    |0b[0-1](?:[0-1]|_[0-1])*⏎    |([\+\-]?) (?: [0-9] | [1-9] (?: [0-9] | _ [0-9] )+ )⏎  (?!\w)
+r	(true|false)
+r	[ \t]*
+r	\}
+r	]
+r	([ \t\n])*
+r	(?=[^\n])
+r	"
+r	(')[^']*(')
+r	(?=\w+|.)
+r	,
+r	\\(?:[btnfr"\\]|u\h{4}|U\h{8})
+r	\\.
+r	\n
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1					
+i	3
+i	4
+i	5
+i	6
+c						comments
+m	2		1=1;2=2			
+c						tables
+m	3	3				
+m	4		1=4	+7,8		
+m	5		1=5	+7,9		
+c						keyval
+m	6			+10,11		
+c						illegal
+m	7		1=6			
+c						maybe-comment-eol
+i	3
+m	8			<		
+m	9	7		<		
+c		8				table-array-name
+m	10		1=9	<		
+i	12
+c		10				table-name
+m	11		1=11	<		
+i	12
+c						keyval-sep
+m	12		1=12	=7,13		
+m	13			<		
+m	14	13		<		
+c	14					key
+m	6			+14,15		
+m	15			<		
+m	13			<		
+m	16	15		<		
+c						table-name-inc
+m	6			+16,17		
+m	17	3		<		
+c						data-types
+i	18
+i	19
+i	20
+i	21
+i	22
+i	23
+i	24
+m	13			<		
+m	18	16		<		
+c						maybe-dot-key
+m	19		1=17	+15		
+m	20			<		
+m	16	15		<		
+c						key-simple
+m	21	18		<		
+i	25
+m	22	15		<		
+c						maybe-dot-table-name
+m	19		1=19	+17		
+m	23			<		
+m	16	3		<		
+c						table-name-simple
+m	21	20		<		
+i	25
+m	16	3		<		
+c						inline-table
+m	24	21		=26		
+c						array
+m	25	22		=27,28		
+c						string
+m	26	23		=29		
+m	27	23		=30		
+i	31
+i	32
+c						date-time
+m	28	24		<		
+c						float
+m	29		0=25;1=26	<		
+m	30		0=25;1=26	<		
+c						integer
+m	31		0=27;1=26	<		
+c						boolean
+m	32		1=28	<		
+c						key-quoted
+i	31
+i	32
+c						
+m	33					
+m	34	29		<		
+m	0			=33,11		
+c						maybe-empty-array
+m	35	30		<		
+m	0			=34,13		
+c						maybe-array-comments
+m	36					
+i	3
+m	37			<		
+c	31					
+m	26	32		<		
+c	33					
+m	27	32		<		
+i	35
+c						basic-string
+m	38	23		=36		
+c						literal-string
+m	39	34	1=23;2=32	<		
+c						inline-keyval-sep
+m	12		1=12	=37,13		
+m	40	35		<		
+c						array-sep
+m	36					
+i	3
+m	35	30		<		
+m	41	36		=38		
+m	18	37				
+c						string-escape
+m	42	38				
+m	43	39				
+c	40					
+i	35
+m	38	32		<		
+m	44	41		<		
+c						inline-table-keyvals
+m	33					
+m	34	29		<		
+m	41	42		=39		
+m	40	43		<		
+c						
+m	36					
+i	3
+m	35	30		<		
+m	37			=34,13		
+c						
+m	33					
+m	34	44		<		
+m	0			=33,11		

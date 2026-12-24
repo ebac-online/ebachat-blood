@@ -1,0 +1,446 @@
+/// The top bar (team, history, search, account) and the top of a channel. Ported from `src/chat/header.rs`.
+namespace eb.header
+
+/// What our roles allow in a channel; not `known` while the answer is on its way.
+pub struct Rights { known: bool = false, perms: Set<str> = Set.new<str>() }
+
+pub struct State {
+    /// When each channel's counts were asked for.
+    stats_at: Map<str, u64> = Map.new<str, u64>()
+    /// Pinned messages by channel.
+    pinned: Map<str, i64> = Map.new<str, i64>()
+    /// By team and our roles in the channel, see `rights_key`.
+    rights: eb.Table<Rights> = eb.Table<Rights> {}
+}
+
+pub enum Msg {
+    Drawer
+    Back
+    Forward
+    History
+    Search
+    Mentions
+    Reactions
+    Saved
+    Settings
+    Status
+    Account
+    Favorite(str)
+    Menu
+    Unmute(str)
+    Members
+    Pinned
+    Files
+    Popout(str)
+    Info
+    AddHeader(str)
+    Stats(str)
+    /// Our roles in the team have come: the key of the rights, our other roles.
+    Roles(str, str)
+    Perms(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Drawer => a.drawer = !a.drawer
+        .Back => a.go_history(mut u, true)
+        .Forward => a.go_history(mut u, false)
+        .History => a.menu_here(mut u, .History)
+        .Search => a.open_search_panel(mut u)
+        .Mentions => a.toggle_mentions(mut u)
+        .Reactions => a.toggle_list(mut u, "Recent Reactions", eb.reactions.REACTIONS)
+        .Saved => a.toggle_saved_list(mut u)
+        .Settings => a.open_settings(mut u)
+        .Status => a.open_custom_status(mut u)
+        .Account => a.menu_here(mut u, .Account)
+        .Favorite(ch) => a.toggle_favorite(mut u, ch)
+        .Menu => { let ch = a.channel_id.clone(); a.menu_here(mut u, .Header(ch)) }
+        .Unmute(ch) => a.toggle_mute(mut u, ch)
+        .Members => a.toggle_members(mut u)
+        .Pinned => a.toggle_list(mut u, "Pinned messages", "\u{0}pinned")
+        .Files => a.toggle_channel_files(mut u)
+        .Popout(ch) => a.open_popout(mut u, ch)
+        .Info => a.rhs = if a.rhs is .Info { .None } else { .Info }
+        .AddHeader(ch) => a.open_edit_header(mut u, ch)
+        .Stats(ch) => {
+            if r.root() is .Some(n) {
+                a.member_counts.insert(ch.clone(), eb.js.i(n, "member_count"))
+                a.s.header.pinned.insert(ch, eb.js.i(n, "pinnedpost_count"))
+            }
+        }
+        .Roles(k, roles) => {
+            if !r.ok { let _ = a.s.header.rights.drop(k); return }
+            let names: Vec<str> = []
+            let team = if r.root() is .Some(n) { eb.js.s(n, "roles") } else { "" }
+            for x in "$roles $team".split(" ") { if !x.is_empty() { names.push(x.clone()) } }
+            a.post_again_or("/roles/names", eb.js.of_strs(names), .Header(.Perms(k)))
+        }
+        .Perms(k) => {
+            if !r.ok { let _ = a.s.header.rights.drop(k); return }
+            let perms = Set.new<str>()
+            if r.root() is .Some(n) {
+                if n.is_array() {
+                    let it = n.elems()
+                    while it.next(n) is .Some(e) { for x in eb.js.strs(e, "permissions") { let _ = perms.insert(x.clone()) } }
+                }
+            }
+            a.s.header.rights.put(k, Rights { known: true, perms })
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- What we may do in a channel --------------------------------------------------------------------
+
+priv fn eb.App.rights_key(a: eb.App, c: eb.Channel) -> str {
+    let roles = if a.members.get(c.id) is .Some(m) { m.roles.clone() } else { "" }
+    "${c.team_id}|$roles"
+}
+/// Do our roles in the channel allow `perm`? False while they are not known yet.
+pub fn eb.App.may_in(a: eb.App, channel: str, perm: str) -> bool {
+    if a.channels.get(channel) is .Some(c) { if a.s.header.rights.get(a.rights_key(c)) is .Some(x) { return x.perms.contains(perm) } }
+    false
+}
+pub fn eb.App.channel_perms_known(a: eb.App, channel: str) -> bool {
+    if a.channels.get(channel) is .Some(c) { if a.s.header.rights.get(a.rights_key(c)) is .Some(x) { return x.known } }
+    false
+}
+pub fn eb.App.load_rights(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let .Some(c) = a.channels.get(ch) else { return }
+    if c.kind != "O" && c.kind != "P" { return }
+    let k = a.rights_key(c)
+    if a.s.header.rights.has(k) { return }
+    let team = c.team_id.clone()
+    let roles = if a.members.get(ch) is .Some(m) { "${a.me.roles} ${m.roles}" } else { a.me.roles.clone() }
+    a.s.header.rights.put(k, Rights {})
+    a.get_or("/teams/$team/members/me", .Header(.Roles(k, roles)))
+}
+pub fn eb.App.may_edit_header(a: eb.App, c: eb.Channel) -> bool {
+    if c.delete_at != 0 { return false }
+    match c.kind {
+        "D" => {
+            if a.dm_user(c) is .Some(id) { if a.users.get(id) is .Some(x) { return !x.is_bot } }
+            true
+        }
+        "G" => true
+        _ => a.may_in(c.id, if c.kind == "P" { "manage_private_channel_properties" } else { "manage_public_channel_properties" })
+    }
+}
+
+// ---- Counts -------------------------------------------------------------------------------------------
+
+pub fn eb.App.load_channel_stats(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    a.load_rights(mut u, ch)
+    let fresh = if a.s.header.stats_at.lookup(ch) is .Some(t) { a.now < t + 600000000000 } else { false }
+    if fresh && a.member_counts.contains(ch) && a.s.header.pinned.contains(ch) { return }
+    a.s.header.stats_at.insert(ch.clone(), a.now)
+    a.get("/channels/$ch/stats", .Header(.Stats(ch.clone())))
+}
+/// Keeps the number of pinned messages right; called before the new version of `p` is stored.
+pub fn eb.App.track_pin(mut a: eb.App, mut u: gx.Ui, p: eb.Post, deleted: bool) needs { eb.Io } {
+    let .Some(n) = a.s.header.pinned.lookup(p.channel_id) else { return }
+    let now = p.is_pinned && !deleted
+    if a.posts.find(p.id) is .Some(i) {
+        let was = a.posts.list[i].p.is_pinned
+        if was != now { a.s.header.pinned.insert(p.channel_id.clone(), if was { std.num.max(n - 1, 0) } else { n + 1 }) }
+        return
+    }
+    if !p.is_pinned && deleted { return }
+    let _ = a.s.header.stats_at.remove(p.channel_id)
+    a.load_channel_stats(mut u, p.channel_id)
+}
+
+// ---- The lists its buttons open -------------------------------------------------------------------------
+
+/// Does the right side show the list searched for as `terms`, of whatever channel?
+pub fn eb.App.list_open(a: eb.App, terms: str) -> bool {
+    if a.rhs is .Results { terms: t, .. } { t == terms || t.starts_with("$terms:") } else { false }
+}
+priv fn eb.App.toggle_list(mut a: eb.App, mut u: gx.Ui, title: str, terms: str) needs { eb.Io } {
+    if a.list_open(terms) { a.rhs = .None; u.dirty = true; return }
+    let name = a.tr(title).to_owned()
+    a.search(mut u, name, terms)
+}
+pub fn eb.App.toggle_mentions(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.toggle_list(mut u, "Recent Mentions", eb.rhs.MENTIONS) }
+pub fn eb.App.toggle_saved_list(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.toggle_list(mut u, "Saved messages", "\u{0}saved") }
+/// The menu of visited channels by its shortcut: under its button.
+pub fn eb.App.open_history_menu(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let x: f32 = if a.mobile() { 8.0 } else { std.num.max(a.search_field(u).0 - 12.0 - 28.0, 8.0) }
+    a.open_menu(mut u, x, eb.widgets.HEADER_H, .History)
+    // On the channel before this one, so Enter goes there.
+    let here = false
+    let more = false
+    for i in 0..a.history.len() {
+        if a.channels.get(a.history[i]).is_none() { continue }
+        here = a.history[i] == a.channel_id
+        if !here { more = true }
+    }
+    a.light_item(if here && more { 1 } else { 0 })
+}
+
+// ---- The top bar ------------------------------------------------------------------------------------------
+
+/// Opens a button of the bar; its tooltip and message follow.
+priv fn eb.App.bar_btn(a: eb.App, mut u: gx.Ui, icon: str, on: bool, lit: bool) needs { eb.Io } {
+    let fg = a.t.sidebar_header_text
+    let s = gx.div().rounded(6.0)
+    if !lit { u.icon_btn_in(s, icon, 28.0, fg.alpha(if on { 0.64 } else { 0.32 }), fg.alpha(0.12)); return }
+    // Lit: only the resting colours differ, the hover is the same button's.
+    u.el(s.bg(fg.alpha(0.16)).size(28.0).shrink0().flex().items_center().justify_center().pointer().text_color(fg).hover_bg(fg.alpha(0.12)).hover_text(fg.alpha(0.8)))
+    u.stop_press()
+    u.icon(icon, 28.0 * 0.56)
+}
+pub fn eb.App.render_global_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let fg = t.sidebar_header_text
+    let mobile = a.mobile()
+    let (left, w) = a.search_field(u)
+    u.el(gx.hflex().size_full().px(8.0).bg(t.sidebar_bg).text_color(fg))
+
+    let s = gx.hflex().min_w0().overflow_hidden().gap(4.0)
+    u.el(if mobile { s } else { s.w(std.num.max(left - a.teambar_w() - 8.0, 0.0)).shrink0().justify_between() })
+    if mobile {
+        u.el(gx.div().relative())
+        a.bar_btn(mut u, "panel-left", true, false)
+        u.tip("Channels")
+        u.on_click(.Header(.Drawer))
+        u.end()
+        let unread = false
+        for c in a.channels.list { if a.unread(c).0 { unread = true; break } }
+        if unread { u.leaf_el(gx.div().absolute().top(3.0).right(3.0).size(8.0).rounded_full().bg(t.mention_bg).border_1().border_color(t.sidebar_bg)) }
+        u.end()
+    } else {
+        a.team_header(mut u, gx.hflex().ml(8.0).w(a.lhs_w() - 32.0).min_w0())
+        u.el(gx.hflex().gap(4.0).mr(12.0))
+        a.bar_btn(mut u, "arrow-left", a.hist_pos > 1, false)
+        u.tip(eb.widgets.tip_keys("Back", ["Alt", "←"]))
+        u.on_click(.Header(.Back))
+        u.end()
+        a.bar_btn(mut u, "arrow-right", a.hist_pos < a.history.len(), false)
+        u.tip(eb.widgets.tip_keys("Forward", ["Alt", "→"]))
+        u.on_click(.Header(.Forward))
+        u.end()
+        a.bar_btn(mut u, "clock", a.history.len() > 1, false)
+        u.tip(eb.widgets.tip_keys("History", ["Ctrl", "H"]))
+        u.on_click(.Header(.History))
+        u.end()
+        u.end()
+    }
+    u.end()
+    if mobile { u.leaf_el(gx.div().w(8.0)) }
+
+    let q = u.field_text(eb.search_bar.BOX).trim()
+    let f = gx.hflex().h(28.0).px(10.0).gap(8.0).rounded(6.0).pointer().bg(fg.alpha(0.16)).hover_bg(fg.alpha(0.24)).text_size(13.0).text_color(fg.alpha(if q.is_empty() { 0.72 } else { 0.9 }))
+    u.el(if mobile { f.flex_1().min_w0() } else { f.w(w).shrink0() })
+    u.set_id(gx.id("search-field"))
+    u.occlude()
+    u.on_click(.Header(.Search))
+    u.icon("search", 16.0)
+    let team: str = ""
+    for x in a.teams { if x.id == a.team_id { team = x.display_name.clone() } }
+    u.label(gx.div().flex_1().min_w0().truncate(), if q.is_empty() { a.fmt("Search {team}", [("team", team)]) } else { q })
+    if !mobile && w >= 320.0 {
+        u.el(gx.hflex().shrink0().gap(3.0))
+        for k in ["Ctrl", "G"] {
+            u.label(gx.div().h(18.0).min_w(18.0).px(5.0).flex().items_center().justify_center().rounded(4.0).bg(fg.alpha(0.1)).text_size(11.0).font_weight(500).text_color(fg.alpha(0.64)), k)
+        }
+        u.end()
+    }
+    u.end()
+
+    let e = gx.hflex().min_w0().h_full().pl(8.0).justify_end().gap(4.0)
+    u.el(if mobile { e } else { e.flex_1() })
+    a.bar_btn(mut u, "at-sign", true, a.list_open(eb.rhs.MENTIONS))
+    u.tip(eb.widgets.tip_keys("Recent mentions", ["Ctrl", "Shift", "M"]))
+    u.on_click(.Header(.Mentions))
+    u.end()
+    a.bar_btn(mut u, "face-slightly-smiling", true, a.list_open(eb.reactions.REACTIONS))
+    u.tip("Recent reactions")
+    u.on_click(.Header(.Reactions))
+    u.end()
+    a.bar_btn(mut u, "bookmark", true, a.list_open("\u{0}saved"))
+    u.tip("Saved messages")
+    u.on_click(.Header(.Saved))
+    u.end()
+    a.bar_btn(mut u, "settings", true, false)
+    u.tip("Settings")
+    u.on_click(.Header(.Settings))
+    u.end()
+    let (emoji, words) = a.custom_status(a.me.id) ?? ("", "")
+    if !emoji.is_empty() {
+        let until = if a.status_of(a.me.id) is .Some(x) { a.status_until(x) ?? "" } else { "" }
+        u.el(gx.div().size(28.0).rounded(6.0).flex().items_center().justify_center().pointer().hover_bg(fg.alpha(0.12)))
+        u.set_id(gx.id("my-status"))
+        u.occlude()
+        u.on_click(.Header(.Status))
+        u.tip(eb.widgets.emoji_tip(emoji, words, until))
+        a.emoji_el(mut u, emoji, 18.0)
+        u.end()
+    }
+    u.el(gx.div().relative().ml(2.0).pointer())
+    u.set_id(gx.id("account"))
+    u.occlude()
+    u.on_click(.Header(.Account))
+    u.tip(eb.widgets.account_tip(a.user_name(a.me), a.status(a.me.id), emoji, words))
+    a.avatar(mut u, a.me.id, 28.0, t.sidebar_bg)
+    a.tour_anchor(mut u, "account")
+    u.end()
+    u.end()
+    u.end()
+}
+
+// ---- The top of a channel ------------------------------------------------------------------------------------
+
+const GROUP: u8 = 40
+const GROUP_COUNT: u8 = 41
+
+/// Opens a small button with a number: members, pinned messages.
+priv fn eb.App.count_btn(a: eb.App, mut u: gx.Ui, glyph: str, n: i64, on: bool, dot: bool) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().group(GROUP_COUNT).shrink0().h(24.0).px(6.0).gap(4.0).rounded(4.0).pointer().text_size(12.0).semibold()
+    u.el(if on { s.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { s.text_color(t.fg(0.64)).hover_bg(t.fg(0.08)).hover_text(t.fg(0.8)) })
+    u.el(gx.div().relative())
+    u.icon(glyph, 14.0)
+    if dot {
+        let d = gx.div().absolute().top(-4.0).right(-5.0).size(10.0).rounded_full().border_2().bg(t.button_bg)
+        u.leaf_el(if on { d.border_color(t.center_bg.blend(t.button_bg.alpha(0.08))) } else { d.border_color(t.center_bg).by_group(GROUP_COUNT).hover_border(t.center_bg.blend(t.fg(0.08))) })
+    }
+    u.end()
+    u.text("$n")
+}
+/// The header's words on one line, 12 px.
+priv fn header_look() -> eb.markup.Look { eb.markup.Look { kind: 1, size: 12.0, lh: 12.0 * 1.618034 } }
+
+pub fn eb.App.render_channel_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let fg = t.center_text
+    let muted = t.fg(0.64)
+    let hover = t.fg(0.08)
+    let c = eb.Channel {}
+    if a.channels.get(a.channel_id) is .Some(x) { c = x.to_owned() }
+    let dm = a.dm_user(c) ?? ""
+    u.el(gx.hflex().group(GROUP).h(eb.widgets.PANE_HEADER_H).shrink0().pl(14.0).pr(12.0).gap(2.0))
+    let fav = a.is_favorite(c.id)
+    u.icon_btn("star", 24.0, if fav { t.away } else { muted }, hover)
+    u.tip(if fav { "Remove from Favorites" } else { "Add to Favorites" })
+    u.on_click(.Header(.Favorite(c.id.clone())))
+    u.end()
+    if !dm.is_empty() { a.avatar(mut u, dm, 24.0, t.center_bg) }
+
+    u.el(gx.hflex().min_w0().h(24.0).pl(4.0).pr(2.0).rounded(4.0).pointer().hover_bg(hover))
+    u.set_id(gx.id("channel-menu"))
+    u.on_click(.Header(.Menu))
+    if c.delete_at != 0 { u.icon_in(gx.div().mr(7.0).text_color(muted), "archive-outline", 18.0) }
+    u.el(gx.div().min_w0().truncate().heading().text_size(16.0).semibold().text_color(fg))
+    a.label_el(mut u, a.chan_name(c), 18.0)
+    u.end()
+    u.icon_in(gx.div().text_color(fg), "chevron-down", 16.0)
+    u.end()
+
+    if a.is_muted(c.id) {
+        u.icon_btn("bell-off", 24.0, muted, hover)
+        u.tip("Unmute")
+        u.on_click(.Header(.Unmute(c.id.clone())))
+        u.end()
+    }
+    if c.kind != "D" {
+        if a.member_counts.lookup(c.id) is .Some(n) {
+            let waiting = a.join_requests_waiting(c)
+            a.count_btn(mut u, "user", n, a.rhs is .Members, waiting)
+            u.set_id(gx.id("members"))
+            u.tip(if waiting { "Members — pending join requests" } else { "Members" })
+            u.on_click(.Header(.Members))
+            u.end()
+        }
+    }
+    let pinned = a.s.header.pinned.lookup(c.id) ?? 0
+    if pinned > 0 {
+        a.count_btn(mut u, "pin", pinned, a.list_open("\u{0}pinned"), false)
+        u.set_id(gx.id("pinned"))
+        u.tip("Pinned messages")
+        u.on_click(.Header(.Pinned))
+        u.end()
+    }
+    if a.can_search_files() {
+        let open = a.channel_files_open()
+        let s = gx.div().rounded(4.0)
+        u.icon_btn_in(if open { s.bg(t.button_bg.alpha(0.08)) } else { s }, "file-text", 24.0, if open { t.button_bg } else { muted }, hover)
+        u.set_id(gx.id("channel-files"))
+        u.tip("Channel files")
+        u.on_click(.Header(.Files))
+        u.end()
+    }
+
+    u.el(gx.hflex().flex_1().min_w0().overflow_hidden().h(24.0).ml(6.0).gap(8.0).text_size(12.0).text_color(fg))
+    let status = false
+    if !dm.is_empty() {
+        if a.custom_status(dm) is .Some(x) {
+            status = true
+            u.el(gx.hflex().min_w0().max_w(240.0).gap(4.0))
+            a.status_emoji(mut u, dm, 16.0, "header-status")
+            u.label(gx.div().min_w0().truncate(), x.1)
+            u.end()
+        }
+    }
+    if c.header.trim().is_empty() {
+        if a.may_edit_header(c) {
+            let shown = gx.Style { invis: true, ..gx.hflex() }.by_group(GROUP).hover_show()
+            if status { u.leaf_el(shown.shrink0().w(1.0).h(20.0).bg(t.fg(0.12))) }
+            u.el(shown.min_w0().gap(4.0).pointer().text_color(t.fg(0.75)))
+            u.on_click(.Header(.AddHeader(c.id.clone())))
+            u.label(gx.div().min_w0().truncate(), a.tr("Add a channel header"))
+            u.icon("pencil", 12.0)
+            u.end()
+        }
+    } else {
+        u.el(gx.div().relative().flex_1().min_w0().h(24.0).flex().items_center().overflow_hidden().nowrap())
+        u.set_id(gx.id("header-text"))
+        // Only what listens is known to be under the pointer.
+        u.on_enter(.None)
+        u.el(gx.div().flex_none())
+        u.set_id(gx.id("header-words"))
+        a.md(mut u, "header-${c.id}", c.header.replace("\n", " "), header_look())
+        u.end()
+        if a.header_overflows(u) {
+            u.label(gx.div().absolute().right(0.0).h_full().flex().items_center().pl(2.0).bg(t.center_bg), "…")
+        }
+        u.end()
+    }
+    u.end()
+
+    if !a.popout && a.prefs.new_windows() {
+        u.icon_btn("app-window", 32.0, muted, hover)
+        u.tip("Open in new window")
+        u.on_click(.Header(.Popout(c.id.clone())))
+        u.end()
+    }
+    let info = a.rhs is .Info
+    u.icon_btn("info", 32.0, if info { t.button_bg } else { muted }, hover)
+    u.set_id(gx.id("info-button"))
+    u.tip(if info { "Close Info" } else { "View Info" })
+    u.on_click(.Header(.Info))
+    u.end()
+    u.end()
+}
+/// The header's words are longer than their place (in the last frame).
+priv fn eb.App.header_overflows(a: eb.App, u: gx.Ui) -> bool {
+    if u.rect_of(gx.id("header-words")) is .Some(w) { if u.rect_of(gx.id("header-text")) is .Some(b) { return w.2 > b.2 } }
+    false
+}
+/// The whole header under the pointer when it does not fit its line.
+pub fn eb.App.render_header_popover(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let k = gx.id("header-popover")
+    if a.view != .Channel || !(u.is_over(k) || (u.is_over(gx.id("header-text")) && a.header_overflows(u))) { return }
+    let .Some(b) = u.rect_of(gx.id("header-text")) else { return }
+    let .Some(c) = a.channels.get(a.channel_id) else { return }
+    if c.header.trim().is_empty() { return }
+    u.layer(gx.Place { fixed: true, x: b.0 - 9.0, y: b.1 - 4.0, margin: 8.0, prio: 1 })
+    u.el(gx.div().w(b.2 + 18.0).min_w(200.0).max_h(600.0).scroll_y().px(8.0).py(6.0).rounded(4.0).border_1().border_color(a.t.fg(0.16)).bg(a.t.center_bg).shadow_lg().text_size(12.0).text_color(a.t.center_text))
+    u.scrolls(k)
+    u.occlude()
+    a.md(mut u, "header-full-${c.id}", c.header, eb.markup.Look { size: 12.0, lh: 12.0 * 1.618034 })
+    u.end()
+    u.end()
+}

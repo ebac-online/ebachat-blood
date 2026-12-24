@@ -1,0 +1,10 @@
+s	source.shell
+r	
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	78:2
+c						prototype
+i	78:3

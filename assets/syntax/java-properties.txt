@@ -1,0 +1,44 @@
+s	source.java-props
+s	punctuation.definition.comment.java-props
+s	comment.line.java-props
+s	meta.property.java-props
+s	entity.name.key.java-props
+s	punctuation.separator.continuation.java-props
+s	constant.character.escape.unicode.java-props
+s	constant.character.escape.java-props
+s	punctuation.separator.java-props
+s	string.unquoted.java-props
+r	
+r	^\s*([#!]).*
+r	(?=\S)
+r	(?=[:=\s])
+r	(\\)\n
+r	\\u[[:xdigit:]]{4}
+r	\\[^u]
+r	[:=]
+r	(?=\n)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1			
+m	2			+3,4		
+c	3					
+m	0			<		
+c		4				property
+i	5
+m	3			=6	7	
+c						backslash
+m	4		1=5			
+m	5	6				
+m	6	7				
+c						
+m	7	8		=8		
+i	8
+c						
+m	8			<		
+c						property-value
+m	2			=9		
+c		9				
+i	5

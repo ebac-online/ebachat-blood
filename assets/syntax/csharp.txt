@@ -1,0 +1,1334 @@
+s	source.cs
+s	punctuation.section.block.begin.cs
+s	keyword.other.preprocessor.cs
+s	punctuation.definition.preprocessor.cs
+s	invalid.illegal.stray.brace.cs
+s	meta.block.cs
+s	punctuation.section.block.end.cs
+s	punctuation.definition.annotation.begin.cs
+s	storage.modifier.target.cs
+s	punctuation.separator.key-value.cs
+s	keyword.control.import.cs
+s	storage.modifier.cs
+s	storage.modifier.access.cs
+s	storage.type.class.cs
+s	entity.name.class.cs
+s	storage.type.struct.cs
+s	entity.name.struct.cs
+s	storage.type.enum.cs
+s	entity.name.enum.cs
+s	punctuation.separator.key-value.type.cs
+s	storage.type.cs
+s	meta.enum.cs
+s	storage.type.interface.cs
+s	entity.name.interface.cs
+s	storage.type.namespace.cs
+s	storage.type.delegate.cs
+s	comment.block.documentation.cs
+s	punctuation.definition.comment.documentation.cs
+s	punctuation.definition.comment.cs
+s	punctuation.definition.comment.begin.cs
+s	meta.preprocessor.cs
+s	keyword.control.preprocessor.cs
+s	entity.name.constant.cs
+s	string.unquoted.cs
+s	entity.name.section.cs
+s	variable.other.section.cs
+s	constant.numeric.integer.decimal.cs
+s	string.quoted.double.cs
+s	punctuation.definition.string.begin.cs
+s	punctuation.definition.string.end.cs
+s	invalid.illegal.cs
+s	meta.annotation.cs
+s	variable.annotation.cs
+s	meta.group.cs
+s	punctuation.section.group.begin.cs
+s	variable.other.namespace.cs
+s	punctuation.accessor.dot.namespace.cs
+s	support.namespace.cs
+s	punctuation.accessor.double-colon.namespace.cs
+s	punctuation.separator.annotation.cs
+s	punctuation.definition.annotation.end.cs
+s	meta.path.cs
+s	keyword.operator.assignment.cs
+s	punctuation.separator.namespace.cs
+s	meta.generic.cs
+s	punctuation.definition.generic.begin.cs
+s	punctuation.terminator.cs
+s	invalid.illegal.expected-namespace.cs
+s	meta.class.cs
+s	punctuation.separator.type.cs
+s	meta.struct.cs
+s	meta.interface.cs
+s	meta.namespace.cs
+s	meta.delegate.cs
+s	keyword.control.conditional.if.cs
+s	keyword.control.flow.switch.cs
+s	keyword.control.loop.for.cs
+s	keyword.control.loop.foreach.cs
+s	keyword.control.trycatch.try.cs
+s	keyword.control.using.cs
+s	keyword.control.other.fixed.cs
+s	keyword.control.other.lock.cs
+s	keyword.control.loop.do.cs
+s	keyword.control.loop.while.cs
+s	keyword.control.cs
+s	invalid.illegal.unexpected.keyword.cs
+s	keyword.control.flow.return.cs
+s	keyword.control.flow.break.cs
+s	punctuation.terminator.statement.cs
+s	keyword.control.trycatch.throw.cs
+s	keyword.control.flow.goto.cs
+s	keyword.control.switch.case.cs
+s	constant.other.label.cs
+s	support.type.cs
+s	variable.function.cs
+s	meta.function-call.cs
+s	storage.type.variable.cs
+s	keyword.operator.assignment.variable.cs
+s	variable.other.cs
+s	entity.name.label.cs
+s	punctuation.separator.cs
+s	punctuation.accessor.dot.cs
+s	punctuation.definition.tag.begin.cs
+s	entity.name.tag.begin.cs
+s	entity.name.tag.end.cs
+s	punctuation.definition.tag.end.cs
+s	text.documentation.cs
+s	comment.line.double-slash.cs
+s	comment.block.cs
+s	punctuation.definition.comment.end.cs
+s	punctuation.section.parens.cs
+s	keyword.operator.logical.cs
+s	constant.language.cs
+s	constant.other.flag.cs
+s	string.unquoted.warning.cs
+s	storage.modifier.argument.cs
+s	variable.parameter.cs
+s	punctuation.separator.argument.value.cs
+s	punctuation.separator.argument.cs
+s	punctuation.section.group.end.cs
+s	invalid.illegal.expected-close-paren.cs
+s	meta.class.body.cs
+s	invalid.illegal
+s	entity.other.inherited-class.cs
+s	meta.struct.body.cs
+s	meta.interface.body.cs
+s	entity.name.namespace.cs
+s	variable.other.member.delegate.cs
+s	meta.delegate.parameters.cs
+s	punctuation.section.parameters.begin.cs
+s	keyword.control.conditional.elseif.cs
+s	keyword.control.conditional.else.cs
+s	keyword.operator.assignment.variable.loop.cs
+s	meta.group.tuple.cs
+s	punctuation.definition.group.begin.cs
+s	variable.language.cs
+s	keyword.other.sql.cs
+s	punctuation.accessor.null-coalescing.cs
+s	punctuation.accessor.arrow.cs
+s	keyword.operator.cs
+s	meta.brackets.cs
+s	punctuation.section.brackets.begin.cs
+s	keyword.other.cs
+s	invalid.illegal.reserved-char.cs
+s	keyword.operator.ternary.cs
+s	keyword.operator.pointer.cs
+s	keyword.control.flow.cs
+s	meta.block.trycatch.cs
+s	keyword.control.trycatch.finally.cs
+s	keyword.control.trycatch.catch.cs
+s	keyword.control.other.cs
+s	keyword.operator.reflection.cs
+s	meta.instance.cs
+s	keyword.operator.new.cs
+s	storage.modifier.other.cs
+s	meta.method.cs
+s	entity.name.function.cs
+s	meta.method.parameters.cs
+s	variable.other.member.cs
+s	storage.type.function.accessor.get.cs
+s	punctuation.section.generic.begin.cs
+s	meta.property.cs
+s	punctuation.definition.generic.end.cs
+s	storage.type.function.lambda.cs
+s	meta.function.anonymous.cs
+s	punctuation.separator.variables.cs
+s	entity.other.attribute-name.cs
+s	comment.line.todo.cs
+s	markup.underline.link.cs
+s	string.quoted.double.hash.cs
+s	constant.numeric.integer.hexadecimal.cs
+s	punctuation.definition.placeholder.begin.cs
+s	invalid.illegal.unclosed-string.cs
+s	storage.type.nullable.cs
+s	punctuation.section.brackets.end.cs
+s	punctuation.separator.inherited-class.cs
+s	meta.enum.body.cs
+s	constant.other.enum.cs
+s	punctuation.separator.enum.cs
+s	punctuation.section.parameters.end.cs
+s	storage.type.other.cs
+s	punctuation.separator.case-statement.cs
+s	punctuation.definition.group.end.cs
+s	variable.language.deconstruction.discard.cs
+s	punctuation.separator.tuple.cs
+s	invalid.illegal.lone-escape.cs
+s	constant.character.escape.cs
+s	constant.character.cs
+s	invalid.illegal.not_a_char.cs
+s	punctuation.definition.numeric.base.cs
+s	constant.numeric.integer.binary.cs
+s	punctuation.separator.decimal.cs
+s	storage.type.numeric.cs
+s	constant.numeric.float.decimal.cs
+s	meta.string.interpolated.cs
+s	punctuation.section.interpolation.begin.cs
+s	string.quoted.double.raw.cs
+s	variable.other.parameter.cs
+s	punctuation.separator.key-value.parameter.cs
+s	punctuation.separator.accessor.cs
+s	meta.cast.cs
+s	invalid.illegal.expected.block.cs
+s	entity.name.function.destructor.cs
+s	entity.name.function.constructor.cs
+s	punctuation.separator.parameter.type.cs
+s	storage.type.function.cs
+s	punctuation.separator.parameter.function.cs
+s	constant.other.guid.cs
+s	invalid.illegal.unclosed-string-placeholder.cs
+s	constant.other.placeholder.cs
+s	invalid.illegal.unexpected-character-in-placeholder.cs
+s	invalid.illegal.expected.colon
+s	keyword.operator.assignment.default-value.cs
+s	constant.other.cs
+s	keyword.control.switch.case.when.cs
+s	keyword.control.trycatch.when.cs
+s	meta.class.body.anonymous.cs
+s	punctuation.separator.class.cs
+s	meta.braces.cs
+s	punctuation.section.braces.begin.cs
+s	meta.method.constructor.cs
+s	meta.method.constructor.prebody.cs
+s	punctuation.separator.function.cs
+s	storage.type.function.accessor.set.cs
+s	punctuation.definition.placeholder.end.cs
+s	invalid.illegal.unescaped-placeholder.cs
+s	punctuation.separator.arguments.cs
+s	constant.numeric.integer.decimal.formatting.cs
+s	storage.modifier.parameter.cs
+s	punctuation.section.interpolation.end.cs
+s	punctuation.section.braces.end.cs
+s	punctuation.separator.array-element.cs
+s	constant.other.format-spec.cs
+s	storage.type.function.accessor.add.cs
+s	storage.type.function.accessor.remove.cs
+s	meta.method.body.cs
+r	
+r	\{
+r	(?=\S)
+r	^\s*((#)\s*)
+r	[})\]]
+r	\}
+r	(\[)\s*(assembly|module|field|event|method|param|property|return|type)\s*(:)
+r	\[
+r	\b(using)\s+(?=(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*=\s*)
+r	\b(using)(?!\s*\()(?:\s+(static))?\b
+r	\b(static|unsafe|abstract|partial|sealed)\b
+r	\b(?:public|private|protected|internal|protected\s+internal)\b
+r	\b(class)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))
+r	(?:\b(readonly)\s+)?(?:\b(ref)\s+)?\b(struct)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))
+r	\b(enum)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(?:(:)\s*(byte|sbyte|short|ushort|int|uint|long|ulong))?
+r	(interface)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))
+r	\b(namespace)\b
+r	\b(delegate)\b\s+
+r	(?=\b(?:public|private|protected|internal|protected\s+internal)\b|\b(?:class|delegate|interface|namespace|readonly)\b)
+r	^\s*(///)
+r	//
+r	/\*
+r	\b(define|undef)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\b
+r	\b(el)?if\b
+r	\b(else|endif)\b
+r	\b(error|warning)\b\s*(.*)
+r	\b(region)\b\s*(.*)
+r	\b(endregion)\b\s*(.*)
+r	\b(line)\s+(default|hidden)\b
+r	\b(line)\s+(\d*)\s+((").*("))?
+r	\b(pragma)\s+(checksum)\s+
+r	(pragma)\s+(warning)\b
+r	.*
+r	(?m:$)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(\.)
+r	(?:(global)|((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)))\s*(::)
+r	(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)
+r	,
+r	\]
+r	=
+r	\.
+r	<
+r	;
+r	[^\s;]+
+r	:
+r	(?=where\b)
+r	(?=\{)
+r	(?=(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))
+r	\s
+r	\b(if)\b
+r	\b(switch)\b
+r	\b(for)\s*(\()(?=(?:(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)|var)\s(?!=))
+r	\b(for)\s*(\()
+r	\b(foreach)\s*(\()
+r	\b(try)\b
+r	\b(using)\s*(\()
+r	\b(fixed)\s*(\()
+r	\b(lock)\s*(\()
+r	\bdo\b
+r	\bwhile\b
+r	\b(else|case|catch|finally)\b
+r	\b(return|yield\s+return)\b
+r	\b(continue|break|yield\s+break)\b\s*(;)?
+r	\b(throw)\b
+r	\b(goto)\s+(case)\b
+r	\b(goto)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(;)
+r	(?=(?:\b(?:async|ref)\s+)?(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)(?:\s*(<[^(={};<]*>)?\s*)?(?:\s*(?:\[,*\]|\*|\?)*)\s+(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(<)(?=([^(={};]*>)(?:\s*(?:\[,*\]|\*|\?)*)\s+(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(<)(?=[^(={};]*>\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(<)
+r	\bconst\b
+r	(var|dynamic)\s+((?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b))\s*(=)
+r	(var|dynamic)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(=)
+r	(?=var\s*\()
+r	(?:\b(ref)\s+)?\b(?=(?:(?:(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\s*\.\s*)*(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*)(?:\s*(?:\[,*\]|\*|\?)*)\s+(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)(?!\s*(?:[(:])))
+r	(?:\b(ref)\s+)?\b(?:((?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b))|((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)))(?=(?:\s*(?:\[,*\]|\*|\?)*)\s+(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)(?!\s*:))
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(:)(?!:)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))
+r	(<)((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))
+r	(</)((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(>)
+r	^\s*(?!///)
+r	[\w\s]+|.
+r	(?m:$)\n?
+r	\*/
+r	^\s*(\*)(?!/)
+r	\(|\)
+r	&&|\|\||!
+r	\b(true|false)\b
+r	\S
+r	"{
+r	"
+r	\b(disable|restore)\b(?:\s+([\p{L}_-]+))?
+r	(out)\s
+r	(ref)\s
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(=)(?=[^>=])
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(:)
+r	\)
+r	\S*
+r	\s+
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(\s*)(<)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(\s*)(\()
+r	(?=\()
+r	(else\s+if)\b\s*
+r	(else)\s*
+r	\s*(\()
+r	(?=[^(])
+r	(?=;|\)|\})
+r	(var)\s*(\()
+r	(var)\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*
+r	\b(value)\b
+r	\b(let|select|equals|from|in|where|join|orderby|group|by|on|into|into|ascending|descending)\b(?!\s*[.,;+=&\|\[\]\)])
+r	\?\.
+r	->
+r	(?:\+|->|-|\*|/|%|\|\||&&|\||&|\^|<<|>>|=>|<=|<|>=|>|==|!=|\?\?)=
+r	(?:\+|->|-|\*|/|%|\|\||&&|\||&|\^|<<|>>|=>|<=|<|>=|>|==|!=|\?\?)|(?:\+\+|--|-|~|!|&|\*)
+r	\$"
+r	@"
+r	(@\$|\$@)"
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(<)(?=[^(]*>\s*\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(<)(?=(?:(?:(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\s*\.\s*)*(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*)>\s*\.)
+r	((?!(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)\b)(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(\??\[)
+r	\s*(\??\[)
+r	((?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b))\b
+r	((?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while))\b
+r	@
+r	\?
+r	(\()\s*(\*)\s*((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(\))
+r	(\()(?=(?:(?:(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\s*\.\s*)*(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*)\s*\))
+r	\((?=(?:[^,)(]|\([^\)]*\))*,)
+r	\(
+r	(?=\}|\)|>|\]|,|(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while))
+r	\b(in)\b
+r	(?=\)|\})
+r	finally\b
+r	(catch)\s*(\()
+r	catch
+r	\b(while)\b
+r	\b(this|base)\s*(\[)
+r	\b(this|base)\b
+r	\b(await)\b
+r	\b(nameof)(\()
+r	\b(typeof|default)(\()
+r	\b(as|is)\s+
+r	\b(checked|unchecked)\b
+r	\b(unsafe)\b
+r	\b(new)\b
+r	(operator)\s*((?:\+\+|--|-|~|!|&|\*)|(?:\+|->|-|\*|/|%|\|\||&&|\||&|\^|<<|>>|=>|<=|<|>=|>|==|!=|\?\?))\s*(\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*)?((=>)\s*)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(?==[^>])
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))?\s*(\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(;)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(<)(?=[^(]*>\.)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(<)
+r	(this)\s*(\[)
+r	(?=\s*\{)
+r	>
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s+(=>)\s*
+r	\((?=[^()]*\)\s+=>)
+r	(?=\{|\}|\)|>|\])
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(=)
+r	/?>
+r	"[^"]*"
+r	\b(?i:todo|hack|xxx)\b
+r	/!\\
+r	\b(https?://\S*)\b
+r	[-\h]+
+r	}"
+r	(\{)(\d+)
+r	(?!(?:(?:(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\s*\.\s*)*(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*)(?:\s*(?:\[,*\]|\*|\?)*)\s+(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))
+r	(?=;)
+r	(>)(\?)?((\[)(,*)(\]))?(?:\s*(\*))?
+r	(in|out)\b
+r	\b(where)\s+(?:((?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b))|((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)))\s*(:)
+r	(class|struct|interface)
+r	new\s*\(\s*\)
+r	(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))?(\.)
+r	(class|struct|enum)
+r	((\[)(,*)(\]))
+r	\s*(\.)\s*
+r	\*
+r	\s*(\?)
+r	\s*(<)
+r	[{:]
+r	(?=\}|\)|>|\]|,|;|>|=>)
+r	\s*(\{)
+r	(?=else\b)
+r	\s*(\))
+r	\b(default)\s*(:)
+r	\b(case)\b
+r	_\b
+r	((?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b))(\?)?((\[)(,*)(\]))?(?:\s*(\*))?
+r	(?:((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(\?)?((\[)(,*)(\]))?(?:\s*(\*))?)(?:\s+((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)))?\s*
+r	(?=\))
+r	\b(true|false|null)\b
+r	'\'
+r	(')((?:\\[abfnrtv"'\\]|(?:\\u\h{4}|\\U\h{8})|\\x[0-9a-fA-F]{1,4}|\\[0-9]{1,3}))(')
+r	(').(')
+r	(')[^']+(')
+r	(0[xX])[\h_]*\h
+r	(0[bB])[01_]*[01]
+r	(?:[\d_]*\d)(?:(?:(?:(\.)(?:[\d_]*\d))(?:[eE][-+]??(?:[\d_]*\d))?|(?:[eE][-+]??(?:[\d_]*\d)))([fFdDmM])?|([fFdDmM]))
+r	(?:0|[1-9](?:[\d_]*\d)?)([uU][lL]?|[lL][uU]?)?
+r	(>)\s*(\()
+r	(\?)?((\[)(,*)(\]))?(?:\s*(\*))?
+r	(?!(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while))(?=(?:(?:(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\s*\.\s*)*(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*)(?:\s*(?:\[,*\]|\*|\?)*)\s+(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*[:,])
+r	\s*(?m:$)
+r	(?=\p{Ll})(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)(?=\s*\))
+r	(?=[^{\s])
+r	\b(abstract|async|const|extern|new|override|readonly|ref|sealed|static|unsafe|virtual|volatile)\b
+r	\b(event)\b\s*
+r	\bdelegate\b
+r	\b(implicit|explicit)\b
+r	(~(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(\s*)(\()
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*(\()
+r	\b(?:((?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b))|((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)))
+r	\b(operator)\b
+r	(?=\}|\)|>|\])
+r	(>)\s*(\.)
+r	=>
+r	\s*(,)
+r	(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)(?=\s*[\),/])
+r	(\))\s*(=>)
+r	(?=;|,)
+r	\\
+r	\{\h{8}-(?:\h{4}-){3}\h{12}\}
+r	(\{)(\d+)(?=")
+r	[^"}]+
+r	(\s+(?=\S)|\S)
+r	(?=\}|\)|>|\]|;)
+r	(?=[^\s\[])
+r	(\))
+r	(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)(?=\s*:)
+r	\bwhen\b
+r	(?=(?:(?:(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*\s*\.\s*)*(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s*(<[^(={};<]*>)?\s*)(?:\s*(?:\[,*\]|\*|\?)*)\s+(?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b)\s+when\b)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))\s*
+r	(?=[,);}])
+r	\{\{|\}\}
+r	""
+r	(?:\s*((\()\s*(\)))\s*)?(\{)
+r	((?:@(?:abstract|as|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|nameof|namespace|new|null|operator|out|override|params|private|protected|public|readonly|ref|return|sealed|sizeof|stackalloc|static|string|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|volatile|while)|@(?:(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|object|string|void)\b)|@var|@?(?:(?:\\u\h{4}|\\U\h{8})|[_\p{L}])(?:(?:\\u\h{4}|\\U\h{8})|[_0-9\p{L}])*\b))(\.)
+r	(?=\{|=>)
+r	(=>)
+r	\S+
+r	\b(get)\b
+r	\b(set)\b
+r	(?=[^,\s{}])
+r	(?:\\[abfnrtv"'\\]|(?:\\u\h{4}|\\U\h{8})|\\x[0-9a-fA-F]{1,4}|\\[0-9]{1,3})
+r	(\})(\}(?!\}))?
+r	(?=[}"])
+r	\s*(?:(,)\s*(-?\d+)\s*)?
+r	:(?=")
+r	\s*\b(out|ref|this|params|in)\s+
+r	:(?="(?!"))
+r	(?=[^\s{])
+r	(this|base)\s*(\()
+r	(?=\})
+r	([^}"\\]+(\\.)*)+(?=")
+r	\\(?:""|[^"])
+r	(?:[^}"]+|"")+(?="(?!"))
+r	\b(add)\b
+r	\b(remove)\b
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+m	1	1		+5		
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+m	2			+12		
+c						prototype
+i	13
+m	3		1=2;2=3	+14		
+c				3		stray_close_bracket
+m	4	4				
+c	5			3		
+m	5	6		<		
+i	2
+c				3		attribute
+m	6		1=7;2=8;3=9	+15		
+m	7	7		+15		
+c				3		using
+m	8		1=10	+16		
+m	9		1=10;2=10	+16		
+c				3		class_declaration
+m	10	11				
+m	11	12				
+m	12		1=13;2=14	+17,18		
+m	13		1=11;2=11;3=15;4=16	+19,18		
+m	14	21	1=17;2=18;3=19;4=20	+20		
+c				3		interface_declaration
+m	15		1=22;2=23	+21,18		
+c				3		namespace_declaration
+m	16	24		+22		
+c				3		delegate_declaration
+m	17		1=25	+23		
+c				3		
+m	18			<		
+i	24
+c						comments
+m	19		1=26,27	+25		
+m	20	28		+26		
+m	21	29		+27		
+c	30					preprocessor_option
+m	22		1=31;2=32			
+m	23	31		+28		
+m	24	31		+29		
+m	25		1=2;2=33			
+m	26		1=2;2=34			
+m	27		1=2;2=35			
+m	28		1=2;2=2	+29		
+m	29		1=2;2=36;3=37;4=38;5=39	+29		
+m	30		1=2;2=2	+30		
+m	31		1=2;2=2	+31		
+m	32	40				
+m	33			<		
+c	41			3		attribute_in
+m	34		1=42;2=43,44	=32,33		
+m	35		1=45;2=46			
+m	36		1=47;2=47;3=48			
+m	37	42				
+m	38	49				
+m	39	50		<		
+c				3		using_namespace
+i	34
+m	37	51				
+m	40	52				
+m	41	53				
+m	42	54,55		+35		
+m	43	56		<		
+m	44	57				
+m	33			<		
+c	58			3		class_signature
+m	0			=36,37		
+c				3		data_type_signature
+m	42	54,55		+38		
+m	45	59		=39		
+m	46			=39		
+m	47			<		
+c	60			3		struct_signature
+m	0			=40,37		
+c		21		3		
+m	47			=41		
+c	61			3		interface_signature
+m	0			=42,37		
+c	62			3		
+m	48			+43		
+m	1	1		=44		
+m	2			<		
+c	63			3		delegate_type
+m	49			=45		
+i	46
+c				3		line_of_code
+m	50		1=64	=47,48,49		
+m	51		1=65	=50,49		
+m	52		1=66;2=43,44	=51,52,52,53,54		
+m	53		1=66;2=43,44	=51,52,52,55		
+m	54		1=67;2=43,44	=51,56,54		
+m	55	68		=57,58,59		
+m	56		1=69;2=43,44	=60,24		
+m	57		1=70;2=43,44	=61,24		
+m	58		1=71;2=43,44	=61,24		
+m	59	72		=62,63		
+m	60	73		=63,64		
+m	61	74,75				
+m	62	76		=52		
+m	63		1=77;2=78	<		
+m	64	79		=52		
+m	65		1=80;2=81	=52		
+m	66		1=80;2=82;3=78	<		
+i	65
+m	67			+66		
+m	68		1=83;2=54,55	+67,35		
+m	69	85	1=84;2=54,55	+68		
+m	70		1=83;2=54,55	=69		
+m	71	11				
+m	72		1=86;2=40;3=87			
+m	73		1=86;2=88;3=87	=52		
+m	74			+54		
+i	70
+m	75		1=11	=71,72		
+m	76		1=11;2=20;3=83	=71,72		
+m	77		1=89;2=90	<		
+i	34
+m	78		1=83;2=88	=71		
+m	41	91				
+m	2			=52		
+c		26				documentation
+m	79		1=92;2=93	+73		
+m	80		1=92;2=94;3=95			
+m	19		1=27			
+m	81			<		
+i	74
+m	82	96				
+c	97					
+m	83			<		
+i	74
+c	98					
+m	84	99		<		
+m	85		1=28			
+i	74
+c						
+m	86	100				
+m	87	101				
+m	88	102				
+m	37	103				
+i	29
+c						option_done
+i	13
+m	33			<		
+m	89	40				
+c						
+m	90	38		+75		
+m	91	38		+76		
+i	29
+c						
+m	92		1=2;2=104			
+i	13
+m	33			<		
+c		41,43		3		attribute_arguments
+m	0			=15		
+c				3		arguments
+m	93		1=105	+77		
+m	94		1=105			
+m	95		1=106;2=52	+52		
+m	96		1=106;2=107	+52		
+m	38	108				
+m	97	109		<		
+m	43	110		<		
+i	4
+m	2			+78		
+c				3		namespace_alias
+m	36		1=47;2=45;3=48			
+c		54		3		type_argument
+i	79
+c		111		3		class_body
+m	0			<		
+c				3		data_type_body
+m	1	1		+80		
+m	98	112		<		
+c		54		3		
+i	81
+c				3		type_constraint
+i	82
+m	37	113				
+i	46
+c		114		3		struct_body
+m	0			<		
+c				3		
+m	1	1		=83		
+c		115		3		interface_body
+m	0			<		
+c		116		3		
+m	37					
+m	41	53				
+m	0			<		
+c	62,5			3		
+m	5	6		<		
+i	2
+c				3		delegate_name
+m	99	63				
+m	100		1=63,117;2=63;3=63,54,55	=84		
+m	101		1=63,117;2=63;3=118,119	=85		
+m	2			<		
+c				3		type
+i	86
+m	102			+87		
+c				3		else_block
+m	103		1=120	+48,49		
+m	104	121		=88		
+m	2			<		
+c				3		if_block
+m	1	5,1		=89		
+m	2			=90		
+c				3		if_condition
+m	105		1=43,44	=91		
+m	106			<		
+c				3		switch_block
+m	1	1		=92		
+m	2			<		
+c		43		3		for_block
+m	97	109		=93		
+c				3		line_of_code_in
+i	55
+m	43	78		<		
+c				3		for_var_assignment
+m	40	122		=52		
+m	107			<		
+c				3		var_declaration
+m	108		1=86;2=123,124	=94		
+m	109		1=86;2=88	<		
+i	95
+c				3		line_of_code_in_no_semicolon
+m	110	125				
+i	65
+m	111	126				
+m	112	127				
+m	41	91				
+m	113	128				
+m	114	129				
+m	115	129				
+m	40	52				
+i	96
+m	116	38		+97		
+m	117	38		+98		
+m	118	38		+99		
+m	119		1=84;2=54,55	+100		
+m	120		1=83;2=54,55	+101		
+m	121	85	1=84;2=43,44	+102,33		
+m	122		1=88;2=130,131	+103		
+i	70
+m	123		1=130,131	+103		
+m	124	20				
+m	125	132				
+m	36		1=47;2=47;3=48			
+m	37	88				
+m	126	133				
+m	127	134		+104		
+m	128		1=44;2=135;3=88;4=109			
+m	129		1=44	+105		
+m	130	44		+106		
+m	131	44		+107		
+m	1	1		=108		
+m	132			<		
+c				3		foreach_var_assignment
+m	133	136		=52		
+m	134			<		
+c	137			3		finally_block
+m	135	138		=109		
+m	2			<		
+c				3		catch_expr
+m	136		1=139;2=43,44	+110,95		
+m	137	139		+109		
+m	2			<		
+c				3		try_block
+m	1	1		=111		
+m	2			=112		
+c		43		3		using_block
+m	97	43,109		=113		
+m	2			<		
+c		43		3		expression_block
+m	97	43,109		=114		
+c				3		do_condition
+m	138	73		=64		
+m	2			<		
+c				3		while_block
+m	1	1		=115		
+m	2			=116		
+c				3		while_condition
+m	131	44		=117		
+m	2			<		
+c				3		keywords
+m	139		1=125;2=130,131	+103		
+m	140	125				
+m	141	140				
+m	142		1=132;2=43,44	+118		
+m	143		1=141;2=43,44	+119		
+m	144		1=141	+72		
+m	145	132		+120		
+m	146	132		+121		
+m	147	142,143		+122		
+m	11	12				
+c				3		
+i	123
+m	0			<		
+c				3		method_name
+m	41	91				
+m	148		1=144;2=145,146;3=147,119	=124,125		
+m	149		1=148;2=145;3=149	=126		
+m	150		1=148	=127		
+m	151		1=145,146;2=147,119	=124,125		
+m	152		1=148;2=78	<		
+m	153	145	1=113;2=54,150	+128		
+m	154		1=146;2=54,55	+129		
+m	155		1=125;2=130,131	=130,131		
+m	35	145	1=113;2=91			
+m	37	151,148		+132		
+m	156			=130		
+c		54		3		
+m	38	59				
+m	157	54,152		<		
+i	46
+c		54		3		
+m	157	54,152		=133		
+i	35
+c				3		lambdas
+m	158		1=106;2=153	+134		
+m	159	154,43,44		+135		
+c				3		variables_declaration
+m	40	87		+136		
+m	37	88				
+m	38	155				
+m	43	78		<		
+m	160			<		
+c				3		type_no_space
+i	46
+m	49			<		
+c						
+m	161		1=156;2=107			
+m	162	95		<		
+m	163	37				
+m	33			<		
+c						comments_in
+m	164	157				
+m	165	157				
+m	166	158				
+c	159					
+m	167	160				
+m	168	39		<		
+m	41	40		<		
+c	37					string
+i	137
+m	91	39		<		
+i	138
+m	169		1=161;2=36	+139		
+m	83	162		<		
+c				3		
+m	94		1=105			
+m	170			<		
+i	54
+c				3		
+i	55
+m	171			<		
+c				3		type_arg_param_common
+m	38	59				
+m	172		1=54,152;2=163;3=130;4=131;5=90;6=164;7=135	<		
+i	46
+c	5			3		
+m	5	6		<		
+i	6
+i	8
+i	9
+i	11
+i	123
+i	4
+c				3		type_parameter
+m	173	11				
+i	79
+m	37	83				
+c				3		type_constraint_common
+m	47			<		
+m	174		1=11;2=20;3=83;4=59			
+m	36		1=47;2=51;3=48			
+m	175	20				
+m	176	143				
+m	177	20				
+m	178		1=51;2=46			
+m	38	165				
+c	166,5			3		
+m	5	6		=140		
+i	6
+m	37	167				
+m	40	52		+52		
+m	38	168				
+c		63,54		3		
+m	157	63,54,152		=141		
+i	81
+c		118		3		delegate_params
+m	97	169		=142		
+m	2			+143,144		
+c				3		type_common
+i	34
+m	179	170				
+m	176	143				
+m	177	20				
+m	180		1=130;2=131;3=90;4=164			
+m	181		1=46			
+m	182	135				
+m	183		1=163			
+m	184		1=54,55	+35		
+m	37	83				
+m	185	112		<		
+m	186			<		
+c				3		type_tuple
+m	131	44		=145		
+c				3		
+m	187		1=5,1	=146		
+m	2			=147		
+c		5		3		
+m	5	5,6		<		
+i	2
+c				3		
+m	188			<		
+i	24
+c		43		3		
+m	189		1=43,109	<		
+i	52
+c	5			3		
+m	5	6		<		
+m	190		1=81;2=171			
+m	191	81		+148		
+i	149
+c				3		
+m	1	1		=150		
+m	2			=151		
+c		123		3		
+m	97	123,172		<		
+m	192	173				
+m	37	88				
+m	38	174				
+c				3		var_declaration_explicit
+m	35		1=83;2=46			
+m	154		1=83;2=54,55	=152		
+m	193		1=20;2=163;3=130;4=131;5=90;6=164;7=135	=153		
+m	194		1=83;2=163;3=130;4=131;5=90;6=164;7=135;8=88	<		
+m	195			<		
+c				3		literals
+m	196	102				
+m	197	175				
+m	198	177	2=176			
+m	199	177				
+m	200	178				
+m	201	160	1=179			
+m	202	180	1=179			
+m	203	183	1=181;2=182;3=182			
+m	204	36	1=182			
+m	91	38		+76		
+c	184,37					format_string
+m	91	39		<		
+i	137
+i	154
+m	1	185		+155		
+m	83	162		<		
+c	186					long_string
+i	156
+i	138
+m	169		1=161;2=36	+157		
+m	91	39		<		
+c	184,186					long_format_string
+i	156
+m	91	39		<		
+i	154
+m	1	185		+158		
+c	85	54		3		
+m	38	59				
+m	205	85	1=54,152;2=43,44	=102,33		
+i	46
+c		54		3		
+m	38	59				
+m	157	54,152		<		
+i	46
+c		85,43		3		function_call_arguments
+m	0			<		
+c		130		3		accessor_arguments
+m	96		1=187;2=188			
+m	38	189				
+m	39	130,164		<		
+i	52
+c				3		
+m	45	134		<		
+i	52
+c	190			3		
+m	97	109		<		
+m	177	20				
+m	37	83				
+m	41	53				
+m	206		1=131;2=90;3=164;4=135			
+c	123			3		
+m	97	109		<		
+m	38	174				
+m	45	52				
+m	192	173				
+m	207			+95		
+m	70		1=83;2=54,55	+159		
+i	55
+c	43			3		
+m	97	109		<		
+i	70
+i	55
+c				3		
+m	5	6		<		
+i	149
+c				3		trycatch_block
+m	1	1		=160		
+m	2			<		
+c		43		3		catch_block
+m	97	43,109		=161		
+c	5			3		
+m	5	6		<		
+i	2
+c				3		
+m	208			<		
+i	2
+c				3		
+m	1	1		=162		
+m	2			<		
+c				3		
+m	1	5,1		=163		
+m	2			=24		
+c	5			3		
+m	5	6		<		
+i	149
+c				3		
+i	24
+c	43			3		
+m	97	109		<		
+i	52
+c		43		3		
+m	97	43,109		<		
+m	124	20				
+m	209	88				
+i	46
+c		43		3		
+m	97	43,109		<		
+i	46
+c				3		
+m	131	44		=164		
+m	1	1		=165		
+m	89	191				
+c				3		
+m	1	1		=166		
+m	89	191				
+c		142		3		maybe_an_anonymous_class
+m	1	1		=167		
+m	210			=168		
+c				3		method_declaration
+m	211	11				
+m	212		1=11	+169,72		
+m	213	25				
+m	214	11				
+m	11	12				
+m	154		1=83;2=54,55	+67,35		
+m	215		1=145,192;2=145;3=147,119	+170,125		
+m	216		1=193;2=147,119	+170,125		
+m	35		1=113;2=91			
+m	217		1=20;2=83	+171		
+m	218	11		+67		
+m	102			+67,87		
+c				3		method_body_transition
+m	0			=172		
+c		147		3		method_params
+m	97	147,169		<		
+m	2			+143,144		
+c	151	145		3		
+i	52
+c				3		member_variables_declaration
+m	40	87		+173		
+m	47			+130		
+m	37	148				
+m	38	155				
+m	43	78		<		
+m	219			<		
+c		145,54		3		
+m	220	145,54	1=152;2=91	<		
+m	38	194				
+i	46
+c	145	54		3		
+i	81
+c	151			3		method_accessor
+m	1	5,1		=174		
+m	221	195		=175		
+m	89	40		<		
+c		130		3		method_params_bracket
+m	39	130,164		<		
+m	2			+143,144		
+c				3		
+m	222		1=155	<		
+m	0			<		
+c				3		
+m	41	46		=24		
+m	99			=71		
+m	2			=24		
+c	154			3		
+m	171			<		
+i	52
+c		154,43		3		
+m	223	106				
+m	38	196				
+m	224		1=43,109;2=153	=176		
+c				3		
+m	225			<		
+m	47			+177		
+i	52
+c						string_escaped
+i	178
+m	226	175				
+c						string_placeholders
+i	154
+m	227	197				
+m	228	199	1=161;2=36,198			
+c	199					string_placeholder
+i	179
+i	180
+m	229	200				
+c				3		
+m	43	78		<		
+m	2			<		
+c				3		
+m	99	63				
+m	131	118,119		=85		
+c				3		delegate_end
+m	43	56		<		
+m	230	201		<		
+c				3		method_param
+m	37	106				
+m	40	202		+52		
+m	38	196		<		
+m	231			<		
+c				3		method_param_type
+i	6
+m	232			=181		
+m	231			<		
+c	123			3		
+m	233		1=109	<		
+m	38	174				
+m	2			+95		
+c		5		3		
+m	5	5,6		<		
+i	2
+c				3		
+i	24
+c				3		
+m	234	203				
+m	235	204				
+m	236			+95		
+m	45	171		<		
+i	52
+m	33			<		
+c				3		code_block_in
+m	2			+24		
+c	5			3		
+m	5	6		<		
+i	149
+c				3		
+i	24
+c		54		3		
+m	157	54,152		=182		
+i	35
+c				3		
+m	237		1=88	<		
+m	238			<		
+c						string_placeholder_escape
+m	239	176				
+c	184	0	2	3		
+m	33			<		
+i	180
+i	183
+c				3		long_string_escaped
+m	240	176				
+c	199			3		long_string_placeholder
+i	179
+i	184
+m	229	200				
+c	184	0	2	3		
+i	184
+i	183
+c		54		3		
+m	38	59				
+m	157	54,152		<		
+i	46
+c	5			3		
+m	5	6		<		
+i	149
+c				3		catch_when
+m	235	205		=185		
+m	2			=109		
+c	5			3		
+m	5	6		<		
+i	149
+c		5		3		
+m	5	5,6		<		
+i	149
+c	43			3		
+m	97	109		<		
+i	52
+c	5			3		
+m	5	6		<		
+i	149
+c	5			3		
+m	5	6		<		
+i	149
+c	142,206,5			3		
+m	5	6		<		
+m	38	207				
+m	161		1=148;2=52	+52		
+m	2			+52		
+c		142		3		
+m	180		1=130;2=131;3=90;4=164			
+m	7	131		+186		
+m	241	142	1=43;2=44;3=109;4=208,209	=187		
+m	131	43,44		=188,33		
+i	46
+c				3		event_handler_declaration
+m	242		1=113;2=91			
+m	37	148		=189		
+m	2			<		
+c	210			3		constructor_prebody
+m	45	211,212		=190		
+m	243			=172		
+c				3		
+m	206		1=163;2=130;3=131;4=90;5=164;6=135			
+m	0			=67		
+c	145			3		method_body
+m	46	144		+39		
+m	244	195		=191		
+m	47			=192		
+m	43	56		<		
+m	245	40		<		
+c				3		
+m	225			<		
+i	52
+c		151,5		3		
+m	5	6		=193		
+m	246	149		+172		
+m	247	213		+172		
+m	11	12				
+i	6
+c		145		3		
+i	52
+c		154		3		
+m	171			<		
+i	52
+c				3		
+m	248			<		
+i	187
+c						escaped
+m	249	176				
+c						inside_string_placeholder
+m	250		1=214;2=215	<		
+m	251			<		
+c						string_placeholder_format
+m	252		1=216;2=217			
+m	253	198		<		
+m	45	90		+194		
+c				3		
+m	254		1=218			
+m	49			<		
+i	46
+c				3		
+m	237		1=88	<		
+m	238			<		
+c				3		string_interpolation
+m	5	219		<		
+i	52
+c				3		long_string_placeholder_format
+m	252		1=216;2=217			
+m	255	198		<		
+m	45	90		+195		
+c				3		
+m	131	44		=196		
+m	2			=109		
+c	130			3		
+m	38	108		+52		
+m	39	164		<		
+m	2			+52		
+c		142,208		3		initializer_constructor
+m	5	142,208,220		<		
+m	1	209		+187		
+m	38	221				
+m	248			+52		
+c		142,43		3		constructor_arguments
+m	256			<		
+m	1	209		=187		
+c				3		
+m	43	78		<		
+m	1	1		=197		
+m	2			<		
+c				3		
+m	99	211				
+m	257		1=125;2=43,44	=198,33		
+m	47			=172		
+c		145		3		
+i	52
+c				3		
+m	1	1		=199		
+c		151		3		
+m	40	52		=200		
+m	2			<		
+c	222					
+i	154
+i	137
+m	258			<		
+m	259	198		<		
+m	1	215				
+c	222			3		
+i	154
+i	156
+m	258			<		
+m	260	176				
+m	261	198		<		
+m	1	215				
+c	43			3		
+m	97	109		=109		
+i	52
+c	5			3		
+m	5	6		<		
+m	262	223		+172		
+m	263	224		+172		
+c	211	43		3		constructor_initializer
+m	97	109				
+m	0			=201		
+c	225,5			3		
+m	5	6		<		
+i	4
+i	149
+c		151		3		
+i	52
+c		211		3		constructor_initializer_after
+m	47			=172		
+m	2			<		

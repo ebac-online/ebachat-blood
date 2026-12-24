@@ -1,0 +1,58 @@
+/// Mattermost's error page over the whole window: a link to a post, channel or team we can't open.
+/// Its link back closes it. Ported from `src/chat/error_page.rs`.
+namespace eb.error_page
+
+pub struct State {}
+
+pub enum Msg { Back }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    a.error_page = .None
+    u.dirty = true
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+@derive(Copy, Eq)
+pub enum ErrorPage { None, Permalink, Post, Channel, Team }
+
+priv fn texts(p: ErrorPage) -> (str, str) {
+    match p {
+        .None => ("", "")
+        .Permalink => ("Message Not Found", "Permalink belongs to a deleted message or to a channel to which you do not have access.")
+        .Post => ("Post Not Found", "The post you're requesting is private or does not exist.")
+        .Channel => ("Channel Not Found", "The channel you're requesting is private or does not exist. Please contact an Administrator to be added to the channel.")
+        .Team => ("Team Not Found", "The team you're requesting is private or does not exist. Please contact your Administrator for an invitation.")
+    }
+}
+
+pub fn eb.App.show_error_page(mut a: eb.App, mut u: gx.Ui, page: eb.error_page.ErrorPage) needs { eb.Io } {
+    let (title, message) = texts(page)
+    a.note("$title: $message")
+    a.error_page = page
+    u.dirty = true
+}
+
+pub fn eb.App.render_error_page(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.error_page == .None { return }
+    let t = a.t
+    let (title, message) = texts(a.error_page)
+    // The default channel's name is a constant in Mattermost too, untranslated.
+    let back = if a.error_page == .Channel { a.fmt("Back to {defaultChannelName}", [("defaultChannelName", "Town Square")]) } else { a.fmt("Back to {siteName}", [("siteName", a.site_name())]) }
+    // Under the top bar: the window's buttons and the place to drag it by stay.
+    u.el(gx.div().absolute().top(eb.widgets.HEADER_H).left(0.0).right(0.0).bottom(0.0).bg(t.center_bg).text_color(t.center_text).flex().justify_center().px(15.0))
+    u.set_id(gx.id("error-page"))
+    u.occlude()
+    u.el(gx.vflex().w_full().max_w(800.0).pt(70.0))
+    u.el(gx.div().h(80.0).flex().items_center())
+    u.icon_in(gx.div().text_color(t.fg(0.32)), "alert", 56.0)
+    u.end()
+    u.label(gx.div().mt(16.8).mb(10.5).heading().text_size(21.0).line_height(23.1).semibold(), a.tr(title))
+    u.label(gx.div().mb(10.0).text_size(16.8).line_height(24.0).text_color(t.fg(0.75)), a.tr(message))
+    u.el(gx.div().text_size(14.0).line_height(20.0).text_color(t.link).pointer().hover_underline())
+    u.on_click(.ErrorPage(.Back))
+    u.text(back)
+    u.end()
+    u.end()
+    u.end()
+}

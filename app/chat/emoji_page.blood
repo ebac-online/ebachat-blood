@@ -1,0 +1,389 @@
+/// The Custom Emoji page (Mattermost's backstage): the server's own emoji by pages, search, Delete, and
+/// adding one with a name and a picture. Its colours are fixed, as in Mattermost, not the theme's.
+/// Ported from `src/chat/emoji_page.rs`.
+namespace eb.emoji_page
+
+const PER_PAGE: u64 = 50
+const SEARCH: str = "emoji-search"
+const NAME: str = "emoji-name"
+/// The server and Mattermost say 512 KiB and take twice as much.
+const MAX_IMAGE: i64 = 1048576
+
+struct Custom { id: str = "", name: str = "", creator: str = "" }
+
+pub struct State {
+    list: Vec<Custom> = []
+    /// The first page as it last came: shown at once the next time.
+    cache: Vec<Custom> = []
+    page: u64 = 0
+    more: bool = false
+    loading: bool = false
+    /// Searching: what was found.
+    results: Option<Vec<Custom>> = .None
+    seq: u64 = 0
+    adding: bool = false
+    /// The picture chosen for the new emoji: its path and its name.
+    path: str = ""
+    file: str = ""
+    error: str = ""
+    saving: bool = false
+}
+
+pub enum Msg {
+    Close
+    Loaded(u64)
+    Prev
+    Next
+    Search(u64)
+    Found(u64)
+    AskDelete(str, str)
+    Delete(str, str)
+    Gone
+    Add
+    Cancel
+    Pick
+    Picked
+    Save
+    Saved
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Close => a.emoji_page_on = false
+        .Loaded(page) => a.emoji_loaded(page, r)
+        .Prev => {
+            a.s.emoji_page.page = std.num.max(a.s.emoji_page.page, 1) - 1
+            a.s.emoji_page.more = true
+        }
+        .Next => {
+            let next = a.s.emoji_page.page + 1
+            if a.s.emoji_page.list.len() > next * PER_PAGE + PER_PAGE { a.s.emoji_page.page = next; return }
+            a.s.emoji_page.loading = true
+            a.get("/emoji?page=$next&per_page=$PER_PAGE&sort=name", .EmojiPage(.Loaded(next)))
+        }
+        .Search(seq) => {
+            let term = u.field_text(gx.id(SEARCH)).trim()
+            if seq != a.s.emoji_page.seq || !a.emoji_page_on || term.is_empty() { return }
+            let w = eb.js.obj()
+            w.str("term", term)
+            a.post("/emoji/search", w.done(), .EmojiPage(.Found(seq)))
+        }
+        .Found(seq) => {
+            let found = a.read_emoji(r)
+            if seq == a.s.emoji_page.seq { a.s.emoji_page.results = .Some(move found) }
+        }
+        .AskDelete(id, name) => {
+            let body = a.tr("This action permanently deletes the custom emoji. Are you sure you want to delete it?").to_owned()
+            a.confirm(mut u, "Delete Custom Emoji", body, "Delete", .EmojiPage(.Delete(id, name)))
+        }
+        .Delete(id, name) => {
+            a.close_modal(mut u)
+            drop_one(mut a.s.emoji_page.list, id)
+            drop_one(mut a.s.emoji_page.cache, id)
+            if a.s.emoji_page.results is .Some(x) {
+                let left = x.clone()
+                drop_one(mut left, id)
+                a.s.emoji_page.results = .Some(move left)
+            }
+            let _ = a.custom_emoji.remove(name)
+            a.del("/emoji/$id", .EmojiPage(.Gone))
+        }
+        .Gone => {}
+        .Add => {
+            a.s.emoji_page.adding = true
+            a.s.emoji_page.path = ""
+            a.s.emoji_page.file = ""
+            a.s.emoji_page.error = ""
+            a.s.emoji_page.saving = false
+            u.field_set(gx.id(NAME), "")
+            u.focus_on(gx.id(NAME))
+        }
+        .Cancel => a.s.emoji_page.adding = false
+        .Pick => a.pick_files(u, false, .EmojiPage(.Picked))
+        .Picked => {
+            let path = eb.account.first_path(r)
+            if path.is_empty() || !a.s.emoji_page.adding { return }
+            a.s.emoji_page.file = eb.account.file_name(path)
+            u.pic_again("l:$path")
+            a.s.emoji_page.path = path
+        }
+        .Save => a.save_emoji(mut u)
+        .Saved => {
+            a.s.emoji_page.saving = false
+            if !r.ok {
+                a.s.emoji_page.error = if r.status > 0 && !r.message.is_empty() { r.message.clone() } else { a.tr("Something went wrong when adding the custom emoji.").to_owned() }
+                return
+            }
+            for e in a.read_emoji(r) {
+                let at: u64 = 0
+                while at < a.s.emoji_page.list.len() && std.text.cmp(a.s.emoji_page.list[at].name, e.name) == .Less { at += 1 }
+                a.s.emoji_page.list.insert(at, e.clone()) catch { std.NotFound { .. } => {} }
+            }
+            a.s.emoji_page.adding = false
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k == gx.id(NAME) { return true }
+    if k != gx.id(SEARCH) { return false }
+    if what != gx.F_CHANGE { return true }
+    a.s.emoji_page.seq += 1
+    if u.field_text(k).trim().is_empty() {
+        a.s.emoji_page.results = .None
+        a.s.emoji_page.page = 0
+    } else { a.later(200, .EmojiPage(.Search(a.s.emoji_page.seq))) }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+priv fn drop_one(mut list: Vec<Custom>, id: str) { list.retain { x => x.id != id } }
+/// One emoji or a list of them; all become known by name, and their creators are asked for.
+priv fn eb.App.read_emoji(mut a: eb.App, r: eb.Reply) -> Vec<Custom> needs { eb.Io } {
+    let out: Vec<Custom> = []
+    if r.root() is .Some(n) {
+        if n.is_array() {
+            let it = n.elems()
+            while it.next(n) is .Some(e) { out.push(Custom { id: eb.js.s(e, "id"), name: eb.js.s(e, "name"), creator: eb.js.s(e, "creator_id") }) }
+        } else { out.push(Custom { id: eb.js.s(n, "id"), name: eb.js.s(n, "name"), creator: eb.js.s(n, "creator_id") }) }
+    }
+    let who: Vec<str> = []
+    for e in out {
+        who.push(e.creator.clone())
+        if !e.name.is_empty() && !e.id.is_empty() { a.custom_emoji.insert(e.name.clone(), e.id.clone()) }
+    }
+    a.ensure_users(who)
+    out
+}
+
+pub fn eb.App.open_custom_emoji(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.menu = .None
+    let known = a.s.emoji_page.cache.clone()
+    let n = known.len()
+    a.s.emoji_page = State { list: known.clone(), cache: move known, loading: n == 0, more: n == 0 || n > PER_PAGE, seq: a.s.emoji_page.seq + 1 }
+    a.emoji_page_on = true
+    u.field_drop(gx.id(SEARCH))
+    a.get("/emoji?page=0&per_page=${PER_PAGE + 1}&sort=name", .EmojiPage(.Loaded(0)))
+    u.dirty = true
+}
+priv fn eb.App.emoji_loaded(mut a: eb.App, page: u64, r: eb.Reply) needs { eb.Io } {
+    let came = a.read_emoji(r)
+    if page == 0 {
+        a.s.emoji_page.cache = came.clone()
+        if a.s.emoji_page.page == 0 { a.s.emoji_page.list.clear() }
+    }
+    a.s.emoji_page.loading = false
+    a.s.emoji_page.more = came.len() >= PER_PAGE
+    a.s.emoji_page.page = page
+    for e in came {
+        let known = false
+        for x in a.s.emoji_page.list { if x.id == e.id { known = true } }
+        if !known { a.s.emoji_page.list.push(e.clone()) }
+    }
+}
+
+/// ":Name:" as the server wants it.
+priv fn clean_name(typed: str) -> str {
+    let s = eb.lower(typed.trim())
+    if s.len() >= 2 && s.starts_with(":") && s.ends_with(":") { s[1..s.len() - 1].clone() } else { s }
+}
+priv fn name_ok(s: str) -> bool {
+    for c in s.chars() { if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '+' || c == '_' || c == '-') { return false } }
+    true
+}
+test "an emoji's name" {
+    assert clean_name("  :Party_Cat:  ") == "party_cat"
+    assert clean_name(":") == ":"
+    assert name_ok("a+1_b-") && !name_ok("a b") && !name_ok("кот") && !name_ok(":")
+}
+
+priv fn eb.App.save_emoji(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.emoji_page.saving { return }
+    let name = clean_name(u.field_text(gx.id(NAME)))
+    let path = a.s.emoji_page.path.clone()
+    let bad = if name.is_empty() { "A name is required for the emoji" }
+        else if !name_ok(name) { "An emoji's name can only contain lowercase letters, numbers, and the symbols '-', '+' and '_'." }
+        else if a.emojis.find(name).is_some() { "This name is already in use by a system emoji. Please choose another name." }
+        else if a.custom_emoji.contains(name) { "This name is already in use by a custom emoji. Please choose another name." }
+        else if path.is_empty() { "An image is required for the emoji" }
+        else if eb.native.Sys.file_size(path) > MAX_IMAGE { "Unable to create emoji. Image must be less than 512 KiB in size." }
+        else { "" }
+    a.s.emoji_page.error = if bad.is_empty() { "" } else { a.tr(bad).to_owned() }
+    if !bad.is_empty() { return }
+    a.s.emoji_page.saving = true
+    let w = eb.js.obj()
+    w.str("creator_id", a.me.id)
+    w.str("name", name)
+    let _ = a.send_file("/emoji", [("emoji", w.done())], "image", a.s.emoji_page.file.clone(), path, .EmojiPage(.Saved))
+}
+
+// ---- Views --------------------------------------------------------------------------------------
+
+const LINE: u32 = 0x00000026
+const LINK: u32 = 0x166de0
+
+pub fn eb.App.render_emoji_page(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.emoji_page_on { return }
+    u.el(gx.vflex().absolute().inset0().bg(gx.rgb(0xf5f5f5)).text_color(gx.rgb(0x333333)).text_size(14.0))
+    u.set_id(gx.id("emoji-page"))
+    u.occlude()
+    u.el(gx.hflex().h(43.0).shrink0().pl(20.0).bg(gx.WHITE).border_b(1.0).border_color(gx.rgba(LINE)))
+    u.el(gx.hflex().gap(4.0).pointer().text_color(gx.rgb(LINK)))
+    u.on_click(.EmojiPage(.Close))
+    u.icon("chevron-left", 14.0)
+    u.text(a.fmt("Back to {siteName}", [("siteName", a.site_name())]))
+    u.end()
+    u.end()
+    u.el(gx.hflex().flex_1().min_h0().items_start())
+    u.el(gx.div().w(270.0).shrink0().pl(20.0).pt(49.0))
+    u.el(gx.hflex().h(36.6).pl(10.0).gap(8.0).bg(gx.rgb(LINK)).text_color(gx.WHITE))
+    u.icon("emoticon-happy-outline", 16.0)
+    u.text(a.tr("Custom Emoji"))
+    u.end()
+    u.end()
+    u.el(gx.div().flex_1().min_w0().h_full().scroll_y().pl(15.0).pr(46.0).pt(46.0).pb(40.0))
+    u.scrolls(gx.id("emoji-page-body"))
+    u.el(gx.vflex().w_full().max_w(1200.0))
+    if a.s.emoji_page.adding { a.emoji_add(mut u) } else { a.emoji_list(mut u) }
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn title() -> gx.Style { gx.hflex().heading().text_size(20.0).semibold() }
+priv fn eb.App.emoji_button(a: eb.App, mut u: gx.Ui, label: str, move m: Msg) needs { eb.Io } {
+    u.el(gx.div().h(40.0).px(20.0).rounded(4.0).flex().items_center().pointer().bg(a.t.button_bg).text_color(a.t.button_text).text_size(14.0).semibold())
+    u.on_click(.EmojiPage(move m))
+    u.text(a.tr(label))
+    u.end()
+}
+/// "Previous", "Next" and "Cancel": words alone.
+priv fn eb.App.emoji_link(a: eb.App, mut u: gx.Ui, label: str, lit: bool, move m: Msg) needs { eb.Io } {
+    let s = gx.div().h(40.0).px(20.0).rounded(4.0).flex().items_center().pointer().text_color(a.t.button_bg).semibold()
+    u.el(if lit { s.hover_bg(a.t.button_bg.alpha(0.08)) } else { s })
+    u.on_click(.EmojiPage(move m))
+    u.text(a.tr(label))
+    u.end()
+}
+priv fn cell(share: f32) -> gx.Style { gx.div().w_len(gx.pct(share)).pl(15.0) }
+priv fn row() -> gx.Style { gx.hflex().h(60.0).border_b(1.0).border_color(gx.rgba(LINE)) }
+priv fn field_box() -> gx.Style { gx.hflex().h(34.0).rounded(2.0).border_1().border_color(gx.rgb(0xcccccc)).bg(gx.WHITE).px(9.6).line_height(20.0).cursor_text() }
+
+priv fn eb.App.emoji_list(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let p = a.s.emoji_page
+    u.el(gx.hflex().justify_between())
+    u.label(title(), a.tr("Custom Emoji"))
+    a.emoji_button(mut u, "Add Custom Emoji", .Add)
+    u.end()
+    u.el(field_box().mt(20.0).w(270.0).gap(5.4))
+    u.icon_in(gx.div().shrink0().text_color(gx.rgba(0x00000080)), "magnify", 14.0)
+    u.field(gx.div().flex_1().min_w0(), gx.id(SEARCH), a.tr("Search Custom Emoji"), gx.FieldOpts { hint: a.t.fg(0.64) }, [])
+    u.end()
+    u.label(gx.div().mt(14.0).mb(10.0).line_height(20.0), a.tr("Custom emoji are available to everyone on your server. Type ':' followed by two characters in a message box to bring up the emoji selection menu."))
+    u.label(gx.div().mb(10.0).line_height(20.0), a.tr("Tip: If you add #, ##, or ### as the first character on a new line containing emoji, you can use larger sized emoji. To try it out, send a message such as: '# :smile:'."))
+    u.el(gx.vflex().mt(4.0).px(15.0).py(5.0).bg(gx.WHITE).border_1().border_color(gx.rgba(LINE)))
+    u.el(row().bold())
+    u.label(cell(0.3), a.tr("Name"))
+    u.label(cell(0.15), a.tr("Image"))
+    u.label(cell(0.4), a.tr("Creator"))
+    u.label(cell(0.15), a.tr("Actions"))
+    u.end()
+    let shown: u64 = 0
+    if p.results is .Some(r) {
+        for e in r { a.emoji_row(mut u, e) }
+        shown = r.len()
+    } else {
+        let from = std.num.min(p.page * PER_PAGE, p.list.len())
+        let to = std.num.min(from + PER_PAGE, p.list.len())
+        for i in from..to { a.emoji_row(mut u, p.list[i]) }
+        shown = to - from
+    }
+    if shown == 0 && !p.loading { u.label(gx.hflex().h(60.0).pl(15.0), a.tr("No custom emoji found")) }
+    u.end()
+    if p.results.is_none() && !p.loading {
+        u.el(gx.hflex().pt(16.0))
+        if p.page > 0 { a.emoji_link(mut u, "Previous", false, .Prev) }
+        u.leaf_el(gx.div().flex_1())
+        if p.more || p.list.len() > (p.page + 1) * PER_PAGE { a.emoji_link(mut u, "Next", false, .Next) }
+        u.end()
+    }
+}
+priv fn eb.App.emoji_row(a: eb.App, mut u: gx.Ui, e: Custom) needs { eb.Io } {
+    u.el(row())
+    u.label(cell(0.3).truncate(), ":${e.name}:")
+    u.el(cell(0.15))
+    let _ = u.pic(gx.div().size(21.0), "c:${e.id}", 1)
+    u.end()
+    let who = ""
+    if a.users.get(e.creator) is .Some(x) {
+        who = a.user_name(x)
+        if who != x.username { who = "$who (@${x.username})" }
+    }
+    u.label(cell(0.4).truncate(), who)
+    u.el(cell(0.15).flex())
+    if e.creator == a.me.id || a.is_admin() {
+        u.el(gx.div().pointer().text_color(gx.rgb(0x2389d7)).hover_underline())
+        u.on_click(.EmojiPage(.AskDelete(e.id.clone(), e.name.clone())))
+        u.text(a.tr("Delete"))
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+
+priv fn eb.App.add_label(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } {
+    u.el(gx.div().w_len(gx.pct(1.0 / 3.0)).pr(15.0).pt(6.0).flex().justify_end())
+    u.text(a.tr(s))
+    u.end()
+}
+priv fn help() -> gx.Style { gx.div().mt(13.0).text_size(13.3).text_color(gx.rgba(0x00000080)) }
+
+priv fn eb.App.emoji_add(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let p = a.s.emoji_page
+    u.el(title().gap(8.0))
+    u.el(gx.div().pointer().text_color(gx.rgb(LINK)))
+    u.on_click(.EmojiPage(.Cancel))
+    u.text(a.tr("Custom Emoji"))
+    u.end()
+    u.icon_in(gx.div().text_color(gx.rgb(LINK)), "chevron-right", 16.0)
+    u.text(a.tr("Add"))
+    u.end()
+    u.el(gx.vflex().mt(25.0).pt(40.0).px(30.0).pb(30.0).bg(gx.WHITE).border_1().border_color(gx.rgba(LINE)))
+    u.el(gx.hflex().items_start().mb(24.0))
+    a.add_label(mut u, "Name")
+    u.el(gx.vflex().w_len(gx.pct(5.0 / 12.0)))
+    u.el(field_box())
+    u.field(gx.div().flex_1().min_w0(), gx.id(NAME), "", gx.FieldOpts {}, [])
+    u.end()
+    u.label(help(), a.tr("Specify an emoji name that's up to 64 characters. It can contain lowercase letters, numbers, and the symbols '-', '+' and '_'."))
+    u.end()
+    u.end()
+    u.el(gx.hflex().items_start().mb(24.0))
+    a.add_label(mut u, "Image")
+    u.el(gx.vflex().w_len(gx.pct(5.0 / 12.0)))
+    u.el(gx.hflex().gap(12.0))
+    a.emoji_button(mut u, "Select", .Pick)
+    if !p.file.is_empty() { u.label(gx.div().truncate(), p.file) }
+    u.end()
+    u.label(help(), a.tr("Specify a .gif, .png, or .jpg file for your emoji. The file can be up to 512 KiB. The dimensions are resized automatically to 128 pixels by 128 pixels while maintaining the aspect ratio."))
+    u.end()
+    u.end()
+    if !p.path.is_empty() {
+        u.el(gx.hflex().mb(24.0))
+        a.add_label(mut u, "Preview")
+        u.el(gx.hflex().pt(6.0).gap(4.0))
+        let parts = a.tr("This is a sentence with {image} in it.").to_owned().split("{image}")
+        if parts.len() > 0 { u.text(parts[0]) }
+        if !u.pic(gx.div().size(21.0), "l:${p.path}", 1) { u.leaf_el(gx.div().size(21.0)) }
+        if parts.len() > 1 { u.text(parts[1]) }
+        u.end()
+        u.end()
+    }
+    u.el(gx.hflex().pt(25.0).border_t(1.0).border_color(gx.rgba(LINE)).justify_end().gap(8.0))
+    if !p.error.is_empty() { u.label(gx.div().flex_1().text_color(gx.rgb(0xd24b4e)), p.error) }
+    a.emoji_link(mut u, "Cancel", true, .Cancel)
+    a.emoji_button(mut u, if p.saving { "Saving..." } else { "Save" }, .Save)
+    u.end()
+    u.end()
+}

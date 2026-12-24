@@ -1,0 +1,941 @@
+/// The lists of messages: loading them, what they show, keeping them on the disk, reading marks.
+/// Ported from `src/chat/posts.rs`.
+namespace eb.posts
+
+pub const PAGE_SIZE: u64 = 60
+pub const CRT: str = "collapsedThreads=true&collapsedThreadsExtended=true"
+const CACHE_VERSION: i64 = 2
+const HISTORY_MAX: u64 = 100
+
+/// Posts of a channel as they were left on the disk.
+pub struct Cached { posts: Vec<eb.Post> = [], users: Vec<eb.User> = [], more: bool = false }
+
+pub struct State {
+    /// Channels whose posts are fetched ahead.
+    prefetch: Vec<str> = []
+    /// What the cache files hold, by path.
+    written: Map<str, u64> = Map.new<str, u64>()
+    /// Scrolling with the middle button: what, from where, where the pointer is.
+    target: eb.Scroller = .Center
+    ax: f32 = 0.0
+    ay: f32 = 0.0
+    x: f32 = 0.0
+    y: f32 = 0.0
+    dragged: bool = false
+    /// Counts its starts, so an old timer stops.
+    run: u64 = 0
+    last: u64 = 0
+    /// The area under the pointer that scrolls sideways, 0 for none.
+    wide: u64 = 0
+    /// The channel whose rows are shown.
+    shown: str = ""
+}
+
+pub enum Msg {
+    /// A page of a channel; true: older posts.
+    Page(str, bool)
+    /// What changed since the copy on the disk, and its newest post.
+    Since(str, i64)
+    Again(str, bool)
+    Older
+    Expand(str)
+    Tick(u64)
+    Viewed
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Page(ch, older) => a.page_came(mut u, r, ch, older)
+        .Since(ch, newest) => a.merge_since(mut u, r, ch, newest)
+        .Again(ch, older) => {
+            if a.chan.find(ch) is .Some(i) { a.chan.list[i].loading = false }
+            if !older && ch == a.channel_id { a.load_posts(mut u, ch, false) } else { a.pump_prefetch(mut u) }
+        }
+        .Older => { let ch = a.channel_id.clone(); a.load_posts(mut u, ch, true) }
+        .Expand(k) => a.expand_activity(mut u, k)
+        .Tick(run) => a.autoscroll_tick(mut u, run)
+        .Viewed => {}
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Pieces -------------------------------------------------------------------------------------
+
+pub fn capped_history(history: [str], pos: u64) -> (Vec<str>, u64) {
+    let over = if history.len > HISTORY_MAX { history.len - HISTORY_MAX } else { 0 }
+    let h = history[over..history.len].to_vec()
+    let n = h.len()
+    (h, std.num.min(if pos > over { pos - over } else { 0 }, n))
+}
+/// How far one step of middle-button scrolling goes, by the pointer's distance.
+pub fn autoscroll_step(dy: f32) -> f32 {
+    let d = std.f32.abs(dy) - 12.0
+    if d <= 0.0 { return 0.0 }
+    let v = std.num.min(std.f32.pow(d / 8.0, 1.4), 120.0)
+    if dy < 0.0 { 0.0 - v } else { v }
+}
+pub fn same_post(x: eb.Post, y: eb.Post) -> bool {
+    x.update_at != 0 && x.update_at == y.update_at && x.edit_at == y.edit_at && x.delete_at == y.delete_at && x.reply_count == y.reply_count
+        && x.following == y.following && x.is_pinned == y.is_pinned && x.participants.len() == y.participants.len() && x.reactions.len() == y.reactions.len()
+}
+/// The server leaves out what a thread knows in some answers: keep it.
+pub fn keep_thread_fields(mut p: eb.Post, old: eb.Post) {
+    if p.participants.is_empty() { p.participants = old.participants.clone() }
+    if p.following < 0 { p.following = old.following }
+    p.last_reply_at = std.num.max(p.last_reply_at, old.last_reply_at)
+}
+pub fn add_replier(mut root: eb.Post, author: str) {
+    if root.participants.is_empty() && root.reply_count > 0 { return }
+    for x in root.participants { if x.id == author { return } }
+    root.participants.push(eb.User { id: author.clone() })
+}
+pub fn eb.App.created(a: eb.App, id: str) -> i64 { if a.posts.find(id) is .Some(i) { a.posts.list[i].p.create_at } else { 0 } }
+/// Sorts ids of posts by when they were written, as they stood for the same moment.
+pub fn eb.App.by_time(a: eb.App, mut ids: Vec<str>) {
+    let v: Vec<(i64, u64)> = []
+    for i in 0..ids.len() { v.push((a.created(ids[i]), i)) }
+    v.sort_by { x, y =>
+        if x.0 != y.0 { return if x.0 < y.0 { .Less } else { .Greater } }
+        if x.1 < y.1 { .Less } else if x.1 > y.1 { .Greater } else { .Equal }
+    }
+    let old = std.mem.take(mut ids)
+    for x in v { ids.push(old[x.1].clone()) }
+}
+/// Adds posts that came live to a list from the disk: of channel `ch` and newer than `after`, or replies to `root`.
+pub fn eb.App.add_live(a: eb.App, mut ids: Vec<str>, ch: str, root: str, after: i64) {
+    let have = Set.new<str>()
+    for x in ids { let _ = have.insert(x.clone()) }
+    let n = ids.len()
+    for e in a.posts.list {
+        if e.p.delete_at != 0 || e.p.id.starts_with("activity-") || have.contains(e.p.id) { continue }
+        let fits = if root.is_empty() { e.p.channel_id == ch && e.p.root_id.is_empty() && e.p.create_at > after } else { e.p.root_id == root || e.p.id == root }
+        if fits { ids.push(e.p.id.clone()) }
+    }
+    if ids.len() > n { a.by_time(mut ids) }
+}
+
+// ---- "alice and 3 others joined the channel" --------------------------------------------------------
+
+struct Activity { kind: str = "", users: Vec<str> = [], actor: Option<str> = .None }
+struct Group { actors: Vec<str> = [], users: Vec<str> = [], kind: str = "" }
+
+fn targeted(k: str) -> bool { k == "system_add_to_team" || k == "system_add_to_channel" || k == "system_remove_from_channel" }
+fn merge_last(mut t: Vec<Group>) {
+    let n = t.len()
+    if n < 2 || t[n - 1].kind != t[n - 2].kind { return }
+    let last = t.pop() catch { std.NotFound { .. } => return }
+    for x in last.actors { t[n - 2].actors.push(x.clone()) }
+}
+fn same_people(x: [str], y: [str]) -> bool {
+    for i in x { if !eb.channel_select.has(y, i) { return false } }
+    for i in y { if !eb.channel_select.has(x, i) { return false } }
+    true
+}
+/// Joins and leaves in a row, put together as Mattermost does (`extractUserActivityData`).
+fn user_activity(posts: [eb.Post]) -> Vec<Activity> {
+    let t: Vec<Group> = []
+    for p in posts {
+        let kind = p.kind.clone()
+        let actor = p.user_id.clone()
+        let who = ""
+        if targeted(kind) {
+            for k in ["addedUserId", "removedUserId", "addedUsername", "removedUsername"] { if who.is_empty() { who = p.prop(k) } }
+        }
+        let n = t.len()
+        let same_kind = n > 0 && t[n - 1].kind == kind
+        let same_actor = n > 0 && t[n - 1].actors.len() > 0 && t[n - 1].actors[0] == actor
+        let after_join = n > 0 && t[n - 1].kind == "system_join_channel"
+        let before_join = n > 1 && t[n - 2].kind == "system_join_channel"
+        let after_leave = n > 0 && t[n - 1].kind == "system_leave_channel"
+        if n > 0 && same_kind && (same_actor || kind == "system_remove_from_channel") {
+            t[n - 1].users.push(who)
+        } else if !same_kind || same_actor || targeted(kind) {
+            if after_join && kind == "system_leave_channel" && t[n - 1].actors.len() == 1 && same_actor {
+                t[n - 1].kind = "system_join_leave_channel"
+                merge_last(mut t)
+            } else { t.push(Group { actors: [actor], users: [who], kind }) }
+        } else {
+            t[n - 1].actors.push(actor)
+            if before_join && after_leave && same_people(t[n - 2].actors, t[n - 1].actors) {
+                let _ = t.pop() catch { std.NotFound { .. } => Group {} }
+                t[n - 2].kind = "system_join_leave_channel"
+                merge_last(mut t)
+            }
+        }
+    }
+    let out: Vec<Activity> = []
+    for g in t {
+        if targeted(g.kind) { out.push(Activity { actor: if g.actors.is_empty() { .None } else { .Some(g.actors[0].clone()) }, users: g.users.clone(), kind: g.kind.clone() }) }
+        else { out.push(Activity { users: g.actors.clone(), kind: g.kind.clone() }) }
+    }
+    out
+}
+/// The words after the names: for one, for you, for two, for many, and alone.
+fn activity_text(kind: str) -> Option<(str, str, str, str, str)> {
+    let (one, you, two, many, tail) = match kind {
+        "system_join_channel" => ("{firstUser} **joined the channel**.", "You **joined the channel**.", "{firstUser} and {secondUser} **joined the channel**.", "{users} and {lastUser} **joined the channel**.", "**joined the channel**.")
+        "system_add_to_channel" => ("{firstUser} **added to the channel** by {actor}.", "You were **added to the channel** by {actor}.", "{firstUser} and {secondUser} **added to the channel** by {actor}.", "{users} and {lastUser} were **added to the channel** by {actor}.", "were **added to the channel** by {actor}.")
+        "system_remove_from_channel" => ("{firstUser} was **removed from the channel**.", "You were **removed from the channel**.", "{firstUser} and {secondUser} were **removed from the channel**.", "{users} and {lastUser} were **removed from the channel**.", "were **removed from the channel**.")
+        "system_leave_channel" => ("{firstUser} **left the channel**.", "You **left the channel**.", "{firstUser} and {secondUser} **left the channel**.", "{users} and {lastUser} **left the channel**.", "**left the channel**.")
+        "system_join_leave_channel" => ("{firstUser} **joined and left the channel**.", "You **joined and left the channel**.", "{firstUser} and {secondUser} **joined and left the channel**.", "{users} and {lastUser} **joined and left the channel**.", "**joined and left the channel**.")
+        "system_join_team" => ("{firstUser} **joined the team**.", "You **joined the team**.", "{firstUser} and {secondUser} **joined the team**.", "{users} and {lastUser} **joined the team**.", "**joined the team**.")
+        "system_add_to_team" => ("{firstUser} **added to the team** by {actor}.", "You were **added to the team** by {actor}.", "{firstUser} and {secondUser} **added to the team** by {actor}.", "{users} and {lastUser} were **added to the team** by {actor}.", "were **added to the team** by {actor}.")
+        "system_remove_from_team" => ("{firstUser} was **removed from the team**.", "You were **removed from the team**.", "{firstUser} and {secondUser} were **removed from the team**.", "{users} and {lastUser} were **removed from the team**.", "were **removed from the team**.")
+        "system_leave_team" => ("{firstUser} **left the team**.", "You **left the team**.", "{firstUser} and {secondUser} **left the team**.", "{users} and {lastUser} **left the team**.", "**left the team**.")
+        _ => return .None
+    }
+    .Some((one.clone(), you.clone(), two.clone(), many.clone(), tail.clone()))
+}
+/// Makes the post that stands for a run of joins and leaves; its id is "activity-<the first one>".
+pub fn eb.App.activity_post(mut a: eb.App, mut u: gx.Ui, ids: [str]) -> Option<str> needs { eb.Io } {
+    let posts: Vec<eb.Post> = []
+    for id in ids { if a.posts.find(id) is .Some(i) { posts.push(a.posts.list[i].p.clone()) } }
+    if posts.is_empty() { return .None }
+    let first = ids[0].clone()
+    let k = "activity-$first"
+    let open = a.expanded_activity.contains(first)
+    let lines = user_activity(posts)
+    let wanted: Vec<str> = []
+    for l in lines {
+        for x in l.users { if !x.is_empty() { wanted.push(x.clone()) } }
+        if l.actor is .Some(x) { wanted.push(x.clone()) }
+    }
+    a.ensure_users(wanted)
+    let join_leave = a.prefs.join_leave()
+    let me = a.me.id.clone()
+    let text: Vec<str> = []
+    for l in lines {
+        let actor = if l.actor is .Some(x) { x.clone() } else { "" }
+        let users = l.users.clone()
+        if !join_leave && actor != me {
+            if !users.contains(me) { continue }
+            users = [me.clone()]
+        }
+        text.push(a.activity_line(l.kind, users, actor, open, first))
+    }
+    let words = std.text.join(text, "\n")
+    let same = if a.posts.find(k) is .Some(i) { a.posts.list[i].p.message == words } else { false }
+    if !same {
+        a.store(mut u, eb.Post { id: k.clone(), channel_id: posts[0].channel_id.clone(), create_at: posts[0].create_at,
+            update_at: (gx.id(words) >> 2).to_i64() | 1, kind: "system_combined_user_activity", message: words })
+    }
+    .Some(k)
+}
+priv fn eb.App.activity_name(a: eb.App, x: str) -> str {
+    if x == a.me.id || x == a.me.username { return a.tr("You").to_owned() }
+    if a.users.get(x) is .Some(v) { return "@${v.username}" }
+    if !x.is_empty() && a.by_username.contains(x) { return "@$x" }
+    a.tr("Someone").to_owned()
+}
+priv fn eb.App.activity_line(a: eb.App, kind: str, users: [str], actor: str, open: bool, k: str) -> str {
+    let .Some(t) = activity_text(kind) else { return "" }
+    let names: Vec<str> = []
+    for x in users { if x == a.me.id || x == a.me.username { if names.is_empty() { names.push(a.tr("You").to_owned()) } } }
+    for x in users { let n = a.activity_name(x); if !names.contains(n) { names.push(n) } }
+    let who = if actor.is_empty() { "" } else if actor == a.me.id { eb.lower(a.tr("You").to_owned()) } else { a.activity_name(actor) }
+    let first = if names.len() > 0 { names[0].clone() } else { "" }
+    let second = if names.len() > 1 { names[1].clone() } else { "" }
+    let n = if names.is_empty() { 0 } else { names.len() - 1 }
+    if n > 1 && open {
+        return a.fmt(t.3, [("users", std.text.join(names[0..n].to_vec(), ", ")), ("lastUser", names[n].clone()), ("actor", who)])
+    }
+    if n > 1 {
+        let others = a.fmt("{numOthers} others ", [("numOthers", "$n")])
+        return "${a.fmt("{firstUser} and ", [("firstUser", first)])}[${others.trim()}](mm:expand/$k) ${a.fmt(t.4, [("actor", who)])}"
+    }
+    let one = if users.len > 0 && users[0] == a.me.id { t.1.clone() } else { t.0.clone() }
+    a.fmt(if n == 0 { one } else { t.2.clone() }, [("firstUser", first), ("secondUser", second), ("actor", who)])
+}
+pub fn eb.App.expand_activity(mut a: eb.App, mut u: gx.Ui, key_: str) needs { eb.Io } {
+    let _ = a.expanded_activity.insert(key_.clone())
+    a.refresh_lists(mut u)
+}
+
+/// The words of a system message as Mattermost builds them from its props; `.None`: show what it says.
+pub fn eb.App.system_markdown(a: eb.App, p: eb.Post) -> Option<str> {
+    if p.kind == "system_combined_user_activity" { return .Some(p.message.clone()) }
+    let name = p.prop("username")
+    if name.is_empty() && p.kind != "reminder" { return .None }
+    while name.starts_with("@") { name = name[1..name.len()].clone() }
+    let user = "@$name"
+    match p.kind {
+        "system_header_change" => {
+            let old = p.prop("old_header")
+            let new = p.prop("new_header")
+            if !new.is_empty() && !old.is_empty() {
+                let s = a.fmt("{username} updated the channel header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}", [("username", user), ("old", block(old)), ("new", block(new))])
+                let b = s.replace("<br></br>", "  \n")
+                let c = b.replace("<strong>", "**")
+                return .Some(lines_of(c.replace("</strong>", "**")))
+            }
+            if !new.is_empty() { return .Some(lines_of(a.fmt("{username} updated the channel header to: {new}", [("username", user), ("new", block(new))]))) }
+            if !old.is_empty() { return .Some(lines_of(a.fmt("{username} removed the channel header (was: {old})", [("username", user), ("old", block(old))]))) }
+            .None
+        }
+        "system_displayname_change" => .Some(a.fmt("{username} updated the channel display name from: {old} to: {new}", [("username", user), ("old", p.prop("old_displayname")), ("new", p.prop("new_displayname"))]))
+        "system_convert_channel" => .Some(a.fmt("{username} converted the channel from public to private", [("username", user)]))
+        "system_purpose_change" => {
+            let old = p.prop("old_purpose")
+            let new = p.prop("new_purpose")
+            if !new.is_empty() && !old.is_empty() { return .Some(a.fmt("{username} updated the channel purpose from: {old} to: {new}", [("username", user), ("old", old), ("new", new)])) }
+            if !new.is_empty() { return .Some(a.fmt("{username} updated the channel purpose to: {new}", [("username", user), ("new", new)])) }
+            if !old.is_empty() { return .Some(a.fmt("{username} removed the channel purpose (was: {old})", [("username", user), ("old", old)])) }
+            .None
+        }
+        "system_channel_deleted" => .Some(a.fmt("{username} archived the channel.", [("username", user)]))
+        "system_channel_restored" => .Some(a.fmt("{username} unarchived the channel.", [("username", user)]))
+        "system_guest_join_channel" => .Some(a.fmt("{username} joined the channel as a guest.", [("username", user)]))
+        "system_add_guest_to_chan" => .Some(a.fmt("{addedUsername} added to the channel as a guest by {username}.", [("username", user), ("addedUsername", "@${p.prop("addedUsername")}")]))
+        "reminder" => {
+            let link = "${a.session.server}/${p.prop("team_name")}/pl/${p.prop("post_id")}"
+            .Some(a.fmt("Hi there, here's your reminder about this message from {username}: {permaLink}", [("username", if name.is_empty() { "" } else { user }), ("permaLink", "[$link]($link)")]))
+        }
+        _ => .None
+    }
+}
+fn block(v: str) -> str { "  \n$v  \n" }
+/// Empty lines stay empty lines in Markdown.
+fn lines_of(s: str) -> str {
+    let e = s.len()
+    while e > 0 && eb.is_space(s.byte(e - 1).to_u32()) { e -= 1 }
+    let own = s[0..e].clone()
+    let out: Vec<str> = []
+    for l in own.split("\n") { out.push(if l.trim().is_empty() { "&nbsp;  " } else { l.clone() }) }
+    std.text.join(out, "\n")
+}
+
+// ---- Opening a channel ------------------------------------------------------------------------------
+
+pub fn eb.App.store(mut a: eb.App, mut u: gx.Ui, p: eb.Post) needs { eb.Io } {
+    a.adopt_pending(mut u, p)
+    let q = p.clone()
+    let rev: u32 = 1
+    if a.posts.find(p.id) is .Some(i) {
+        keep_thread_fields(mut q, a.posts.list[i].p)
+        rev = a.posts.list[i].rev
+        if !same_post(a.posts.list[i].p, q) { rev += 1 }
+    }
+    a.posts.put(p.id, eb.Entry { p: q, rev })
+}
+pub fn eb.App.open_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    if a.to_main_window(mut u, "channel:$ch") { return }
+    a.open_channel_inner(mut u, ch, true)
+}
+pub fn eb.App.open_channel_inner(mut a: eb.App, mut u: gx.Ui, ch: str, record: bool) needs { eb.Io } {
+    if ch.is_empty() { return }
+    a.forget_archived(mut u, ch)
+    let _ = a.close_lightbox(mut u)
+    a.last_unread = .None
+    if a.channels.get(ch) is .Some(c) {
+        let (unread, mentions) = a.unread(c)
+        if unread || mentions > 0 { a.last_unread = .Some((ch.clone(), mentions > 0)) }
+    }
+    a.switcher_on = false
+    a.menu = .None
+    a.modal = .None
+    a.drawer = false
+    a.unseen = .None
+    a.far_from_bottom = false
+    a.jump_dismissed = false
+    a.scrolled_up = false
+    a.ac_on = .None
+    a.profile = .None
+    a.highlight = ""
+    a.set_view(mut u, .Channel)
+    if record && !(a.hist_pos > 0 && a.hist_pos <= a.history.len() && a.history[a.hist_pos - 1] == ch) {
+        while a.history.len() > a.hist_pos { let _ = a.history.pop() catch { std.NotFound { .. } => "" } }
+        a.history.push(ch.clone())
+        a.hist_pos = a.history.len()
+    }
+    let (h, pos) = capped_history(a.history, a.hist_pos)
+    a.history = h
+    a.hist_pos = pos
+    a.session.history = a.history.clone()
+    a.session.hist_pos = a.hist_pos
+    a.channel_id = ch.clone()
+    a.session.channel_id = ch.clone()
+    a.session.team_channels.insert(a.team_id.clone(), ch.clone())
+    a.show_dm(mut u, ch)
+    a.roster_follow_channel(mut u)
+    a.save_session_soon()
+    a.new_since = 0
+    if a.members.get(ch) is .Some(m) {
+        if a.channels.get(ch) is .Some(c) { if c.total_msg_count_root > m.msg_count_root { a.new_since = m.last_viewed_at } }
+    }
+    a.jump_new = a.new_since > 0 && a.prefs.unread_scroll() == "start_from_left_off"
+    a.unread_jump = false
+    a.rows.clear()
+    u.list_end(eb.Scroller.Center.key())
+    a.refresh_center(mut u)
+    let loaded = if a.chan.get(ch) is .Some(c) { c.loaded } else { false }
+    if !loaded { a.load_posts(mut u, ch, false) }
+    a.load_join_count(mut u, ch)
+    a.load_channel_stats(mut u, ch)
+    if a.active { a.mark_viewed(mut u) }
+    u.dirty = true
+}
+pub fn eb.App.go_history(mut a: eb.App, mut u: gx.Ui, back: bool) needs { eb.Io } {
+    let pos = a.hist_pos
+    while true {
+        if back && pos < 2 { return }
+        if !back && pos >= a.history.len() { return }
+        let i = if back { pos - 2 } else { pos }
+        pos = i + 1
+        if i >= a.history.len() { return }
+        let ch = a.history[i].clone()
+        if a.channels.has(ch) && ch != a.channel_id {
+            a.hist_pos = pos
+            a.open_channel_inner(mut u, ch, false)
+            return
+        }
+    }
+}
+
+// ---- Loading ------------------------------------------------------------------------------------------
+
+pub fn eb.App.chan_ix(mut a: eb.App, ch: str) -> u64 {
+    if !a.chan.has(ch) { a.chan.put(ch, eb.ChanPosts {}) }
+    a.chan.find(ch) ?? 0
+}
+pub fn eb.App.load_posts(mut a: eb.App, mut u: gx.Ui, ch: str, older: bool) needs { eb.Io } {
+    if ch.is_empty() { return }
+    let i = a.chan_ix(ch)
+    if a.chan.list[i].loading { return }
+    a.chan.list[i].loading = true
+    if !older && !a.chan.list[i].loaded {
+        let c = a.read_cache(ch)
+        if !c.posts.is_empty() { a.show_cached(mut u, ch, c); return }
+    }
+    a.fetch_posts(mut u, ch, older)
+}
+pub fn eb.App.fetch_posts(mut a: eb.App, mut u: gx.Ui, ch: str, older: bool) needs { eb.Io } {
+    let i = a.chan_ix(ch)
+    let before = if older && !a.chan.list[i].ids.is_empty() { "&before=${a.chan.list[i].ids[0]}" } else { "" }
+    a.get_or("/channels/$ch/posts?per_page=$PAGE_SIZE&$CRT$before", .Posts(.Page(ch.clone(), older)))
+}
+priv fn eb.App.page_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, ch: str, older: bool) needs { eb.Io } {
+    if !r.ok {
+        // Said once however long the connection is away, as for a thread.
+        if !r.unreached || a.s.rhs.asked.insert("c-$ch") { a.fail(mut u, r) }
+        let i = a.chan_ix(ch)
+        if r.unreached { a.later(5000, .Posts(.Again(ch.clone(), older))) } else { a.chan.list[i].loading = false }
+        return
+    }
+    let _ = a.s.rhs.asked.remove("c-$ch")
+    let .Some(n) = r.root() else { return }
+    let l = eb.PostList.read(n)
+    let ids: Vec<str> = []
+    for i in 0..l.order.len() { ids.push(l.order[l.order.len() - 1 - i].clone()) }
+    let users: Vec<str> = []
+    for p in l.posts {
+        users.push(p.user_id.clone())
+        for x in p.participants { users.push(x.id.clone()) }
+        a.store(mut u, p)
+    }
+    let newest = if ids.is_empty() { 0 } else { a.created(ids[ids.len() - 1]) }
+    let i = a.chan_ix(ch)
+    let more = l.order.len() >= PAGE_SIZE
+    a.chan.list[i].loading = false
+    if older || !a.chan.list[i].loaded { a.chan.list[i].more = more }
+    let have = Set.new<str>()
+    for x in ids { let _ = have.insert(x.clone()) }
+    for x in a.chan.list[i].ids { if !have.contains(x) && (older || a.created(x) > newest) { ids.push(x.clone()) } }
+    a.chan.list[i].ids = ids
+    a.chan.list[i].loaded = true
+    a.ensure_users(users)
+    // The list keeps its place by the row at its top, so older posts above it do not move it.
+    a.refresh_center(mut u)
+    if !older { a.save_posts(mut u, ch) }
+    a.pump_prefetch(mut u)
+}
+priv fn eb.App.show_cached(mut a: eb.App, mut u: gx.Ui, ch: str, move c: Cached) needs { eb.Io } {
+    let since: i64 = 0
+    let newest: i64 = 0
+    for p in c.posts {
+        since = std.num.max(since, std.num.max(p.update_at, p.create_at))
+        if p.root_id.is_empty() { newest = std.num.max(newest, p.create_at) }
+    }
+    let more = c.more
+    let ids = a.take_cached(mut u, move c)
+    a.add_live(mut ids, ch, "", newest)
+    let i = a.chan_ix(ch)
+    a.chan.list[i].ids = ids
+    a.chan.list[i].more = more
+    a.chan.list[i].loaded = true
+    a.refresh_center(mut u)
+    a.get_or("/channels/$ch/posts?since=$since&$CRT", .Posts(.Since(ch.clone(), newest)))
+}
+priv fn eb.App.merge_since(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, ch: str, newest: i64) needs { eb.Io } {
+    let i = a.chan_ix(ch)
+    let l = eb.PostList {}
+    let good = false
+    if r.ok { if r.root() is .Some(n) { l = eb.PostList.read(n); good = true } }
+    if !good { a.chan.list[i].loading = false; a.pump_prefetch(mut u); return }
+    let fresh: u64 = 0
+    for p in l.posts { if p.root_id.is_empty() && p.delete_at == 0 && p.create_at > newest { fresh += 1 } }
+    if fresh >= PAGE_SIZE { a.fetch_posts(mut u, ch, false); return }
+    let users: Vec<str> = []
+    for p in l.posts { users.push(p.user_id.clone()); a.adopt_pending(mut u, p) }
+    a.ensure_users(users)
+    let ids = a.chan.list[a.chan_ix(ch)].ids.clone()
+    let have = Set.new<str>()
+    for x in ids { let _ = have.insert(x.clone()) }
+    for p in l.posts {
+        if p.delete_at > 0 {
+            let _ = a.removed.insert(p.id.clone())
+            if a.posts.find(p.id) is .Some(k) { a.posts.list[k].p.delete_at = p.delete_at; a.posts.list[k].rev += 1 }
+            continue
+        }
+        if p.root_id.is_empty() && have.insert(p.id.clone()) { ids.push(p.id.clone()) }
+        a.store(mut u, p)
+    }
+    a.by_time(mut ids)
+    let k = a.chan_ix(ch)
+    a.chan.list[k].ids = ids
+    a.chan.list[k].loading = false
+    a.refresh_lists(mut u)
+    a.save_posts(mut u, ch)
+    a.pump_prefetch(mut u)
+}
+pub fn eb.App.prefetch_unread(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let v: Vec<(i64, str)> = []
+    for m in a.members.list {
+        if m.channel_id == a.channel_id || (m.muted() && m.mention_count_root == 0) { continue }
+        if a.channels.get(m.channel_id) is .Some(c) { if c.total_msg_count_root > m.msg_count_root { v.push((m.mention_count_root, m.channel_id.clone())) } }
+    }
+    v.sort_by { x, y => if x.0 > y.0 { .Less } else if x.0 < y.0 { .Greater } else { .Equal } }
+    a.s.posts.prefetch.clear()
+    for i in 0..std.num.min(v.len(), 20) { a.s.posts.prefetch.push(v[i].1.clone()) }
+    a.pump_prefetch(mut u)
+}
+pub fn eb.App.pump_prefetch(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    while !a.s.posts.prefetch.is_empty() {
+        let busy: u64 = 0
+        for c in a.chan.list { if c.loading { busy += 1 } }
+        if busy >= 2 { return }
+        let ch = a.s.posts.prefetch.remove(0) catch { std.NotFound { .. } => return }
+        let skip = if a.chan.get(ch) is .Some(c) { c.loaded || c.loading } else { false }
+        if !skip { a.load_posts(mut u, ch, false) }
+    }
+}
+
+// ---- On the disk ----------------------------------------------------------------------------------------
+
+/// The cache file of a channel's posts (of "start", of "t-<thread>"); "" when there is none.
+pub fn eb.App.posts_file(a: eb.App, ch: str) -> str needs { eb.Io } {
+    if a.session.user_id.is_empty() || !cache_name_ok(ch) { return "" }
+    "${eb.cache_root()}\\posts\\${gx.id("${a.session.server} ${a.session.user_id}")}\\$ch.json"
+}
+/// Names from the server become file names: nothing but letters, digits and dashes.
+pub fn cache_name_ok(name: str) -> bool {
+    if name.is_empty() || name.len() > 64 { return false }
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        if !((b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 45) { return false }
+    }
+    true
+}
+pub fn eb.App.read_cache(mut a: eb.App, name: str) -> Cached needs { eb.Io } {
+    let c = Cached {}
+    let file = a.posts_file(name)
+    if file.is_empty() { return c }
+    let bytes = eb.read_file(file)
+    if bytes.is_empty() { return c }
+    let d = eb.js.doc(bytes)
+    let .Some(n) = eb.js.root(d) else { return c }
+    if eb.js.i(n, "version") != CACHE_VERSION { return c }
+    a.s.posts.written.insert(file, gx.id(std.text.from_utf8_lossy(bytes)))
+    c.more = eb.js.b(n, "more")
+    if eb.js.get(n, "posts") is .Some(v) { if v.is_array() { let it = v.elems(); while it.next(v) is .Some(e) { c.posts.push(eb.Post.read(e)) } } }
+    if eb.js.get(n, "users") is .Some(v) { if v.is_array() { let it = v.elems(); while it.next(v) is .Some(e) { c.users.push(eb.User.read(e)) } } }
+    c
+}
+/// Puts what a cache file held among the posts we know; answers their ids.
+pub fn eb.App.take_cached(mut a: eb.App, mut u: gx.Ui, move c: Cached) -> Vec<str> needs { eb.Io } {
+    let people: Vec<str> = []
+    for x in c.users { people.push(x.id.clone()); if !a.users.has(x.id) { a.put_user(mut u, x.clone()) } }
+    let ids: Vec<str> = []
+    for p in c.posts { ids.push(p.id.clone()); if !a.posts.has(p.id) { a.store(mut u, p) } }
+    a.fetch_users(people, true)
+    ids
+}
+pub fn eb.App.save_posts(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    let .Some(i) = a.chan.find(ch) else { return }
+    if a.chan.list[i].newer { return }
+    let n = a.chan.list[i].ids.len()
+    let more = a.chan.list[i].more || n > PAGE_SIZE
+    let ids = a.chan.list[i].ids[(if n > PAGE_SIZE { n - PAGE_SIZE } else { 0 })..n].to_vec()
+    a.write_cache(mut u, a.posts_file(ch), ids, more)
+}
+pub fn eb.App.save_thread(mut a: eb.App, mut u: gx.Ui, root: str) needs { eb.Io } {
+    let .Some(i) = a.threads_cache.find(root) else { return }
+    let ids = a.threads_cache.list[i].clone()
+    a.write_cache(mut u, a.posts_file("t-$root"), ids, false)
+}
+pub fn eb.App.write_cache(mut a: eb.App, mut u: gx.Ui, file: str, ids: [str], more: bool) needs { eb.Io } {
+    if file.is_empty() || a.popout { return }
+    let w = eb.js.obj()
+    w.int("version", CACHE_VERSION)
+    w.bool("more", more)
+    let people: Vec<str> = []
+    let seen = Set.new<str>()
+    w.key("posts")
+    w.open_list()
+    for id in ids {
+        let .Some(i) = a.posts.find(id) else { continue }
+        let p = a.posts.list[i].p.clone()
+        if p.delete_at != 0 || eb.sending.is_local(p) || eb.commands.is_ephemeral(p) { continue }
+        p.write(mut w)
+        if seen.insert(p.user_id.clone()) { people.push(p.user_id.clone()) }
+        for x in p.participants { if seen.insert(x.id.clone()) { people.push(x.id.clone()) } }
+    }
+    w.close_list()
+    people.sort()
+    w.key("users")
+    w.open_list()
+    for id in people { if a.users.get(id) is .Some(x) { x.write(mut w) } }
+    w.close_list()
+    let text = w.done()
+    let h = gx.id(text)
+    if (a.s.posts.written.lookup(file) ?? 0) == h { return }
+    a.s.posts.written.insert(file.clone(), h)
+    let _ = eb.native.Sys.file_write(file, text, 1)
+}
+/// The cache was emptied: what we wrote is no longer there.
+pub fn eb.App.cache_cleared(mut a: eb.App) { a.s.posts.written = Map.new<str, u64>() }
+
+// ---- Rows -----------------------------------------------------------------------------------------------
+
+/// The id a row has in its list; the same row keeps it, whatever stands around it.
+pub fn row_id(r: eb.Row) -> u64 {
+    match r {
+        .LoadMore => gx.id("row-more")
+        .Intro => gx.id("row-intro")
+        .LoadNewer => gx.id("row-newer")
+        .MoreResults => gx.id("row-results")
+        .ResultHead(id) => gx.id("head-$id")
+        .FileResult(id) => gx.id("file-$id")
+        .ResultsGap(id) => gx.id("gap-$id")
+        .NoResults => gx.id("row-none")
+        .Date(d) => gx.id("date-$d")
+        .NewMessages => gx.id("row-new")
+        .Replies(_) => gx.id("row-replies")
+        .Loading => gx.id("row-loading")
+        .Post { id, .. } => gx.id("post-$id")
+        .Activity { ids } => gx.id("activity-${ids[0]}")
+    }
+}
+pub fn eb.App.build_rows(a: eb.App, ch: str) -> Vec<eb.Row> needs { eb.Io } {
+    let rows: Vec<eb.Row> = []
+    let .Some(i) = a.chan.find(ch) else { return rows }
+    if a.chan.list[i].more { rows.push(.LoadMore) } else if a.chan.list[i].loaded { rows.push(.Intro) }
+    a.push_post_rows(mut rows, a.chan.list[i].ids, true)
+    if a.chan.list[i].newer { rows.push(.LoadNewer) }
+    rows
+}
+priv fn eb.App.about_me(a: eb.App, p: eb.Post) -> bool {
+    if p.user_id == a.me.id { return true }
+    for k in ["addedUserId", "removedUserId"] { if p.prop(k) == a.me.id { return true } }
+    for k in ["addedUsername", "removedUsername"] { if p.prop(k) == a.me.username { return true } }
+    false
+}
+pub fn eb.App.push_post_rows(a: eb.App, mut rows: Vec<eb.Row>, ids: [str], new_sep: bool) needs { eb.Io } {
+    let day: i64 = -1000000
+    // The post above: who wrote it, when, and whether the next one may join it.
+    let who = ""
+    let at: i64 = 0
+    let joins = false
+    let sep_done = !new_sep || a.new_since == 0
+    let join_leave = a.prefs.join_leave()
+    for id in ids {
+        let .Some(i) = a.posts.find(id) else { continue }
+        let p = a.posts.list[i].p.clone()
+        if a.removed.contains(id) { continue }
+        let jl = p.is_join_leave()
+        if jl {
+            let off = if a.channels.get(p.channel_id) is .Some(c) { c.disable_join_leave == 1 } else { false }
+            if off || (!join_leave && !a.about_me(p)) { continue }
+        }
+        let d = a.local(p.create_at)
+        if d.day != day {
+            rows.push(.Date(a.day_label(d)))
+            day = d.day
+            joins = false
+        }
+        if !sep_done && p.create_at > a.new_since && p.user_id != a.me.id {
+            rows.push(.NewMessages)
+            sep_done = true
+            joins = false
+        }
+        if jl && p.delete_at == 0 {
+            let n = rows.len()
+            let grown = false
+            if n > 0 {
+                if rows[n - 1] is .Activity { ids: run } {
+                    if run.len() < 100 {
+                        let more = run.clone()
+                        more.push(id.clone())
+                        rows[n - 1] = .Activity { ids: more }
+                        grown = true
+                    }
+                }
+            }
+            if !grown { rows.push(.Activity { ids: [id.clone()] }) }
+            joins = false
+            continue
+        }
+        let alone = p.is_system() || p.is_webhook()
+        let cont = joins && !alone && who == p.user_id && p.create_at - at < 300000
+        rows.push(.Post { id: id.clone(), cont })
+        who = p.user_id.clone()
+        at = p.create_at
+        joins = !alone
+    }
+}
+/// Works out the posts that stand for joins and leaves.
+priv fn eb.App.settle_rows(mut a: eb.App, mut u: gx.Ui, rows: [eb.Row]) needs { eb.Io } {
+    for r in rows { if r is .Activity { ids } { let own = ids.clone(); let _ = a.activity_post(mut u, own) } }
+}
+pub fn eb.App.refresh_center(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let rows = a.build_rows(a.channel_id)
+    a.settle_rows(mut u, rows)
+    if a.jump_new {
+        let there = false
+        for r in rows { if r is .NewMessages { there = true } }
+        let done = if a.chan.get(a.channel_id) is .Some(c) { c.loaded && !c.loading } else { false }
+        if there { a.jump_new = false; a.unread_jump = true } else if done { a.jump_new = false }
+    }
+    a.rows = rows
+    u.dirty = true
+}
+pub fn eb.App.refresh_lists(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.refresh_center(mut u)
+    a.refresh_rhs(mut u)
+}
+pub fn eb.App.refresh_rhs(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let rows: Vec<eb.Row> = []
+    match a.rhs {
+        .Thread(root) => {
+            let n = a.thread_ids.len()
+            if n > 0 { a.push_post_rows(mut rows, a.thread_ids[0..1], false) }
+            let rest = if n > 0 { n - 1 } else { 0 }
+            let count = rest.to_i64()
+            if a.posts.find(root) is .Some(i) { count = std.num.max(count, a.posts.list[i].p.reply_count) }
+            if count > 0 { rows.push(.Replies(count)) }
+            if a.thread_loading { rows.push(.Loading) }
+            if n > 1 {
+                let tail: Vec<eb.Row> = []
+                a.push_post_rows(mut tail, a.thread_ids[1..n], false)
+                let first = true
+                for r in tail {
+                    if first && r is .Date(_) { first = false; continue }
+                    rows.push(r.clone())
+                }
+            }
+        }
+        .Results { ids, loading, terms, .. } => {
+            if a.files_listed(terms) { a.file_rows(mut rows) } else {
+                if ids.is_empty() { rows.push(if loading { .Loading } else { .NoResults }) }
+                for id in ids {
+                    if !a.posts.has(id) { continue }
+                    rows.push(.ResultHead(id.clone()))
+                    rows.push(.Post { id: id.clone(), cont: false })
+                    if a.has_results_gap(id) { rows.push(.ResultsGap(id.clone())) }
+                }
+                if a.has_more_results() && !ids.is_empty() { rows.push(.MoreResults) }
+            }
+        }
+        _ => {}
+    }
+    a.settle_rows(mut u, rows)
+    a.rhs_rows = rows
+    u.dirty = true
+}
+pub fn eb.App.remeasure_posts(mut a: eb.App, mut u: gx.Ui, ids: [str]) needs { eb.Io } {
+    for id in ids { a.touch_post(id) }
+    a.refresh_lists(mut u)
+}
+pub fn eb.App.remeasure_post(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } { a.remeasure_posts(mut u, [id.clone()]) }
+
+// ---- Reading and new posts --------------------------------------------------------------------------------
+
+pub fn eb.App.mark_viewed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.rhs_window { return }
+    let ch = a.channel_id.clone()
+    if a.active { a.clear_notifications(ch) }
+    let member = a.members.find(ch)
+    if a.channels.find(ch) is .Some(c) {
+        if a.channels.list[c].delete_at != 0 && member.is_none() { return }
+        if member is .Some(m) {
+            let total = a.channels.list[c].total_msg_count_root
+            if a.members.list[m].msg_count_root == total && a.members.list[m].mention_count_root == 0 { return }
+            a.members.list[m].msg_count_root = total
+            a.members.list[m].mention_count_root = 0
+            a.members.list[m].urgent_mention_count = 0
+            a.members.list[m].last_viewed_at = std.num.max(a.members.list[m].last_viewed_at, a.channels.list[c].last_post_at)
+        }
+    }
+    a.view_channel(ch)
+    a.update_badge(mut u)
+}
+pub fn eb.App.apply_post(mut a: eb.App, mut u: gx.Ui, p: eb.Post, new: bool) needs { eb.Io } {
+    a.adopt_pending(mut u, p)
+    let q = p.clone()
+    let known = a.posts.find(p.id)
+    let pinned = false
+    if known is .Some(i) {
+        q.reply_count = std.num.max(a.posts.list[i].p.reply_count, q.reply_count)
+        pinned = a.posts.list[i].p.is_pinned
+    }
+    a.store(mut u, q)
+    if pinned != p.is_pinned { a.results_follow(mut u, "\u{0}pinned:${p.channel_id}", p.id, p.is_pinned) }
+    if new && known.is_none() {
+        if p.root_id.is_empty() {
+            if a.chan.find(p.channel_id) is .Some(i) {
+                if a.chan.list[i].loaded && !a.chan.list[i].newer && !a.chan.list[i].ids.contains(p.id) { a.chan.list[i].ids.push(p.id.clone()) }
+            }
+        } else if !eb.commands.is_ephemeral(p) {
+            if a.posts.find(p.root_id) is .Some(i) {
+                add_replier(mut a.posts.list[i].p, p.user_id)
+                a.posts.list[i].p.reply_count += 1
+                a.posts.list[i].p.last_reply_at = std.num.max(a.posts.list[i].p.last_reply_at, p.create_at)
+                if p.user_id == a.me.id { a.posts.list[i].p.following = 1 }
+                a.posts.list[i].rev += 1
+            }
+            if a.threads_cache.find(p.root_id) is .Some(i) { if !a.threads_cache.list[i].contains(p.id) { a.threads_cache.list[i].push(p.id.clone()) } }
+            let open = if a.rhs is .Thread(r) { r == p.root_id } else { false }
+            if open && !a.thread_ids.contains(p.id) {
+                a.thread_ids.push(p.id.clone())
+                if p.user_id != a.me.id && a.rhs_scrolled_up {
+                    a.rhs_unseen = if a.rhs_unseen is .Some(x) { .Some((x.0.clone(), x.1 + 1)) } else { .Some((p.id.clone(), 1)) }
+                }
+            }
+        }
+    }
+    a.refresh_lists(mut u)
+}
+
+// ---- Where the lists stand ----------------------------------------------------------------------------------
+
+/// Called before every drawing.
+pub fn eb.App.watch_lists(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.unread_jump && a.view == .Channel {
+        a.unread_jump = false
+        for i in 0..a.rows.len() { if a.rows[i] is .NewMessages { u.list_after(eb.Scroller.Center.key(), row_id(a.rows[std.num.max(i, 1) - 1])) } }
+    }
+    a.update_far_from_bottom(mut u)
+    a.update_rhs_scrolled(mut u)
+}
+pub fn eb.App.update_far_from_bottom(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let l = u.list_at(eb.Scroller.Center.key())
+    // A screen is the list with the 8 px under its last row.
+    let far = !l.stick && l.left > l.vh + 8.0 && l.vh > 0.0
+    if !far { a.jump_dismissed = false }
+    a.scrolled_up = !l.stick && l.left > 1.0
+    if a.unseen is .Some(_) { if !a.scrolled_up { a.unseen = .None } }
+    a.far_from_bottom = far
+}
+pub fn eb.App.update_rhs_scrolled(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let l = u.list_at(eb.Scroller.Rhs.key())
+    a.rhs_scrolled_up = !l.stick && l.left > 1.0
+    if a.rhs_unseen is .Some(_) { if !a.rhs_scrolled_up { a.rhs_unseen = .None } }
+}
+/// Puts post `id` under the top of a list, one row of what stands before it above.
+priv fn go_to(mut u: gx.Ui, k: u64, rows: [eb.Row], id: str) {
+    for i in 0..rows.len { if rows[i] is .Post { id: x, .. } { if x == id { if i > 0 { u.list_after(k, row_id(rows[i - 1])) } else { u.list_go(k, row_id(rows[0]), 0.0) }; return } } }
+}
+/// Shows post `id` of the open channel, after a jump to it.
+pub fn eb.App.go_to_post(a: eb.App, mut u: gx.Ui, id: str) {
+    for r in a.rows { if r is .Post { id: x, .. } { if x == id { u.list_go(eb.Scroller.Center.key(), row_id(r), 0.0) } } }
+}
+pub fn eb.App.jump_to_new_replies(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.rhs_unseen is .Some(x) { go_to(mut u, eb.Scroller.Rhs.key(), a.rhs_rows, x.0) }
+    a.rhs_unseen = .None
+}
+pub fn eb.App.jump_to_unseen(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.unseen is .Some(x) { go_to(mut u, eb.Scroller.Center.key(), a.rows, x.0) }
+    a.unseen = .None
+}
+pub fn eb.App.jump_to_recents(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let ch = a.channel_id.clone()
+    let newer = if a.chan.get(ch) is .Some(c) { c.newer } else { false }
+    if newer { let _ = a.chan.drop(ch); a.load_posts(mut u, ch, false) }
+    u.list_end(eb.Scroller.Center.key())
+    a.far_from_bottom = false
+}
+
+// ---- Scrolling with the middle button -------------------------------------------------------------------------
+
+pub fn eb.App.toggle_autoscroll(mut a: eb.App, mut u: gx.Ui, target: eb.Scroller, at: (f32, f32)) needs { eb.Io } {
+    u.dirty = true
+    if a.autoscroll_on { a.autoscroll_on = false; return }
+    if u.over_link() { return }
+    a.autoscroll_on = true
+    a.s.posts.target = target
+    a.s.posts.ax = at.0
+    a.s.posts.ay = at.1
+    a.s.posts.x = at.0
+    a.s.posts.y = at.1
+    a.s.posts.dragged = false
+    a.s.posts.run += 1
+    a.s.posts.last = a.now
+    a.s.posts.wide = u.wide_area()
+    a.later(16, .Posts(.Tick(a.s.posts.run)))
+}
+pub fn eb.App.autoscroll_stop(mut a: eb.App, mut u: gx.Ui) -> bool {
+    if !a.autoscroll_on { return false }
+    a.autoscroll_on = false
+    u.dirty = true
+    true
+}
+/// The pointer while the middle button scrolls: `what` 0 moved, 1 pressed, 2 released; x, y logical.
+/// True: it went into this and is nobody else's.
+pub fn eb.App.autoscroll_input(mut a: eb.App, mut u: gx.Ui, what: u8, button: u32, x: f32, y: f32) -> bool needs { eb.Io } {
+    if what == 1 { return a.autoscroll_stop(mut u) }
+    if what == 2 { if button == 2 && a.s.posts.dragged { let _ = a.autoscroll_stop(mut u) }; return button == 2 }
+    a.s.posts.x = x
+    a.s.posts.y = y
+    let dx = x - a.s.posts.ax
+    let dy = y - a.s.posts.ay
+    if u.middle_held && dx * dx + dy * dy > 144.0 { a.s.posts.dragged = true }
+    u.dirty = true
+    false
+}
+priv fn eb.App.autoscroll_tick(mut a: eb.App, mut u: gx.Ui, run: u64) needs { eb.Io } {
+    if !a.autoscroll_on || run != a.s.posts.run { return }
+    let target = a.s.posts.target
+    let shown = match target { .Rhs => !(a.rhs is .None), .Threads => a.view == .Threads, _ => true }
+    if !shown { a.autoscroll_on = false; return }
+    let pace = std.num.min((a.now - std.num.min(a.s.posts.last, a.now)).to_f32() / 16000000.0, 6.0)
+    a.s.posts.last = a.now
+    let step = autoscroll_step(a.s.posts.y - a.s.posts.ay) * pace
+    let side = autoscroll_step(a.s.posts.x - a.s.posts.ax) * pace
+    if side != 0.0 && a.s.posts.wide != 0 { u.scroll_side(a.s.posts.wide, side) }
+    if step != 0.0 {
+        let k = target.key()
+        match target {
+            .Center | .Rhs => u.list_by(k, step)
+            _ => {
+                let s = u.scroll_at(k)
+                u.scroll_to(k, std.num.max(0.0, std.num.min(s.y / u.scale + step, s.max_y / u.scale)))
+                if target == .Threads { a.more_threads_if_near_end(mut u) }
+            }
+        }
+    }
+    a.later(16, .Posts(.Tick(run)))
+}
+
+test "joins and leaves in a row become one line" {
+    let t = user_activity([eb.Post { kind: "system_join_channel", user_id: "a" }, eb.Post { kind: "system_join_channel", user_id: "b" }])
+    assert t.len() == 1 && t[0].users.len() == 2
+    let v = user_activity([eb.Post { kind: "system_join_channel", user_id: "a" }, eb.Post { kind: "system_leave_channel", user_id: "a" }])
+    assert v.len() == 1 && v[0].kind == "system_join_leave_channel"
+}
+test "the channel history stays short" {
+    let v: Vec<str> = []
+    for i in 0..105 { v.push("$i") }
+    let (h, p) = capped_history(v, 103)
+    assert h.len() == 100 && p == 98 && h[0] == "5"
+}

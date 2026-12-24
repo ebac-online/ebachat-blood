@@ -1,0 +1,1035 @@
+s	text.tex.latex
+s	support.function.begin.latex
+s	keyword.control.flow.begin.latex
+s	punctuation.definition.backslash.latex
+s	punctuation.definition.group.brace.begin.latex
+s	variable.parameter.function.latex
+s	punctuation.definition.group.brace.end.latex
+s	support.function.end.latex
+s	keyword.control.flow.end.latex
+s	support.function.general.latex
+s	keyword.control.preamble.latex
+s	keyword.control.latex
+s	keyword.control.include.latex
+s	meta.function.include.latex
+s	support.function.section.latex
+s	entity.name.section.latex
+s	support.function.emph.latex
+s	support.function.textit.latex
+s	support.function.textbf.latex
+s	support.function.texttt.latex
+s	support.function.textsl.latex
+s	support.function.text.latex
+s	support.function.footnote.latex
+s	support.function.cite.latex
+s	keyword.other.cite.latex
+s	support.function.reference.latex
+s	keyword.other.reference.latex
+s	support.function.label.latex
+s	storage.type.label.latex
+s	support.function.verb.latex
+s	punctuation.definition.verb.latex
+s	support.function.url.latex
+s	markup.underline.link.latex
+s	meta.function.link.url.latex
+s	support.function.includegraphics.latex
+s	support.function.lstinline.latex
+s	punctuation.definition.comment.start.latex
+s	support.function.newcolumntype.latex
+s	support.function.latex
+s	entity.name.newcolumntype.latex
+s	punctuation.definition.group.bracket.begin.latex
+s	punctuation.definition.group.bracket.end.latex
+s	support.function.newcommand.latex
+s	storage.modifier.newcommand.latex
+s	entity.name.newcommand.latex
+s	support.function.declare-math-operator.latex
+s	storage.modifier.declare-math-operator.latex
+s	entity.name.declare-math-operator.latex
+s	support.function.box.latex
+s	string.other.math.latex
+s	punctuation.definition.string.begin.latex
+s	support.function.ensuremath.latex
+s	constant.character.newline.latex
+s	punctuation.definition.group.bracket.begin.newline.latex
+s	constant.numeric.newline.latex
+s	keyword.other.newline.latex
+s	meta.group.brace.latex
+s	meta.preamble.documentclass.latex
+s	meta.preamble.usepackage.latex
+s	meta.include.latex
+s	meta.section.latex
+s	meta.function.emph.latex
+s	markup.italic.emph.latex
+s	meta.function.textit.latex
+s	markup.italic.textit.latex
+s	meta.function.textbf.latex
+s	markup.bold.textbf.latex
+s	meta.function.texttt.latex
+s	markup.raw.texttt.latex
+s	meta.function.textsl.latex
+s	markup.italic.textsl.latex
+s	meta.function.underline.latex
+s	markup.underline.underline.latex
+s	meta.function.footnote.latex
+s	meta.function.citation.latex
+s	meta.function.reference.latex
+s	meta.function.label.latex
+s	entity.name.label.latex
+s	meta.environment.verbatim.verbatim.latex
+s	markup.raw.verbatim.latex
+s	meta.environment.verbatim.verb.latex
+s	markup.raw.verb.latex
+s	meta.function.includegraphics.latex
+s	meta.environment.list.itemize.latex
+s	meta.environment.list.enumerate.latex
+s	meta.environment.list.list.latex
+s	meta.environment.list.description.latex
+s	meta.environment.verbatim.lstinline.latex
+s	meta.environment.verbatim.lstlisting.latex
+s	comment.line.percentage.latex
+s	support.function.mint.latex
+s	support.function.mintinline.latex
+s	meta.environment.comment.latex
+s	comment.block.command.comment.latex
+s	punctuation.definition.comment.end.latex
+s	comment.block.environment.comment.latex
+s	meta.environment.frame.latex
+s	meta.function.newcolumntype.latex
+s	meta.environment.tabular.latex
+s	meta.function.column-spec.latex
+s	meta.function.newcommand.latex
+s	meta.function.declare-math-operator.latex
+s	meta.function.box.latex
+s	meta.environment.math.block.dollar.latex
+s	punctuation.definition.string.end.latex
+s	meta.environment.math.block.bracket.latex
+s	meta.environment.math.block.be.latex
+s	meta.environment.math.inline.dollar.latex
+s	meta.function.ensuremath.latex
+s	meta.environment.math.inline.ensuremath.latex
+s	meta.environment.math.inline.paren.latex
+s	support.class.latex
+s	markup.italic.footnote.latex
+s	constant.other.citation.latex
+s	constant.other.reference.latex
+s	meta.environment.embedded.c.latex
+s	source.c.embedded
+s	meta.environment.embedded.c++.latex
+s	source.c++.embedded
+s	meta.environment.embedded.haskell.latex
+s	source.haskell.embedded
+s	meta.environment.embedded.java.latex
+s	source.java.embedded
+s	meta.environment.embedded.html.latex
+s	source.html.embedded
+s	meta.environment.embedded.latex.latex
+s	source.latex.embedded
+s	meta.environment.embedded.lisp.latex
+s	source.lisp.embedded
+s	meta.environment.embedded.lua.latex
+s	source.lua.embedded
+s	meta.environment.embedded.perl.latex
+s	source.perl.embedded
+s	meta.environment.embedded.php.latex
+s	source.php.embedded
+s	meta.environment.embedded.python.latex
+s	source.python.embedded
+s	meta.environment.embedded.r.latex
+s	source.r.embedded
+s	meta.environment.embedded.ruby.latex
+s	source.ruby.embedded
+s	meta.environment.embedded.shell.latex
+s	source.shell.embedded
+s	meta.environment.embedded.sql.latex
+s	source.sql.embedded
+s	meta.environment.embedded.xml.latex
+s	source.xml.embedded
+s	meta.environment.embedded.yaml.latex
+s	source.yaml.embedded
+s	meta.environment.embedded.generic.latex
+s	meta.environment.verbatim.minted.latex
+s	support.function.frametitle.latex
+s	entity.name.function.frame.latex
+s	meta.function.frametitle.latex
+s	keyword.other.column-type.latex
+s	support.function.parbox-column.latex
+s	support.function.insert-before-column.latex
+s	support.function.insert-after-column.latex
+s	keyword.operator.inter-column-line.latex
+s	support.function.inter-column-nospace.latex
+s	support.function.inter-column.latex
+s	support.function.insert-repeated.latex
+s	meta.function.insert-repeated-count.latex
+s	meta.group.bracket.latex
+s	variable.parameter.bracket.latex
+s	meta.environment.embedded.diff.latex
+s	source.diff.embedded
+s	meta.environment.embedded.go.latex
+s	source.go.embedded
+s	text.html.embedded
+s	meta.environment.embedded.js.latex
+s	source.js.embedded
+s	meta.environment.embedded.json.latex
+s	source.json.embedded
+s	text.tex.latex.embedded
+s	meta.environment.embedded.objc.latex
+s	source.objc.embedded
+s	meta.environment.embedded.objc++.latex
+s	source.objc++.embedded
+s	text.xml.embedded
+s	meta.function.parbox-column.latex
+s	meta.function.before-column-decl.latex
+s	meta.function.after-column-decl.latex
+s	meta.function.inter-column-decl.latex
+s	constant.numeric.array-count.latex
+s	meta.function.insert-repeated-content.latex
+r	
+r	((\\)begin)(\{)\s*(\w*)\*?\s*(\})
+r	((\\)end)(\{)\s*(\w*)\*?\s*(\})
+r	(\\)[A-Za-z@]+
+r	\{
+r	(\\)documentclass\b
+r	(\\)usepackage\b
+r	((\\)(?:frontmatter|mainmatter|backmatter|appendix|printindex))\b
+r	((\\)(?:include|includeonly))(\{)
+r	(?x)⏎(⏎  (\\)⏎  (?:⏎    (?:sub){0,2}section⏎    | (?:sub)?paragraph⏎    | chapter|part|addpart⏎    | addchap|addsec|minisec⏎  )⏎  (?:\*)?⏎)⏎(?:⏎  (\[)([^\[]*?)(\])               # optional Title⏎)?⏎(\{)
+r	((\\)emph)(\{)
+r	((\\)textit)(\{)
+r	((\\)textbf)(\{)
+r	((\\)texttt)(\{)
+r	((\\)textsl)(\{)
+r	((\\)text)(\{)
+r	((\\)underline)(\{)
+r	((\\)footnote(?:text)?)\b
+r	(?x)⏎((\\)footnotemark)\b
+r	(?x)⏎(\\)⏎(?:⏎  # biblatex commands⏎  #   http://mirrors.ibiblio.org/CTAN/macros/latex/exptl/biblatex/doc/biblatex.pdf section 3.8⏎  # commands with multicite variant⏎    (?:[aA]uto|foot|[pP]aren|[sS]mart|super|[tT]ext)cites?⏎  | [Cc]ites?⏎  | footcitetexts?⏎  # text commands⏎  | [cC]ite(?:author)⏎  | cite(?:title|year|date)⏎  | citeurl⏎  # special⏎  | (?:[aA]|no|full|footfull)cites?⏎  | [vV]olcites?⏎  | (?:[pPfFsStTaA]|ft)volcites?⏎  | (?:[pPf]?n|N)otecite⏎  # non-biblatex⏎  | [aA]cite⏎  | [cC]ite(?:t|p|alt|alp|text|yearpar)⏎)\b⏎# For simplicity with using \b, we match a star for all variants⏎\*?
+r	(?x)⏎(⏎  (\\)⏎  (?:eq|c?page|[vV]|auto|name|[cC])?ref⏎  \*?⏎)\b
+r	((\\)label)(\{)
+r	((\\)begin)(\{)\s*((?:[vV]erbatim|alltt)\*?)\s*(\})
+r	((\\)verb)(\W)
+r	((\\)(?:url|href|path))(\{)([^}]*)(\})
+r	((\\)includegraphics)\b
+r	((\\)begin)(\{)\s*(itemize\*?)\s*(\})
+r	((\\)begin)(\{)\s*(enumerate\*?)\s*(\})
+r	((\\)begin)(\{)\s*(list\*?)\s*(\})
+r	((\\)begin)(\{)\s*(description\*?)\s*(\})
+r	(\\)lstinline\b
+r	((\\)begin)(\{)(lstlisting)(\})
+r	^(\\)comment\b
+r	((\\)begin)(\{)\s*(comment)\s*(\})
+r	((\\)begin)(\{)(frame)(\})
+r	(?x)⏎(⏎  (\\)newcolumntype⏎)⏎(?:⏎  (\{)⏎  (⏎    (?:\\[A-Za-z@]+)⏎    | (?:[A-Za-z@])⏎  )⏎  (\})⏎)⏎(?:(\[)(?:[^\]]*)(\]))*⏎(\{)
+r	(?x)⏎((\\)begin)(\{)(tabular)(\})⏎(?:(\[)(?:b|c|t)(\]))?⏎(?=\s*\{)
+r	(?x)⏎(⏎  (\\)⏎  (?:(?:re)?newcommand\*?)⏎)⏎(?:⏎  (\{)(\\[A-Za-z@]+)(\})⏎  | (\\[A-Za-z@])+⏎)⏎(?:(\[)(?:[^\]]*)(\]))*⏎(\{)
+r	(?x)⏎(⏎  (\\)⏎  DeclareMathOperator\*?⏎)⏎(?:⏎  (\{)(\\[A-Za-z@]+)(\})⏎  | (\\[A-Za-z@])+⏎)⏎(?:(\[)(?:[^\]]*)(\]))?⏎(\{)
+r	((\\)[hvmf]box)\s*(\{)
+r	((\\)(?:framebox|makebox))\b
+r	((\\)parbox)\b
+r	((\\)raisebox)\b
+r	\$\$
+r	(\\\[)
+r	(?x)⏎((\\)begin)(\{)\s*((?:⏎  align|alignat|aligned|alignedat|displaymath⏎  |eqnarray|equation|flalign|gather|gathered⏎  |math|multline|x?xalignat|split⏎  |dmath|dseries|dgroup|darray|dsuspend⏎)\*?)\s*(\})
+r	\$
+r	((\\)ensuremath)(\{)
+r	(\\\()
+r	(\\\\)(?:(\[)\s*-?((?:[\p{Nd}]|\.)*)\s*(\w*)\s*(\]))?
+r	\}
+r	(?=\S)
+r	[a-zA-Z0-9\.:/*!^_-]+
+r	((\\)end)(\{)\s*(\4)\s*(\})
+r	\3
+r	(\W)
+r	((\\)end)(\{)(lstlisting)(\})
+r	.*(%\s*(?i:c))(?m:$)
+r	.*(%\s*(?i:cpp|c\+\+))(?m:$)
+r	.*(%\s*(?i:haskell|hs))(?m:$)
+r	.*(%\s*(?i:java))(?m:$)
+r	.*(%\s*(?i:html))(?m:$)
+r	.*(%\s*(?i:tex|latex))(?m:$)
+r	.*(%\s*(?i:lisp))(?m:$)
+r	.*(%\s*(?i:lua))(?m:$)
+r	.*(%\s*(?i:perl))(?m:$)
+r	.*(%\s*(?i:php))(?m:$)
+r	.*(%\s*(?i:python|py))(?m:$)
+r	.*(%\s*(?i:r))(?m:$)
+r	.*(%\s*(?i:ruby))(?m:$)
+r	.*(%\s*(?i:sh|shell|bash ))(?m:$)
+r	.*(%\s*(?i:sql|mysql|ddl|dml))(?m:$)
+r	.*(%\s*(?i:xml))(?m:$)
+r	.*(%\s*(?i:yaml))(?m:$)
+r	((\\)begin)(\{)(minted)(\})
+r	((\\)mint)\b|((\\)mintinline)\b
+r	^(\\)endcomment\b
+r	((\\)end)(\{)\s*(comment)\s*(\})
+r	((\\)end)(\{)(frame)(\})
+r	(\\\])
+r	(\\\))
+r	\[
+r	[A-Za-z\p{Nd}-]
+r	[A-Za-z\p{Nd}-]*
+r	\1
+r	(?=\\end\{lstlisting\})
+r	(?=(?=\\end\{lstlisting\}))
+r	((\\)end)(\{)(minted)(\})
+r	(\{)(c)(\})
+r	(\{)(cpp|c\+\+)(\})
+r	(\{)(diff)(\})
+r	(\{)(go|golang)(\})
+r	(\{)(haskell|hs)(\})
+r	(\{)(html)(\})
+r	(\{)(java)(\})
+r	(\{)(javascript|js)(\})
+r	(\{)(json)(\})
+r	(\{)(tex|latex)(\})
+r	(\{)(lisp)(\})
+r	(\{)(lua)(\})
+r	(\{)(obj(?:ective\-|)c)(\})
+r	(\{)(obj(?:ective\-|)c\+\+)(\})
+r	(\{)(perl)(\})
+r	(\{)(php)(\})
+r	(\{)(python|py)(\})
+r	(\{)(r)(\})
+r	(\{)(ruby)(\})
+r	(\{)(sh|shell|bash )(\})
+r	(\{)(sql|mysql|ddl|dml)(\})
+r	(\{)(xml)(\})
+r	(\{)(yaml)(\})
+r	(\{)(c)(\})((\{)|(\W))
+r	(\{)(cpp|c\+\+)(\})((\{)|(\W))
+r	(\{)(diff)(\})((\{)|(\W))
+r	(\{)(go|golang)(\})((\{)|(\W))
+r	(\{)(haskell|hs)(\})((\{)|(\W))
+r	(\{)(html)(\})((\{)|(\W))
+r	(\{)(java)(\})((\{)|(\W))
+r	(\{)(javascript|js)(\})((\{)|(\W))
+r	(\{)(json)(\})((\{)|(\W))
+r	(\{)(tex|latex)(\})((\{)|(\W))
+r	(\{)(lisp)(\})((\{)|(\W))
+r	(\{)(lua)(\})((\{)|(\W))
+r	(\{)(obj(?:ective\-|)c)(\})((\{)|(\W))
+r	(\{)(obj(?:ective\-|)c\+\+)(\})((\{)|(\W))
+r	(\{)(perl)(\})((\{)|(\W))
+r	(\{)(php)(\})((\{)|(\W))
+r	(\{)(python|py)(\})((\{)|(\W))
+r	(\{)(r)(\})((\{)|(\W))
+r	(\{)(ruby)(\})((\{)|(\W))
+r	(\{)(sh|shell|bash )(\})((\{)|(\W))
+r	(\{)(sql|mysql|ddl|dml)(\})((\{)|(\W))
+r	(\{)(xml)(\})((\{)|(\W))
+r	(\{)(yaml)(\})((\{)|(\W))
+r	((\\)frametitle)(\{)(.*)(\})
+r	l|r|c
+r	(?:p|m|b)(?=\s*\{)
+r	(>)\s*(\{)
+r	(<)\s*(\{)
+r	\|
+r	(@)\s*(\{)
+r	(!)\s*(\{)
+r	(\*)\s*(\{)
+r	(?=\})
+r	\]
+r	[A-Za-z\p{Nd}-]*(?=\s*\=)
+r	(?=\\end\{minted\})
+r	(?=(?=\\end\{minted\}))
+r	(\})|(\4)
+r	(?=(\})|(\4))
+r	\d+
+r	((\\)end)(\{)(tabular)(\})
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+i	5
+i	6
+i	7
+i	8
+i	10
+c						prototype
+i	9
+c				3		unique-latex
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+i	21
+i	22
+c				3		packages
+i	23
+i	24
+i	25
+i	26
+i	27
+c				3		plain-tex
+i	28
+i	42:5
+i	42:6
+i	29
+i	30
+i	31
+i	32
+c				3		begin-end-commands
+m	1		1=1,2;2=3;3=4;4=5;5=6	+33		
+m	2		1=7,8;2=3;3=4;4=5;5=6			
+c				3		general-commands
+m	3	9	1=3			
+c						comments
+i	42:13
+c				3		global-braces
+m	4	4		+34		
+c				3		preamble
+m	5		0=10;1=3	+35		
+m	6		0=10;1=3	+36		
+c				3		structure
+m	7		1=11;2=3			
+c				3		includes
+m	8	13	1=12;2=3;3=4	+37		
+c				3		sections
+m	9		1=14;2=3;3=4;4=15;5=6;6=4	+38		
+c				3		text-decorators
+m	10		1=16;2=3;3=4	+39		
+m	11		1=17;2=3;3=4	+40		
+m	12		1=18;2=3;3=4	+41		
+m	13		1=19;2=3;3=4	+42		
+m	14		1=20;2=3;3=4	+43		
+m	15		1=21;2=3;3=4	+44		
+m	16		1=21;2=3;3=4	+45		
+c				3		footnote
+m	17		1=22;2=3	+46		
+m	18		1=22;2=3	+47		
+c				3		references
+m	19	23,24	1=3	+48		
+m	20		1=25,26;2=3	+49		
+m	21		1=27,28;2=3;3=4	+50		
+c				3		verbatim
+m	22		1=1,2;2=3;3=4;4=5;5=6	+51		
+c				3		verb
+m	23		1=29;2=3;3=30	+52		
+c				3		url
+m	24	33	1=31;2=3;3=4;4=32;5=6			
+c				3		graphics
+m	25		1=34;2=3	+53,54,47		
+c				3		lists
+m	26		1=1,2;2=3;3=4;4=5;5=6	+55		
+m	27		1=1,2;2=3;3=4;4=5;5=6	+56		
+m	28		1=1,2;2=3;3=4;4=5;5=6	+57		
+m	29		1=1,2;2=3;3=4;4=5;5=6	+58		
+c				3		pkglistings
+m	30		0=35;1=3	+59		
+m	31		1=1,2;2=3;3=4;4=5;5=6	+60		
+c				3		minted
+i	61
+i	62
+c				3		pkgcomment
+m	32		0=36;1=3	+63		
+m	33		1=1,2;2=3;3=4;4=5;5=6	+64		
+c				3		beamer
+m	34		1=1,2;2=3;3=4;4=5;5=6	+65		
+c				3		pkgarray
+m	35		1=37;2=3;3=4;4=38,39;5=6;6=40;7=41;8=4	+66		
+m	36		1=1,2;2=3;3=4;4=5;5=6;6=40;7=41	+67		
+c				3		macros
+i	42:4
+m	37		1=42,43;2=3;3=4;4=38,44;5=6;6=38;7=40;8=41;9=4	+68		
+m	38		1=45,46;2=3;3=4;4=38,47;5=6;6=38;7=40;8=41;9=4	+69		
+c				3		boxes
+m	39		1=48;2=3;3=4	+70		
+m	40		1=48;2=3	+71,54,47		
+m	41		1=48;2=3	+72,54,54,47		
+m	42		1=48;2=3	+73,54,47		
+c				3		block-math
+m	43	49,50		+74		
+m	44	49,50		+75		
+m	45		1=1,2;2=3;3=4;4=5;5=6	+76		
+c				3		inline-math
+m	46	49,50		+77		
+m	47		1=51;2=3;3=4	+78		
+m	48	49	1=50	+79		
+c				3		general-constants
+m	49		1=52;2=53;3=54;4=55;5=53			
+i	42:11
+c				3		
+i	80
+m	0			<		
+c	56			3		
+m	50	6		<		
+i	2
+c	57			3		
+i	80
+m	4	4		=81		
+m	0			<		
+c	58			3		
+i	80
+m	4	4		=82		
+m	0			<		
+c	59			3		
+m	50	6		<		
+c	60	15		3		
+m	50	6		<		
+i	2
+c	61	62		3		
+m	50	6		<		
+i	2
+c	63	64		3		
+m	50	6		<		
+i	2
+c	65	66		3		
+m	50	6		<		
+i	2
+c	67	68		3		
+m	50	6		<		
+i	2
+c	69	70		3		
+m	50	6		<		
+i	2
+c				3		
+m	50	6		<		
+i	2
+c	71	72		3		
+m	50	6		<		
+i	2
+c	73			3		
+i	80
+m	4	4		=83		
+m	51			<		
+c				3		optional-arguments
+i	80
+m	51			<		
+c	74			3		
+i	80
+m	4	4		+84		
+m	0			<		
+c	75			3		
+i	80
+m	4	4		=85		
+m	0			<		
+c	76			3		
+m	52	77				
+m	50	6		<		
+c	78	79			b	
+m	53		1=7,2;2=3;3=4;4=5;5=6	<		b
+c	80	81			b	
+m	54	30		<		b
+c	82			3		
+m	0			<		
+c				3		argument
+m	4	4		=86		
+m	51			<		
+c	83			3	b	
+m	53		1=7,2;2=3;3=4;4=5;5=6	<		b
+i	2
+c	84			3	b	
+m	53		1=7,2;2=3;3=4;4=5;5=6	<		b
+i	2
+c	85			3	b	
+m	53		1=7,2;2=3;3=4;4=5;5=6	<		b
+i	2
+c	86			3	b	
+m	53		1=7,2;2=3;3=4;4=5;5=6	<		b
+i	2
+c	87					
+i	80
+m	4	4		=87		
+m	55	30		=88		
+c	88					
+m	56		1=7,8;2=3;3=4;4=5;5=6	<		
+i	80
+m	57		1=89	+89,9:2	90	
+m	58		1=89	+91,8:2	92	
+m	59		1=89	+93,30:2	94	
+m	60		1=89	+95,34:2	96	
+m	61		1=89	+97,29:2	98	
+m	62		1=89	+99,2	100	
+m	63		1=89	+101,43:2	102	
+m	64		1=89	+103,44:2	104	
+m	65		1=89	+105,60:2	106	
+m	66		1=89	+107,56:2	108	
+m	67		1=89	+109,61:2	110	
+m	68		1=89	+111,64:2	112	
+m	69		1=89	+113,73:2	114	
+m	70		1=89	+115,79:2	116	
+m	71		1=89	+117,76:2	118	
+m	72		1=89	+119,84:2	120	
+m	73		1=89	+121,85:2	122	
+m	0			+123		
+c				3		minted-env
+m	74		1=1,2;2=3;3=4;4=5;5=6	+124		
+c				3		mint
+m	75		1=90;2=3;3=91;4=3	+125		
+c	92,93			3		
+m	76		0=94;1=3	<		
+c	92	95		3		
+m	77		1=7,8;2=3;3=4;4=5;5=6	<		
+c	96			3		
+m	78		1=7,8;2=3;3=4;4=5;5=6	<		
+i	126
+i	2
+c	97					
+m	50	6		<		
+i	127
+c	98			3		
+m	4	99,4		=128		
+c	100			3		
+m	50	6		<		
+i	32
+i	8
+i	129
+c	101			3		
+m	50	6		<		
+i	32
+i	8
+i	129
+c	102			3		
+m	50	6		<		
+i	2
+c	102			3		
+m	0			<		
+c	102			3		
+m	0			<		
+c	102			3		
+m	0			<		
+c	103			3		
+m	43	49,104		<		
+i	130
+c	105			3		
+m	79	49,104		<		
+i	130
+c		106		3	b	
+m	53		1=7,2;2=3;3=4;4=5;5=6	<		b
+i	130
+c	107			3		
+m	46	49,104		<		
+i	130
+c	108	109		3		
+m	50	6		<		
+i	130
+c	110			3		
+m	80	49,104		<		
+i	130
+c				3		general-optional-arguments
+m	81	40		+131		
+c	57,56			3		
+m	82	111				
+m	50	6		<		
+c	58,56			3		
+m	50	6		<		
+m	83	111				
+c	73,56	112		3		
+m	50	6		<		
+i	2
+c	56			3		
+m	52	113				
+m	50	6		<		
+c	75,56			3		
+m	52	114				
+m	50	6		<		
+c	56			3		argument-brace
+m	50	6		<		
+i	2
+c	56	87,81				
+m	50	87,6		<		
+c		87,81			b	
+m	84	87,30		<		b
+c		115,116				
+m	85			<		
+c						
+m	86			<		
+c		117,118				
+m	85			<		
+c						
+m	86			<		
+c		119,120				
+m	85			<		
+c						
+m	86			<		
+c		121,122				
+m	85			<		
+c						
+m	86			<		
+c		123,124				
+m	85			<		
+c						
+m	86			<		
+c		125,126				
+m	85			<		
+c						
+m	86			<		
+c		127,128				
+m	85			<		
+c						
+m	86			<		
+c		129,130				
+m	85			<		
+c						
+m	86			<		
+c		131,132				
+m	85			<		
+c						
+m	86			<		
+c		133,134				
+m	85			<		
+c						
+m	86			<		
+c		135,136				
+m	85			<		
+c						
+m	86			<		
+c		137,138				
+m	85			<		
+c						
+m	86			<		
+c		139,140				
+m	85			<		
+c						
+m	86			<		
+c		141,142				
+m	85			<		
+c						
+m	86			<		
+c		143,144				
+m	85			<		
+c						
+m	86			<		
+c		145,146				
+m	85			<		
+c						
+m	86			<		
+c		147,148				
+m	85			<		
+c						
+m	86			<		
+c	149,81			3		
+m	85			<		
+c	150					
+m	87		1=7,8;2=3;3=4;4=5;5=6	<		
+i	80
+m	88		1=4;2=5;3=6	+132,9:2	133	
+m	89		1=4;2=5;3=6	+134,8:2	135	
+m	90		1=4;2=5;3=6	+136,14:2	137	
+m	91		1=4;2=5;3=6	+138,26:2	139	
+m	92		1=4;2=5;3=6	+140,30:2	141	
+m	93		1=4;2=5;3=6	+142,29:2	143	
+m	94		1=4;2=5;3=6	+144,34:2	145	
+m	95		1=4;2=5;3=6	+146,133:2	147	
+m	96		1=4;2=5;3=6	+148,32:2	149	
+m	97		1=4;2=5;3=6	+150,2	151	
+m	98		1=4;2=5;3=6	+152,43:2	153	
+m	99		1=4;2=5;3=6	+154,44:2	155	
+m	100		1=4;2=5;3=6	+156,55:2	157	
+m	101		1=4;2=5;3=6	+158,54:2	159	
+m	102		1=4;2=5;3=6	+160,60:2	161	
+m	103		1=4;2=5;3=6	+162,56:2	163	
+m	104		1=4;2=5;3=6	+164,61:2	165	
+m	105		1=4;2=5;3=6	+166,64:2	167	
+m	106		1=4;2=5;3=6	+168,73:2	169	
+m	107		1=4;2=5;3=6	+170,79:2	171	
+m	108		1=4;2=5;3=6	+172,76:2	173	
+m	109		1=4;2=5;3=6	+174,84:2	175	
+m	110		1=4;2=5;3=6	+176,85:2	177	
+m	0			+178		
+c	150			3		
+i	80
+m	111	150	1=4;2=5;3=6;5=4;6=30	+179,9:2	180	
+m	112	150	1=4;2=5;3=6;5=4;6=30	+181,8:2	182	
+m	113	150	1=4;2=5;3=6;5=4;6=30	+183,14:2	184	
+m	114	150	1=4;2=5;3=6;5=4;6=30	+185,26:2	186	
+m	115	150	1=4;2=5;3=6;5=4;6=30	+187,30:2	188	
+m	116	150	1=4;2=5;3=6;5=4;6=30	+189,29:2	190	
+m	117	150	1=4;2=5;3=6;5=4;6=30	+191,34:2	192	
+m	118	150	1=4;2=5;3=6;5=4;6=30	+193,133:2	194	
+m	119	150	1=4;2=5;3=6;5=4;6=30	+195,32:2	196	
+m	120	150	1=4;2=5;3=6;5=4;6=30	+197,2	198	
+m	121	150	1=4;2=5;3=6;5=4;6=30	+199,43:2	200	
+m	122	150	1=4;2=5;3=6;5=4;6=30	+201,44:2	202	
+m	123	150	1=4;2=5;3=6;5=4;6=30	+203,55:2	204	
+m	124	150	1=4;2=5;3=6;5=4;6=30	+205,54:2	206	
+m	125	150	1=4;2=5;3=6;5=4;6=30	+207,60:2	208	
+m	126	150	1=4;2=5;3=6;5=4;6=30	+209,56:2	210	
+m	127	150	1=4;2=5;3=6;5=4;6=30	+211,61:2	212	
+m	128	150	1=4;2=5;3=6;5=4;6=30	+213,64:2	214	
+m	129	150	1=4;2=5;3=6;5=4;6=30	+215,73:2	216	
+m	130	150	1=4;2=5;3=6;5=4;6=30	+217,79:2	218	
+m	131	150	1=4;2=5;3=6;5=4;6=30	+219,76:2	220	
+m	132	150	1=4;2=5;3=6;5=4;6=30	+221,84:2	222	
+m	133	150	1=4;2=5;3=6;5=4;6=30	+223,85:2	224	
+m	0			<		
+c				3		frametitles
+m	134	153	1=151;2=3;3=4;4=152;5=6			
+c				3		array-preamble
+m	4	4		+225		
+m	135	154				
+m	136	155		+226,54		
+m	137		1=156;2=4	+227		
+m	138		1=157;2=4	+228		
+m	139	158				
+m	140		1=159;2=4	+229		
+m	141		1=160;2=4	+230		
+m	142		1=161;2=162,4	+231		
+c		98,99		3		
+i	127
+m	50	6		=232		
+c				3		macro-braces
+m	4	4		+233		
+c				3		math-content
+i	19
+i	15
+i	17
+i	7
+i	42:22
+i	42:23
+i	234
+i	29
+i	42:25
+i	42:26
+i	42:27
+i	42:28
+i	32
+m	143			<		
+c	163			3		
+m	144	41		<		
+i	32
+i	8
+i	10
+m	145	164				
+c		115,116				
+m	146			<		
+c						
+m	147			<		
+c		117,118				
+m	146			<		
+c						
+m	147			<		
+c		165,166				
+m	146			<		
+c						
+m	147			<		
+c		167,168				
+m	146			<		
+c						
+m	147			<		
+c		119,120				
+m	146			<		
+c						
+m	147			<		
+c		123,169				
+m	146			<		
+c						
+m	147			<		
+c		121,122				
+m	146			<		
+c						
+m	147			<		
+c		170,171				
+m	146			<		
+c						
+m	147			<		
+c		172,173				
+m	146			<		
+c						
+m	147			<		
+c		125,174				
+m	146			<		
+c						
+m	147			<		
+c		127,128				
+m	146			<		
+c						
+m	147			<		
+c		129,130				
+m	146			<		
+c						
+m	147			<		
+c		175,176				
+m	146			<		
+c						
+m	147			<		
+c		177,178				
+m	146			<		
+c						
+m	147			<		
+c		131,132				
+m	146			<		
+c						
+m	147			<		
+c		133,134				
+m	146			<		
+c						
+m	147			<		
+c		135,136				
+m	146			<		
+c						
+m	147			<		
+c		137,138				
+m	146			<		
+c						
+m	147			<		
+c		139,140				
+m	146			<		
+c						
+m	147			<		
+c		141,142				
+m	146			<		
+c						
+m	147			<		
+c		143,144				
+m	146			<		
+c						
+m	147			<		
+c		145,179				
+m	146			<		
+c						
+m	147			<		
+c		147,148				
+m	146			<		
+c						
+m	147			<		
+c	149,81			3		
+m	146			<		
+c		150,115,116			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,117,118			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,165,166			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,167,168			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,119,120			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,123,169			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,121,122			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,170,171			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,172,173			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,125,174			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,127,128			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,129,130			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,175,176			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,177,178			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,131,132			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,133,134			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,135,136			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,137,138			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,139,140			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,141,142			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,143,144			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,145,179			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c		150,147,148			b	
+m	148		1=4;2=30	<		b
+c					b	
+m	149			<		b
+c				3		
+m	50	6		<		
+i	127
+c	180			3		
+m	0			<		
+c	181			3		
+m	50	6		<		
+i	32
+i	8
+i	129
+c	182			3		
+m	50	6		<		
+i	32
+i	8
+i	129
+c	183			3		
+m	50	6		<		
+i	32
+i	8
+i	129
+c	183			3		
+m	50	6		<		
+i	32
+i	8
+i	129
+c		162		3		
+m	150	184				
+i	8
+m	50	6		=235		
+c		98		3		
+m	151	98	1=7,8;2=3;3=4;4=5;5=6	<		
+i	2
+c	56			3		
+m	50	6		<		
+i	32
+i	8
+i	129
+c				3		math-braces
+m	4	4		+236		
+c				3		
+m	4	185,4		=237		
+m	0			<		
+c	56			3		
+m	50	6		<		
+i	130
+c		185		3		
+i	127
+m	50	185,6		<		

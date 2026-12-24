@@ -1,0 +1,182 @@
+s	source.sql
+s	keyword.other.create.sql
+s	keyword.other.sql
+s	meta.create.sql
+s	meta.drop.sql
+s	keyword.other.table.sql
+s	entity.name.function.sql
+s	keyword.other.cascade.sql
+s	meta.alter.sql
+s	storage.type.sql
+s	constant.numeric.sql
+s	storage.modifier.sql
+s	constant.boolean.sql
+s	keyword.other.DML.sql
+s	keyword.operator.logical.sql
+s	constant.language.sql
+s	keyword.other.DML.II.sql
+s	keyword.other.LUW.sql
+s	keyword.other.authorization.sql
+s	keyword.other.object-comments.sql
+s	keyword.operator.assignment.alias.sql
+s	keyword.other.order.sql
+s	variable.language.star.sql
+s	keyword.operator.comparison.sql
+s	keyword.operator.math.sql
+s	keyword.operator.concatenator.sql
+s	support.function.scalar.sql
+s	support.function.aggregate.sql
+s	support.function.string.sql
+s	constant.other.database-name.sql
+s	constant.other.table-name.sql
+s	punctuation.section.scope.begin.sql
+s	punctuation.section.scope.end.sql
+s	meta.block.sql
+s	punctuation.definition.comment.sql
+s	meta.toc-list.full-identifier.sql
+s	punctuation.accessor.dot.sql
+s	punctuation.definition.string.begin.sql
+s	comment.line.double-dash.sql
+s	comment.line.number-sign.sql
+s	comment.block.c
+s	string.quoted.single.sql
+s	constant.character.escape.sql
+s	punctuation.definition.string.end.sql
+s	string.quoted.other.backtick.sql
+s	string.quoted.double.sql
+s	string.other.quoted.brackets.sql
+s	string.regexp.sql
+s	constant.character.escape.slash.sql
+s	string.regexp.modr.sql
+s	string.interpolated.sql
+r	
+r	(?xi)⏎\b(create(?:\s+or\s+replace)?)\s+⏎(aggregate|conversion|database|domain|function|group|(?:unique\s+)?index|language|operator class|operator|procedure|rule|schema|sequence|table(?:space)?|trigger|type|user|view)⏎\b\s*
+r	(?i:\s*\b(drop)\s+(aggregate|conversion|database|domain|function|group|index|language|operator class|operator|procedure|rule|schema|sequence|table|tablespace|trigger|type|user|view))
+r	(?i:\s*(drop)\s+(table)\s+(\w+)(\s+cascade)?\b)
+r	(?i:\s*\b(alter)\s+(aggregate|conversion|database|domain|function|group|index|language|operator class|operator|procedure|rule|schema|sequence|table|tablespace|trigger|type|user|view)\s+)
+r	(?xi)⏎⏎        # normal stuff, capture 1⏎         \b(bigint|bigserial|bit|boolean|box|bytea|cidr|circle|date|datetime|double\sprecision|inet|int|integer|line|lseg|macaddr|money|ntext|oid|path|point|polygon|real|serial|smallint|sysdate|sysname|text)\b⏎⏎        # numeric suffix, capture 2 + 3i⏎        |\b(bit\svarying|character\s(?:varying)?|tinyint|var\schar|float|interval)\((\d+)\)⏎⏎        # optional numeric suffix, capture 4 + 5i⏎        |\b(char|number|nvarchar|varbinary|varchar\d?)\b(?:\((\d+)\))?⏎⏎        # special case, capture 6 + 7i + 8i⏎        |\b(numeric|decimal)\b(?:\((\d+),(\d+)\))?⏎⏎        # special case, captures 9, 10i, 11⏎        |\b(times?)\b(?:\((\d+)\))?(\swith(?:out)?\stime\szone\b)?⏎⏎        # special case, captures 12, 13, 14i, 15⏎        |\b(timestamp)(?:(s|tz))?\b(?:\((\d+)\))?(\s(with|without)\stime\szone\b)?
+r	(?i:\b((?:primary|foreign)\s+key|references|on\sdelete(\s+cascade)?|on\supdate(\s+cascade)?|check|constraint|default)\b)
+r	\b\d+\b
+r	(?i:\b(true|false)\b)
+r	(?i:\b(select(\s+(distinct|top))?|insert(\s+(ignore\s+)?into)?|update|delete|truncate|from|set|where|group\s+by|with|case|when|then|else|end|union(\s+all)?|using|order\s+by|limit|(inner|cross)\s+join|join|straight_join|(left|right)(\s+outer)?\s+join|natural(\s+(left|right)(\s+outer)?)?\s+join)\b)
+r	(?i:\b(?:(is)\s+)?(?:(not)\s+)?(null)\b)
+r	(?i:\b(and|or|like|having|exists|between|in)\b)
+r	(?i:\bvalues\b)
+r	(?i:\b(begin(\s+work)?|start\s+transaction|commit(\s+work)?|rollback(\s+work)?)\b)
+r	(?i:\b(grant(\swith\sgrant\soption)?|revoke)\b)
+r	(?i:\s*\b(comment\s+on\s+(table|column|aggregate|constraint|database|domain|function|index|operator|rule|schema|sequence|trigger|type|view))\s+.*?\s+(is)\s+)
+r	(?i)\bas\b
+r	(?i)\b(asc|desc)\b
+r	\*
+r	<=>|[!<>]?=|<>|<|>
+r	-|\+|/
+r	\|\|
+r	(?i)\b(CURRENT_(DATE|TIME(STAMP)?|USER)|(SESSION|SYSTEM)_USER)\b
+r	(?i)\b(AVG|COUNT|MIN|MAX|SUM)(?=\s*\()
+r	(?i)\b(CONCATENATE|CONVERT|LOWER|SUBSTRING|TRANSLATE|TRIM|UPPER)\b
+r	\b(\w+?)\.(\w+)\b
+r	(\()(\))
+r	--
+r	#
+r	/\*
+r	(?:(\w+)|'([^']+)'|"([^"]+)"|`([^`]+)`)(?=[ \t]*(?:[^\w'"`. \t]|(?m:$)))
+r	(?:\w+|'[^']+'|"[^"]+"|`[^`]+`)\s*(\.)
+r	(?=[ \t]*(?:[^\w'"`. \t]|(?m:$)))
+r	'
+r	`
+r	"
+r	%\{
+r	/(?=\S.*/)
+r	%r\{
+r	\n
+r	\*/
+r	^\s*(\*)(?!/)
+r	''
+r	""
+r	\}
+r	/
+r	\\/
+r	\\.
+r	(#\{)([^\}]*)(\})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1	3	1=1;2=2	+4		
+m	2	4	1=1;2=2			
+m	3	4	1=1;2=5;3=6;4=7			
+m	4	8	1=1;2=5			
+m	5		1=9;2=9;3=10;4=9;5=10;6=9;7=10;8=10;9=9;10=10;11=9;12=9;13=9;14=10;15=9			
+m	6	11				
+m	7	10				
+m	8	12				
+m	9	13				
+m	10		1=14;2=14;3=15			
+m	11	14				
+m	12	16				
+m	13	17				
+m	14	18				
+m	15	19				
+m	16	20				
+m	17	21				
+m	18	22				
+m	19	23				
+m	20	24				
+m	21	25				
+m	22	26				
+m	23	27				
+m	24	28				
+m	25		1=29;2=30			
+i	5
+i	6
+m	26	33	1=31;2=32			
+c						comments
+m	27	34		+7		
+m	28	34		+8		
+m	29	34		+9		
+c		35				identifier_create
+m	30	35	1=6;2=6;3=6;4=6	<		
+m	31		1=36			
+m	32			<		
+c						strings
+m	33	37		+10		
+m	34	37		+11		
+m	35	37		+12		
+m	36	37		+13		
+c						regexps
+m	37	37		+14		
+m	38	37		+15		
+c	38					
+m	39			<		
+c	39					
+m	39			<		
+c	40					
+m	40			<		
+m	41		1=34			
+c	41					
+m	42	42				
+m	33	43		<		
+i	16
+c	44					
+m	34	43		<		
+i	16
+c	45					
+m	43	42				
+m	35	43		<		
+i	17
+c	46					
+m	44	43		<		
+i	17
+c	47					
+m	45	43		<		
+i	17
+m	46	48				
+c	49					
+m	44	43		<		
+i	17
+c						string_escape
+m	47	42				
+c						string_interpolation
+m	48	50	1=37;3=43			

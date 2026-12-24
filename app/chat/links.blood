@@ -1,0 +1,205 @@
+/// What a clicked link may do outside the app. A message's link is the author's text: handed to the
+/// system as is, a bare `calc` or `\\host\share` would start a program or send the user's password
+/// hash to that host. So web and mail addresses open, the few schemes that only run code are
+/// refused, and any other opens after a dialog that shows the whole address. Ported from `src/chat/links.rs`.
+///
+/// The app's own links (`mm:`, `mms:`, `mmc:`) run its buttons and menus; an author can't write them.
+namespace eb.links
+
+const REFUSED: [str; 5] = ["javascript", "vbscript", "data", "blob", "mmaction"]
+
+pub enum Target {
+    /// A web or mail address: opens at once.
+    Open(str)
+    /// Another scheme: opens after the user has seen the whole address and agreed.
+    Ask(str)
+    /// Nothing to open, or nothing that should be.
+    Refuse
+}
+
+pub struct State {}
+pub enum Msg {
+    /// A link in a text was clicked, or right clicked.
+    Open(str)
+    Menu(str)
+    /// "Open" in the dialog that asks first.
+    Go(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Open(url) => { let at = (u.mx / u.scale, u.my / u.scale); a.handle_link(mut u, url, at) }
+        // Our own links have no menu: the post's, which the same press opened, stays.
+        .Menu(url) => if !is_internal(url) { a.menu_here(mut u, link_menu(url)) }
+        .Go(url) => { a.close_modal(mut u); let _ = eb.native.Sys.open(url, 0) }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Makes the last span of a text a link to `url`: a click opens it, a right click offers its menu,
+/// the pointer over it shows where it goes at the bottom left (`link_status`).
+pub fn gx.Ui.link_span(mut u: gx.Ui, url: str) {
+    u.span_click(.Links(.Open(url.clone())))
+    u.span_right(.Links(.Menu(url.clone())))
+}
+fn link_menu(url: str) -> eb.Menu {
+    if !url.starts_with("mailto:") { return .Link(url.clone()) }
+    // `mailto:a@b.c?subject=…`: the address alone.
+    .Email(url[7..eb.find_byte(url, '?', 7)].clone())
+}
+
+/// Whether `url` is one of the app's own links.
+pub fn is_internal(url: str) -> bool {
+    let t = eb.lower(url[0..url.floor_char_boundary(std.num.min(url.len(), 64))].trim())
+    t.starts_with("mm:") || t.starts_with("mms:") || t.starts_with("mmc:")
+}
+/// The scheme of `url` in lower case, "" for none: a letter, then letters, digits, `+`, `-`, `.`.
+fn scheme_of(url: str) -> str {
+    let n = eb.find_byte(url, ':', 0)
+    if n == url.len() || n == 0 || !eb.letter(url.byte(0)) { return "" }
+    for i in 0..n {
+        let c = url.byte(i)
+        if !(eb.letter(c) || eb.digit(c) || c == '+' || c == '-' || c == '.') { return "" }
+    }
+    eb.lower(url[0..n].clone())
+}
+
+struct Web { scheme: str = "", user: str = "", host: str = "", port: str = "", path: str = "", tail: str = "" }
+/// The parts of a web address as a browser reads them, or None when it is not one.
+/// ponytail: `..` in the path stays and a name outside ASCII is not turned into punycode; the browser does both.
+fn web(url: str) -> Option<Web> {
+    let s = scheme_of(url)
+    if s != "http" && s != "https" { return .None }
+    let i = s.len() + 1
+    while i < url.len() && (url.byte(i) == '/' || url.byte(i) == '\\') { i += 1 }
+    let end = i
+    while end < url.len() && url.byte(end) != '/' && url.byte(end) != '\\' && url.byte(end) != '?' && url.byte(end) != '#' { end += 1 }
+    let w = Web { scheme: s }
+    let from = i
+    for k in i..end { if url.byte(k) == '@' { from = k + 1 } }
+    if from > i { w.user = url[i..from].clone() }
+    // A port after the last colon, unless that is inside an IPv6 address.
+    let colon = end
+    for k in from..end { if url.byte(k) == ':' { colon = k } else if url.byte(k) == ']' { colon = end } }
+    w.host = eb.lower(url[from..colon].clone())
+    if colon < end { w.port = url[colon + 1..end].clone() }
+    if w.host.is_empty() { return .None }
+    let six = w.host.starts_with("[")
+    for k in 0..w.host.len() {
+        let c = w.host.byte(k)
+        if c <= ' ' || c == '%' || c == '<' || c == '>' || c == '^' || c == '|' || c == '"' || c == 127 || (!six && (c == '[' || c == ']' || c == ':')) { return .None }
+    }
+    for k in 0..w.port.len() { if !eb.digit(w.port.byte(k)) { return .None } }
+    if w.port.len() > 5 { return .None }
+    if w.port == (if w.scheme == "https" { "443" } else { "80" }) { w.port = "" }
+    let cut = end
+    while cut < url.len() && url.byte(cut) != '?' && url.byte(cut) != '#' { cut += 1 }
+    w.path = url[end..cut].clone().replace("\\", "/")
+    if w.path.is_empty() { w.path = "/" }
+    w.tail = url[cut..url.len()].clone()
+    .Some(w)
+}
+/// Spaces, quotes and everything outside ASCII as `%XX`.
+fn encoded(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c > ' ' && c < 127 && c != '"' && c != '<' && c != '>' && c != '`' { out.push_byte(c); continue }
+        out.push_byte('%')
+        out.push_byte("0123456789ABCDEF".byte((c >> 4).to_u64()))
+        out.push_byte("0123456789ABCDEF".byte((c & 15).to_u64()))
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// What a click on `url` may open. `base` is the server's address: a path (`/team/pl/…`) is one of
+/// its pages.
+pub fn classify(url_: str, base: str) -> Target {
+    let url = url_.trim()
+    if url.is_empty() || is_internal(url) { return .Refuse }
+    for c in url.chars() { if c < 32 || (c >= 0x7f && c < 0xa0) { return .Refuse } }
+    let full = url.clone()
+    if url.starts_with("//") || url.starts_with("/\\") {
+        // `//host/…`: the server's scheme, as a browser reads it.
+        let s = scheme_of(base)
+        full = "${if s.is_empty() { "https" } else { s }}:$url"
+    } else if url.starts_with("/") {
+        full = "${if base.ends_with("/") { base[0..base.len() - 1] } else { base }}$url"
+    } else if scheme_of(url).is_empty() {
+        // An address without a scheme is a web one (`\\host` too, which so never reaches the system as a share).
+        full = "http://$url"
+    }
+    let scheme = scheme_of(full)
+    // One letter is a Windows drive (`C:\Windows\…\calc.exe`), not a scheme.
+    if scheme.len() < 2 { return .Refuse }
+    for x in REFUSED { if x == scheme { return .Refuse } }
+    match scheme {
+        "http" | "https" => if web(full) is .Some(w) { .Open("${w.scheme}://${encoded(w.user)}${w.host}${if w.port.is_empty() { "" } else { ":${w.port}" }}${encoded(w.path)}${encoded(w.tail)}") } else { .Refuse }
+        "mailto" => .Open(encoded(full))
+        _ => .Ask(encoded(full))
+    }
+}
+/// The path of `url` on the server at `base` (same scheme, host and port, under its path), or None
+/// for another site. A prefix of the text is not enough: `https://chat.example.com.evil.net` starts
+/// with `https://chat.example.com`.
+pub fn server_path(url: str, base: str) -> Option<str> {
+    let .Some(w) = web(url) else { return .None }
+    let .Some(b) = web(base) else { return .None }
+    if w.scheme != b.scheme || w.host != b.host || w.port != b.port { return .None }
+    let root = b.path
+    while root.ends_with("/") { root = root[0..root.len() - 1].clone() }
+    if !w.path.starts_with(root) { return .None }
+    let rest = w.path[root.len()..w.path.len()].clone()
+    if rest.is_empty() || rest.starts_with("/") { .Some(encoded(rest)) } else { .None }
+}
+
+/// Opens `url` where only a web or mail address may open: a window without a chat to ask in.
+pub fn open_plain(url: str, base: str) needs { eb.Io } { if classify(url, base) is .Open(x) { let _ = eb.native.Sys.open(x, 0) } }
+/// A link that isn't the app's own: a web or mail address opens in the system, another scheme after
+/// asking, the rest not at all.
+pub fn eb.App.open_external(mut a: eb.App, mut u: gx.Ui, url: str) needs { eb.Io } {
+    match classify(url, a.net.base) {
+        .Open(x) => { let _ = eb.native.Sys.open(x, 0) }
+        .Ask(x) => {
+            let body = "${a.tr("This link opens outside the app, in whatever handles it on this computer.")}\n\n$x"
+            a.ask(mut u, "Open this link?", body, "Open", .Links(.Go(x)))
+        }
+        .Refuse => {}
+    }
+}
+
+const BASE: str = "https://chat.example.com"
+fn opens(url: str, to: str) -> bool { classify(url, BASE) is .Open(x) && x == to }
+fn asks(url: str) -> bool { classify(url, BASE) is .Ask(x) && x == url }
+fn refused(url: str) -> bool { classify(url, BASE) is .Refuse }
+fn path_is(url: str, base: str, want: str) -> bool { server_path(url, base) is .Some(x) && x == want }
+
+test "web and mail addresses open" {
+    assert opens("https://example.org/a?b=1", "https://example.org/a?b=1")
+    assert opens("example.org/x", "http://example.org/x")
+    assert opens("mailto:a@b.c", "mailto:a@b.c")
+    assert opens("/team/pl/abc", "https://chat.example.com/team/pl/abc")
+    assert opens("//other.org/x", "https://other.org/x")
+}
+test "programs and paths never reach the system" {
+    assert opens("calc", "http://calc/")
+    assert opens("\\\\attacker\\share\\a", "http://attacker/share/a")
+    for x in ["C:\\Windows\\System32\\calc.exe", "javascript:alert(1)", "data:text/html,x", "mmaction://x", "mm:action/p/a", "", "http://", "http://a b/"] { assert refused(x) }
+}
+test "other schemes ask first" { for x in ["file:///System/Terminal.app", "smb://attacker/share", "vscode://file/x"] { assert asks(x) } }
+test "own links are known by their scheme" {
+    assert is_internal("mm:action/x/y") && is_internal("MM:user/x") && is_internal("mmc:abc")
+    assert !is_internal("mmaction://x") && !is_internal("https://x")
+}
+test "server pages by origin, not by prefix" {
+    assert path_is("https://chat.example.com/t/pl/x", BASE, "/t/pl/x")
+    assert path_is("https://chat.example.com:443/t", BASE, "/t")
+    assert path_is("https://chat.example.com/mm/t", "https://chat.example.com/mm", "/t")
+    for x in ["https://chat.example.com.evil.net/t/pl/x", "https://chat.example.com@evil.net/t", "http://chat.example.com/t"] { assert server_path(x, BASE).is_none() }
+    assert server_path("https://chat.example.com/mmx/t", "https://chat.example.com/mm").is_none()
+}
+test "a mail link's menu has the address alone" {
+    assert link_menu("mailto:a@b.c?subject=Hi") is .Email(x) && x == "a@b.c"
+    assert link_menu("https://x.y/a?b") is .Link(x) && x == "https://x.y/a?b"
+}

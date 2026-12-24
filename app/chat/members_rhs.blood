@@ -1,0 +1,398 @@
+/// The channel's members in the right side: admins first, a search, and "Manage" for those who may.
+/// Ported from `src/chat/members_rhs.rs`.
+namespace eb.members_rhs
+
+/// The server gives at most this many people a page.
+const PAGE: u64 = 200
+/// ponytail: 1000 members are listed, search on the server for bigger channels.
+const MAX_PAGES: u64 = 5
+/// From so many members on there is a search field.
+const SEARCH_FROM: i64 = 20
+const SEARCH: str = "members-search"
+const ROW: u8 = 42
+
+/// A channel's members as last seen, in the server's order.
+pub struct Known { ids: Vec<str> = [], admins: Set<str> = Set.new<str>() }
+
+pub struct State {
+    /// Whose members are open, "" when the pane is closed.
+    channel: str = ""
+    /// Opened from Info: there is a way back.
+    back: bool = false
+    editing: bool = false
+    loading: bool = false
+    failed: bool = false
+    /// Counts the loads; the answers of an older one are dropped.
+    turn: u64 = 0
+    /// What the running load has so far, and its questions about admins still out.
+    got: Known = Known {}
+    waits: u64 = 0
+    rosters: eb.Table<Known> = eb.Table<Known> {}
+}
+
+pub enum Msg {
+    None
+    Page(u64, u64)
+    Admins(u64)
+    Changed(str)
+    Removed(str)
+    Counted(str)
+    Manage(bool)
+    Add
+    Role(str)
+    SetAdmin(str, bool)
+    Remove(str)
+    Leave(str)
+    Profile(str)
+    Send(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Page(turn, page) => {
+            if turn != a.s.members_rhs.turn { return }
+            if !r.ok { a.roster_failed(); return }
+            let users = eb.users.read_users(r)
+            for x in users { a.s.members_rhs.got.ids.push(x.id.clone()); a.put_user(mut u, x) }
+            if users.len() >= PAGE && page + 1 < MAX_PAGES { a.ask_members(page + 1); return }
+            let ids = a.s.members_rhs.got.ids.clone()
+            a.ask_statuses(ids)
+            let i: u64 = 0
+            while i < ids.len() {
+                let to = std.num.min(i + PAGE, ids.len())
+                a.s.members_rhs.waits += 1
+                a.post_again_or("/channels/${a.s.members_rhs.channel}/members/ids", eb.js.of_strs(ids[i..to]), .MembersRhs(.Admins(turn)))
+                i = to
+            }
+            if ids.is_empty() { a.roster_done() }
+        }
+        .Admins(turn) => {
+            if turn != a.s.members_rhs.turn { return }
+            if !r.ok { a.roster_failed(); return }
+            if r.root() is .Some(n) {
+                if n.is_array() {
+                    let it = n.elems()
+                    while it.next(n) is .Some(e) { if eb.js.b(e, "scheme_admin") { let _ = a.s.members_rhs.got.admins.insert(eb.js.s(e, "user_id")) } }
+                }
+            }
+            a.s.members_rhs.waits = std.u64.saturating_sub(a.s.members_rhs.waits, 1)
+            if a.s.members_rhs.waits == 0 { a.roster_done() }
+        }
+        .Changed(ch) => if a.s.members_rhs.channel == ch { a.load_roster(mut u, ch) }
+        .Removed(ch) => a.get("/channels/$ch/stats", .MembersRhs(.Counted(ch)))
+        .Counted(ch) => {
+            if r.root() is .Some(n) { a.member_counts.insert(ch.clone(), eb.js.i(n, "member_count")) }
+            if a.s.members_rhs.channel == ch { a.load_roster(mut u, ch) }
+        }
+        .Manage(on) => a.s.members_rhs.editing = on
+        .Add => a.open_channel_invite(mut u, a.s.members_rhs.channel.clone())
+        .Role(uid) => a.menu_here(mut u, .Member(uid))
+        .SetAdmin(uid, on) => a.set_member_admin(mut u, uid, on)
+        .Remove(uid) => a.remove_member(mut u, uid)
+        .Leave(ch) => a.ask_leave_channel(mut u, ch)
+        .Profile(uid) => a.open_profile(mut u, uid, (u.mx / u.scale, u.my / u.scale))
+        .Send(uid) => { a.close_members(); a.message_user(mut u, uid) }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(SEARCH) { return false }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Opening and loading ----------------------------------------------------------------------------------
+
+/// Escape ends "Manage". False: it was not on.
+pub fn eb.App.stop_managing_members(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if !(a.rhs is .Members) || !a.s.members_rhs.editing { return false }
+    a.s.members_rhs.editing = false
+    u.dirty = true
+    true
+}
+priv fn eb.App.close_members(mut a: eb.App) { a.rhs = .None; a.forget_members() }
+priv fn eb.App.forget_members(mut a: eb.App) {
+    a.s.members_rhs.turn += 1
+    a.s.members_rhs.channel = ""
+    a.s.members_rhs.back = false
+    a.s.members_rhs.editing = false
+}
+/// `back`: opened from Info.
+pub fn eb.App.open_members(mut a: eb.App, mut u: gx.Ui, back: bool) needs { eb.Io } {
+    let ch = a.channel_id.clone()
+    if a.channels.get(ch) is .Some(c) { if c.kind == "D" { return } } else { return }
+    a.forget_members()
+    a.s.members_rhs.back = back
+    u.field_set(gx.id(SEARCH), "")
+    a.rhs = .Members
+    a.load_roster(mut u, ch)
+}
+pub fn eb.App.toggle_members(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.dirty = true
+    if a.rhs is .Members { a.close_members() } else { a.open_members(mut u, false) }
+}
+pub fn eb.App.members_from_info(a: eb.App) -> bool { if a.rhs is .Members { a.s.members_rhs.back } else { false } }
+pub fn eb.App.back_from_members(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.forget_members(); a.rhs = .Info; u.dirty = true }
+
+/// The open members are those of the channel on screen.
+pub fn eb.App.roster_follow_channel(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !(a.rhs is .Members) { return }
+    let ch = a.channel_id.clone()
+    let none = if a.channels.get(ch) is .Some(c) { c.kind == "D" } else { true }
+    if none { a.close_members(); return }
+    if a.s.members_rhs.channel != ch { a.load_roster(mut u, ch) }
+}
+pub fn eb.App.roster_changed(mut a: eb.App, mut u: gx.Ui, channel: str) needs { eb.Io } {
+    if a.rhs is .Members { if a.s.members_rhs.channel == channel { a.load_roster(mut u, channel) } }
+}
+/// Somebody the channel's list of members had when last seen.
+pub fn eb.App.known_member(a: eb.App, channel: str, uid: str) -> bool { if a.s.members_rhs.rosters.get(channel) is .Some(k) { k.ids.contains(uid) } else { false } }
+
+/// The members as last seen in this channel, from memory or from the disk.
+priv fn eb.App.known_roster(mut a: eb.App, mut u: gx.Ui, ch: str) -> Known needs { eb.Io } {
+    if a.s.members_rhs.rosters.get(ch) is .Some(k) { return Known { ids: k.ids.clone(), admins: k.admins.clone() } }
+    let k = Known {}
+    let file = a.posts_file("m-$ch")
+    if file.is_empty() { return k }
+    let bytes = eb.read_file(file)
+    if bytes.is_empty() { return k }
+    let d = eb.js.doc(bytes)
+    let .Some(n) = eb.js.root(d) else { return k }
+    if eb.js.i(n, "version") != eb.posts.CACHE_VERSION { return k }
+    if eb.js.get(n, "users") is .Some(v) { if v.is_array() { let it = v.elems(); while it.next(v) is .Some(e) { let x = eb.User.read(e); if !a.users.has(x.id) { a.put_user(mut u, x) } } } }
+    k.ids = eb.js.strs(n, "ids")
+    for x in eb.js.strs(n, "admins") { let _ = k.admins.insert(x.clone()) }
+    k
+}
+priv fn eb.App.save_roster(a: eb.App, ch: str, k: Known) needs { eb.Io } {
+    let file = a.posts_file("m-$ch")
+    if file.is_empty() || a.popout { return }
+    let w = eb.js.obj()
+    w.int("version", eb.posts.CACHE_VERSION)
+    w.strs("ids", k.ids)
+    w.strs("admins", k.admins.items_view())
+    w.key("users")
+    w.open_list()
+    for id in k.ids { if a.users.get(id) is .Some(x) { x.write(mut w) } }
+    w.close_list()
+    let _ = eb.native.Sys.file_write(file, w.done(), 1)
+}
+priv fn eb.App.load_roster(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    if !eb.is_id(ch) { return }
+    a.load_rights(mut u, ch)
+    a.load_join_queue(mut u, ch)
+    if a.s.members_rhs.channel != ch {
+        let k = a.known_roster(mut u, ch)
+        a.s.members_rhs.rosters.put(ch, k)
+    }
+    a.s.members_rhs.channel = ch.clone()
+    a.s.members_rhs.loading = true
+    a.s.members_rhs.failed = false
+    a.s.members_rhs.turn += 1
+    a.s.members_rhs.got = Known {}
+    a.s.members_rhs.waits = 0
+    a.ask_members(0)
+    u.dirty = true
+}
+priv fn eb.App.ask_members(mut a: eb.App, page: u64) needs { eb.Io } {
+    a.get_or("/users?in_channel=${a.s.members_rhs.channel}&page=$page&per_page=$PAGE&sort=admin&active=true", .MembersRhs(.Page(a.s.members_rhs.turn, page)))
+}
+priv fn eb.App.roster_failed(mut a: eb.App) {
+    a.s.members_rhs.turn += 1
+    a.s.members_rhs.loading = false
+    a.s.members_rhs.failed = if a.s.members_rhs.rosters.get(a.s.members_rhs.channel) is .Some(k) { k.ids.is_empty() } else { true }
+}
+priv fn eb.App.roster_done(mut a: eb.App) needs { eb.Io } {
+    let k = std.mem.replace(mut a.s.members_rhs.got, Known {})
+    let ch = a.s.members_rhs.channel.clone()
+    a.s.members_rhs.loading = false
+    a.save_roster(ch, k)
+    a.s.members_rhs.rosters.put(ch, k)
+}
+
+// ---- Roles ------------------------------------------------------------------------------------------------
+
+/// What the menu of a member offers.
+@derive(Copy, Eq)
+struct RoleMenu { make_member: bool = false, make_admin: bool = false, remove: bool = false }
+
+/// As Mattermost's dropdown: guests are never made admins, nobody but a guest leaves the default channel.
+fn role_menu(admin: bool, guest: bool, can_roles: bool, can_manage: bool, default: bool) -> RoleMenu {
+    RoleMenu { make_member: can_roles && admin, make_admin: can_roles && !admin && !guest, remove: can_manage && (!default || guest) }
+}
+priv fn eb.App.guest(a: eb.App, uid: str) -> bool {
+    if a.users.get(uid) is .Some(x) { eb.has_role(x.roles, "system_guest") } else { false }
+}
+/// May we manage the open channel's members, and their roles?
+priv fn eb.App.roster_rights(a: eb.App) -> (bool, bool) {
+    let ch = a.s.members_rhs.channel
+    let .Some(c) = a.channels.get(ch) else { return (false, false) }
+    if c.delete_at != 0 || (c.kind != "P" && c.kind != "O") { return (false, false) }
+    let manage = a.may_in(ch, if c.kind == "P" { "manage_private_channel_members" } else { "manage_public_channel_members" })
+    (manage, manage && a.may_in(ch, "manage_channel_roles"))
+}
+priv fn eb.App.in_default_channel(a: eb.App) -> bool { if a.channels.get(a.s.members_rhs.channel) is .Some(c) { c.name == "town-square" } else { false } }
+priv fn eb.App.is_channel_admin(a: eb.App, uid: str) -> bool { if a.s.members_rhs.rosters.get(a.s.members_rhs.channel) is .Some(k) { k.admins.contains(uid) } else { false } }
+priv fn eb.App.member_role_menu(a: eb.App, uid: str) -> RoleMenu {
+    if a.s.members_rhs.channel.is_empty() || !a.users.has(uid) { return RoleMenu {} }
+    let (manage, roles) = a.roster_rights()
+    role_menu(a.is_channel_admin(uid), a.guest(uid), roles, manage, a.in_default_channel())
+}
+pub fn eb.App.member_role_items(a: eb.App, uid: str) -> Vec<eb.overlay.Item> {
+    let m = a.member_role_menu(uid)
+    let v: Vec<eb.overlay.Item> = []
+    if m.make_member { v.push(eb.overlay.item("Make Channel Member", "", .MembersRhs(.SetAdmin(uid.clone(), false)))) }
+    if m.make_admin { v.push(eb.overlay.item("Make Channel Admin", "", .MembersRhs(.SetAdmin(uid.clone(), true)))) }
+    if m.remove {
+        let me = uid == a.me.id
+        let ch = a.s.members_rhs.channel.clone()
+        let it = eb.overlay.item(if me { "Leave Channel" } else { "Remove from Channel" }, "", .MembersRhs(if me { .Leave(ch) } else { .Remove(uid.clone()) }))
+        v.push(eb.overlay.Item { danger: true, ..it })
+    }
+    v
+}
+pub fn eb.App.set_member_admin(mut a: eb.App, mut u: gx.Ui, uid: str, admin: bool) needs { eb.Io } {
+    let ch = a.s.members_rhs.channel.clone()
+    if !eb.is_id(ch) || !eb.is_id(uid) { return }
+    let w = eb.js.obj()
+    w.bool("scheme_user", true)
+    w.bool("scheme_admin", admin)
+    a.put("/channels/$ch/members/$uid/schemeRoles", w.done(), .MembersRhs(.Changed(ch)))
+}
+pub fn eb.App.remove_member(mut a: eb.App, mut u: gx.Ui, uid: str) needs { eb.Io } {
+    let ch = a.s.members_rhs.channel.clone()
+    if eb.is_id(ch) && eb.is_id(uid) { a.del("/channels/$ch/members/$uid", .MembersRhs(.Removed(ch))) }
+}
+
+// ---- The pane ---------------------------------------------------------------------------------------------
+
+/// Mattermost's match: any name of theirs starts with the term.
+fn matches(x: eb.User, shown: str, term: str) -> bool {
+    let t = eb.lower(term.trim())
+    while t.starts_with("@") { t = t[1..t.len()].clone() }
+    if t.is_empty() { return true }
+    for f in [x.username.clone(), "${x.first_name} ${x.last_name}".trim(), x.first_name.clone(), x.last_name.clone(), x.nickname.clone(), x.email.clone(), shown.clone()] { if eb.lower(f).starts_with(t) { return true } }
+    false
+}
+struct Row { id: str, shown: str, low: str, admin: bool }
+/// Admins first, then by name.
+fn in_order(mut v: Vec<Row>) { v.sort_by { x, y => if x.admin != y.admin { if x.admin { .Less } else { .Greater } } else { x.low.cmp(y.low) } } }
+
+priv fn eb.App.members_button(a: eb.App, mut u: gx.Ui, label: str, glyph: str, primary: bool, move m: Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().shrink0().gap(4.0).px(16.0).py(8.0).rounded(4.0).pointer().text_size(12.0).line_height(16.0).semibold()
+    u.el(if primary { s.bg(t.button_bg).text_color(t.button_text).hover_bg(t.button_bg.blend(t.fg(0.16))) } else { s.bg(t.button_bg.alpha(0.08)).text_color(t.button_bg).hover_bg(t.button_bg.alpha(0.12)) })
+    u.on_click(.MembersRhs(m))
+    if !glyph.is_empty() { u.icon(glyph, 14.4) }
+    u.text(a.tr(label))
+    u.end()
+}
+priv fn eb.App.members_part(a: eb.App, mut u: gx.Ui, text: str, first: bool) needs { eb.Io } {
+    u.label(gx.div().px(12.0).mt(if first { 0.0 } else { 16.0 }).text_size(12.0).semibold().line_height(28.0).text_color(a.t.fg(0.75)), a.tr(text))
+}
+pub fn eb.App.render_members(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let s = a.s.members_rhs
+    if s.channel.is_empty() { return }
+    let manage = a.roster_rights().0
+    let group = if a.channels.get(s.channel) is .Some(c) { c.kind == "G" } else { false }
+    let k = gx.id(SEARCH)
+    let term = u.field_text(k)
+    let rows: Vec<Row> = []
+    let n: i64 = 0
+    if s.rosters.get(s.channel) is .Some(r) {
+        n = r.ids.len().to_i64()
+        for id in r.ids {
+            if a.users.get(id) is .Some(x) {
+                if x.delete_at != 0 { continue }
+                let shown = a.user_name(x)
+                if matches(x, shown, term) { rows.push(Row { id: id.clone(), low: eb.lower(shown), shown, admin: r.admins.contains(id) }) }
+            }
+        }
+    }
+    in_order(mut rows)
+    if a.member_counts.lookup(s.channel) is .Some(c) { n = c }
+    u.el(gx.vflex().flex_1().min_h0())
+    u.el(gx.hflex().px(20.0).py(16.0).gap(8.0))
+    u.label(gx.div().flex_1().text_size(14.0).line_height(20.0).semibold().text_color(t.center_text), if s.editing { a.tr("Managing Members").to_owned() } else { a.fmt("{members_count} members", [("members_count", "$n")]) })
+    if manage && s.editing { a.members_button(mut u, "Done", "", true, .Manage(false)) }
+    if manage && !s.editing && !group {
+        if n > 1 { a.members_button(mut u, "Manage", "", false, .Manage(true)) }
+        a.members_button(mut u, "Add", "user-plus", true, .Add)
+    }
+    u.end()
+    if n >= SEARCH_FROM || !term.is_empty() {
+        u.el(gx.div().px(20.0).pb(12.0))
+        u.el(gx.hflex().h(32.0).px(18.0).gap(6.0).rounded(4.0).border_1().border_color(t.fg(0.16)).text_size(14.0))
+        u.icon_in(gx.div().shrink0().text_color(t.fg(0.64)), "magnify", 16.0)
+        u.field(gx.div().flex_1().min_w0().line_height(20.0), k, a.tr("Search members"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+        u.end()
+        u.end()
+    }
+    u.el(gx.vflex().flex_1().min_h0().scroll_y().px(4.0).pb(16.0))
+    u.scrolls(gx.id2("members", gx.id(s.channel)))
+    a.render_join_queue(mut u)
+    let members = false
+    for i in 0..rows.len() {
+        if i == 0 || (!rows[i].admin && !members) {
+            a.members_part(mut u, if rows[i].admin { "CHANNEL ADMINS" } else { "MEMBERS" }, i == 0)
+            members = !rows[i].admin
+        }
+        a.member_row(mut u, rows[i])
+    }
+    if s.loading && rows.is_empty() && !s.failed { u.label(gx.div().px(16.0).py(8.0).text_size(14.0).text_color(t.fg(0.75)), a.tr("Loading…")) }
+    u.end()
+    u.end()
+}
+priv fn eb.App.member_row(a: eb.App, mut u: gx.Ui, m: Row) needs { eb.Io } {
+    let t = a.t
+    let .Some(x) = a.users.get(m.id) else { return }
+    u.key(gx.id(m.id))
+    u.el(gx.hflex().group(ROW).h(48.0).px(16.0).py(8.0).rounded(4.0).hover_bg(t.fg(0.08)))
+    a.avatar(mut u, m.id, 24.0, if x.is_bot { gx.UNSET } else { t.center_bg })
+    u.el(gx.hflex().flex_1().min_w0().pointer())
+    u.on_click(.MembersRhs(.Profile(m.id.clone())))
+    u.label(gx.div().ml(8.0).min_w0().truncate().text_size(14.0).line_height(20.0).text_color(t.center_text), m.shown)
+    if m.shown != x.username { u.label(gx.div().ml(4.0).shrink0().text_size(12.0).line_height(18.0).text_color(t.fg(0.75)), "@${x.username}") }
+    if a.custom_status(m.id) is .Some(_) {
+        u.el(gx.div().ml(8.0).shrink0())
+        a.status_emoji(mut u, m.id, 16.0, "member-status-${m.id}")
+        u.end()
+    }
+    u.end()
+    if a.s.members_rhs.editing {
+        let label = a.tr(if m.admin { "Admin" } else if a.guest(m.id) { "Guest" } else { "Member" })
+        let none = RoleMenu {}
+        if a.member_role_menu(m.id) != none {
+            u.el(gx.hflex().ml(8.0).shrink0().gap(2.0).px(10.0).py(6.0).rounded(4.0).pointer().text_size(11.0).semibold().text_color(t.button_bg).hover_bg(t.fg(0.08)))
+            u.on_click(.MembersRhs(.Role(m.id.clone())))
+            u.text(label)
+            u.icon("chevron-down", 12.0)
+            u.end()
+        } else if !a.in_default_channel() { u.label(gx.div().ml(8.0).shrink0().text_size(11.0).semibold().text_color(t.fg(0.75)), label) }
+    } else {
+        u.el(gx.div().ml(8.0).size(24.0).shrink0().flex().items_center().justify_center().rounded(4.0).pointer().invisible().by_group(ROW).hover_show().hover_bg(t.fg(0.12)))
+        u.on_click(.MembersRhs(.Send(m.id.clone())))
+        u.tip("Send message")
+        u.icon_in(gx.div().text_color(t.fg(0.64)), "send", 14.4)
+        u.end()
+    }
+    u.end()
+}
+
+test "what a member's menu offers" {
+    assert role_menu(true, false, true, true, false) == RoleMenu { make_member: true, remove: true }
+    assert role_menu(false, false, true, true, true) == RoleMenu { make_admin: true }
+    assert role_menu(false, true, true, true, true) == RoleMenu { remove: true }
+    assert role_menu(false, false, false, false, false) == RoleMenu {}
+}
+test "members are found by any name and listed admins first" {
+    let x = eb.User { username: "ann", first_name: "Анна", last_name: "Lee", nickname: "Nan" }
+    for t in ["", "@an", "анна l", "LEE", "nan"] { assert matches(x, "Анна Lee", t) }
+    assert !matches(x, "Анна Lee", "nn")
+    let v: Vec<Row> = [Row { id: "1", shown: "bob", low: "bob", admin: false }, Row { id: "2", shown: "Zed", low: "zed", admin: true }, Row { id: "3", shown: "Ann", low: "ann", admin: false }]
+    in_order(mut v)
+    assert v[0].id == "2" && v[1].id == "3" && v[2].id == "1"
+}

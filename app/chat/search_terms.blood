@@ -1,0 +1,117 @@
+/// Ported from `src/chat/search_terms.rs`.
+namespace eb.search_terms
+
+/// What only this module keeps.
+pub struct State {}
+
+pub enum Msg { None }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .None => {}
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+const FLAGS: [str; 6] = ["in:", "from:", "channel:", "on:", "before:", "after:"]
+
+/// The words of a query that its results light up, as Mattermost's `parseSearchTerms` takes them:
+/// phrases in quotes, "word*", no filters.
+pub fn parse_search_terms(query: str) -> Vec<str> {
+    let out: Vec<str> = []
+    let parts = query.split("\"")
+    for i in 0..parts.len() {
+        // Every second piece is quoted, but for one whose quote never closes.
+        if i % 2 == 1 && i + 1 < parts.len() { out.push(parts[i].clone()); continue }
+        for word in parts[i].split_whitespace() {
+            let bare = eb.lower(if word.starts_with("-") { word[1..word.len()].clone() } else { word.clone() })
+            let flag = false
+            for f in FLAGS { if bare.starts_with(f) { flag = true } }
+            if flag { continue }
+            if word.starts_with("@") { out.push(trim_end(word, "._-")); continue }
+            let piece: str = ""
+            for c in word.chars() {
+                if c < 128 && "<>+()~@".contains(std.text.from_scalar(c)) { out.push(trim_punct(piece)); piece = "" } else { piece.push_scalar(c) }
+            }
+            out.push(trim_punct(piece))
+        }
+    }
+    let kept: Vec<str> = []
+    for t in out { if !t.is_empty() && t != "*" { kept.push(t.clone()) } }
+    kept
+}
+/// Without the marks at its end, but for those in `keep`.
+priv fn trim_end(w: str, keep: str) -> str {
+    let end: u64 = 0
+    let at: u64 = 0
+    for c in w.chars() {
+        at += width(c)
+        if eb.alnum(c) || c < 128 && keep.contains(std.text.from_scalar(c)) { end = at }
+    }
+    w[0..end].clone()
+}
+priv fn punct(b: u8) -> bool { b > 32 && b < 127 && !std.text.is_ascii_alnum(b) }
+priv fn trim_punct(w: str) -> str {
+    let core = w.trim_bytes({ b => punct(b) })
+    if w.ends_with("*") && !core.is_empty() { "$core*" } else { core }
+}
+pub fn width(c: u32) -> u64 { if c < 0x80 { 1 } else if c < 0x800 { 2 } else if c < 0x10000 { 3 } else { 4 } }
+priv fn is_word(c: u32) -> bool { c == 95 || c < 128 && std.text.is_ascii_alnum(c.to_u8()) }
+/// Scripts whose words Mattermost finds anywhere (`cjkrPattern`): Chinese, Japanese, Korean, Cyrillic, Thai.
+priv fn anywhere(c: u32) -> bool {
+    c >= 0x3000 && c <= 0x30ff || c >= 0xff00 && c <= 0xff9f || c >= 0x4e00 && c <= 0x9faf || c >= 0x3400 && c <= 0x4dbf || c >= 0xac00 && c <= 0xd7a3
+        || c >= 0x1100 && c <= 0x11ff || c >= 0x3130 && c <= 0x318f || c >= 0x0400 && c <= 0x052f || c >= 0x2de0 && c <= 0x2dff || c >= 0x0e00 && c <= 0x0e7f
+}
+
+/// Byte ranges of the words found in `text`, in order and not touching.
+pub fn highlight_ranges(text: str, terms: [str]) -> Vec<(u64, u64)> {
+    let found: Vec<(u64, u64)> = []
+    if terms.is_empty() { return found }
+    let cs: Vec<u32> = []
+    let at: Vec<u64> = [0]
+    for c in text.chars() { cs.push(eb.low(c)); at.push(at[at.len() - 1] + width(c)) }
+    for term in terms {
+        let need: Vec<u32> = []
+        for c in term.chars() { need.push(eb.low(c)) }
+        let prefix = need.len() > 1 && need[need.len() - 1] == 42
+        let n = if prefix { need.len() - 1 } else { need.len() }
+        if n == 0 { continue }
+        let any = false
+        for i in 0..n { if anywhere(need[i]) { any = true } }
+        let i: u64 = 0
+        while i + n <= cs.len() {
+            let k: u64 = 0
+            while k < n && cs[i + k] == need[k] { k += 1 }
+            if k == n && (any || (i == 0 || !is_word(cs[i - 1])) && (prefix || i + n == cs.len() || !is_word(cs[i + n]))) { found.push((at[i], at[i + n])) }
+            i += 1
+        }
+    }
+    found.sort_by { x, y => x.0.cmp(y.0) }
+    let out: Vec<(u64, u64)> = []
+    for r in found {
+        let n = out.len()
+        if n > 0 && r.0 <= out[n - 1].1 { if r.1 > out[n - 1].1 { out[n - 1] = (out[n - 1].0, r.1) } } else { out.push((r.0, r.1)) }
+    }
+    out
+}
+
+test "queries split as Mattermost does" {
+    assert std.text.join(parse_search_terms("deploy in:town-square from:bob -after:2024-01-01"), "|") == "deploy"
+    assert std.text.join(parse_search_terms("\"release notes\" fix* @alice, \"open"), "|") == "release notes|fix*|@alice|open"
+    assert std.text.join(parse_search_terms("hello, world! провер ё a<b *"), "|") == "hello|world|провер|ё|a|b"
+}
+test "whole words, prefixes, case, Cyrillic anywhere" {
+    assert spans("Deploy the deployment", "deploy") == "Deploy"
+    assert spans("Deploy the deployment", "deploy*") == "Deploy|deploy"
+    assert spans("ask @alice, not alice2", "@alice") == "@alice"
+    assert spans("the release notes are out", "\"release notes\"") == "release notes"
+    assert spans("Проверка и проверочный", "провер") == "Провер|провер"
+}
+priv fn spans(text: str, q: str) -> str {
+    let out: Vec<str> = []
+    for r in highlight_ranges(text, parse_search_terms(q)) { out.push(text[r.0..r.1].clone()) }
+    std.text.join(out, "|")
+}

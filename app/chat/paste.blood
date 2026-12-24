@@ -1,0 +1,733 @@
+/// Ported from `src/chat/paste.rs`.
+namespace eb.paste
+
+/// What only this module keeps.
+pub struct State {}
+
+pub enum Msg { None }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .None => {}
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Small text helpers --------------------------------------------------------------------------
+
+/// Where `what` begins in `s` from byte `from` on.
+pub fn at(s: str, what: str, from: u64) -> Option<u64> { .Some(s.find_from(what, from) catch { std.NotFound { .. } => { return .None } }) }
+/// The same for its last place.
+pub fn last_at(s: str, what: str) -> Option<u64> { .Some(s.rfind(what) catch { std.NotFound { .. } => { return .None } }) }
+/// The character before byte `i` and where it begins; none at the start.
+pub fn char_before(s: str, i: u64) -> Option<(u32, u64)> {
+    if i == 0 { return .None }
+    let j = s.floor_char_boundary(i - 1)
+    for c in s[j..i].chars() { let v: u32 = c; return .Some((v, j)) }
+    .None
+}
+pub fn char_at(s: str, i: u64) -> Option<u32> {
+    if i >= s.len() { return .None }
+    for c in s[i..s.len()].chars() { let v: u32 = c; return .Some(v) }
+    .None
+}
+pub fn char_len(c: u32) -> u64 { if c < 0x80 { 1 } else if c < 0x800 { 2 } else if c < 0x10000 { 3 } else { 4 } }
+/// The word (between white space) byte `i` is in.
+pub fn word_around(s: str, i: u64) -> (u64, u64) {
+    let a = i
+    while char_before(s, a) is .Some(x) { if eb.is_space(x.0) { break }; a = x.1 }
+    let b = i
+    while char_at(s, b) is .Some(c) { if eb.is_space(c) { break }; b += char_len(c) }
+    (a, b)
+}
+
+// ---- The formatting buttons ----------------------------------------------------------------------
+
+/// The formatting buttons in the order of the bar: tooltip, picture, kind.
+pub fn formats() -> [(str, str, str); 9] {
+    [
+        ("Bold", "bold", "bold"), ("Italic", "italic", "italic"), ("Strikethrough", "strikethrough", "strike"),
+        ("Heading", "heading", "heading"), ("Link", "link", "link"), ("Code", "code", "code"), ("Quote", "quote", "quote"),
+        ("Bulleted list", "list", "bullets"), ("Numbered list", "list-ordered", "numbers"),
+    ]
+}
+
+/// Mattermost's formatting buttons: markers around bytes `from..to` of `text` (or before its lines);
+/// the same button again takes them off, also when they are selected with the text. Answers the new
+/// text and selection.
+pub fn format_md(text: str, from: u64, to: u64, kind: str) -> (str, u64, u64) {
+    let s = text.floor_char_boundary(std.num.min(std.num.min(from, to), text.len()))
+    let e = text.floor_char_boundary(std.num.min(std.num.max(from, to), text.len()))
+    let done = md_apply(text, s, e, kind)
+    // Ours: nothing selected and the caret in a word the markers wrap: the button takes them off
+    // that word, and the caret stays put.
+    if s == e && done.0.len() > text.len() && (kind == "bold" || kind == "italic" || kind == "strike" || kind == "code") {
+        let w = word_around(text, s)
+        let bare = md_apply(text, w.0, w.1, kind)
+        if bare.0.len() < text.len() {
+            let cut = (text.len() - bare.0.len()) / 2
+            let caret = std.num.max(bare.1, std.num.min(if s > cut { s - cut } else { 0 }, bare.2))
+            return (bare.0.clone(), caret, caret)
+        }
+    }
+    done
+}
+priv fn md_apply(text: str, s: u64, e: u64, kind: str) -> (str, u64, u64) {
+    match kind {
+        "bold" => md_stars(text, s, e, true)
+        "italic" => md_stars(text, s, e, false)
+        "strike" => md_wrap(text, s, e, "~~", "~~")
+        "code" => if text[s..e].contains("\n") { md_wrap(text, s, e, "```\n", "\n```") } else { md_wrap(text, s, e, "`", "`") }
+        "link" => md_link(text, s, e)
+        "heading" => md_lines(text, s, e, "### ")
+        "quote" => md_lines(text, s, e, "> ")
+        "bullets" => md_lines(text, s, e, "- ")
+        "numbers" => md_numbered(text, s, e)
+        _ => (text.clone(), s, e)
+    }
+}
+/// The selection without one space at either end: Mattermost leaves those outside the markers.
+priv fn md_trim(text: str, s: u64, e: u64) -> (u64, u64) {
+    let s2 = if text[s..e].starts_with(" ") { s + 1 } else { s }
+    (s2, if text[s2..e].ends_with(" ") { e - 1 } else { e })
+}
+priv fn md_around(text: str, s: u64, e: u64, open: str, close: str) -> (str, u64, u64) {
+    ("${text[0..s]}$open${text[s..e]}$close${text[e..text.len()]}", s + open.len(), e + open.len())
+}
+/// Takes markers of these lengths off, just outside the selection.
+priv fn md_outside(text: str, s: u64, e: u64, open: u64, close: u64) -> (str, u64, u64) {
+    ("${text[0..s - open]}${text[s..e]}${text[e + close..text.len()]}", s - open, e - open)
+}
+/// The same for markers at its ends.
+priv fn md_inside(text: str, s: u64, e: u64, open: u64, close: u64) -> (str, u64, u64) {
+    ("${text[0..s]}${text[s + open..e - close]}${text[e..text.len()]}", s, e - open - close)
+}
+priv fn md_wrap(text: str, from: u64, to: u64, open: str, close: str) -> (str, u64, u64) {
+    let (s, e) = md_trim(text, from, to)
+    let inner = text[s..e]
+    if text[0..s].ends_with(open) && text[e..text.len()].starts_with(close) { return md_outside(text, s, e, open.len(), close.len()) }
+    if inner.len() >= open.len() + close.len() && inner.starts_with(open) && inner.ends_with(close) { return md_inside(text, s, e, open.len(), close.len()) }
+    md_around(text, s, e, open, close)
+}
+/// Bold and italic share the star: italic over bold makes `***both***`, and each takes off only its own.
+priv fn md_stars(text: str, from: u64, to: u64, bold: bool) -> (str, u64, u64) {
+    let (s, e) = md_trim(text, from, to)
+    let before = text[0..s]
+    let inner = text[s..e]
+    let after = text[e..text.len()]
+    let mark: str = if bold { "**" } else { "*" }
+    let both = before.ends_with("***") && after.starts_with("***")
+    let over = !bold && before.ends_with("**") && after.starts_with("**")
+    if both || (before.ends_with(mark) && after.starts_with(mark) && !over) { return md_outside(text, s, e, mark.len(), mark.len()) }
+    let on = if bold { star_ends(inner, "**") } else { star_ends(inner, "***") || (star_ends(inner, "*") && !inner.starts_with("**") && !inner.ends_with("**")) }
+    if on { return md_inside(text, s, e, mark.len(), mark.len()) }
+    md_around(text, s, e, mark, mark)
+}
+priv fn star_ends(s: str, m: str) -> bool { s.len() >= 2 * m.len() && s.starts_with(m) && s.ends_with(m) }
+/// `[selection](url)` with `url` selected to be typed over; again, the markers go. Nothing selected:
+/// the word at the caret, or an empty `[](url)` after a space.
+priv fn md_link(text: str, s: u64, e: u64) -> (str, u64, u64) {
+    let before = text[0..s]
+    if before.ends_with("[") && text[e..text.len()].starts_with("](url)") { return md_outside(text, s, e, 1, 6) }
+    if text.is_empty() { return ("[](url)", 1, 1) }
+    // The url stands three bytes after the text's end: the bracket before it and "](".
+    if s < e { let d = md_around(text, s, e, "[", "](url)"); return (d.0.clone(), e + 3, e + 6) }
+    // At the very end after a word, Mattermost starts a new link instead.
+    if s == text.len() && !before.ends_with(" ") { return ("$text [](url)", s + 2, s + 2) }
+    let a: u64 = 0
+    if last_at(before, " ") is .Some(i) { a = i + 1 }
+    let b = at(text, " ", s) ?? text.len()
+    let d = md_around(text, a, b, "[", "](url)")
+    (d.0.clone(), b + 3, b + 6)
+}
+/// Where the line of `s` begins (its line break included) and where the line of `e` ends.
+priv fn md_span(text: str, s: u64, e: u64) -> (u64, u64) { (last_at(text[0..s], "\n") ?? 0, at(text, "\n", e) ?? text.len()) }
+/// Line markers (heading, quote, bullet): on every line the selection touches, or off when each has it.
+priv fn md_lines(text: str, s: u64, e: u64, mark: str) -> (str, u64, u64) {
+    let (a, b) = md_span(text, s, e)
+    let lines = text[a..b].clone()
+    // The selection starts on the text's first line: its marker is at the very start.
+    let first = !lines.starts_with("\n")
+    let breaks = lines.count("\n")
+    let has = breaks == lines.count("\n$mark") && (!first || lines.starts_with(mark))
+    let n = (if first { breaks + 1 } else { breaks }) * mark.len()
+    if has {
+        let skip: u64 = if first { mark.len() } else { 0 }
+        let body = lines[skip..lines.len()].clone().replace("\n$mark", "\n")
+        return ("${text[0..a]}$body${text[b..text.len()]}", if s > mark.len() { s - mark.len() } else { 0 }, if e > n { e - n } else { 0 })
+    }
+    let lead: str = if first { mark.clone() } else { "" }
+    ("${text[0..a]}$lead${lines.replace("\n", "\n$mark")}${text[b..text.len()]}", s + mark.len(), e + n)
+}
+/// "1. ", "2. " … on the selected lines, or off when each has a number (one digit, as Mattermost checks).
+priv fn md_numbered(text: str, s: u64, e: u64) -> (str, u64, u64) {
+    let (a, b) = md_span(text, s, e)
+    let lines = text[a..b].clone()
+    let first = !lines.starts_with("\n")
+    let has = true
+    let n: u64 = 0
+    let i: u64 = 0
+    for l in lines.split("\n") {
+        if i > 0 || first { n += 1; has = has && l.len() >= 3 && eb.digit(l.byte(0)) && l.byte(1) == '.' && l.byte(2) == ' ' }
+        i += 1
+    }
+    let out = text[0..a].clone()
+    i = 0
+    for l in lines.split("\n") {
+        if i > 0 { out.push("\n") }
+        if i == 0 && !first { out.push(l) } else if has { out.push(l[3..l.len()]) } else { out.push("${if first { i + 1 } else { i }}. $l") }
+        i += 1
+    }
+    out.push(text[b..text.len()])
+    if has { return (out, if s > 3 { s - 3 } else { 0 }, if e > 3 * n { e - 3 * n } else { 0 }) }
+    (out, s + 3, e + 3 * n)
+}
+
+// ---- Pasting --------------------------------------------------------------------------------------
+
+/// Deeper elements are read as if they were not there.
+const MAX_DEPTH: u64 = 64
+pub const MAX_HTML: u64 = 4194304
+const FORMATTING: [str; 21] = ["a", "b", "blockquote", "code", "del", "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "ol", "pre", "s", "strike", "strong", "table", "ul"]
+const VOID: [str; 14] = ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]
+const SKIPPED: [str; 6] = ["head", "noscript", "script", "style", "template", "title"]
+const BLOCKS: [str; 30] = [
+    "address", "article", "aside", "body", "center", "dd", "details", "dialog", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer",
+    "form", "header", "html", "li", "main", "nav", "p", "section", "summary", "tbody", "td", "tfoot", "th", "thead", "tr",
+]
+fn one_of(list: [str], x: str) -> bool { for y in list { if y == x { return true } }; false }
+
+/// A link pasted over selected text (bytes `from..to`) makes it a link. Over the "url" the link button left: just the address.
+pub fn link_paste(text: str, from: u64, to: u64, clip: str) -> Option<str> {
+    if from >= to || to > text.len() || !(clip.starts_with("http://") || clip.starts_with("https://")) { return .None }
+    let selected = text[from..to].clone()
+    if selected == "url" && text[0..from].ends_with("](") && std.text.matches_at(text, to, ")") { return .Some(clip.clone()) }
+    .Some("[$selected]($clip)")
+}
+/// Formatted HTML as markdown, GitHub's code as a code block; none when there is nothing to format.
+/// `before` and `after` are what stands around in the box.
+pub fn html_paste(html: str, plain: str, before: str, after: str) -> Option<str> {
+    if html.len() > MAX_HTML { return .None }
+    let d = parse(html)
+    if !formatted(d, 0) { return .None }
+    let headless = false
+    if find(d, 0, "table") is .Some(t) {
+        if github_code(attr(d[t], "class")) { return .Some("${if before.is_empty() { "" } else { "\n" }}```\n$plain\n```${if after.is_empty() { "" } else { "\n" }}") }
+        headless = find(d, t, "th").is_none()
+    }
+    let md = finish(render(d, d[0].kids))
+    if md.is_empty() { return .None }
+    .Some(if headless { "$md\n" } else { md })
+}
+/// The document in the clipboard's "HTML Format": its header says where it is.
+pub fn cf_html(data: [u8]) -> Option<str> {
+    let head = std.text.from_utf8_lossy(data[0..std.num.min(data.len, 1024)])
+    let a = place(head, "StartHTML:")
+    let b = place(head, "EndHTML:")
+    if a.is_none() || b.is_none() { a = place(head, "StartFragment:"); b = place(head, "EndFragment:") }
+    let (.Some(from), .Some(to)) = (a, b) else { return .None }
+    let end = std.num.min(to, data.len)
+    if from > end { return .None }
+    while end > from && data[end - 1] == 0 { end -= 1 }
+    .Some(std.text.from_utf8_lossy(data[from..end]))
+}
+fn place(head: str, k: str) -> Option<u64> {
+    for l in head.split("\n") {
+        if l.starts_with(k) { return .Some(std.text.parse_u64(l[k.len()..l.len()].trim()) catch { std.Malformed { .. } => { return .None }, std.Overflow { .. } => { return .None } }) }
+    }
+    .None
+}
+
+/// An element, or a text when `tag` is empty. All lie in one list, the first holds the document's own.
+struct El { tag: str = "", text: str = "", attrs: Vec<(str, str)> = [], kids: Vec<u64> = [] }
+
+fn attr_of(e: El, name: str) -> Option<str> { for a in e.attrs { if a.0 == name { return .Some(a.1.clone()) } }; .None }
+fn attr(e: El, name: str) -> str { attr_of(e, name) ?? "" }
+fn has_class(e: El, class: str) -> bool { for c in attr(e, "class").split(" ") { if c == class { return true } }; false }
+fn style_of(e: El, k: str) -> str {
+    for s in attr(e, "style").split(";") {
+        let c = eb.find_byte(s, ':', 0)
+        if c < s.len() && std.text.eq_ignore_ascii_case(s[0..c].trim(), k) { return std.text.ascii_lower_str(s[c + 1..s.len()].trim()) }
+    }
+    ""
+}
+/// Google Docs wraps everything in bold styled back to normal.
+fn undone(e: El) -> bool {
+    match e.tag {
+        "b" | "strong" => { let w = style_of(e, "font-weight"); w == "normal" || w == "400" }
+        "i" | "em" => style_of(e, "font-style") == "normal"
+        _ => false
+    }
+}
+fn formatted(d: [El], i: u64) -> bool {
+    if one_of(FORMATTING, d[i].tag) && !undone(d[i]) { return true }
+    for k in d[i].kids { if formatted(d, k) { return true } }
+    false
+}
+fn find(d: [El], i: u64, tag: str) -> Option<u64> {
+    if d[i].tag == tag { return .Some(i) }
+    for k in d[i].kids { if find(d, k, tag) is .Some(x) { return .Some(x) } }
+    .None
+}
+fn github_code(class: str) -> bool {
+    for p in ["js-", "blob-", "diff-"] {
+        let i: u64 = 0
+        while at(class, p, i) is .Some(k) {
+            let inside = false
+            if char_before(class, k) is .Some(c) { inside = eb.alnum(c.0) || c.0 == '_' }
+            if !inside && class.len() > k + p.len() { return true }
+            i = k + 1
+        }
+    }
+    false
+}
+
+fn parse(h: str) -> Vec<El> {
+    let d: Vec<El> = [El {}]
+    // The elements open now, the document first.
+    let open: Vec<u64> = [0]
+    let n = h.len()
+    let i: u64 = 0
+    while i < n {
+        let c: u8 = if i + 1 < n { h.byte(i + 1) } else { 0 }
+        if h.byte(i) != '<' || !(c == '!' || c == '?' || c == '/' || eb.letter(c)) {
+            let e = eb.find_byte(h, '<', i + 1)
+            hang(mut d, open, El { text: decode(h[i..e].clone()) })
+            i = e
+        } else if std.text.matches_at(h, i, "<!--") { i = if at(h, "-->", i + 4) is .Some(e) { e + 3 } else { n } }
+        else if c == '/' {
+            let e = eb.find_byte(h, '>', i + 2)
+            let tag = std.text.ascii_lower_str(h[i + 2..e].trim())
+            let k = open.len()
+            while k > 1 { k -= 1; if d[open[k]].tag == tag { open.truncate(k); break } }
+            i = e + 1
+        } else if !eb.letter(c) { i = eb.find_byte(h, '>', i) + 1 }
+        else {
+            let el = El {}
+            let (after, closed) = start_tag(h, i, mut el)
+            i = after
+            if one_of(SKIPPED, el.tag) {
+                let e = std.text.find_fold_from(h, "</${el.tag}", i) catch { std.NotFound { .. } => n }
+                i = eb.find_byte(h, '>', e) + 1
+                continue
+            }
+            while open.len() > 1 && ends(d[open[open.len() - 1]].tag, el.tag) { open.truncate(open.len() - 1) }
+            let leaf = closed || one_of(VOID, el.tag)
+            if leaf || open.len() <= MAX_DEPTH {
+                let k = hang(mut d, open, el)
+                if !leaf { open.push(k) }
+            }
+        }
+    }
+    d
+}
+fn hang(mut d: Vec<El>, open: [u64], e: El) -> u64 {
+    let k = d.len()
+    d[open[open.len - 1]].kids.push(k)
+    d.push(e.clone())
+    k
+}
+/// Whether an open element ends where `tag` begins, as HTML lets it go unclosed.
+fn ends(open: str, tag: str) -> bool {
+    match tag {
+        "li" => open == "li"
+        "tr" => open == "tr" || open == "td" || open == "th"
+        "td" | "th" => open == "td" || open == "th"
+        "p" | "div" | "ul" | "ol" | "table" | "pre" | "blockquote" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => open == "p"
+        _ => false
+    }
+}
+/// Reads the tag at byte `from` into `el`: where it ends, and whether it closes itself.
+fn start_tag(h: str, from: u64, mut el: El) -> (u64, bool) {
+    let n = h.len()
+    let i = from + 1
+    while i < n && (eb.letter(h.byte(i)) || eb.digit(h.byte(i)) || h.byte(i) == '-' || h.byte(i) == ':') { i += 1 }
+    el.tag = std.text.ascii_lower_str(h[from + 1..i].clone())
+    loop {
+        i = blanks(h, i)
+        if i >= n { return (n, false) }
+        if h.byte(i) == '>' { return (i + 1, false) }
+        if h.byte(i) == '/' { if i + 1 < n && h.byte(i + 1) == '>' { return (i + 2, true) }; i += 1; continue }
+        let s = i
+        while i < n && !std.text.is_ascii_space(h.byte(i)) && h.byte(i) != '=' && h.byte(i) != '>' && h.byte(i) != '/' { i += 1 }
+        let name = std.text.ascii_lower_str(h[s..i].clone())
+        let value: str = ""
+        i = blanks(h, i)
+        if i < n && h.byte(i) == '=' {
+            i = blanks(h, i + 1)
+            if i < n && (h.byte(i) == '"' || h.byte(i) == '\'') {
+                let e = eb.find_byte(h, h.byte(i), i + 1)
+                value = decode(h[i + 1..e].clone())
+                i = std.num.min(e + 1, n)
+            } else {
+                let v = i
+                while i < n && !std.text.is_ascii_space(h.byte(i)) && h.byte(i) != '>' { i += 1 }
+                value = decode(h[v..i].clone())
+            }
+        }
+        if name == "class" { value = value.replace("\n", " ").replace("\t", " ") }
+        el.attrs.push((name, value))
+    }
+}
+fn blanks(h: str, from: u64) -> u64 { let i = from; while i < h.len() && std.text.is_ascii_space(h.byte(i)) { i += 1 }; i }
+
+fn decode(s: str) -> str {
+    if !s.contains("&") { return s.clone() }
+    let out = std.text.Builder.new()
+    let i: u64 = 0
+    while i < s.len() {
+        let e = eb.find_byte(s, '&', i)
+        out.push_str(s[i..e])
+        i = e
+        if e == s.len() { break }
+        let c = eb.find_byte(s, ';', e)
+        if c < s.len() && c < e + 12 {
+            if entity(s[e + 1..c].clone()) is .Some(x) { let _ = out.push_scalar(x); i = c + 1; continue }
+        }
+        out.push_str("&")
+        i += 1
+    }
+    out.finish()
+}
+fn entity(name: str) -> Option<u32> {
+    match name {
+        "amp" => return .Some('&')
+        "lt" => return .Some('<')
+        "gt" => return .Some('>')
+        "quot" => return .Some('"')
+        "apos" => return .Some('\'')
+        "nbsp" => return .Some(0xA0)
+        _ => {}
+    }
+    if !name.starts_with("#") { return .None }
+    let hex = name.starts_with("#x") || name.starts_with("#X")
+    let digits = name[if hex { 2 } else { 1 }..name.len()].clone()
+    if digits.is_empty() { return .None }
+    let v: u64 = 0
+    for i in 0..digits.len() {
+        let b = digits.byte(i)
+        let x: u64 = if eb.digit(b) { (b - '0').to_u64() } else if hex && b >= 'a' && b <= 'f' { (b - 'a').to_u64() + 10 } else if hex && b >= 'A' && b <= 'F' { (b - 'A').to_u64() + 10 } else { return .None }
+        v = v * (if hex { 16 } else { 10 }) + x
+        if v > 0x10FFFF { return .None }
+    }
+    if v >= 0xD800 && v <= 0xDFFF { return .None }
+    .Some(v.to_u32())
+}
+
+/// Whether a space may follow: not at the start of a line, nor after another.
+fn mid_line(o: std.text.Builder) -> bool { let n = o.len(); n > 0 && o.byte(n - 1) != '\n' && o.byte(n - 1) != ' ' }
+fn trim_spaces(mut o: std.text.Builder) { let n = o.len(); while n > 0 && o.byte(n - 1) == ' ' { n -= 1 }; o.truncate(n) }
+fn spaced_start(s: str) -> bool { if char_at(s, 0) is .Some(c) { return eb.is_space(c) }; false }
+fn spaced_end(s: str) -> bool { if char_before(s, s.len()) is .Some(c) { return eb.is_space(c.0) }; false }
+fn trim_lines(s: str) -> str { std.text.trim_bytes(s) { b => b == '\n' || b == ' ' } }
+
+fn render(d: [El], kids: [u64]) -> str { let o = std.text.Builder.new(); for k in kids { node(d, k, mut o) }; o.finish() }
+/// Writes element `i` as Mattermost's web client (its Turndown) does.
+fn node(d: [El], i: u64, mut o: std.text.Builder) {
+    let e = d[i].clone()
+    if e.tag.is_empty() { write_text(mut o, e.text); return }
+    if attr_of(e, "data-mention") is .Some(name) { o.push_str("@$name"); return }
+    if e.tag == "a" && has_class(e, "mention-link") { if attr_of(e, "data-channel-mention") is .Some(name) { o.push_str("~$name"); return } }
+    match e.tag {
+        "br" => { trim_spaces(mut o); o.push_str("\n") }
+        "hr" => block(mut o, "* * *")
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => block(mut o, "${"#".repeat((e.tag.byte(1) - '0').to_u64())} ${one_line(render(d, e.kids))}")
+        "pre" => {
+            let lang: str = ""
+            if find(d, i, "code") is .Some(c) { for x in attr(d[c], "class").split(" ") { if lang.is_empty() && x.starts_with("language-") { lang = x[9..x.len()].clone() } } }
+            block(mut o, fence(raw_text(d, e.kids), lang))
+        }
+        "blockquote" => block(mut o, "> ${finish(render(d, e.kids)).replace("\n", "\n> ")}")
+        "ul" | "ol" => block(mut o, list(d, e))
+        "table" => block(mut o, table(d, i))
+        "del" | "s" | "strike" => wrap(mut o, render(d, e.kids), "~~")
+        "code" => code_span(mut o, raw_text(d, e.kids))
+        "a" => link(mut o, render(d, e.kids), attr(e, "href").trim())
+        "input" => if std.text.eq_ignore_ascii_case(attr(e, "type"), "checkbox") { o.push_str(if attr_of(e, "checked").is_some() { "[x] " } else { "[ ] " }) }
+        "img" => {}
+        _ => {
+            if e.tag == "div" && has_class(e, "post-code") { post_code(d, i, mut o); return }
+            if !undone(e) {
+                if e.tag == "b" || e.tag == "strong" { wrap(mut o, render(d, e.kids), "**"); return }
+                if e.tag == "i" || e.tag == "em" { wrap(mut o, render(d, e.kids), "*"); return }
+            }
+            if one_of(BLOCKS, e.tag) { block(mut o, render(d, e.kids)) } else { for k in e.kids { node(d, k, mut o) } }
+        }
+    }
+}
+/// A code block copied out of Mattermost itself.
+fn post_code(d: [El], i: u64, mut o: std.text.Builder) {
+    let rows: Vec<str> = []
+    code_lines(d, i, mut rows)
+    let code = std.text.join(rows, "\n")
+    if rows.is_empty() { if find(d, i, "code") is .Some(c) { code = raw_text(d, d[c].kids) } }
+    let label: str = ""
+    if with_class(d, i, "post-code__language") is .Some(l) { label = eb.lower(raw_text(d, d[l].kids).trim()) }
+    block(mut o, fence(code, label))
+}
+fn code_lines(d: [El], i: u64, mut rows: Vec<str>) {
+    for k in d[i].kids { if has_class(d[k], "post-code__line") { rows.push(raw_text(d, d[k].kids)) } else { code_lines(d, k, mut rows) } }
+}
+fn with_class(d: [El], i: u64, class: str) -> Option<u64> {
+    for k in d[i].kids {
+        if has_class(d[k], class) { return .Some(k) }
+        if with_class(d, k, class) is .Some(x) { return .Some(x) }
+    }
+    .None
+}
+fn raw_text(d: [El], kids: [u64]) -> str { let o = std.text.Builder.new(); raw_into(d, kids, mut o); o.finish() }
+fn raw_into(d: [El], kids: [u64], mut o: std.text.Builder) { for k in kids { if d[k].tag == "br" { o.push_str("\n") } else { o.push_str(d[k].text); raw_into(d, d[k].kids, mut o) } } }
+
+fn write_text(mut o: std.text.Builder, t: str) {
+    let s = std.text.Builder.new()
+    let gap = !mid_line(o)
+    let first = true
+    for c in t.chars() {
+        let v: u32 = c
+        if v == ' ' || v == '\t' || v == '\n' || v == '\r' || v == 12 {
+            if !(gap && (!first || o.len() > 0)) { s.push_str(" ") }
+            gap = true
+        } else { let _ = s.push_scalar(v); gap = false }
+        first = false
+    }
+    o.push_str(escape(s.finish()))
+}
+/// So that the text's own marks are not read as markdown.
+fn escape(t: str) -> str {
+    let o = std.text.Builder.new()
+    for c in t.chars() {
+        let v: u32 = c
+        if v == '\\' || v == '*' || v == '`' || v == '[' || v == ']' || v == '_' { o.push_str("\\") }
+        let _ = o.push_scalar(v)
+    }
+    let s = o.finish()
+    let n = s.len()
+    let digits: u64 = 0
+    while digits < n && eb.digit(s.byte(digits)) { digits += 1 }
+    let hashes: u64 = 0
+    while hashes < n && s.byte(hashes) == '#' { hashes += 1 }
+    if (hashes >= 1 && hashes <= 6 && std.text.matches_at(s, hashes, " ")) || s.starts_with("-") || s.starts_with("=") || s.starts_with(">") || s.starts_with("+ ") || s.starts_with("~~~") { return "\\$s" }
+    if digits > 0 && std.text.matches_at(s, digits, ". ") { return "${s[0..digits]}\\${s[digits..n]}" }
+    s
+}
+fn block(mut o: std.text.Builder, inner: str) {
+    let s = trim_lines(inner)
+    if s.is_empty() { return }
+    trim_spaces(mut o)
+    o.push_str("\n\n")
+    o.push_str(s)
+    o.push_str("\n\n")
+}
+fn wrap(mut o: std.text.Builder, inner: str, mark: str) {
+    let core = inner.trim().clone()
+    if core.is_empty() { write_text(mut o, inner); return }
+    if spaced_start(inner) && mid_line(o) { o.push_str(" ") }
+    o.push_str("$mark$core$mark")
+    if spaced_end(inner) { o.push_str(" ") }
+}
+fn code_span(mut o: std.text.Builder, code: str) {
+    if code.is_empty() { return }
+    let c = code.replace("\r", " ").replace("\n", " ")
+    let ticks = "`".repeat(longest_run(c) + 1)
+    let pad = if c.starts_with("`") || c.ends_with("`") { " " } else { "" }
+    o.push_str("$ticks$pad$c$pad$ticks")
+}
+fn link(mut o: std.text.Builder, inner: str, href: str) {
+    if href.is_empty() || href.starts_with("javascript:") { wrap(mut o, inner, ""); return }
+    let label = one_line(inner)
+    let to = href.replace("(", "\\(").replace(")", "\\)")
+    if spaced_start(inner) && mid_line(o) { o.push_str(" ") }
+    o.push_str(if label.is_empty() { to } else { "[$label]($to)" })
+    if spaced_end(inner) { o.push_str(" ") }
+}
+fn list(d: [El], e: El) -> str {
+    let n = std.text.parse_i64(attr(e, "start").trim()) catch { std.Malformed { .. } => 1, std.Overflow { .. } => 1 }
+    n = std.num.min(std.num.max(n, -999999999), 999999999)
+    let items: Vec<str> = []
+    for k in e.kids {
+        if d[k].tag.is_empty() { continue }
+        if d[k].tag != "li" {
+            let inner = finish(render(d, [k]))
+            if !inner.is_empty() { items.push("    ${inner.replace("\n", "\n    ")}") }
+            continue
+        }
+        let mark = if e.tag == "ol" { "$n.  " } else { "-   " }
+        n += 1
+        items.push("$mark${item_body(d, d[k].kids).replace("\n", "\n    ")}")
+    }
+    std.text.join(items, "\n")
+}
+/// A list at an item's end follows its text without an empty line.
+fn item_body(d: [El], kids: [u64]) -> str {
+    let end = kids.len
+    while end > 0 && d[kids[end - 1]].tag.is_empty() && d[kids[end - 1]].text.trim().is_empty() { end -= 1 }
+    if end > 0 {
+        let last = d[kids[end - 1]].clone()
+        if last.tag == "ul" || last.tag == "ol" { return "${finish(render(d, kids[0..end - 1]))}\n${list(d, last)}" }
+    }
+    finish(render(d, kids[0..end]))
+}
+fn table(d: [El], i: u64) -> str {
+    let rows: Vec<Vec<str>> = []
+    collect_rows(d, i, mut rows)
+    let cols: u64 = 0
+    for r in rows { cols = std.num.max(cols, r.len()) }
+    if cols == 0 { return "" }
+    // One endless row among many short ones must not fill the memory with empty cells.
+    let full = cols * rows.len() <= 1000000
+    let o = std.text.Builder.new()
+    for k in 0..rows.len() {
+        o.push_str(if k == 0 { "|" } else { "\n|" })
+        for c in 0..if full { cols } else { rows[k].len() } { o.push_str(" "); if c < rows[k].len() { o.push_str(rows[k][c]) }; o.push_str(" |") }
+        if k == 0 { o.push_str("\n|"); for _ in 0..cols { o.push_str(" --- |") } }
+    }
+    o.finish()
+}
+fn collect_rows(d: [El], i: u64, mut rows: Vec<Vec<str>>) {
+    for k in d[i].kids {
+        match d[k].tag {
+            "tr" => {
+                let row: Vec<str> = []
+                for c in d[k].kids { if d[c].tag == "td" || d[c].tag == "th" { row.push(one_line(finish(render(d, d[c].kids))).replace("|", "\\|")) } }
+                rows.push(row)
+            }
+            "thead" | "tbody" | "tfoot" => collect_rows(d, k, mut rows)
+            _ => {}
+        }
+    }
+}
+fn fence(code: str, lang: str) -> str {
+    let c = if code.ends_with("\n") { code[0..code.len() - 1].clone() } else { code.clone() }
+    let ticks = "`".repeat(std.num.max(longest_run(c) + 1, 3))
+    "$ticks$lang\n$c\n$ticks"
+}
+/// The longest run of backticks.
+fn longest_run(s: str) -> u64 {
+    let best: u64 = 0
+    let n: u64 = 0
+    for i in 0..s.len() { if s.byte(i) == '`' { n += 1; best = std.num.max(best, n) } else { n = 0 } }
+    best
+}
+fn one_line(s: str) -> str {
+    let out: Vec<str> = []
+    for l in s.split("\n") { let t = l.trim(); if !t.is_empty() { out.push(t.clone()) } }
+    std.text.join(out, " ")
+}
+/// One empty line at most between blocks, except in code.
+fn finish(md: str) -> str {
+    let o = std.text.Builder.new()
+    let code = false
+    let blank = false
+    for line in md.split("\n") {
+        if line.trim_start().starts_with("```") { code = !code }
+        let l = if code { line.clone() } else { line.trim_end() }
+        if !code && l.is_empty() && blank { continue }
+        blank = l.is_empty()
+        o.push_str(l)
+        o.push_str("\n")
+    }
+    trim_lines(o.finish())
+}
+
+test "the formatting buttons put the markers on and off as Mattermost" {
+    let cases: [(str, u64, u64, str, str, u64, u64); 40] = [
+        ("say hi", 4, 6, "bold", "say **hi**", 6, 8),
+        ("say **hi**", 6, 8, "bold", "say hi", 4, 6),
+        ("x", 0, 0, "code", "``x", 1, 1),
+        ("a\nb", 2, 3, "quote", "a\n> b", 4, 5),
+        ("привет", 2, 4, "italic", "п*р*ивет", 3, 5),
+        ("say **hi**", 4, 10, "bold", "say hi", 4, 6),
+        ("say *hi*", 4, 8, "italic", "say hi", 4, 6),
+        ("say `hi`", 4, 8, "code", "say hi", 4, 6),
+        ("hi **bold**", 9, 9, "bold", "hi bold", 7, 7),
+        ("~~gone~~ x", 4, 4, "strike", "gone x", 2, 2),
+        ("hi ", 3, 3, "bold", "hi ****", 5, 5),
+        ("say **hi**", 4, 10, "italic", "say ***hi***", 5, 11),
+        ("say hi ", 3, 7, "bold", "say **hi** ", 6, 8),
+        ("Jalebi Fafda & Sambharo", 7, 12, "bold", "Jalebi **Fafda** & Sambharo", 9, 14),
+        ("Jalebi **Fafda** & Sambharo", 9, 14, "italic", "Jalebi ***Fafda*** & Sambharo", 10, 15),
+        ("Jalebi ***Fafda*** & Sambharo", 10, 15, "italic", "Jalebi **Fafda** & Sambharo", 9, 14),
+        ("Jalebi ***Fafda*** & Sambharo", 10, 15, "bold", "Jalebi *Fafda* & Sambharo", 8, 13),
+        ("brown\nfox\njumps\nover lazy dog", 8, 15, "heading", "brown\n### fox\n### jumps\nover lazy dog", 12, 23),
+        ("brown\n### fox\n### jumps\nover lazy dog", 12, 23, "heading", "brown\nfox\njumps\nover lazy dog", 8, 15),
+        ("### brown\n### fox\n### jumps\nover lazy dog", 1, 23, "heading", "brown\nfox\njumps\nover lazy dog", 0, 11),
+        ("brown\nfox\njumps\nover lazy dog", 5, 14, "heading", "### brown\n### fox\n### jumps\nover lazy dog", 9, 26),
+        ("> brown fox", 9, 11, "quote", "brown fox", 7, 9),
+        ("- brown fox - jumps", 0, 0, "bullets", "brown fox - jumps", 0, 0),
+        ("brown\nfox jumps", 0, 10, "numbers", "1. brown\n2. fox jumps", 3, 16),
+        ("brown\nfox jumps", 5, 6, "numbers", "1. brown\n2. fox jumps", 8, 12),
+        ("0. brown\n1. fox jumps", 0, 13, "numbers", "brown\nfox jumps", 0, 7),
+        ("0. brown\n1. fox jumps", 0, 0, "numbers", "brown\n1. fox jumps", 0, 0),
+        ("", 0, 0, "link", "[](url)", 1, 1),
+        ("see docs now", 4, 8, "link", "see [docs](url) now", 11, 14),
+        ("see [docs](url) now", 5, 9, "link", "see docs now", 4, 8),
+        ("see docs now", 6, 6, "link", "see [docs](url) now", 11, 14),
+        ("see docs", 8, 8, "link", "see docs [](url)", 10, 10),
+        ("a word here", 2, 6, "strike", "a ~~word~~ here", 4, 8),
+        ("a ~~word~~ here", 4, 8, "strike", "a word here", 2, 6),
+        ("a\nb", 0, 3, "code", "```\na\nb\n```", 4, 7),
+        ("```\na\nb\n```", 4, 7, "code", "a\nb", 0, 3),
+        ("ж", 1, 900, "bold", "**ж**", 2, 4),
+        ("", 0, 0, "numbers", "1. ", 3, 3),
+        ("", 0, 0, "bullets", "- ", 2, 2),
+        ("x", 1, 1, "none", "x", 1, 1)
+    ]
+    for c in cases {
+        let d = format_md(c.0, c.1, c.2, c.3)
+        assert "${c.0} ${c.3}: ${d.0} ${d.1}..${d.2}" == "${c.0} ${c.3}: ${c.4} ${c.5}..${c.6}"
+    }
+}
+
+fn md_of(h: str) -> str { html_paste(h, "", "", "") ?? "NONE" }
+test "tables and links paste as in Mattermost" {
+    let table = "| test | test |\n| --- | --- |\n| test | test |"
+    assert md_of("<table><tr><td>test</td><td>test</td></tr><tr><td>test</td><td>test</td></tr></table>") == "$table\n"
+    let headed = "<table><tr><th>test</th><th>test</th></tr><tr><td>test</td><td>test</td></tr></table>"
+    assert md_of(headed) == table
+    assert md_of("<style><!--td {border: 1px solid #cccccc;}--></style>\n$headed\n") == table
+    assert md_of("<a href=\"https://test.domain\">link text</a>") == "[link text](https://test.domain)"
+    assert md_of("<table><col width=64><tr><td>a|b<td>c</tr><tr><td>1</table>") == "| a\\|b | c |\n| --- | --- |\n| 1 |  |\n"
+    let gh = "<table class=\"highlight tab-size js-file-line-container\"><tr><td>x</td></tr></table>"
+    assert html_paste(gh, "x", "te", "st") is .Some(s) && s == "\n```\nx\n```\n"
+    assert github_code("blob-code x") && github_code("a diff-x") && !github_code("myjs-x") && !github_code("js-")
+}
+test "a link pasted over selected text wraps it" {
+    let url = "https://example.com/"
+    assert (link_paste("test", 0, 4, url) ?? "") == "[test](https://example.com/)"
+    assert link_paste("test", 0, 0, url).is_none() && link_paste("test", 0, 4, "not a url").is_none()
+    assert (link_paste("[test](url)", 7, 10, url) ?? "") == url
+    assert (link_paste("[test](url)", 7, 9, url) ?? "") == "[ur](https://example.com/)"
+}
+test "only HTML with formatting becomes markdown" {
+    for h in ["<span style=\"color: red\">a * b</span>", "<p>a paragraph</p><div>a division</div>", "<b style=\"font-weight:normal\"><span>plain text</span></b>", "<i style=\"font-style:normal\">plain text</i>", ""] { assert md_of(h) == "NONE" }
+    assert md_of("<b style=\"font-weight:normal\" id=\"docs-internal-guid-1\"><p>plain <em>emphasized</em> text</p></b>") == "plain *emphasized* text"
+    assert md_of("<p>a <s>struck</s> word</p>") == "a ~~struck~~ word"
+    assert md_of("<pre><code class=\"language-js\">const a = 1;\nconsole.log(a);</code></pre>") == "```js\nconst a = 1;\nconsole.log(a);\n```"
+    assert md_of("<ul><li><input type=\"checkbox\" checked>done</li><li><input type=\"checkbox\">todo</li></ul>") == "-   [x] done\n-   [ ] todo"
+    assert md_of("<h2>A heading</h2>") == "## A heading"
+    assert md_of("<p>Some <strong>bold</strong> and <em>italic</em> and <del>struck</del> and <code>code</code></p>") == "Some **bold** and *italic* and ~~struck~~ and `code`"
+    assert md_of("<ol start=\"3\"><li>a<ul><li>b</li></ul></li><li>c</li></ol>") == "3.  a\n    -   b\n4.  c"
+    assert md_of("<p>x&amp;y &#1078; &lt;b&gt; &bad;</p><hr><p>1. z</p>") == "x&y ж <b> &bad;\n\n* * *\n\n1\\. z"
+    assert md_of("<blockquote><p>a quote</p></blockquote>") == "> a quote"
+    assert md_of("<blockquote><p>one</p><p>two</p></blockquote>") == "> one\n>\n> two"
+    assert md_of("<ul>\n<li>one</li>\n<li>two\n<ul>\n<li>nested</li>\n</ul>\n</li>\n</ul>") == "-   one\n-   two\n    -   nested"
+    assert md_of("<div class=\"post-code post-code--wrap\"><div class=\"hljs\"><code>use a ``` fence</code></div></div>") == "````\nuse a ``` fence\n````"
+    assert md_of("<p>Thanks <strong>a lot</strong> <span data-mention=\"alex.morgan\">@Alex Morgan</span></p>") == "Thanks **a lot** @alex.morgan"
+    assert md_of("<p>A <b>bold</b> <a class=\"mention-link\" data-channel-mention=\"town-square\">~Town Square</a></p>") == "A **bold** ~town-square"
+    assert md_of("<p>A <strong>bold</strong> thing and 2 * 3 and a_b</p>") == "A **bold** thing and 2 \\* 3 and a\\_b"
+}
+test "broken HTML never stops the program" {
+    let s: str = ""
+    for _ in 0..3000 { s.push("<ul><li>") }
+    assert md_of("${s}x").contains("x")
+    for h in ["<", "<a", "<a href=", "<a href=\"", "</", "<!--", "<!x", "&", "&#;", "&#xFFFFFFFF;", "&#99999999999;", "<table><tr><td>", "<ul><li>", "<b>жир", "<a href='x'>я</a", "<p><b>a</p></b>", "<a =x>ы", "<style>я"] { let _ = md_of(h) }
+}
+test "the clipboard's HTML is read by its header" {
+    let doc = "<html><body><!--StartFragment--><b>x</b><!--EndFragment--></body></html>"
+    let data = "Version:0.9\r\nStartHTML:0000000105\r\nEndHTML:0000000177\r\nStartFragment:0000000131\r\nEndFragment:0000000141\r\n$doc"
+    assert (cf_html(std.bytes.of_str(data)) ?? "") == doc
+    for x in ["Version:0.9\r\nStartHTML:9999\r\nEndHTML:99999\r\n", "garbage", ""] { assert cf_html(std.bytes.of_str(x)).is_none() }
+}

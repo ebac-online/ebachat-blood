@@ -1,0 +1,472 @@
+/// Texts in the user's language: Mattermost's English is the key, `assets/i18n/*.json` holds the rest.
+namespace eb
+
+pub struct Lang {
+    code: str = "en"
+    texts: Map<str, str> = Map.new<str, str>()
+    lists: Map<str, Vec<str>> = Map.new<str, Vec<str>>()
+    /// "minute.one" and so on; "s:minute.one" for the short form.
+    ago: Map<str, str> = Map.new<str, str>()
+}
+
+pub const LOCALES: [str; 29] = ["bg", "cs", "da", "de", "en", "en-AU", "es", "fa", "fi", "fr", "hr", "hu", "it", "ja", "ko", "lt", "nb-NO", "nl",
+    "pl", "pt", "pt-BR", "ro", "ru", "sv", "tr", "uk", "vi", "zh-CN", "zh-TW"]
+
+/// The language's texts, English for one we don't have.
+pub fn Lang.load(code: str) -> Lang needs { Io } {
+    let known = false
+    for l in LOCALES { if l == code { known = true } }
+    let name = if known { code.clone() } else { "en" }
+    let l = Lang { code: name.clone() }
+    let d = js.doc(asset("i18n/${name}.json"))
+    if js.root(d) is .Some(r) {
+        if r.is_object() {
+            let it = r.fields()
+            while it.next(r) is .Some(e) {
+                let k = e.key_str()
+                if e.value.as_str() is .Some(s) { l.texts.insert(k, s) }
+                else if e.value.is_array() { l.lists.insert(k, js.list(e.value)) }
+                else if e.value.is_object() && (k == "@ago" || k == "@agoShort") {
+                    let short = if k == "@agoShort" { "s:" } else { "" }
+                    let units = e.value.fields()
+                    while units.next(e.value) is .Some(unit) {
+                        if !unit.value.is_object() { continue }
+                        let forms = unit.value.fields()
+                        while forms.next(unit.value) is .Some(f) {
+                            if f.value.as_str() is .Some(s) { l.ago.insert("${short}${unit.key_str()}.${f.key_str()}", s) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    l
+}
+
+/// The text in this language, the English itself when there is no translation.
+pub fn Lang.tr(l: Lang, en: str) -> view str from { l, en } { if l.texts.get_view_str(en) is .Some(s) { s } else { en } }
+pub fn Lang.has(l: Lang, en: str) -> bool { l.texts.get_view_str(en).is_some() }
+
+priv fn Lang.pick(l: Lang, list: str, i: u32) -> str {
+    if l.lists.get_view_str(list) is .Some(v) { return v.get_cloned(i.to_u64()) ?? "" }
+    ""
+}
+
+/// The CLDR plural category.
+pub fn Lang.plural(l: Lang, n: i64) -> str {
+    let m = if n < 0 { 0 - n } else { n }
+    let n10 = m % 10
+    let n100 = m % 100
+    let few = n10 >= 2 && n10 <= 4 && !(n100 >= 12 && n100 <= 14)
+    let base = if l.code.len() > 2 && l.code != "pt-BR" { l.code[0..2].clone() } else { l.code.clone() }
+    match base {
+        "ja" | "ko" | "zh" | "vi" => "other"
+        "fr" | "fa" | "pt-BR" => if n == 0 || n == 1 { "one" } else { "other" }
+        "ru" | "uk" => if n10 == 1 && n100 != 11 { "one" } else if few { "few" } else { "many" }
+        "pl" => if n == 1 { "one" } else if few { "few" } else { "many" }
+        "hr" => if n10 == 1 && n100 != 11 { "one" } else if few { "few" } else { "other" }
+        "cs" => if n == 1 { "one" } else if n >= 2 && n <= 4 { "few" } else { "other" }
+        "lt" => if n100 >= 11 && n100 <= 19 { "other" } else if n10 == 1 { "one" } else if n10 >= 2 { "few" } else { "other" }
+        "ro" => if n == 1 { "one" } else if n == 0 || (n100 >= 2 && n100 <= 19) { "few" } else { "other" }
+        _ => if n == 1 { "one" } else { "other" }
+    }
+}
+
+/// An ICU message: `{name}`, `{n, plural, one {…} other {…}}`, `{x, select, …}`.
+pub fn Lang.fmt(l: Lang, en: str, args: [(str, str)]) -> str {
+    let out = std.bytes.Bytes.new()
+    l.icu(l.tr(en), args, "", false, mut out, 0)
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// The end of the braces opened at `open`.
+priv fn closing(s: str, open: u64) -> Option<u64> {
+    let depth: u64 = 0
+    for i in open..s.len() {
+        let c = s.byte(i)
+        if c == '{' { depth += 1 }
+        else if c == '}' {
+            depth -= 1
+            if depth == 0 { return .Some(i) }
+        }
+    }
+    .None
+}
+
+priv fn Lang.icu(l: Lang, msg: str, args: [(str, str)], number: str, hash: bool, mut out: std.bytes.Bytes, deep: u32) {
+    if deep > 8 { return }
+    let i: u64 = 0
+    while i < msg.len() {
+        let c = msg.byte(i)
+        if c == '{' {
+            let .Some(end) = closing(msg, i) else {
+                out.push_str(msg[i..msg.len()])
+                return
+            }
+            l.argument(msg[i + 1..end], args, mut out, deep)
+            i = end + 1
+            continue
+        }
+        if c == '#' && hash { out.push_str(number) }
+        else if c == '\'' && i + 1 < msg.len() && msg.byte(i + 1) == '\'' { out.push_byte('\''); i += 1 }
+        else { out.push_byte(c) }
+        i += 1
+    }
+}
+
+priv fn Lang.argument(l: Lang, inner: str, args: [(str, str)], mut out: std.bytes.Bytes, deep: u32) {
+    let c1 = find_byte(inner, ',', 0)
+    let name = inner[0..c1].trim()
+    let value = ""
+    for a in args { if a.0 == name { value = a.1.clone() } }
+    let kind = ""
+    let c2 = inner.len()
+    if c1 < inner.len() {
+        c2 = find_byte(inner, ',', c1 + 1)
+        kind = inner[c1 + 1..c2].trim()
+    }
+    if (kind != "plural" && kind != "select") || c2 >= inner.len() {
+        out.push_str(value)
+        return
+    }
+    let n = std.num.parse_i64(value) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
+    let want = if kind == "plural" { l.plural(n) } else { value.clone() }
+    let exact = "=${n}"
+    // The chosen option's text; "other" is the fallback.
+    let from: u64 = 0
+    let to: u64 = 0
+    let rank: u32 = 0
+    let i = c2 + 1
+    while i < inner.len() {
+        let open = find_byte(inner, '{', i)
+        if open >= inner.len() { break }
+        let .Some(close) = closing(inner, open) else { break }
+        let sel = inner[i..open].trim()
+        let r: u32 = if kind == "plural" && sel == exact { 3 } else if sel == want { 2 } else if sel == "other" { 1 } else { 0 }
+        if r > rank { rank = r; from = open + 1; to = close }
+        i = close + 1
+    }
+    if rank > 0 { l.icu(inner[from..to], args, value, kind == "plural", mut out, deep + 1) }
+}
+
+/// The first `b` in `s` from `at`, or its length.
+pub fn find_byte(s: str, b: u8, at: u64) -> u64 {
+    for i in at..s.len() { if s.byte(i) == b { return i } }
+    s.len()
+}
+
+/// Drops `<b>`-like tags.
+pub fn untag(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0
+    while i < s.len() {
+        let c = s.byte(i)
+        if c == '<' {
+            let j = i + 1
+            while j < s.len() && (letter(s.byte(j)) || s.byte(j) == '/') { j += 1 }
+            if j > i + 1 && j < s.len() && s.byte(j) == '>' { i = j + 1; continue }
+        }
+        out.push_byte(c)
+        i += 1
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+pub fn letter(b: u8) -> bool { (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') }
+pub fn digit(b: u8) -> bool { b >= '0' && b <= '9' }
+
+// ---- Dates --------------------------------------------------------------------------------------
+
+/// A moment on the user's clock.
+@derive(Copy)
+pub struct Time {
+    /// Days since 1970-01-01, on that clock.
+    day: i64 = 0
+    year: i64 = 1970
+    /// 1..12
+    month: u32 = 1
+    mday: u32 = 1
+    /// 0 is Sunday.
+    wday: u32 = 4
+    hour: u32 = 0
+    min: u32 = 0
+    sec: u32 = 0
+}
+
+/// A moment `ms` on a clock `offset` seconds ahead of UTC.
+pub fn Time.at(ms: i64, offset: i64) -> Time {
+    let s = floor_div(ms, 1000) + offset
+    let day = floor_div(s, 86400)
+    let rest = (s - day * 86400).to_u32()
+    let t = Time.of_day(day)
+    Time { hour: rest / 3600, min: (rest / 60) % 60, sec: rest % 60, ..t }
+}
+/// Midnight of a day.
+pub fn Time.of_day(day: i64) -> Time {
+    // Howard Hinnant's civil_from_days.
+    let z = day + 719468
+    let era = floor_div(z, 146097)
+    let doe = z - era * 146097
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    let mp = (5 * doy + 2) / 153
+    let m = if mp < 10 { mp + 3 } else { mp - 9 }
+    let y = yoe + era * 400 + (if m <= 2 { 1 } else { 0 })
+    Time { day, year: y, month: m.to_u32(), mday: (doy - (153 * mp + 2) / 5 + 1).to_u32(), wday: (day + 4 - floor_div(day + 4, 7) * 7).to_u32() }
+}
+/// The day number of a date.
+pub fn day_of(year: i64, month: u32, mday: u32) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year }
+    let era = floor_div(y, 400)
+    let yoe = y - era * 400
+    let m = month.to_i64()
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + mday.to_i64() - 1
+    era * 146097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719468
+}
+pub fn floor_div(a: i64, b: i64) -> i64 {
+    let q = a / b
+    if a % b != 0 && (a < 0) != (b < 0) { q - 1 } else { q }
+}
+
+pub fn pad2(n: u32) -> str { if n < 10 { "0${n}" } else { "$n" } }
+
+priv fn Lang.date(l: Lang, pattern: str, fallback: str, t: Time, month: str, day: str) -> str {
+    let p = l.tr(pattern)
+    let s = if p == pattern { fallback.clone() } else { p.to_owned() }
+    s.replace("{M}", month).replace("{dd}", pad2(t.mday)).replace("{d}", day).replace("{y}", "${t.year}")
+}
+/// "October 15", with the year when asked.
+pub fn Lang.month_day(l: Lang, t: Time, with_year: bool) -> str {
+    let m = l.pick("@months", t.month - 1)
+    if with_year { l.date("@mdy", "{M} {d}, {y}", t, m, "${t.mday}") } else { l.date("@md", "{M} {d}", t, m, "${t.mday}") }
+}
+/// The same with a two-digit day.
+pub fn Lang.padded_month_day(l: Lang, t: Time, with_year: bool) -> str {
+    let m = l.pick("@months", t.month - 1)
+    if with_year { l.date("@mdy", "{M} {d}, {y}", t, m, pad2(t.mday)) } else { l.date("@md", "{M} {d}", t, m, pad2(t.mday)) }
+}
+pub fn Lang.short_month_day(l: Lang, t: Time, with_year: bool) -> str {
+    let m = l.pick("@smonths", t.month - 1)
+    if with_year { l.date("@smdy", "{M} {d}, {y}", t, m, "${t.mday}") } else { l.date("@smd", "{M} {d}", t, m, "${t.mday}") }
+}
+pub fn Lang.weekday(l: Lang, t: Time) -> str { l.pick("@wdays", t.wday) }
+pub fn Lang.short_weekday(l: Lang, t: Time) -> str { l.pick("@sdays", t.wday) }
+/// "MO", for a calendar's head.
+pub fn Lang.calendar_weekday(l: Lang, t: Time) -> str {
+    let s = l.short_weekday(t)
+    let out: Vec<u8> = []
+    let n: u64 = 0
+    for c in s.chars() { if n < 2 { let _ = out.push_scalar(c); n += 1 } }
+    upper(std.text.from_utf8_lossy(out))
+}
+pub fn Lang.month_year(l: Lang, t: Time) -> str { l.date("@my", "{M} {y}", t, l.pick("@ymonths", t.month - 1), "${t.mday}") }
+pub fn Lang.numeric_date(l: Lang, t: Time) -> str {
+    let p = l.tr("@ndmy")
+    let s = if p == "@ndmy" { "{M}/{d}/{y}" } else { p.to_owned() }
+    s.replace("{dd}", pad2(t.mday)).replace("{d}", "${t.mday}").replace("{MM}", pad2(t.month)).replace("{M}", "${t.month}").replace("{y}", "${t.year}")
+}
+priv fn Lang.clock(l: Lang, t: Time, key: str, fallback: str, h24: bool) -> str {
+    let h12 = if t.hour % 12 == 0 { 12u32 } else { t.hour % 12 }
+    let hour = if h24 { t.hour } else { h12 }
+    let p = l.tr(key)
+    let s = if p == key { fallback.clone() } else { p.to_owned() }
+    s.replace("{hh}", pad2(hour)).replace("{h}", "$hour").replace("{m}", pad2(t.min)).replace("{s}", pad2(t.sec)).replace("{a}", l.pick("@ampm", if t.hour >= 12 { 1 } else { 0 }))
+}
+/// "4:07 PM" or "16:07".
+pub fn Lang.time_hm(l: Lang, t: Time, h24: bool) -> str {
+    if h24 { l.clock(t, "@hm24", "{hh}:{m}", true) } else { l.clock(t, "@hm12", "{h}:{m} {a}", false) }
+}
+/// "Tuesday, October 15, 2024 at 4:07:09 PM".
+pub fn Lang.full_date_time(l: Lang, t: Time, h24: bool) -> str {
+    let date = l.date("@wdmy", "{w}, {M} {d}, {y}", t, l.pick("@wmonths", t.month - 1), "${t.mday}").replace("{w}", l.pick("@weekdays", t.wday))
+    let time = if h24 { l.clock(t, "@t24", "{hh}:{m}:{s}", true) } else { l.clock(t, "@t12", "{h}:{m}:{s} {a}", false) }
+    l.fmt("{relativeOrDate} at {time}", [("relativeOrDate", date), ("time", time)])
+}
+/// "Oct 05, 2024" and "04:07 PM".
+pub fn Lang.short_date_time(l: Lang, t: Time, h24: bool) -> (str, str) {
+    let date = l.date("@sdmy", "{M} {dd}, {y}", t, l.pick("@smonths", t.month - 1), "${t.mday}")
+    let time = if h24 { l.clock(t, "@hhm24", "{hh}:{m}", true) } else { l.clock(t, "@hhm12", "{hh}:{m} {a}", false) }
+    (date, time)
+}
+/// "Today at 4:07 PM", "Monday at …", "October 15 at …".
+pub fn Lang.date_at(l: Lang, t: Time, now: Time, h24: bool, edited: bool) -> str {
+    let days = now.day - t.day
+    let date = if days == 0 { l.tr(if edited { "today" } else { "Today" }).to_owned() }
+        else if days == 1 { l.tr(if edited { "yesterday" } else { "Yesterday" }).to_owned() }
+        else if days >= 2 && days <= 6 { l.weekday(t) }
+        else { l.month_day(t, !edited && t.year != now.year) }
+    l.fmt("{relativeOrDate} at {time}", [("relativeOrDate", date), ("time", l.time_hm(t, h24))])
+}
+pub fn Lang.now_word(l: Lang) -> str {
+    let s = l.tr("@now")
+    if s == "@now" { "now" } else { s.to_owned() }
+}
+priv fn Lang.ago_in(l: Lang, unit: str, n: i64) -> Option<str> {
+    let f = l.ago.get_cloned_str("${unit}.=${n}")
+    if f is .None { f = l.ago.get_cloned_str("${unit}.${l.plural(n)}") }
+    if f is .None { f = l.ago.get_cloned_str("${unit}.other") }
+    if f is .Some(s) { return .Some(s.replace("{0}", "$n")) }
+    .None
+}
+/// "3 minutes ago"; units are minute, hour and day.
+pub fn Lang.ago(l: Lang, n: i64, unit: str) -> str {
+    if l.ago_in(unit, n) is .Some(s) { return s }
+    if unit == "day" && n == 1 { "yesterday" } else { "$n $unit${if n == 1 { "" } else { "s" }} ago" }
+}
+pub fn Lang.ago_short(l: Lang, n: i64, unit: str) -> str {
+    if l.ago_in("s:${unit}", n) is .Some(s) { return s }
+    if unit == "minute" { "$n min. ago" } else if unit == "hour" { "$n hr. ago" } else if n == 1 { "yesterday" } else { "$n days ago" }
+}
+/// "2 hours ago", "October 15".
+pub fn Lang.relative_time(l: Lang, t: Time, now: Time, secs: i64) -> str {
+    let mins = floor_div(secs, 60)
+    let days = now.day - t.day
+    if mins < 1 { return capitalize(l.now_word()) }
+    if mins < 60 { return l.ago(mins, "minute") }
+    if mins < 24 * 60 { return l.ago(mins / 60, "hour") }
+    if days <= 1 { return l.ago(1, "day") }
+    if days < 7 { return l.ago(days, "day") }
+    l.month_day(t, t.year != now.year)
+}
+
+// ---- Letters ------------------------------------------------------------------------------------
+
+/// Lower case for Latin, Greek and Cyrillic, which is what names here are made of.
+/// ponytail: no full Unicode case table; add it if someone's language needs one.
+pub fn low(c: u32) -> u32 {
+    if c >= 65 && c <= 90 { return c + 32 }
+    if c < 0xC0 { return c }
+    if (c <= 0xDE && c != 0xD7) { return c + 32 }
+    if c >= 0x100 && c <= 0x17F {
+        if c == 0x130 { return 105 }
+        if (c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E) { return if c % 2 == 1 { c + 1 } else { c } }
+        if c == 0x178 { return 0xFF }
+        return if c % 2 == 0 && c != 0x138 { c + 1 } else { c }
+    }
+    if c >= 0x391 && c <= 0x3A9 { return c + 32 }
+    if c >= 0x410 && c <= 0x42F { return c + 32 }
+    if c >= 0x400 && c <= 0x40F { return c + 80 }
+    if c >= 0x460 && c <= 0x52F && !(c >= 0x482 && c <= 0x48A) && !(c >= 0x4C0 && c <= 0x4CF) { return if c % 2 == 0 { c + 1 } else { c } }
+    if c >= 0x1E00 && c <= 0x1EFF { return if c % 2 == 0 { c + 1 } else { c } }
+    c
+}
+pub fn high(c: u32) -> u32 {
+    if c >= 97 && c <= 122 { return c - 32 }
+    if c < 0xE0 { return c }
+    if c <= 0xFE && c != 0xF7 { return c - 32 }
+    if c == 0xFF { return 0x178 }
+    if c >= 0x100 && c <= 0x17F {
+        if c == 0x131 { return 73 }
+        if (c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E) { return if c % 2 == 0 { c - 1 } else { c } }
+        return if c % 2 == 1 { c - 1 } else { c }
+    }
+    if c >= 0x3B1 && c <= 0x3C9 && c != 0x3C2 { return c - 32 }
+    if c >= 0x430 && c <= 0x44F { return c - 32 }
+    if c >= 0x450 && c <= 0x45F { return c - 80 }
+    if c >= 0x460 && c <= 0x52F && !(c >= 0x482 && c <= 0x48A) && !(c >= 0x4C0 && c <= 0x4CF) { return if c % 2 == 1 { c - 1 } else { c } }
+    if c >= 0x1E00 && c <= 0x1EFF { return if c % 2 == 1 { c - 1 } else { c } }
+    c
+}
+pub fn lower(s: str) -> str {
+    let same = true
+    for c in s.chars() { if low(c) != c { same = false } }
+    if same { return s.clone() }
+    let out: Vec<u8> = []
+    for c in s.chars() { let _ = out.push_scalar(low(c)) }
+    std.text.from_utf8_lossy(out)
+}
+pub fn upper(s: str) -> str {
+    let out: Vec<u8> = []
+    for c in s.chars() { let _ = out.push_scalar(high(c)) }
+    std.text.from_utf8_lossy(out)
+}
+pub fn capitalize(s: str) -> str {
+    let out: Vec<u8> = []
+    let first = true
+    for c in s.chars() { let _ = out.push_scalar(if first { high(c) } else { c }); first = false }
+    std.text.from_utf8_lossy(out)
+}
+/// A letter or digit of any script; punctuation, spaces and symbols are not.
+pub fn alnum(c: u32) -> bool {
+    if c < 128 { return (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) }
+    if c < 0xC0 { return c == 0xAA || c == 0xB5 || c == 0xBA || c == 0xB2 || c == 0xB3 || c == 0xB9 }
+    if c == 0xD7 || c == 0xF7 { return false }
+    if c >= 0x2000 && c <= 0x2BFF { return (c >= 0x2C00) || c == 0x2071 || c == 0x207F || (c >= 0x2090 && c <= 0x209C) || c == 0x2122 && false }
+    if c >= 0x3000 && c <= 0x3004 || (c >= 0x3008 && c <= 0x3020) { return false }
+    if c >= 0xFE00 && c <= 0xFE0F || (c >= 0xFF01 && c <= 0xFF0F) { return false }
+    if c >= 0x1F000 && c <= 0x1FAFF { return false }
+    c != 0xFFFD
+}
+pub fn is_space(c: u32) -> bool { c == 32 || (c >= 9 && c <= 13) || c == 0x85 || c == 0xA0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 }
+
+/// How many characters.
+pub fn count(s: str) -> u64 {
+    let n: u64 = 0
+    for _ in s.chars() { n += 1 }
+    n
+}
+/// The first `n` characters.
+pub fn take_chars(s: str, n: u64) -> str {
+    let out: Vec<u8> = []
+    let k: u64 = 0
+    for c in s.chars() { if k < n { let _ = out.push_scalar(c) }; k += 1 }
+    std.text.from_utf8_lossy(out)
+}
+
+priv const PUNCT: str = "_-,;:!?.'\"()[]{}@*/\\&#%`^+<=>|~$"
+
+/// The order of names as Mattermost's `localeCompare` with numbers gives it.
+pub fn name_order(a: str, b: str) -> Ordering {
+    let x = units(a)
+    let y = units(b)
+    let n = if x.len() < y.len() { x.len() } else { y.len() }
+    for i in 0..n {
+        if x[i] < y[i] { return .Less }
+        if x[i] > y[i] { return .Greater }
+    }
+    if x.len() != y.len() { return if x.len() < y.len() { .Less } else { .Greater } }
+    if a == b { .Equal } else if b < a { .Less } else { .Greater }
+}
+/// Sort keys: spaces, punctuation, symbols, numbers, letters.
+priv fn units(s: str) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let i: u64 = 0
+    while i < s.len() {
+        let d = std.text.decode_char(s, i)
+        let c = d.c
+        let step = if d.len > 0 { i + d.len } else { i + 1 }
+        if c >= 48 && c <= 57 {
+            let v: u64 = 0
+            let digits: u64 = 0
+            while i < s.len() && digit(s.byte(i)) {
+                if digits > 0 || s.byte(i) != '0' { digits += 1; if digits < 16 { v = v * 10 + (s.byte(i) - '0').to_u64() } }
+                i += 1
+            }
+            out.push((3u64 << 60) | (if digits > 15 { 15u64 } else { digits }) << 56 | v)
+            continue
+        }
+        i = step
+        if c == 0xFE0E || c == 0xFE0F || c == 0x200D { continue }
+        if is_space(c) { out.push(0) }
+        else if alnum(c) { out.push((4u64 << 60) | low(c).to_u64()) }
+        else {
+            let at = if c < 128 { find_byte(PUNCT, c.to_u8(), 0) } else { PUNCT.len() }
+            out.push(if at < PUNCT.len() { (1u64 << 60) | at } else { (2u64 << 60) | c.to_u64() })
+        }
+    }
+    out
+}
+
+test "texts, plurals and dates" {
+    let l = Lang { code: "ru" }
+    l.texts.insert("{n} replies", "{n, plural, one {# ответ} few {# ответа} many {# ответов}}")
+    assert l.fmt("{n} replies", [("n", "3")]) == "3 ответа"
+    assert l.fmt("{n} replies", [("n", "11")]) == "11 ответов"
+    assert l.fmt("{a, select, x {it''s {b}} other {no}}", [("a", "x"), ("b", "1")]) == "it's 1"
+    let t = Time.at(1735689599000, 0)
+    assert t.year == 2024 && t.month == 12 && t.mday == 31 && t.hour == 23 && t.wday == 2
+    assert day_of(2024, 12, 31) == t.day
+    assert name_order("a2", "a10") is .Less
+    assert name_order("Борис", "анна") is .Greater
+    assert upper("ёж straße") == "ЁЖ STRAßE"
+    assert untag("a <b>c</b> < d") == "a c < d"
+}

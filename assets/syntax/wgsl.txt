@@ -1,0 +1,175 @@
+s	source.wgsl
+s	comment.line.double-slash.wgsl
+s	comment.block.wgsl
+s	keyword.control.wgsl
+s	keyword.other.wgsl
+s	storage.type.wgsl
+s	keyword.declaration.type.wgsl
+s	keyword.declaration.enum.wgsl
+s	keyword.declaration.struct.wgsl
+s	keyword.other.fn.wgsl
+s	keyword.operator.logical.wgsl
+s	keyword.operator.borrow.and.wgsl
+s	keyword.operator.assignment.wgsl
+s	keyword.operator.assignment.equal.wgsl
+s	keyword.operator.comparison.wgsl
+s	keyword.operator.math.wgsl
+s	keyword.operator.access.dot.wgsl
+s	keyword.operator.arrow.skinny.wgsl
+s	keyword.operator.attribute.at
+s	entity.name.attribute.wgsl
+s	meta.attribute.wgsl
+s	entity.name.function.wgsl
+s	punctuation.brackets.round.wgsl
+s	constant.numeric.float.wgsl
+s	constant.numeric.decimal.wgsl
+s	constant.language.boolean.wgsl
+s	entity.name.type.wgsl
+s	variable.other.wgsl
+s	punctuation.comma.wgsl
+s	punctuation.brackets.curly.wgsl
+s	punctuation.semi.wgsl
+s	punctuation.brackets.square.wgsl
+s	punctuation.brackets.angle.wgsl
+s	comment.block.documentation.wgsl
+s	meta.function.definition.wgsl
+s	meta.function.call.wgsl
+r	
+r	\s*//.*
+r	/\*\*/
+r	/\*\*
+r	/\*(?!\*)
+r	\b(bitcast|block|break|case|continue|continuing|default|discard|else|elseif|enable|fallthrough|for|function|if|loop|private|read|read_write|return|storage|switch|uniform|while|workgroup|write)\b
+r	\b(asm|const|do|enum|handle|mat|premerge|regardless|typedef|unless|using|vec|void)\b
+r	\b(let|var)\b
+r	\b(type)\b
+r	\b(enum)\b
+r	\b(struct)\b
+r	\bfn\b
+r	(\^|\||\|\||&&|<<|>>|!)(?!=)
+r	&(?![&=])
+r	(\+=|-=|\*=|/=|%=|\^=|&=|\|=|<<=|>>=)
+r	(?<![<>])=(?!=|>)
+r	(=(=)?(?!>)|!=|<=|(?<!=)>=)
+r	(([+%]|(\*(?!\w)))(?!=))|(-(?!>))|(/(?!/))
+r	\.(?!\.)
+r	->
+r	(@)([A-Za-z_]+)
+r	\b(fn)\s+([A-Za-z0-9_]+)((\()|(<))
+r	([A-Za-z0-9_]+)(\()
+r	(-?\b[0-9][0-9]*\.[0-9][0-9]*)([eE][+-]?[0-9]+)?\b
+r	-?\b0x[0-9a-fA-F]+\b|\b0\b|-?\b[1-9][0-9]*\b
+r	\b0x[0-9a-fA-F]+u\b|\b0u\b|\b[1-9][0-9]*u\b
+r	\b(true|false)\b
+r	\b(bool|i32|u32|f32)\b
+r	\b(i64|u64|f64)\b
+r	\b(vec2i|vec3i|vec4i|vec2u|vec3u|vec4u|vec2f|vec3f|vec4f|vec2h|vec3h|vec4h)\b
+r	\b(mat2x2f|mat2x3f|mat2x4f|mat3x2f|mat3x3f|mat3x4f|mat4x2f|mat4x3f|mat4x4f|mat2x2h|mat2x3h|mat2x4h|mat3x2h|mat3x3h|mat3x4h|mat4x2h|mat4x3h|mat4x4h)\b
+r	\b(vec[2-4]|mat[2-4]x[2-4])\b
+r	\b(atomic)\b
+r	\b(array)\b
+r	\b([A-Z][A-Za-z0-9]*)\b
+r	\b(?<!(?<!\.)\.)(?:r#(?!(crate|[Ss]elf|super)))?[a-z0-9_]+\b
+r	,
+r	[{}]
+r	[()]
+r	;
+r	[\[\]]
+r	(?<![=-])[<>]
+r	\*/
+r	\{
+r	\)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+c						line_comments
+m	1	1				
+c						block_comments
+m	2	2				
+m	3			+13		
+m	4			+14		
+c						keywords
+m	5	3				
+m	6	3				
+m	7	4,5				
+m	8	6,5				
+m	9	7,5				
+m	10	8,5				
+m	11	9				
+m	12	10				
+m	13	11				
+m	14	12				
+m	15	13				
+m	16	14				
+m	17	15				
+m	18	16				
+m	19	17				
+c						attributes
+m	20	20	1=18;2=19			
+c						functions
+m	21		1=9;2=21;4=22	+15		
+c						function_calls
+m	22		1=21;2=22	+16		
+c						constants
+m	23	23				
+m	24	24				
+m	25	24				
+m	26	25				
+c						types
+m	27	5				
+m	28	5				
+m	29	5				
+m	30	5				
+m	31	5				
+m	32	5				
+m	33	5				
+m	34	26				
+c						variables
+m	35	27				
+c						punctuation
+m	36	28				
+m	37	29				
+m	38	22				
+m	39	30				
+m	40	31				
+m	41	32				
+c	33					
+m	42			<		
+i	4
+c	2					
+m	42			<		
+i	4
+c	34					
+m	43		0=29	<		
+i	3
+i	4
+i	5
+i	6
+i	8
+i	9
+i	10
+i	11
+i	12
+c	35					
+m	44		0=22	<		
+i	3
+i	4
+i	5
+i	6
+i	8
+i	9
+i	10
+i	11
+i	12

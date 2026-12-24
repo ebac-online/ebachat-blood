@@ -1,0 +1,1306 @@
+/// The Settings and Profile windows: Mattermost's sections with its titles, choices and help texts,
+/// saved where its web app saves them (notify props, preferences, fields of the user) so both agree.
+/// Ported from `src/chat/settings.rs`.
+namespace eb.settings
+
+/// The window's state. The pages other modules draw (`account`, `account_access`, `custom_theme`)
+/// share it: `editing`, `pending`, `discard` and the three boxes `eb.settings.box(0..3)`.
+pub struct State {
+    tab: eb.SettingsTab = .Notifications
+    /// The open section's key, "" for none.
+    editing: str = ""
+    /// The open section's choices by key, and marks under the keys below.
+    pending: Map<str, str> = Map.new<str, str>()
+    /// "Discard Changes?" is asked: what "Yes, Discard" goes on to do.
+    discard: Option<eb.Msg> = .None
+    /// What the cache takes on disk, or one of the two below.
+    cache: i64 = COUNTING
+    /// "Send a test notification": "", "sending", "sent" or "error".
+    probe: str = ""
+    /// Windows shows none of our notifications: asked when the window opens and by "Check permission",
+    /// which finds it `refused` again.
+    blocked: bool = false
+    refused: bool = false
+}
+const COUNTING: i64 = -1
+const CLEARING: i64 = -2
+
+/// Marks in `pending`: the open select's key, a text box left with an error to show (by box),
+/// something not saved, the server's refusal, a request on its way.
+pub const OPEN: str = "__open"
+pub const LEFT: [str; 3] = ["__left1", "__left2", "__left3"]
+pub const UNSAVED: str = "__unsaved"
+pub const ERROR: str = "__error"
+pub const SAVING: str = "__saving"
+/// A box left by a press: its error waits for the button to come up, or it would move Save from
+/// under the pointer.
+const LEFT_IN_CLICK: [str; 3] = ["__click1", "__click2", "__click3"]
+
+/// The input of a section's text box, 0 to 2.
+pub fn box(ix: u64) -> u64 { gx.id2("settings-box", ix) }
+fn boxes_text(u: gx.Ui) -> [str; 3] { [u.field_text(box(0)), u.field_text(box(1)), u.field_text(box(2))] }
+
+pub enum Msg {
+    None
+    /// A choice was made: its key and value.
+    Set(str, str)
+    /// A select was pressed.
+    Open(str)
+    Tab(eb.SettingsTab)
+    Edit(str)
+    Save
+    Cancel
+    /// From a tab's page to the list of tabs, on a narrow window.
+    Back
+    Shut
+    Discard
+    Keep
+    /// The button came up after a box was left.
+    Released
+    /// The button of a section that saves nothing ("Add MFA to Account").
+    Action(str)
+    PickPicture
+    /// The server's answer to a change of our user, and to one made in a section.
+    Me
+    Saved(str)
+    ClearCache
+    Counted(i64)
+    CheckPermission
+    Test
+    Tested
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Set(k, v) => {
+            if k == "desktop_notification_sound" { a.play_sound(v) }
+            a.set_pending(k, v)
+            a.drop_pending(OPEN)
+            if k == "theme" { a.set_pending(UNSAVED, "true") }
+        }
+        .Open(k) => if a.pending_is(OPEN, k) { a.drop_pending(OPEN) } else { a.set_pending(OPEN, k) }
+        .Tab(t) => {
+            if a.held_back(mut u, .Settings(.Tab(t))) { return }
+            a.settings_page = true
+            a.s.settings.tab = t
+            a.s.settings.editing = ""
+            if t == .Advanced { a.count_cache(false) }
+        }
+        .Edit(k) => if !a.held_back(mut u, .Settings(.Edit(k.clone()))) { a.open_section(mut u, k) }
+        .Save => a.save_editing(mut u)
+        .Cancel => if !a.held_back(mut u, .Settings(.Cancel)) { let k = a.s.settings.editing.clone(); a.close_section(mut u, k) }
+        .Back => { let _ = a.settings_back(mut u) }
+        .Shut => if !a.settings_hold_close(mut u) { a.close_modal(mut u) }
+        .Discard => a.discard_confirmed(mut u)
+        .Keep => a.s.settings.discard = .None
+        .Released => for i in 0u64..3 {
+            if a.has_pending(LEFT_IN_CLICK[i]) { a.drop_pending(LEFT_IN_CLICK[i]); a.set_pending(LEFT[i], "true") }
+        }
+        .Action(k) => a.settings_action(mut u, k)
+        .PickPicture => a.pick_profile_picture(mut u)
+        .Me => if r.root() is .Some(n) { a.apply_me(mut u, eb.User.read(n)) }
+        .Saved(k) => {
+            if r.status == 401 { a.fail(mut u, r); return }
+            if !r.ok { a.set_pending(ERROR, r.words()); return }
+            let .Some(n) = r.root() else { return }
+            let me = eb.User.read(n)
+            let renamed = me.username != a.me.username || me.first_name != a.me.first_name || me.last_name != a.me.last_name || me.nickname != a.me.nickname
+            a.apply_me(mut u, me)
+            if renamed { a.invalidate_posts(mut u) }
+            a.close_section(mut u, k)
+        }
+        .ClearCache => a.count_cache(true)
+        .Counted(n) => a.s.settings.cache = n
+        .CheckPermission => {
+            a.s.settings.blocked = a.notifications_blocked()
+            if a.s.settings.blocked { a.s.settings.refused = true }
+        }
+        .Test => if a.s.settings.probe != "sending" {
+            a.s.settings.probe = "sending"
+            a.post_or("/notifications/test", "{}", .Settings(.Tested))
+        }
+        .Tested => a.s.settings.probe = if r.ok { "sent" } else { "error" }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    for i in 0u64..3 {
+        if k != box(i) { continue }
+        u.dirty = true
+        if a.modal != .Settings || a.s.settings.editing.is_empty() { return true }
+        match what {
+            gx.F_CHANGE => {
+                a.drop_pending(LEFT[i])
+                a.drop_pending(LEFT_IN_CLICK[i])
+                if a.s.settings.editing == "theme" { a.set_pending(UNSAVED, "true") }
+            }
+            gx.F_BLUR => a.set_pending(if u.held { LEFT_IN_CLICK[i] } else { LEFT[i] }, "true")
+            gx.F_ENTER => a.save_editing(mut u)
+            _ => {}
+        }
+        return true
+    }
+    false
+}
+/// Enter answers "Discard Changes?".
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if code != gx.KEY_ENTER || m.cmd || m.opt || m.shift || a.modal != .Settings || a.s.settings.discard.is_none() { return false }
+    a.discard_confirmed(mut u)
+    true
+}
+
+// ---- State --------------------------------------------------------------------------------------
+
+/// A value of the open section, "" when it has none.
+pub fn eb.App.pending(a: eb.App, k: str) -> str { a.s.settings.pending.get_cloned_str(k) ?? "" }
+pub fn eb.App.pending_is(a: eb.App, k: str, v: str) -> bool { a.s.settings.pending.get_view_str(k) is .Some(x) && x == v }
+pub fn eb.App.has_pending(a: eb.App, k: str) -> bool { a.s.settings.pending.contains(k) }
+pub fn eb.App.set_pending(mut a: eb.App, k: str, v: str) { a.s.settings.pending.insert(k.clone(), v.clone()) }
+pub fn eb.App.drop_pending(mut a: eb.App, k: str) { let _ = a.s.settings.pending.remove(k) }
+
+pub fn eb.App.open_settings_at(mut a: eb.App, mut u: gx.Ui, tab: eb.SettingsTab) needs { eb.Io } {
+    a.menu = .None
+    a.settings_page = false
+    a.s.settings = State { tab, blocked: a.notifications_blocked() }
+    a.forget_picture()
+    let _ = a.close_security_dialog(mut u)
+    // No list, question or token's secret of the last time.
+    a.s.account_access = eb.account_access.State {}
+    if tab == .Advanced { a.count_cache(false) }
+    a.modal = .Settings
+    u.scroll_to(gx.id(BODY), 0.0)
+    u.dirty = true
+}
+/// Edit: the section's values in its boxes, the cursor in the first one of a section made of boxes.
+priv fn eb.App.open_section(mut a: eb.App, mut u: gx.Ui, k: str) needs { eb.Io } {
+    let texts = a.section_texts(k)
+    for i in 0u64..3 { u.field_set(box(i), texts[i]) }
+    if by_boxes(k) { u.focus_on(box(0)) }
+    a.s.settings.editing = k.clone()
+    a.s.settings.pending = a.section_values(k)
+    a.forget_picture()
+    a.section_opened(mut u, k)
+}
+pub fn eb.App.close_section(mut a: eb.App, mut u: gx.Ui, key_: str) needs { eb.Io } {
+    if a.s.settings.editing != key_ { return }
+    a.s.settings.editing = ""
+    a.forget_picture()
+    u.dirty = true
+}
+/// Unsaved changes hold `m` back until "Yes, Discard"; false when there are none.
+priv fn eb.App.held_back(mut a: eb.App, mut u: gx.Ui, move m: eb.Msg) -> bool {
+    if a.s.settings.editing.is_empty() || !a.has_pending(UNSAVED) { return false }
+    // Enter belongs to the question now, not to the input.
+    u.focus_on(0)
+    // What hangs open would lie over the question, as in the original.
+    a.drop_pending(OPEN)
+    a.s.custom_theme.pick = ""
+    a.s.settings.discard = .Some(m)
+    true
+}
+pub fn eb.App.discard_confirmed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(m) = a.s.settings.discard.clone() else { return }
+    a.s.settings.discard = .None
+    a.drop_pending(UNSAVED)
+    u.out.push(m)
+    u.dirty = true
+}
+/// Back on a narrow window: from a tab's page to the list of tabs. False: not on one.
+pub fn eb.App.settings_back(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if !a.settings_page || a.modal != .Settings { return false }
+    if !a.held_back(mut u, .Settings(.Back)) { a.settings_page = false }
+    u.dirty = true
+    true
+}
+/// Closing Settings shuts what is asked over it first, then asks about unsaved changes. False: close.
+pub fn eb.App.settings_hold_close(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if a.modal != .Settings { return false }
+    if a.s.settings.discard.is_some() { a.s.settings.discard = .None; return true }
+    a.close_security_dialog(mut u) || a.close_account_question(mut u) || a.held_back(mut u, .Settings(.Shut))
+}
+priv fn eb.App.count_cache(mut a: eb.App, clear: bool) needs { eb.Io } {
+    a.s.settings.cache = if clear { CLEARING } else { COUNTING }
+    // What was written before must be written again.
+    if clear { a.s.posts.written.clear() }
+    eb.native.Sys.cache_tidy_later(eb.cache_root(), if clear { 0 } else { -1 }, 0x7fffffffffffffff)
+}
+
+// ---- What there is to set -----------------------------------------------------------------------
+
+/// The tabs' sections: key and title.
+const NOTIFICATIONS: [(str, str); 6] = [
+    ("desktop", "Desktop and mobile notifications"), ("desktop_sound", "Desktop notification sounds"), ("email_notify", "Email notifications"),
+    ("auto_follow", "Auto-follow threads on channel-wide mentions"), ("keywords", "Keywords that trigger notifications"),
+    ("auto_reply", "Automatic direct message replies")
+]
+const DISPLAY: [(str, str); 17] = [
+    ("theme", "Theme"), ("clock", "Clock Display"), ("name_format", "Teammate Name Display"),
+    ("availability", "Show online availability on profile images"), ("last_active", "Share last active time"), ("timezone", "Timezone"),
+    ("link_previews", "Website Link Previews"), ("collapse_previews", "Default Appearance of Image Previews"), ("message_display", "Message Display"),
+    ("click_to_reply", "Click to open threads"), ("channel_display", "Channel Display"), ("quick_reactions", "Quick reactions on messages"),
+    ("emoticons", "Render emoticons as emojis"), ("emoji_words", "Emoji suggestions by word"), ("new_window", "Open in new window"),
+    ("language", "Language"), ("zoom", "Zoom (this computer)")
+]
+const SIDEBAR: [(str, str); 2] = [("unread_section", "Group unread channels separately"), ("dm_limit", "Number of direct messages to show")]
+const ADVANCED: [(str, str); 12] = [
+    ("ctrl_enter", "Send Messages on CTRL+ENTER"), ("formatting", "Enable Post Formatting"), ("join_leave", "Enable Join/Leave Messages"),
+    ("perf_debug", "Performance Debugging"), ("unread_scroll", "Scroll position when viewing an unread channel"),
+    ("sync_drafts", "Allow message drafts to sync with the server"), ("deactivate", "Deactivate Account"),
+    ("bg_fps", "Background frame rate (this computer)"), ("bg_hover", "Full frame rate while the pointer is over the window (this computer)"),
+    ("close_to_tray", "Leave app running in notification area when application window is closed"), ("autostart", "Start app on login"),
+    ("cache", "Cache on this computer")
+]
+const PROFILE: [(str, str); 6] = [
+    ("full_name", "Full Name"), ("username", "Username"), ("nickname", "Nickname"), ("position", "Position"), ("email", "Email"), ("picture", "Profile Picture")
+]
+const SECURITY: [(str, str); 4] = [
+    ("password", "Password"), ("mfa", "Multi-factor Authentication"), ("oauth_apps", "OAuth 2.0 Applications"), ("tokens", "Personal Access Tokens")
+]
+/// Sections of text boxes.
+fn by_boxes(k: str) -> bool { k == "full_name" || k == "username" || k == "nickname" || k == "position" || k == "email" || k == "password" }
+/// Sections that only list things.
+fn close_only(k: str) -> bool { k == "oauth_apps" || k == "tokens" }
+/// The server or this computer has the section.
+priv fn eb.App.has_section(a: eb.App, k: str) -> bool needs { eb.Io } {
+    match k {
+        "theme" => a.prefs.theme_selection()
+        "language" => a.prefs.languages().len() > 1
+        "sync_drafts" => a.prefs.synced_drafts_allowed()
+        "autostart" => eb.desktop.is_main_copy()
+        "mfa" => a.config_is("EnableMultifactorAuthentication") && (a.me.auth_service.is_empty() || a.me.auth_service == "ldap")
+        "deactivate" => a.config_is("EnableUserDeactivation") && a.me.auth_service.is_empty()
+        "oauth_apps" => a.config_is("EnableOAuthServiceProvider")
+        "tokens" => a.may_use_access_tokens()
+        "auto_reply" => a.config_is("ExperimentalEnableAutomaticReplies")
+        "perf_debug" => a.config_is("EnableClientPerformanceDebugging")
+        _ => true
+    }
+}
+fn flag(b: bool) -> str { if b { "true" } else { "false" } }
+priv fn eb.App.np_or(a: eb.App, k: str, d: str) -> str { let v = a.me.np(k); if v.is_empty() { d.clone() } else { v } }
+priv fn eb.App.tz(a: eb.App, k: str) -> str { a.me.timezone.get_cloned_str(k) ?? "" }
+
+/// How often mail comes, in seconds, as Mattermost reads what is saved; 0 never.
+fn email_interval(enabled: bool, batching: bool, saved: i64) -> i64 {
+    if !enabled { return 0 }
+    let valid = saved == 30 || saved == 0 || (batching && (saved == 900 || saved == 3600))
+    if !valid { if batching { 900 } else { 30 } } else if saved == 0 { 30 } else { saved }
+}
+priv fn eb.App.email_batching(a: eb.App) -> bool { a.config_is("EnableEmailBatching") }
+priv fn eb.App.email_interval_now(a: eb.App) -> str {
+    let on = a.me.np("email") != "false" && a.prefs.email_enabled()
+    let saved = std.num.parse_i64(a.prefs.get("notifications", "email_interval") ?? "") catch { std.Malformed { .. } => -1, std.Overflow { .. } => -1 }
+    "${email_interval(on, a.email_batching(), saved)}"
+}
+priv fn eb.App.shown_locale(a: eb.App) -> str {
+    let own = if a.me.locale.is_empty() { "en" } else { a.me.locale.clone() }
+    for l in a.prefs.languages() { if l.0 == own { return own } }
+    let v = a.prefs.cfg("DefaultClientLocale")
+    if v.is_empty() { "en" } else { v }
+}
+priv fn eb.App.typing_off_pref(a: eb.App) -> bool { a.prefs.is_("performance_debugging", "disable_typing_messages", "true") }
+/// "User is typing" is off for performance debugging.
+pub fn eb.App.typing_off(a: eb.App) -> bool { a.config_is("EnableClientPerformanceDebugging") && a.typing_off_pref() }
+
+/// What a section of one choice has now; the choice goes by the section's key.
+priv fn eb.App.value(a: eb.App, k: str) -> str needs { eb.Io } {
+    match k {
+        "auto_follow" => a.np_or("channel_mention_auto_follow_threads", "false")
+        "clock" => flag(a.prefs.military())
+        "name_format" => a.prefs.name_format()
+        "availability" => flag(a.prefs.availability())
+        "last_active" => flag((a.me.props.get_cloned_str("show_last_active") ?? "") != "false")
+        "link_previews" => flag(a.prefs.link_previews())
+        "collapse_previews" => flag(a.prefs.collapse_previews())
+        "click_to_reply" => flag(a.prefs.click_to_reply())
+        "channel_display" => if a.prefs.centered() { "centered" } else { "full" }
+        "quick_reactions" => flag(a.prefs.quick_reactions())
+        "emoticons" => flag(a.prefs.render_emoticons())
+        "emoji_words" => a.prefs.emoji_by_word()
+        "new_window" => flag(a.prefs.new_windows())
+        "language" => a.shown_locale()
+        "zoom" => "${a.session.zoom}"
+        "unread_section" => flag(a.prefs.unread_section())
+        "dm_limit" => "${a.prefs.dm_limit()}"
+        "ctrl_enter" => a.prefs.ctrl_enter_mode()
+        "formatting" => flag(a.prefs.formatting())
+        "join_leave" => flag(a.prefs.join_leave())
+        "unread_scroll" => a.prefs.unread_scroll()
+        "sync_drafts" => flag(a.prefs.sync_drafts())
+        "bg_fps" => "${a.session.bg_fps}"
+        "bg_hover" => flag(a.session.bg_hover)
+        "close_to_tray" => flag(a.session.close_to_tray != 0)
+        "autostart" => flag(eb.desktop.autostart_enabled())
+        _ => ""
+    }
+}
+/// The preference a section of one choice is saved in as it is.
+fn pref_of(k: str) -> (str, str) {
+    match k {
+        "clock" => ("display_settings", "use_military_time")
+        "name_format" => ("display_settings", "name_format")
+        "availability" => ("display_settings", "availability_status_on_posts")
+        "link_previews" => ("display_settings", "link_previews")
+        "collapse_previews" => ("display_settings", "collapse_previews")
+        "click_to_reply" => ("display_settings", "click_to_reply")
+        "channel_display" => ("display_settings", "channel_display_mode")
+        "quick_reactions" => ("display_settings", "one_click_reactions_enabled")
+        "emoticons" => ("display_settings", "render_emoticons_as_emoji")
+        "emoji_words" => ("display_settings", "emoji_word_suggestions")
+        "new_window" => ("display_settings", "open_in_new_window")
+        "unread_section" => ("sidebar_settings", "show_unread_section")
+        "dm_limit" => ("sidebar_settings", "limit_visible_dms_gms")
+        "formatting" => ("advanced_settings", "formatting")
+        "join_leave" => ("advanced_settings", "join_leave")
+        "unread_scroll" => ("advanced_settings", "unread_scroll_position")
+        "sync_drafts" => ("advanced_settings", "sync_drafts")
+        _ => ("", "")
+    }
+}
+/// What can be chosen under a key: (value, words). A key not here is On or Off.
+priv fn eb.App.choices(a: eb.App, k: str) -> Vec<(str, str)> {
+    match k {
+        "desktop" | "push" => a.words([("all", "All new messages"), ("mention", "Mentions, direct messages, and group messages"), ("none", "Nothing")])
+        "push_status" => a.words([("online", "Online, away, or offline"), ("away", "Away or offline"), ("offline", "Offline")])
+        "desktop_notification_sound" => a.words([("Bing", "Bing"), ("Crackle", "Crackle"), ("Down", "Down"), ("Hello", "Hello"), ("Ripple", "Ripple"), ("Upstairs", "Upstairs")])
+        "email_interval" => {
+            let v: Vec<(str, str)> = []
+            for s in ["30", "900", "3600", "0"] { if a.email_batching() || s == "30" || s == "0" { v.push((s.clone(), a.email_words(s))) } }
+            v
+        }
+        "theme_type" => a.words([("premade", "Premade Themes"), ("custom", "Custom Theme")])
+        "clock" => a.words([("false", "12-hour clock (example: 4:00 PM)"), ("true", "24-hour clock (example: 16:00)")])
+        "name_format" => a.words([("username", "Show username"), ("nickname_full_name", "Show nickname if one exists, otherwise show first and last name"), ("full_name", "Show first and last name")])
+        "tz_manual" => {
+            let v: Vec<(str, str)> = []
+            for t in eb.settings_lists.TIMEZONES { v.push((first_zone(t.1), t.0.clone())) }
+            v
+        }
+        "collapse_previews" => a.words([("false", "Expanded"), ("true", "Collapsed")])
+        "message_display" => a.words([("clean", "Standard: Easy to scan and read."), ("compact", "Compact: Fit as many messages on the screen as we can.")])
+        "channel_display" => a.words([("full", "Full width"), ("centered", "Fixed width, centered")])
+        "emoji_words" => a.words([("first", "Only for the first word"), ("any", "For any word"), ("off", "Off")])
+        "language" => a.prefs.languages()
+        "zoom" => {
+            let v: Vec<(str, str)> = []
+            for i in 0u32..31 { let z = 50 + 5 * i; v.push(("$z", if z == 100 { "$z% (default)" } else { "$z%" })) }
+            v
+        }
+        "dm_limit" => a.words([("10", "10"), ("15", "15"), ("20", "20"), ("40", "40")])
+        "ctrl_enter" => a.words([("all", "On for all messages"), ("code", "On only for code blocks starting with ```"), ("off", "Off")])
+        "unread_scroll" => a.words([("start_from_left_off", "Start me where I left off"), ("start_from_newest", "Start me at the newest message")])
+        "bg_fps" => a.words([
+            ("0", "Same as the display (no limit)"), ("30", "30 frames per second"), ("10", "10 frames per second (default)"),
+            ("5", "5 frames per second"), ("1", "1 frame per second")
+        ])
+        _ => a.words([("true", "On"), ("false", "Off")])
+    }
+}
+priv fn eb.App.words(a: eb.App, l: [(str, str)]) -> Vec<(str, str)> {
+    let v: Vec<(str, str)> = []
+    for x in l { v.push((x.0.clone(), a.tr(x.1).to_owned())) }
+    v
+}
+priv fn eb.App.words_of(a: eb.App, k: str, v: str) -> str {
+    for o in a.choices(k) { if o.0 == v { return o.1.clone() } }
+    v.clone()
+}
+priv fn eb.App.email_words(a: eb.App, every: str) -> str {
+    let batching = a.email_batching()
+    match every {
+        "30" => a.tr(if batching { "As soon as you\u{2019}re away for 5 minutes" } else { "On" }).to_owned()
+        "3600" => a.tr("Every hour").to_owned()
+        "900" => a.fmt("Every {count, plural, one {minute} other {{count, number} minutes}}", [("count", "15")])
+        _ => a.tr(if batching { "Never" } else { "Off" }).to_owned()
+    }
+}
+fn desktop_and_mobile(desktop: str, push: str) -> str {
+    match "$desktop $push" {
+        "all all" => "All new messages"
+        "all mention" => "All new messages on desktop; mentions, direct messages, and group messages on mobile"
+        "all none" => "All new messages on desktop; never on mobile"
+        "mention all" => "Mentions, direct messages, and group messages on desktop; all new messages on mobile"
+        "mention mention" => "Mentions, direct messages, and group messages"
+        "mention none" => "Mentions, direct messages, and group messages on desktop; never on mobile"
+        "none all" => "Never on desktop; all new messages on mobile"
+        "none mention" => "Never on desktop; mentions, direct messages, and group messages on mobile"
+        "none none" => "Never"
+        _ => "Configure desktop and mobile settings"
+    }
+}
+fn first_zone(zones: str) -> str { zones.split(",")[0].clone() }
+/// Settings' entry for a zone: its words and the zone it saves.
+fn zone_entry(zone: str) -> Option<(str, str)> {
+    if zone.is_empty() { return .None }
+    for t in eb.settings_lists.TIMEZONES { if ",${t.1},".contains(",$zone,") { return .Some((t.0.clone(), first_zone(t.1))) } }
+    .None
+}
+/// A zone as Settings words it.
+pub fn timezone_label(zone: str) -> str { if zone_entry(zone) is .Some(t) { t.0.clone() } else { zone.clone() } }
+/// This computer's time zone by its IANA name, "" when it can't tell.
+pub fn system_timezone() -> str needs { eb.Io } {
+    let b = std.Vec.filled<u8>(256, 0)
+    let n = eb.native.Sys.zone_name(mut b)
+    if n <= 0 { "" } else { std.text.from_utf8_lossy(b[0..n.to_u64()]) }
+}
+/// Our words that notify, less our username.
+priv fn eb.App.other_keys(a: eb.App) -> Vec<str> {
+    let me = eb.lower(a.me.username)
+    let v: Vec<str> = []
+    for k in a.me.np("mention_keys").split(",") { if !k.trim().is_empty() && eb.lower(k.trim()) != me { v.push(k.trim()) } }
+    v
+}
+
+/// The section's line under its title.
+priv fn eb.App.summary(a: eb.App, k: str) -> str needs { eb.Io } {
+    let me = a.me
+    match k {
+        "desktop" => if a.push_enabled { a.tr(desktop_and_mobile(a.np_or("desktop", "mention"), a.np_or("push", "mention"))).to_owned() } else { a.words_of(k, a.np_or("desktop", "mention")) }
+        "desktop_sound" => if a.np_or("desktop_sound", "true") != "true" { a.tr("No sound").to_owned() } else {
+            a.fmt("\"{desktopSound}\" for messages", [("desktopSound", a.tr(a.np_or("desktop_notification_sound", "Bing")).to_owned())])
+        }
+        "email_notify" => if a.prefs.email_enabled() { a.email_words(a.email_interval_now()) } else { a.tr("Email notifications are not enabled").to_owned() }
+        "keywords" => {
+            let keys = ["\"@${me.username}\""].to_vec()
+            if me.np("first_name") == "true" && !me.first_name.is_empty() { keys.push("\"${me.first_name}\"") }
+            if a.np_or("channel", "true") == "true" { for w in ["channel", "all", "here"] { keys.push("\"@$w\"") } }
+            for w in me.np("mention_keys").split(",") { if !w.trim().is_empty() { keys.push("\"${w.trim()}\"") } }
+            std.text.join(keys, ", ")
+        }
+        "auto_reply" => a.tr(if me.np("auto_responder_active") == "true" { "Enabled" } else { "Disabled" }).to_owned()
+        "theme" => a.tr("Open to manage your theme").to_owned()
+        "timezone" => {
+            let zone = a.tz(if a.tz("useAutomaticTimezone") == "false" { "manualTimezone" } else { "automaticTimezone" })
+            timezone_label(if zone.is_empty() { system_timezone() } else { zone })
+        }
+        "message_display" => a.tr(if a.prefs.compact() { "Compact" } else { "Standard" }).to_owned()
+        "perf_debug" => if a.typing_off_pref() { a.fmt("{count, number} {count, plural, one {setting} other {settings}} enabled", [("count", "1")]) } else { a.tr("No settings enabled").to_owned() }
+        "deactivate" => a.tr("Click 'Edit' to deactivate your account").to_owned()
+        "cache" => match a.s.settings.cache {
+            CLEARING => a.tr("Clearing\u{2026}").to_owned()
+            COUNTING => a.tr("Counting\u{2026}").to_owned()
+            _ => a.fmt("{size}: pictures, emoji and messages. Unsent drafts stay when it is cleared.", [("size", eb.human_size(a.s.settings.cache))])
+        }
+        "full_name" => a.or_words("${me.first_name} ${me.last_name}", "Click 'Edit' to add your full name")
+        "username" => me.username.clone()
+        "nickname" => a.or_words(me.nickname, "Click 'Edit' to add a nickname")
+        "position" => a.or_words(me.position, "Click 'Edit' to add your job title / position")
+        "email" => {
+            let how = match me.auth_service {
+                "gitlab" => "Login done through GitLab ({email})"
+                "google" => "Login done through Google ({email})"
+                "ldap" => "Login done through AD/LDAP ({email})"
+                "saml" => "Login done through SAML ({email})"
+                _ => ""
+            }
+            if how.is_empty() { me.email.clone() } else { a.fmt(how, [("email", me.email.clone())]) }
+        }
+        "picture" => if me.last_picture_update <= 0 { a.tr("Click 'Edit' to upload an image.").to_owned() } else {
+            a.fmt("Image last updated {date}", [("date", a.lang.short_date_time(a.local(me.last_picture_update), a.prefs.military()).0)])
+        }
+        "password" => match me.auth_service {
+            "" => {
+                let at = a.lang.short_date_time(a.local(me.last_password_update), a.prefs.military())
+                a.fmt("Last updated {date} at {time}", [("date", at.0.clone()), ("time", at.1.clone())])
+            }
+            "gitlab" => a.tr("Login done through GitLab").to_owned()
+            "ldap" => a.tr("Login done through AD/LDAP").to_owned()
+            "saml" => a.tr("Login done through SAML").to_owned()
+            "google" => a.tr("Login done through Google Apps").to_owned()
+            "office365" => a.tr("Login done through Entra ID").to_owned()
+            "magic_link" => a.tr("Login done through Magic Link").to_owned()
+            _ => ""
+        }
+        "mfa" => a.tr(if me.mfa_active { "Active" } else { "Inactive" }).to_owned()
+        "oauth_apps" => a.tr("Click 'Edit' to manage your OAuth 2.0 Applications").to_owned()
+        "tokens" => a.tr("Click 'Edit' to manage your personal access tokens").to_owned()
+        _ => a.words_of(k, a.value(k))
+    }
+}
+priv fn eb.App.or_words(a: eb.App, v: str, empty: str) -> str { if v.trim().is_empty() { a.tr(empty).to_owned() } else { v.trim() } }
+
+/// A section's current values, to edit.
+priv fn eb.App.section_values(a: eb.App, k: str) -> Map<str, str> needs { eb.Io } {
+    let p = Map.new<str, str>()
+    match k {
+        "desktop" => {
+            let desktop = a.np_or("desktop", "mention")
+            let push = a.np_or("push", "mention")
+            let threads = a.np_or("desktop_threads", "all")
+            let push_threads = a.np_or("push_threads", "all")
+            p.insert("different_mobile", flag(desktop != push || threads != push_threads))
+            p.insert("desktop", desktop)
+            p.insert("desktop_threads", flag(threads == "all"))
+            p.insert("push", push)
+            p.insert("push_threads", flag(push_threads == "all"))
+            p.insert("push_status", a.np_or("push_status", "offline"))
+        }
+        "desktop_sound" => {
+            p.insert("desktop_sound", a.np_or("desktop_sound", "true"))
+            p.insert("desktop_notification_sound", a.np_or("desktop_notification_sound", "Bing"))
+        }
+        "email_notify" => {
+            p.insert("email_interval", a.email_interval_now())
+            p.insert("email_threads", flag(a.np_or("email_threads", "all") == "all"))
+        }
+        "auto_reply" => { p.insert("auto_responder_active", a.np_or("auto_responder_active", "false")) }
+        "perf_debug" => { p.insert("disable_typing", flag(a.typing_off_pref())) }
+        "keywords" => {
+            let mine = false
+            for w in a.me.np("mention_keys").split(",") { if eb.lower(w.trim()) == eb.lower(a.me.username) { mine = true } }
+            p.insert("first_name", a.np_or("first_name", "false"))
+            p.insert("username_key", flag(mine))
+            p.insert("channel", a.np_or("channel", "true"))
+            p.insert("other_keys", flag(!a.other_keys().is_empty()))
+        }
+        "theme" => {
+            let named = a.preset_name()
+            p.insert("theme_type", if named.is_empty() && a.prefs.custom_themes() { "custom" } else { "premade" })
+            p.insert("theme", if named.is_empty() { "Denim" } else { named })
+            p.insert("theme_all", "true")
+        }
+        "timezone" => {
+            let zone = a.tz("manualTimezone")
+            if zone.is_empty() { zone = a.tz("automaticTimezone") }
+            if zone.is_empty() { zone = system_timezone() }
+            p.insert("tz_auto", flag(a.tz("useAutomaticTimezone") != "false"))
+            p.insert("tz_manual", if zone_entry(zone) is .Some(t) { t.1.clone() } else { zone })
+        }
+        "message_display" => {
+            p.insert("message_display", if a.prefs.compact() { "compact" } else { "clean" })
+            p.insert("colorize", flag(a.prefs.colorize()))
+        }
+        _ => { let v = a.value(k); if !v.is_empty() { p.insert(k.clone(), v) } }
+    }
+    p
+}
+/// The ready-made theme in use, "" for a custom one.
+priv fn eb.App.preset_name(a: eb.App) -> str {
+    for n in eb.THEME_NAMES { if eb.Palette.preset(n) == a.t { return n.clone() } }
+    ""
+}
+/// What a section's boxes hold when it opens.
+priv fn eb.App.section_texts(a: eb.App, k: str) -> [str; 3] {
+    match k {
+        "keywords" => [std.text.join(a.other_keys(), ", "), "", ""]
+        "theme" => {
+            let named = a.preset_name()
+            [a.prefs.theme(a.team_id) ?? eb.theme_json(if named.is_empty() { "Denim" } else { named }), "", ""]
+        }
+        // The original opens these empty, though Save then clears what was there; Mattermost fills them.
+        "full_name" => [a.me.first_name.clone(), a.me.last_name.clone(), ""]
+        "username" => [a.me.username.clone(), "", ""]
+        "nickname" => [a.me.nickname.clone(), "", ""]
+        "position" => [a.me.position.clone(), "", ""]
+        _ => ["", "", ""]
+    }
+}
+
+// ---- Saving -------------------------------------------------------------------------------------
+
+/// What "Save" is there for: a section with something to say about it.
+priv fn eb.App.section_ready(a: eb.App, k: str, v: [str; 3]) -> bool {
+    match k {
+        "email" | "password" => a.form_ready(k, v)
+        "picture" => a.picture_chosen()
+        "email_notify" => a.prefs.email_enabled()
+        _ => true
+    }
+}
+priv fn eb.App.save_editing(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let k = a.s.settings.editing.clone()
+    let v = boxes_text(u)
+    match k {
+        "" => return
+        "deactivate" => { a.ask_deactivate(mut u); return }
+        "tokens" => { a.token_save(mut u); return }
+        _ => {}
+    }
+    if a.has_pending(SAVING) || !a.section_ready(k, v) { return }
+    match k {
+        "full_name" | "username" | "nickname" | "position" => a.save_profile(mut u, k, v)
+        "email" | "password" | "picture" => a.save_account(mut u, k, v)
+        _ => {
+            a.save_section(mut u, k, v[0])
+            a.close_section(mut u, k)
+        }
+    }
+}
+/// Mattermost's rules for a username, "" when it is fine.
+fn username_problem(a: eb.App, name: str) -> str {
+    let good = name.len() >= 3 && name.len() <= 22
+    for i in 0..name.len() {
+        let b = name.byte(i)
+        let letter = b >= 'a' && b <= 'z'
+        if !(letter || (i > 0 && (eb.digit(b) || b == '.' || b == '-' || b == '_'))) { good = false }
+    }
+    if !good {
+        return a.fmt("Username must begin with a letter, and contain between {min} to {max} lowercase characters made up of numbers, letters, and the symbols '.', '-', and '_'.", [("min", "3"), ("max", "22")])
+    }
+    for r in ["valet", "all", "channel", "here", "matterbot", "system"] { if r == name { return a.tr("This username is reserved, please choose a new one.").to_owned() } }
+    ""
+}
+/// Saves a section of Profile. It closes once the server agrees and stays open with its word when it doesn't.
+priv fn eb.App.save_profile(mut a: eb.App, mut u: gx.Ui, k: str, v: [str; 3]) needs { eb.Io } {
+    let w = eb.js.obj()
+    let one = v[0].trim()
+    let same = false
+    match k {
+        "full_name" => {
+            same = one == a.me.first_name && v[1].trim() == a.me.last_name
+            w.str("first_name", one)
+            w.str("last_name", v[1].trim())
+        }
+        "username" => {
+            one = eb.lower(one)
+            same = one == a.me.username
+            let bad = if same { "" } else { username_problem(a, one) }
+            if !bad.is_empty() { a.set_pending(ERROR, bad); return }
+            w.str(k, one)
+        }
+        "nickname" => { same = one == a.me.nickname; w.str(k, one) }
+        _ => { same = one == a.me.position; w.str(k, one) }
+    }
+    if same { a.close_section(mut u, k); return }
+    a.put_or("/users/me/patch", w.done(), .Settings(.Saved(k.clone())))
+}
+/// Saves one map of our user.
+priv fn eb.App.patch_me_map(mut a: eb.App, name: str, m: Map<str, str>) needs { eb.Io } {
+    let w = eb.js.obj()
+    w.key(name)
+    w.open()
+    m.for_each { k, v => w.str(k, v) }
+    w.close()
+    a.put("/users/me/patch", w.done(), .Settings(.Me))
+}
+priv fn eb.App.patch_notify(mut a: eb.App, l: [(str, str)]) needs { eb.Io } {
+    for x in l { a.me.notify_props.insert(x.0.clone(), x.1.clone()) }
+    let m = a.me.notify_props.clone()
+    a.patch_me_map("notify_props", m)
+}
+priv fn eb.App.save_section(mut a: eb.App, mut u: gx.Ui, k: str, text: str) needs { eb.Io } {
+    let at = pref_of(k)
+    if !at.0.is_empty() { let v = a.pending(k); a.set_pref(mut u, at.0, at.1, v); return }
+    match k {
+        "desktop" => {
+            let desktop = a.pending("desktop")
+            let threads = if a.pending_is("desktop_threads", "true") { "all" } else { "mention" }
+            let l: Vec<(str, str)> = []
+            if a.push_enabled {
+                let own = a.pending_is("different_mobile", "true")
+                l.push(("push", if own { a.pending("push") } else { desktop.clone() }))
+                l.push(("push_threads", if !own { threads.clone() } else if a.pending_is("push_threads", "true") { "all" } else { "mention" }))
+                l.push(("push_status", a.pending("push_status")))
+            }
+            l.push(("desktop", desktop))
+            l.push(("desktop_threads", threads))
+            a.patch_notify(l)
+        }
+        "desktop_sound" => {
+            let l = [("desktop_sound", a.pending("desktop_sound")), ("desktop_notification_sound", a.pending("desktop_notification_sound"))]
+            a.patch_notify(l)
+        }
+        "email_notify" => {
+            let every = a.pending("email_interval")
+            let l = [("email", flag(every != "0")), ("email_threads", if a.pending_is("email_threads", "true") { "all" } else { "mention" })]
+            a.patch_notify(l)
+            if !a.prefs.is_("notifications", "email_interval", every) { a.set_pref(mut u, "notifications", "email_interval", every) }
+        }
+        "auto_follow" => { let l = [("channel_mention_auto_follow_threads", a.pending(k))]; a.patch_notify(l) }
+        "keywords" => {
+            let keys: Vec<str> = []
+            if a.pending_is("username_key", "true") { keys.push(a.me.username.clone()) }
+            if a.pending_is("other_keys", "true") { for w in text.split(",") { if !w.trim().is_empty() { keys.push(w.trim()) } } }
+            let first = if a.me.first_name.is_empty() { "false" } else { a.pending("first_name") }
+            let l = [("mention_keys", std.text.join(keys, ",")), ("channel", a.pending("channel")), ("first_name", first)]
+            a.patch_notify(l)
+        }
+        "auto_reply" => {
+            let l = [("auto_responder_active", a.pending("auto_responder_active")), ("auto_responder_message", a.auto_reply_message(mut u))]
+            a.patch_notify(l)
+        }
+        "theme" => {
+            let json = if a.pending_is("theme_type", "custom") { text.clone() } else { eb.theme_json(a.pending("theme")) }
+            if eb.js.doc(std.bytes.of_str(json)).is_empty() { a.error = .Some("That isn't valid theme JSON"); return }
+            let team = a.team_id.clone()
+            if a.pending_is("theme_all", "true") {
+                for i in 0..a.teams.len() {
+                    let id = a.teams[i].id.clone()
+                    if a.prefs.get("theme", id).is_some() { a.delete_pref("theme", id) }
+                }
+                team = ""
+            }
+            a.set_pref(mut u, "theme", team, json)
+            a.apply_theme(mut u)
+        }
+        "last_active" => {
+            let m = a.me.props.clone()
+            m.insert("show_last_active", a.pending(k))
+            a.patch_me_map("props", m)
+        }
+        "timezone" => {
+            let auto = a.pending_is("tz_auto", "true")
+            let m = Map.new<str, str>()
+            m.insert("useAutomaticTimezone", flag(auto))
+            m.insert("automaticTimezone", if auto { system_timezone() } else { a.tz("automaticTimezone") })
+            m.insert("manualTimezone", if auto { "" } else { a.pending("tz_manual") })
+            a.patch_me_map("timezone", m)
+        }
+        "message_display" => {
+            let l = [
+                eb.Pref { category: "display_settings", name: "message_display", value: a.pending("message_display") },
+                eb.Pref { category: "display_settings", name: "colorize_usernames", value: a.pending("colorize") }
+            ]
+            a.set_prefs(mut u, l)
+        }
+        "language" => {
+            let w = eb.js.obj()
+            w.str("locale", a.pending(k))
+            a.put("/users/me/patch", w.done(), .Settings(.Me))
+        }
+        "ctrl_enter" => {
+            let v = a.pending(k)
+            let l = [
+                eb.Pref { category: "advanced_settings", name: "send_on_ctrl_enter", value: flag(v == "all") },
+                eb.Pref { category: "advanced_settings", name: "code_block_ctrl_enter", value: flag(v != "off") }
+            ]
+            a.set_prefs(mut u, l)
+        }
+        "perf_debug" => { let v = a.pending("disable_typing"); a.set_pref(mut u, "performance_debugging", "disable_typing_messages", v) }
+        "bg_fps" => { a.session.bg_fps = number(a.pending(k)); a.save_session() }
+        "bg_hover" => { a.session.bg_hover = a.pending_is(k, "true"); a.save_session() }
+        "close_to_tray" => { a.session.close_to_tray = if a.pending_is(k, "true") { 1 } else { 0 }; a.save_session() }
+        "autostart" => {
+            let wrong = eb.desktop.set_autostart(a.pending_is(k, "true"))
+            if !wrong.is_empty() { a.note("start on login: $wrong") }
+        }
+        "zoom" => { let v = number(a.pending(k)); a.set_zoom(mut u, v) }
+        _ => {}
+    }
+}
+fn number(s: str) -> u32 { (std.num.parse_u64(s) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }).to_u32() }
+
+/// The whole interface's size in percent, kept for this computer.
+pub fn eb.App.set_zoom(mut a: eb.App, mut u: gx.Ui, pct: u32) needs { eb.Io } {
+    a.session.zoom = if pct >= 50 && pct <= 200 && pct % 5 == 0 { pct } else { 100 }
+    a.save_session()
+    let z = a.session.zoom.to_f32() / 100.0
+    let k = z / u.zoom
+    u.zoom = z
+    u.scale *= k
+    u.width /= k
+    u.height /= k
+    u.dirty = true
+}
+/// Keeps the account's automatic time zone at this computer's: the server's mail goes by it.
+pub fn eb.App.sync_automatic_timezone(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let zone = system_timezone()
+    if a.tz("useAutomaticTimezone") == "false" || zone.is_empty() || a.tz("automaticTimezone") == zone { return }
+    let m = a.me.timezone.clone()
+    m.insert("useAutomaticTimezone", "true")
+    m.insert("automaticTimezone", zone)
+    a.patch_me_map("timezone", m)
+}
+/// Our user as the server has it now.
+pub fn eb.App.apply_me(mut a: eb.App, mut u: gx.Ui, me: eb.User) needs { eb.Io } {
+    a.put_user(mut u, me)
+    a.me = me.clone()
+    a.apply_locale(mut u)
+    a.apply_mention_keys(mut u)
+    let zone = a.zone.clone()
+    a.apply_user_timezone()
+    if a.zone != zone { a.invalidate_posts(mut u) }
+    u.dirty = true
+}
+
+// ---- The window ---------------------------------------------------------------------------------
+
+const BODY: str = "settings-body"
+
+pub fn eb.App.render_settings(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let tab = a.s.settings.tab
+    let own = tab == .Profile || tab == .Security
+    // The view may not change the marks: the release of a press that left a box is told.
+    if !u.held { for m in LEFT_IN_CLICK { if a.has_pending(m) { u.out.push(.Settings(.Released)); break } } }
+    a.modal_begin(mut u, if own { "Profile" } else { "Settings" }, if own { 800.0 } else { 900.0 }, .Settings(.Shut))
+    if a.mobile() {
+        u.el(gx.vflex().w_full())
+        if a.settings_page { a.settings_tab_page(mut u) } else { a.settings_nav(mut u) }
+        u.end()
+    } else {
+        // No taller than the dialog's body: the original's pages scroll inside a body that scrolls too, tabs and all.
+        u.el(gx.Style { max_h: gx.pct(1.0), ..gx.hflex().items_start().h(560.0) })
+        a.settings_nav(mut u)
+        u.leaf_el(gx.div().w(1.0).h_full().bg(t.fg(0.12)))
+        u.el(gx.div().flex_1().min_w0().h_full().scroll_y().pl(24.0))
+        u.scrolls(gx.id(BODY))
+        a.settings_tab_page(mut u)
+        u.end()
+        u.end()
+    }
+    a.modal_end(mut u)
+}
+priv fn eb.App.settings_nav(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = gx.vflex().gap(4.0)
+    u.el(if a.mobile() { s.w_full() } else { s.w(240.0).shrink0().pr(16.0) })
+    if a.s.settings.tab == .Profile || a.s.settings.tab == .Security {
+        a.settings_nav_row(mut u, .Profile, "Profile Settings", "settings")
+        a.settings_nav_row(mut u, .Security, "Security", "lock")
+    } else {
+        a.settings_nav_row(mut u, .Notifications, "Notifications", "bell")
+        a.settings_nav_row(mut u, .Display, "Display", "eye")
+        a.settings_nav_row(mut u, .Sidebar, "Sidebar", "panel-left")
+        a.settings_nav_row(mut u, .Advanced, "Advanced", "sliders-horizontal")
+    }
+    u.end()
+}
+priv fn eb.App.settings_nav_row(a: eb.App, mut u: gx.Ui, tab: eb.SettingsTab, label: str, glyph: str) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().h(40.0).px(12.0).gap(10.0).rounded(4.0).pointer().text_size(15.0).hover_bg(t.fg(0.08))
+    u.el(if a.s.settings.tab == tab { s.bg(t.button_bg.alpha(0.08)).text_color(t.button_bg) } else { s })
+    u.on_click(.Settings(.Tab(tab)))
+    u.icon(glyph, 18.0)
+    u.label(gx.div(), a.tr(label))
+    u.end()
+}
+/// The open tab: its name, its sections and what stands under them.
+priv fn eb.App.settings_tab_page(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let tab = a.s.settings.tab
+    let title = match tab {
+        .Notifications => "Notifications"
+        .Display => "Display"
+        .Sidebar => "Sidebar"
+        .Advanced => "Advanced"
+        .Profile => "Profile Settings"
+        .Security => "Security Settings"
+    }
+    u.el(gx.hflex().gap(8.0).pb(if a.mobile() { 12.0 } else { 17.0 }).border_b(1.0).border_color(t.fg(0.12)))
+    if a.mobile() {
+        u.el(gx.div().size(32.0).rounded(4.0).flex().items_center().justify_center().pointer())
+        u.on_click(.Settings(.Back))
+        u.icon("arrow-left", 20.0)
+        u.end()
+    }
+    u.label(gx.div().flex_1().heading().text_size(18.0).semibold(), a.tr(title))
+    u.end()
+    let list = match tab {
+        .Notifications => NOTIFICATIONS.to_vec()
+        .Display => DISPLAY.to_vec()
+        .Sidebar => SIDEBAR.to_vec()
+        .Advanced => ADVANCED.to_vec()
+        .Profile => PROFILE.to_vec()
+        .Security => SECURITY.to_vec()
+    }
+    for x in list { if a.has_section(x.0) { a.settings_section(mut u, x.0, x.1) } }
+    if tab == .Security { a.security_links(mut u) }
+    if tab == .Notifications { a.troubleshooting(mut u) }
+}
+priv fn eb.App.settings_section(a: eb.App, mut u: gx.Ui, k: str, title: str) needs { eb.Io } {
+    let t = a.t
+    let open = a.s.settings.editing == k
+    let blocked = k == "desktop" && a.s.settings.blocked
+    // Nothing to edit in the cache, nor in what another service keeps.
+    let editable = k != "cache" && !((k == "email" || k == "password") && !a.me.auth_service.is_empty())
+    u.key(gx.id("settings-$k"))
+    let s = gx.vflex().p(if open { 12.0 } else { 14.0 }).gap(5.0).text_size(14.0).border_b(1.0).border_color(t.fg(0.08))
+    u.el(if open { s.bg(t.fg(0.04)) } else { s })
+    u.el(gx.hflex().items_start())
+    let head = gx.hflex().flex_1().min_w0().pr(12.0).gap(8.0)
+    u.el(if open { head } else { head.semibold() })
+    u.label(gx.div().min_w0(), a.tr(title))
+    if blocked && !open {
+        u.el(gx.hflex().shrink0().h(20.0).px(5.0).gap(4.0).rounded(4.0).bg(t.dnd.alpha(0.08)).text_color(t.dnd).text_size(12.0).line_height(16.0).semibold())
+        u.icon("triangle-alert", 12.0)
+        u.text(a.tr("Permission required"))
+        u.end()
+    }
+    u.end()
+    if k == "cache" {
+        let busy = a.s.settings.cache < 0
+        u.el(if busy { gx.hflex().shrink0().gap(4.0).text_color(t.link.alpha(0.48)) } else { gx.hflex().shrink0().gap(4.0).text_color(t.link).pointer() })
+        if !busy { u.on_click(.Settings(.ClearCache)) }
+        u.icon("trash", 14.0)
+        u.text(a.tr("Clear cache"))
+        u.end()
+    } else if !open && editable {
+        u.el(gx.hflex().shrink0().gap(4.0).pointer().text_color(t.link))
+        u.on_click(.Settings(.Edit(k.clone())))
+        u.icon("pencil", 14.0)
+        u.text(a.tr("Edit"))
+        u.end()
+    }
+    u.end()
+    if !open {
+        u.label(gx.div(), a.summary(k))
+        u.end()
+        return
+    }
+    if blocked { a.permission_notice(mut u) }
+    u.el(gx.hflex().items_start())
+    if !(a.mobile() || k == "theme" || close_only(k)) { u.leaf_el(gx.div().shrink0().w_len(gx.pct(1.0 / 6.0))) }
+    u.el(gx.vflex().flex_1().min_w0().pt(22.0).gap(20.0))
+    if editable { a.section_fields(mut u, k) }
+    u.leaf_el(gx.div().my(4.0).h(1.0).bg(t.fg(0.2)))
+    let wrong = a.pending(ERROR)
+    if !wrong.is_empty() {
+        u.el(gx.hflex().gap(4.0).items_start().text_color(t.error))
+        u.icon_in(gx.div().shrink0(), "circle-alert", 18.0)
+        u.label(gx.div().flex_1().min_w0(), wrong)
+        u.end()
+    }
+    u.el(gx.hflex().gap(8.0))
+    if k == "picture" { a.mm_button(mut u, .Primary, "Select", .Settings(.PickPicture)) }
+    if k != "mfa" && !close_only(k) && (k != "email_notify" || a.prefs.email_enabled()) {
+        let ready = a.section_ready(k, boxes_text(u)) && !a.has_pending(SAVING)
+        a.mm_button(mut u, if k == "deactivate" { .Danger } else { .Primary }, if k == "deactivate" { "Deactivate" } else { "Save" }, if ready { .Settings(.Save) } else { .None })
+    }
+    a.mm_button(mut u, .Tertiary, if close_only(k) { "Close" } else { "Cancel" }, .Settings(.Cancel))
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+
+// ---- What an open section holds -----------------------------------------------------------------
+
+/// The help under a section's one choice.
+fn help_of(k: str) -> str {
+    match k {
+        "auto_follow" => "When enabled, @channel, @all, and @here mentions auto-follow the thread. Disabling stops the auto-follow. Notifications may still trigger based on your keyword settings."
+        "clock" => "Select how you prefer time displayed."
+        "name_format" => "Set how to display other user's names in posts and the Direct Messages list."
+        "availability" => "When enabled, online availability is displayed on profile images in the message list."
+        "last_active" => "When enabled, other users will see when you were last active."
+        "link_previews" => "When available, the first web link in a message will show a preview of the website content below the message."
+        "collapse_previews" => "Set whether previews of image links and image attachment thumbnails show as expanded or collapsed by default. This setting can also be controlled using the slash commands /expand and /collapse."
+        "click_to_reply" => "When enabled, click anywhere on a message to open the reply thread."
+        "channel_display" => "Select the width of the center channel."
+        "quick_reactions" => "When enabled, you can react quickly with recently used reactions when hovering over a message."
+        "emoticons" => "When enabled, text emoticons in messages will automatically be rendered as emojis (For example :D as \u{1F604})"
+        "emoji_words" => "Shows emoji over the message box for the word you type (\"fire\" suggests \u{1F525}). Tab or a click puts the emoji in place of the word, Esc hides them."
+        "new_window" => "Shows \"Open in new window\" on channels, threads and the right sidebar's lists. Off hides it everywhere."
+        "unread_section" => "When enabled, all unread channels and direct messages will be grouped together in the sidebar."
+        "ctrl_enter" => "When enabled, CTRL + ENTER will send the message and ENTER inserts a new line."
+        "formatting" => "If enabled, posts will be formatted to create links, show emoji, style the text, and add line breaks. By default, this setting is enabled."
+        "join_leave" => "When \"On\", System Messages saying a user has joined or left a channel will be visible. When \"Off\", the System Messages about joining or leaving a channel will be hidden. A message will still show up when you are added to a channel, so you can receive a notification."
+        "unread_scroll" => "Choose your scroll position when you view an unread channel. Channels will always be marked as read when viewed."
+        "sync_drafts" => "When enabled, message drafts are synced with the server so they can be accessed from any device. When disabled, message drafts are only saved locally on the device where they are composed."
+        "bg_fps" => "Frames drawn while the window is neither focused nor under the pointer. Lower saves CPU and battery."
+        "close_to_tray" => "If enabled, the app stays running in the notification area after app window is closed."
+        "autostart" => "If enabled, the app starts automatically when you log in to your machine."
+        _ => ""
+    }
+}
+priv fn eb.App.section_fields(a: eb.App, mut u: gx.Ui, k: str) needs { eb.Io } {
+    let t = a.t
+    match k {
+        "desktop" => {
+            a.radio(mut u, k, "Send notifications for:")
+            if a.pending_is(k, "mention") { a.check(mut u, "desktop_threads", a.tr("Notify me about replies to threads I'm following")) }
+            if !a.push_enabled { a.help(mut u, "Mobile push notifications haven't been enabled by your system administrator."); return }
+            u.leaf_el(gx.div().h(1.0).bg(t.fg(0.2)))
+            a.check(mut u, "different_mobile", a.tr("Use different settings for my mobile devices"))
+            let own = a.pending_is("different_mobile", "true")
+            if own { a.select_field(mut u, "push", "Send mobile notifications for:", false) }
+            if own && a.pending_is("push", "mention") { a.check(mut u, "push_threads", a.tr("Notify me on mobile about replies to threads I'm following")) }
+            if !a.pending_is(if own { "push" } else { k }, "none") { a.select_field(mut u, "push_status", "Trigger mobile notifications when I am:", false) }
+        }
+        "desktop_sound" => {
+            a.check(mut u, k, a.tr("Message notification sound"))
+            a.select_field(mut u, "desktop_notification_sound", "", a.pending_is(k, "false"))
+        }
+        "email_notify" => {
+            if !a.prefs.email_enabled() { a.help(mut u, "Email notifications have not been enabled by your System Administrator."); return }
+            if a.email_batching() {
+                a.radio(mut u, "email_interval", "Send email notifications")
+                a.help(mut u, "Email notifications are sent for mentions and direct messages when you are offline or away for more than 5 minutes. If you choose to receive notifications every 15 minutes or every hour, notifications during that period will be combined into a single email.")
+            } else {
+                a.radio(mut u, "email_interval", "")
+                a.help(mut u, "When enabled, email notifications are sent for mentions and direct messages when you are offline or away for more than 5 minutes.")
+            }
+            if !a.pending_is("email_interval", "0") { a.check(mut u, "email_threads", a.tr("Notify me about replies to threads I\u{2019}m following")) }
+        }
+        "keywords" => {
+            if !a.me.first_name.is_empty() { a.check(mut u, "first_name", a.fmt("Your case-sensitive first name \"{first_name}\"", [("first_name", a.me.first_name.clone())])) }
+            a.check(mut u, "username_key", a.fmt("Your non case-sensitive username \"{username}\"", [("username", a.me.username.clone())]))
+            a.check(mut u, "channel", a.tr("Channel-wide mentions \"@channel\", \"@all\", \"@here\""))
+            a.check(mut u, "other_keys", a.tr("Other non case-sensitive words, press Tab or use commas to separate keywords:"))
+            if a.pending_is("other_keys", "true") { a.input_box(mut u, box(0), "") }
+            a.help(mut u, a.fmt("Notifications are triggered when someone sends a message that includes your username (\"@{username}\") or any of the options selected above.", [("username", a.me.username.clone())]))
+        }
+        "auto_reply" => {
+            a.check(mut u, "auto_responder_active", a.tr("Enabled"))
+            if a.pending_is("auto_responder_active", "true") { a.render_account_field(mut u, k) }
+            a.help(mut u, "Set a custom message that will be automatically sent in response to Direct Messages. Mentions in Public and Private Channels will not trigger the automated reply. Enabling Automatic Replies sets your status to Out of Office and disables email and push notifications.")
+        }
+        "theme" => {
+            if a.prefs.custom_themes() { a.radio(mut u, "theme_type", "") }
+            if a.prefs.custom_themes() && a.pending_is("theme_type", "custom") { a.render_custom_theme(mut u) } else { a.theme_tiles(mut u) }
+            a.check(mut u, "theme_all", a.tr("Apply new theme to all my teams"))
+        }
+        "timezone" => {
+            a.check(mut u, "tz_auto", a.tr("Automatic"))
+            a.select_field(mut u, "tz_manual", "", a.pending_is("tz_auto", "true"))
+            a.help(mut u, "Select the timezone used for timestamps in the user interface and email notifications.")
+        }
+        "message_display" => {
+            a.radio(mut u, k, "")
+            a.help(mut u, "Select how messages in a channel should be displayed.")
+            if a.pending_is(k, "compact") {
+                u.leaf_el(gx.div().h(1.0).bg(t.fg(0.2)))
+                a.check(mut u, "colorize", "${a.tr("Colorize usernames")}: ${a.tr("Use colors to distinguish users in compact mode")}")
+            }
+        }
+        "language" => a.select_field(mut u, k, "Change interface language", false)
+        "zoom" => {
+            a.select_field(mut u, k, "", false)
+            a.help(mut u, "Zooms the whole interface. Ctrl+Plus and Ctrl+Minus change it too, Ctrl+0 resets it.")
+        }
+        "dm_limit" => {
+            a.select_field(mut u, k, "", false)
+            a.help(mut u, "You can also change these settings in the direct messages sidebar menu.")
+        }
+        "perf_debug" => {
+            a.check(mut u, "disable_typing", a.tr("Disable \"User is typing...\" messages"))
+            a.help(mut u, "You may enable these settings temporarily to help isolate performance issues while debugging. We don't recommend leaving these settings enabled for an extended period of time as they can negatively impact your user experience.")
+        }
+        "deactivate" => a.help(mut u, "Deactivating your account removes your ability to log in to this server and disables all email and mobile notifications. To reactivate your account, contact your System Administrator.")
+        "full_name" => {
+            a.labeled(mut u, "First Name", 0)
+            a.labeled(mut u, "Last Name", 1)
+            a.help(mut u, a.fmt("By default, you will receive mention notifications when someone types your first name. Go to {notify} settings to change this default.", [("notify", a.tr("Notifications").to_owned())]))
+        }
+        "username" => {
+            a.labeled(mut u, "Username", 0)
+            a.help(mut u, "Pick something easy for teammates to recognize and recall.")
+        }
+        "nickname" => {
+            a.labeled(mut u, "Nickname", 0)
+            a.help(mut u, "Use Nickname for a name you might be called that is different from your first name and username. This is most often used when two or more people have similar sounding names and usernames.")
+        }
+        "position" => {
+            a.labeled(mut u, "Position", 0)
+            a.help(mut u, "Use Position for your role or job title. This will be shown in your profile popover.")
+        }
+        "email" => {
+            u.el(gx.hflex().items_start())
+            a.side_label(mut u, "Current Email")
+            u.label(gx.div().flex_1().min_w0().h(34.0).flex().items_center().bold(), a.me.email)
+            u.end()
+            a.labeled(mut u, "New Email", 0)
+            a.labeled(mut u, "Confirm Email", 1)
+            a.labeled(mut u, "Current Password", 2)
+            a.help(mut u, if a.config_is("RequireEmailVerification") { "Email is used for sign-in, notifications, and password reset. Email requires verification if changed." } else { "Email is used for sign-in, notifications, and password reset." })
+        }
+        "picture" => {
+            a.render_picture_field(mut u)
+            a.help(mut u, a.fmt("Upload a picture in BMP, JPG, JPEG, or PNG format. Maximum file size: {max}", [("max", eb.human_size(a.max_file_size()))]))
+        }
+        "password" => {
+            a.labeled(mut u, "Current Password", 0)
+            a.labeled(mut u, "New Password", 1)
+            a.labeled(mut u, "Retype New Password", 2)
+        }
+        "mfa" => {
+            u.el(gx.hflex().pt(8.0))
+            a.mm_button(mut u, .Primary, if a.me.mfa_active { "Remove MFA from Account" } else { "Add MFA to Account" }, if a.has_pending(SAVING) { .None } else { .Settings(.Action(k.clone())) })
+            u.end()
+            a.help(mut u, if a.me.mfa_active { "Removing multi-factor authentication means you will no longer require a phone-based passcode to sign-in to your account." } else { "Adding multi-factor authentication will make your account more secure by requiring a code from your mobile phone each time you sign in." })
+        }
+        "oauth_apps" | "tokens" => a.render_account_field(mut u, k)
+        _ => {
+            a.radio(mut u, k, "")
+            let s = help_of(k)
+            if !s.is_empty() { a.help(mut u, s) }
+        }
+    }
+}
+/// Help text; one already put into the user's language stays as it is.
+priv fn eb.App.help(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } { u.label(gx.div().line_height(20.0), a.tr(s)) }
+priv fn eb.App.caption(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } { if !s.is_empty() { u.label(gx.div().mb(8.0).semibold(), a.tr(s)) } }
+priv fn eb.App.radio(a: eb.App, mut u: gx.Ui, k: str, caption: str) needs { eb.Io } {
+    u.el(gx.vflex())
+    a.caption(mut u, caption)
+    u.el(gx.vflex().pt(7.0).gap(7.0))
+    for o in a.choices(k) {
+        u.el(gx.hflex().h(20.0).gap(7.0).pointer())
+        u.on_click(.Settings(.Set(k.clone(), o.0.clone())))
+        u.control(true, a.pending_is(k, o.0))
+        u.label(gx.div(), o.1)
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+/// `label` is in the user's language.
+priv fn eb.App.check(a: eb.App, mut u: gx.Ui, k: str, label: str) needs { eb.Io } {
+    let on = a.pending_is(k, "true")
+    u.el(gx.hflex().items_start().gap(7.0).pointer())
+    u.on_click(.Settings(.Set(k.clone(), flag(!on))))
+    u.el(gx.div().h(20.0).flex().items_center())
+    u.control(false, on)
+    u.end()
+    u.label(gx.div().flex_1().min_w0().line_height(20.0), label)
+    u.end()
+}
+priv fn eb.App.select_field(a: eb.App, mut u: gx.Ui, k: str, caption: str, dead: bool) needs { eb.Io } {
+    u.el(gx.vflex().gap(6.0))
+    a.caption(mut u, caption)
+    a.settings_select(mut u, k, a.choices(k), 360.0, dead)
+    u.end()
+}
+priv fn eb.App.side_label(a: eb.App, mut u: gx.Ui, label: str) needs { eb.Io } {
+    u.label(gx.div().w_len(gx.pct(5.0 / 12.0)).h(34.0).shrink0().pr(34.0).flex().items_center().justify_end().bold(), a.tr(label))
+}
+/// Mattermost's text box with its name at the left; what is wrong in it shows once it was left.
+priv fn eb.App.labeled(a: eb.App, mut u: gx.Ui, label: str, ix: u64) needs { eb.Io } {
+    let k = a.s.settings.editing
+    let wrong = if a.has_pending(LEFT[ix]) { a.box_error(k, ix, boxes_text(u)) ?? "" } else { "" }
+    u.el(gx.hflex().items_start())
+    a.side_label(mut u, label)
+    u.el(gx.div().flex_1().min_w0())
+    a.mm_field_begin(mut u)
+    u.el(gx.hflex().h(32.0).px(9.6).text_size(14.0).line_height(20.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), box(ix), "", gx.FieldOpts { mask: k == "password" || (k == "email" && ix == 2) }, [])
+    u.end()
+    a.mm_field_end(mut u, "", u.focus == box(ix), false, wrong)
+    u.end()
+    u.end()
+}
+priv fn eb.App.theme_tiles(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().flex_wrap().gap(12.0))
+    for n in a.prefs.allowed_themes() {
+        let p = eb.Palette.preset(n)
+        u.el(gx.vflex().w(120.0).gap(6.0).pointer())
+        u.on_click(.Settings(.Set("theme", n.clone())))
+        u.el(gx.hflex().h(64.0).rounded(6.0).overflow_hidden().border_2().border_color(if a.pending_is("theme", n) { t.button_bg } else { t.fg(0.16) }))
+        u.leaf_el(gx.div().w(36.0).h_full().bg(p.sidebar_bg))
+        u.el(gx.vflex().flex_1().h_full().bg(p.center_bg).p(6.0).gap(4.0))
+        u.leaf_el(gx.div().h(6.0).w(48.0).rounded(3.0).bg(p.center_text.alpha(0.4)))
+        u.leaf_el(gx.div().h(6.0).w(32.0).rounded(3.0).bg(p.button_bg))
+        u.end()
+        u.end()
+        u.label(gx.div().text_size(13.0), n)
+        u.end()
+    }
+    u.end()
+}
+/// A drop-down of `width`: (value, label) pairs, the chosen one is `pending(key)`.
+pub fn eb.App.settings_select(a: eb.App, mut u: gx.Ui, key: str, options: [(str, str)], width: f32, dead: bool) needs { eb.Io } {
+    let t = a.t
+    let open = !dead && a.pending_is(OPEN, key)
+    let chosen = a.pending(key)
+    let shown = chosen.clone()
+    for o in options { if o.0 == chosen { shown = o.1.clone(); break } }
+    let s = gx.hflex().w(width).h(36.0).px(12.0).rounded(4.0).border_1().border_color(if open { t.button_bg } else { t.fg(0.16) }).text_size(14.0)
+    u.el(gx.vflex().gap(6.0))
+    u.el(if dead { s.opacity(0.5) } else { s.pointer().hover_border(t.fg(0.48)) })
+    if !dead { u.on_click(.Settings(.Open(key.clone()))) }
+    u.label(gx.div().flex_1().truncate(), shown)
+    u.icon_in(gx.div().text_color(t.fg(0.64)), if open { "chevron-up" } else { "chevron-down" }, 16.0)
+    u.end()
+    if open {
+        u.el(gx.div())
+        u.layer(gx.Place { margin: 8.0, prio: 1 })
+        u.el(gx.div().w(width).max_h(240.0).scroll_y().rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).shadow_md().py(4.0))
+        u.scrolls(gx.id("settings-select-$key"))
+        u.occlude()
+        for o in options {
+            let row = gx.div().px(12.0).py(6.0).text_size(14.0).pointer().hover_bg(t.fg(0.08))
+            u.el(if o.0 == chosen { row.bg(t.button_bg.alpha(0.08)).text_color(t.button_bg) } else { row })
+            u.on_click(.Settings(.Set(key.clone(), o.0.clone())))
+            u.text(o.1)
+            u.end()
+        }
+        u.end()
+        u.end()
+        u.end()
+    }
+    u.end()
+}
+/// Windows shows none of our notifications.
+priv fn eb.App.permission_notice(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let refused = a.s.settings.refused
+    u.el(gx.div().pt(15.0))
+    u.el(gx.hflex().items_start().p(16.0).gap(12.0).rounded(4.0).border_1().border_color(t.dnd.alpha(0.16)).bg(t.dnd.alpha(0.08)))
+    u.icon_in(gx.div().shrink0().text_color(t.dnd), "triangle-alert", 24.0)
+    u.el(gx.vflex().flex_1().min_w0().gap(8.0).text_size(14.0))
+    u.label(gx.div().line_height(24.0).semibold(), a.tr(if refused { "Desktop notifications permission was denied" } else { "Desktop notifications permission required" }))
+    u.el(gx.hflex())
+    let s = gx.hflex().flex_none().h(32.0).px(16.0).justify_center().rounded(4.0).text_size(12.0).semibold()
+    if refused { u.el(s.bg(t.fg(0.08)).text_color(t.fg(0.32))) } else {
+        u.el(s.bg(t.button_bg).text_color(t.button_text).pointer().hover_bg(eb.darker(t.button_bg, 0.1)))
+        u.on_click(.Settings(.CheckPermission))
+    }
+    u.text(a.tr("Check permission"))
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn eb.App.troubleshooting(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let (label, glyph) = match a.s.settings.probe {
+        "sending" => ("Sending a test notification", "")
+        "sent" => ("Test notification sent", "check")
+        "error" => ("Error sending test notification", "triangle-alert")
+        _ => ("Send a test notification", "")
+    }
+    u.key(gx.id("settings-troubleshooting"))
+    u.el(gx.hflex().w_full().mt(24.0).mb(16.0).p(20.0).gap(10.0).items_start().rounded(4.0).border_1().border_color(t.button_bg.alpha(0.16)).bg(t.button_bg.alpha(0.08)))
+    u.icon_in(gx.div().shrink0().text_color(t.button_bg), "lightbulb", 24.0)
+    u.el(gx.vflex().flex_1().min_w0().gap(4.0).text_size(14.0))
+    u.label(gx.div().semibold(), a.tr("Troubleshooting notifications"))
+    u.label(gx.div(), a.tr("Not receiving notifications? Start by sending a test notification to all your devices to check if they\u{2019}re working as expected. If issues persist, explore ways to solve them with troubleshooting steps."))
+    u.el(gx.hflex().flex_wrap().pt(8.0).gap(8.0))
+    let s = gx.hflex().h(32.0).px(16.0).gap(6.0).rounded(4.0).bg(t.button_bg).text_color(t.button_text).text_size(12.0).semibold()
+    u.el(if a.s.settings.probe == "sending" { s } else { s.pointer() })
+    u.on_click(.Settings(.Test))
+    if !glyph.is_empty() { u.icon(glyph, 14.0) }
+    u.text(a.tr(label))
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+/// "Discard Changes?" over the window.
+pub fn eb.App.render_discard(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.settings.discard.is_none() || a.render_copied_question(mut u) { return }
+    a.second_begin(mut u, a.tr("Discard Changes?"), false, .Settings(.Keep))
+    u.label(gx.div().px(32.0).pt(8.0).text_size(14.0).line_height(20.0), a.tr("You have unsaved changes, are you sure you want to discard them?"))
+    u.el(gx.hflex().px(32.0).py(32.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .Settings(.Keep))
+    a.mm_button(mut u, .Primary, "Yes, Discard", .Settings(.Discard))
+    u.end()
+    a.second_end(mut u)
+}
+
+test "how often mail comes, as Mattermost reads it" {
+    // Mail off: never; batching off: at once or never.
+    assert email_interval(false, true, 3600) == 0
+    assert email_interval(true, false, 3600) == 30
+    // Nothing saved yet.
+    assert email_interval(true, true, -1) == 900
+    assert email_interval(true, false, -1) == 30
+    // Mail on with "never" saved: at once.
+    assert email_interval(true, true, 0) == 30
+    assert email_interval(true, true, 3600) == 3600
+}
+test "usernames as Mattermost checks them" {
+    let a = eb.App {}
+    assert username_problem(a, "bob.smith-2_x") == ""
+    for bad in ["ab", "a234567890123456789012x", "1bob", "_bob", "bob!", "Bob", "бoб", ""] { assert username_problem(a, bad).contains("must begin with a letter") }
+    assert username_problem(a, "channel").contains("reserved")
+}
+test "time zones go by the entry that has them" {
+    assert timezone_label("Pacific/Niue") == "(UTC-11:00) Coordinated Universal Time-11"
+    assert timezone_label("Nowhere/Land") == "Nowhere/Land"
+    assert timezone_label("") == ""
+}

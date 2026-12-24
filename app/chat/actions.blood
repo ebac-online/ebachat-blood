@@ -1,0 +1,402 @@
+/// What is done to messages and files: reactions, following, saving, pinning, downloads, links, our status,
+/// the end of the session. Ported from `src/chat/actions.rs`.
+namespace eb.actions
+
+pub struct State {
+    /// Reactions on their way, by post and emoji: "true" to be there, "false" to be gone.
+    reacting: eb.sync.Pending = eb.sync.Pending {}
+    /// Files being fetched for the system's player.
+    media: Set<str> = Set.new<str>()
+    /// "Copy Public Link": the file it is for, its link once the server gives it.
+    file: str = ""
+    link: str = ""
+    copied: bool = false
+}
+
+pub enum Msg {
+    None
+    Reacted(str, str, bool)
+    /// A file is in the downloads folder; those still to come.
+    Saved(str, Vec<eb.FileInfo>)
+    Link(str)
+    LinkShown(str)
+    PublicLink(str)
+    CopyLink
+    Media(str, str)
+    Unread(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Reacted(post, emoji, add) => {
+            let k = reaction_key(post, emoji)
+            let again = false
+            if r.ok { again = a.s.actions.reacting.landed(k, 0) } else {
+                again = a.s.actions.reacting.failed(k)
+                if !again { a.set_my_reaction(mut u, post, emoji, !add) }
+                a.fail(mut u, r)
+            }
+            if again { a.send_reaction(post, emoji) } else { a.s.actions.reacting.forget(k) }
+        }
+        .Saved(path, rest) => {
+            if !r.ok { a.fail(mut u, r); return }
+            eb.native.Sys.mark_downloaded(path)
+            if rest.is_empty() { eb.desktop.reveal(path) } else { a.download_all(mut u, rest) }
+        }
+        .Link(file) => {
+            let link = link_of(r)
+            if link.is_empty() { a.fail(mut u, r); return }
+            u.put_clip(link)
+            a.link_copied = file.clone()
+            a.later(1500, .Actions(.LinkShown(file)))
+        }
+        .LinkShown(file) => if a.link_copied == file { a.link_copied = "" }
+        .PublicLink(file) => {
+            let link = link_of(r)
+            if link.is_empty() { a.fail(mut u, r) } else if a.s.actions.file == file { a.s.actions.link = link }
+        }
+        .CopyLink => if !a.s.actions.link.is_empty() {
+            u.put_clip(a.s.actions.link)
+            a.s.actions.copied = true
+        }
+        .Media(id, path) => {
+            let _ = a.s.actions.media.remove(id)
+            if !r.ok { a.fail(mut u, r); return }
+            eb.native.Sys.mark_downloaded(path)
+            let _ = eb.native.Sys.open(path, 0)
+        }
+        .Unread(ch) => a.viewed_back(mut u, ch)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Reactions ----------------------------------------------------------------------------------
+
+fn reaction_key(post: str, emoji: str) -> str { "$post\u{0}$emoji" }
+
+/// Our reaction put on a post or taken off it.
+pub fn eb.App.toggle_reaction(mut a: eb.App, mut u: gx.Ui, post: str, emoji: str) needs { eb.Io } {
+    let mine = false
+    let kinds = Set.new<str>()
+    if a.post_of(post) is .Some(p) {
+        for r in p.reactions {
+            if r.user_id == a.me.id && r.emoji_name == emoji { mine = true }
+            let _ = kinds.insert(r.emoji_name.clone())
+        }
+    }
+    if !mine {
+        let limit = std.num.parse_u64(a.prefs.cfg("UniqueEmojiReactionLimitPerPost")) catch { std.Malformed { .. } => std.u64.MAX, std.Overflow { .. } => std.u64.MAX }
+        if kinds.len() >= limit && !kinds.contains(emoji) {
+            a.notice(mut u, "You've reached the reaction limit", if a.is_admin() {
+                "Oops! It looks like we've hit a ceiling on emoji reactions for this message. We've <link>set a limit</link> to keep things running smoothly on your server. As a system administrator, you can adjust this limit from the <linkAdmin>system console</linkAdmin>."
+            } else { "Oops! It looks like we've hit a ceiling on emoji reactions for this message. Please contact your system administrator for any adjustments to this limit." })
+            return
+        }
+        a.add_recent_emojis(mut u, [emoji.clone()])
+    }
+    a.set_my_reaction(mut u, post, emoji, !mine)
+    a.s.actions.reacting.set(reaction_key(post, emoji), if mine { "false" } else { "true" })
+    a.send_reaction(post, emoji)
+    u.dirty = true
+}
+priv fn eb.App.set_my_reaction(mut a: eb.App, mut u: gx.Ui, post: str, emoji: str, add: bool) needs { eb.Io } {
+    let r = eb.Reaction { user_id: a.me.id.clone(), post_id: post.clone(), emoji_name: emoji.clone(), create_at: a.now_ms }
+    a.set_reaction(mut u, r, add)
+}
+/// One request at a time for each reaction: clicks meanwhile only change what is wanted.
+priv fn eb.App.send_reaction(mut a: eb.App, post: str, emoji: str) needs { eb.Io } {
+    let .Some(v) = a.s.actions.reacting.take(reaction_key(post, emoji)) else { return }
+    let add = v == "true"
+    let m: eb.Msg = .Actions(.Reacted(post.clone(), emoji.clone(), add))
+    if !add { a.del_or("/users/me/posts/${eb.url_encode(post)}/reactions/${eb.url_encode(emoji)}", move m); return }
+    let w = eb.js.obj()
+    w.str("user_id", a.me.id)
+    w.str("post_id", post)
+    w.str("emoji_name", emoji)
+    a.post_or("/reactions", w.done(), move m)
+}
+/// The server tells of a reaction. One of ours that is still on its way stays as we want it.
+pub fn eb.App.reaction_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reaction, added: bool) needs { eb.Io } {
+    let add = added
+    if r.user_id == a.me.id { if a.s.actions.reacting.want(reaction_key(r.post_id, r.emoji_name)) is .Some(v) { add = v == "true" } }
+    a.set_reaction(mut u, r, add)
+}
+pub fn eb.App.set_reaction(mut a: eb.App, mut u: gx.Ui, r: eb.Reaction, add: bool) needs { eb.Io } {
+    let .Some(i) = a.posts.find(r.post_id) else { return }
+    let left: Vec<eb.Reaction> = []
+    for x in a.posts.list[i].p.reactions { if x.user_id != r.user_id || x.emoji_name != r.emoji_name { left.push(x.clone()) } }
+    if add { left.push(r.clone()) }
+    a.posts.list[i].p.reactions = left
+    a.posts.list[i].rev += 1
+    a.reactions_follow(mut u, r.post_id)
+    a.refresh_lists(mut u)
+}
+
+// ---- Threads and posts --------------------------------------------------------------------------
+
+pub fn eb.App.is_following(a: eb.App, root: str) -> bool {
+    if a.post_of(root) is .Some(p) { if p.following >= 0 { return p.following == 1 } }
+    for t in a.threads { if t.id == root { return true } }
+    false
+}
+pub fn eb.App.toggle_follow(mut a: eb.App, mut u: gx.Ui, root: str) needs { eb.Io } {
+    let on = !a.is_following(root)
+    a.set_thread_follow(mut u, root, on)
+}
+pub fn eb.App.set_thread_follow(mut a: eb.App, mut u: gx.Ui, root: str, on: bool) needs { eb.Io } {
+    if a.posts.find(root) is .Some(i) {
+        a.posts.list[i].p.following = if on { 1 } else { 0 }
+        a.posts.list[i].rev += 1
+        a.refresh_lists(mut u)
+    }
+    let path = "/users/me/teams/${a.team_id}/threads/$root/following"
+    if on { a.put(path, "{}", .None) } else { a.del(path, .None) }
+    a.threads_changed(mut u)
+}
+/// A post was deleted: it stays as "(message deleted)" until the lists are made again.
+pub fn eb.App.remove_post(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let _ = a.removed.insert(id.clone())
+    if a.posts.find(id) is .Some(i) {
+        a.posts.list[i].p.delete_at = a.now_ms
+        let root = a.posts.list[i].p.root_id.clone()
+        if a.posts.find(root) is .Some(j) {
+            a.posts.list[j].p.reply_count = std.num.max(a.posts.list[j].p.reply_count - 1, 0)
+            a.posts.list[j].rev += 1
+        }
+    }
+    let open = if a.rhs is .Thread(t) { t == id } else { false }
+    if open { a.rhs = .None }
+    a.refresh_lists(mut u)
+}
+pub fn eb.App.toggle_saved(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    if a.prefs.saved(post) { a.delete_pref("flagged_post", post) } else { a.set_pref(mut u, "flagged_post", post, "true") }
+}
+pub fn eb.App.toggle_pin(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    let on = if a.post_of(post) is .Some(p) { !p.is_pinned } else { true }
+    a.post("/posts/$post/${if on { "pin" } else { "unpin" }}", "{}", .None)
+}
+pub fn eb.App.mark_unread(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    let ch = if a.post_of(post) is .Some(p) { p.channel_id.clone() } else { "" }
+    a.post("/users/${a.me.id}/posts/$post/set_unread", "{\"collapsed_threads_supported\":true}", .Actions(.Unread(ch)))
+}
+/// May we edit and delete this post?
+pub fn eb.App.post_rights(a: eb.App, p: eb.Post) -> (bool, bool) {
+    let limit = std.num.parse_i64(a.prefs.cfg("PostEditTimeLimit")) catch { std.Malformed { .. } => -1, std.Overflow { .. } => -1 }
+    let expired = a.config_is("IsLicensed") && limit >= 0 && limit < 1000000000000 && a.now_ms >= p.create_at + limit * 1000
+    let own = p.user_id == a.me.id
+    let known = a.channel_perms_known(p.channel_id)
+    // Without the channel's permissions: our own posts, anyone's for a system admin.
+    let edit = if known { a.may_in(p.channel_id, if own { "edit_post" } else { "edit_others_posts" }) } else { own || a.is_admin() }
+    let delete = if known { a.may_in(p.channel_id, if own { "delete_post" } else { "delete_others_posts" }) } else { own || a.is_admin() }
+    let archived = if a.channels.get(p.channel_id) is .Some(c) { c.delete_at != 0 } else { false }
+    (!archived && !p.is_system() && !expired && edit, !archived && delete)
+}
+
+// ---- Links --------------------------------------------------------------------------------------
+
+pub fn eb.App.team_name(a: eb.App) -> str {
+    for t in a.teams { if t.id == a.team_id { return t.name.clone() } }
+    ""
+}
+pub fn eb.App.channel_link(a: eb.App, ch: str) -> str {
+    let name = if a.channels.get(ch) is .Some(c) { c.name.clone() } else { "" }
+    "${a.net.base}/${a.team_name()}/channels/$name"
+}
+pub fn eb.App.post_link(a: eb.App, post: str) -> str { "${a.net.base}/${a.team_name()}/pl/$post" }
+
+fn link_of(r: eb.Reply) -> str { if !r.ok { "" } else if r.root() is .Some(n) { eb.js.s(n, "link") } else { "" } }
+pub fn eb.App.copy_file_link(mut a: eb.App, mut u: gx.Ui, file: str) needs { eb.Io } {
+    a.get_or("/files/${eb.url_encode(file)}/link", .Actions(.Link(file.clone())))
+}
+pub fn eb.App.open_public_link(mut a: eb.App, mut u: gx.Ui, file: str) needs { eb.Io } {
+    a.menu = .None
+    a.s.actions.file = file.clone()
+    a.s.actions.link = ""
+    a.s.actions.copied = false
+    a.modal = .PublicLink
+    a.get_or("/files/${eb.url_encode(file)}/link", .Actions(.PublicLink(file.clone())))
+    u.dirty = true
+}
+pub fn eb.App.render_public_link(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let copied = a.s.actions.copied
+    a.modal_begin(mut u, "Copy Public Link", 600.0, .Modals(.Close))
+    u.el(gx.vflex().gap(10.0).text_size(14.0).line_height(20.0))
+    u.label(gx.div(), a.tr("The link below allows anyone to see this file without being registered on this server."))
+    u.el(gx.Style { min_h: gx.px(60.0), ..gx.div().px(12.0).py(6.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).pointer() })
+    u.on_click(.Actions(.CopyLink))
+    u.text(a.s.actions.link)
+    u.end()
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Close", .Modals(.Close))
+    a.mm_button_as(mut u, .Primary, gx.div().h(40.0).px(20.0).gap(6.0).text_size(14.0), .Actions(.CopyLink))
+    if copied { let n = u.styles.len() - 1; u.styles[n] = u.styles[n].bg(t.online).hover_bg(t.online) }
+    u.icon(if copied { "check" } else { "link" }, 14.0)
+    u.text(a.tr(if copied { "Copied" } else { "Copy Link" }))
+    u.end()
+    u.end()
+    a.modal_end(mut u)
+}
+
+// ---- Files --------------------------------------------------------------------------------------
+
+/// Into the downloads folder, then shown there.
+pub fn eb.App.download(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } { a.download_all(mut u, [f.clone()]) }
+/// One after another, so that two of one name do not get the same path.
+pub fn eb.App.download_all(mut a: eb.App, mut u: gx.Ui, files: Vec<eb.FileInfo>) needs { eb.Io } {
+    if files.is_empty() { return }
+    let f = files[0].clone()
+    let path = eb.desktop.download_path(safe_file_name(f.name) ?? eb.url_encode(f.id))
+    let _ = a.fetch_file("/files/${eb.url_encode(f.id)}", path, .Actions(.Saved(path.clone(), files.slice(1, files.len()))))
+}
+/// Is the file being fetched for the system's player?
+pub fn eb.App.fetching_media(a: eb.App, id: str) -> bool { a.s.actions.media.contains(id) }
+/// Opens a video or a sound with the system's player; anything else is downloaded.
+pub fn eb.App.play(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } {
+    let .Some(name) = eb.preview.media_temp_name(f) else { a.download(mut u, f); return }
+    if !a.s.actions.media.insert(f.id.clone()) { return }
+    u.dirty = true
+    let path = "${eb.cache_root()}\\media\\$name"
+    if eb.native.Sys.exists(path) != 0 {
+        let _ = a.s.actions.media.remove(f.id)
+        let _ = eb.native.Sys.open(path, 0)
+        return
+    }
+    let _ = a.fetch_file("/files/${eb.url_encode(f.id)}", path, .Actions(.Media(f.id.clone(), path.clone())))
+}
+
+// ---- Our status and the session -----------------------------------------------------------------
+
+pub fn eb.App.set_status(mut a: eb.App, mut u: gx.Ui, status: str) needs { eb.Io } {
+    a.statuses.insert(a.me.id.clone(), status.clone())
+    let w = eb.js.obj()
+    w.str("user_id", a.me.id)
+    w.str("status", status)
+    a.put("/users/me/status", w.done(), .None)
+    u.dirty = true
+}
+/// Do not disturb until `end_` (unix seconds), 0 for until it is turned off.
+pub fn eb.App.set_dnd(mut a: eb.App, mut u: gx.Ui, end_: i64) needs { eb.Io } {
+    a.statuses.insert(a.me.id.clone(), "dnd")
+    a.my_dnd_end = end_
+    let w = eb.js.obj()
+    w.str("user_id", a.me.id)
+    w.str("status", "dnd")
+    w.int("dnd_end_time", end_)
+    a.put("/users/me/status", w.done(), .None)
+    u.dirty = true
+}
+/// Ends the session on the server too, and leaves nothing of the account on the disk. (One the server ended keeps
+/// its server and places: `App.end_session`.)
+pub fn eb.App.logout(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.post_or("/users/logout", "{}", .Actions(.None))
+    let file = a.posts_file("x")
+    if file.len() > 7 { let _ = eb.native.Sys.cache_tidy(file[0..file.len() - 7], 0, 0) }
+    a.cache_cleared()
+    a.session = eb.Session {}
+    a.end_session(mut u, false)
+}
+
+// ---- File names ---------------------------------------------------------------------------------
+
+fn invisible(c: u32) -> bool {
+    c < 32 || (c >= 0x7f && c < 0xa0) || c == 0xad || c == 0x61c || c == 0x180e || (c >= 0x200b && c <= 0x200f) || (c >= 0x202a && c <= 0x202e) || (c >= 0x2060 && c <= 0x2069) || c == 0xfeff
+}
+/// A file name from the server (any text) as one to create in a folder: its last part only, without
+/// control and invisible characters, Windows' forbidden ones made `_`, no dots or spaces at the end, a
+/// reserved device name prefixed, at most 200 bytes with its extension kept. None when nothing is left.
+pub fn safe_file_name(name: str) -> Option<str> {
+    let s = ""
+    for c in name.chars() {
+        // `/` and `\`; then `"`, `*`, `:`, `<`, `>`, `?`, `|`.
+        if c == 0x2f || c == 0x5c { s = "" } else if c == 0x22 || c == 0x2a || c == 0x3a || c == 0x3c || c == 0x3e || c == 0x3f || c == 0x7c { s.push("_") } else if !invisible(c) { let _ = s.push_scalar(c) }
+    }
+    s = s.trim()
+    while s.ends_with(".") || s.ends_with(" ") { s = s[0..s.len() - 1].clone() }
+    if s.is_empty() { return .None }
+    let stem = eb.upper(s.split(".")[0])
+    let device = stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL"
+    if stem.len() == 4 && (stem.starts_with("COM") || stem.starts_with("LPT")) { let d = stem.byte(3); device = d >= '0' && d <= '9' }
+    if device { s = "_$s" }
+    if s.len() > 200 {
+        let ext = ""
+        let at = s.len()
+        while at > 0 && s.byte(at - 1) != '.' { at -= 1 }
+        if at > 0 && s.len() - at < 16 { ext = s[at - 1..s.len()].clone() }
+        s = "${s[0..s.floor_char_boundary(200 - ext.len())]}$ext"
+    }
+    .Some(s)
+}
+
+test "actions: a server's file names become safe ones" {
+    assert (safe_file_name("report.pdf") ?? "") == "report.pdf"
+    assert (safe_file_name("../../.zshrc") ?? "") == ".zshrc"
+    assert (safe_file_name("C:\\Windows\\evil.exe") ?? "") == "evil.exe"
+    assert (safe_file_name("invoice\u{202E}fdp.exe") ?? "") == "invoicefdp.exe"
+    assert (safe_file_name("a\u{200B}b\n.txt") ?? "") == "ab.txt"
+    assert (safe_file_name("a:b?c.txt") ?? "") == "a_b_c.txt"
+    assert (safe_file_name("name. . ") ?? "") == "name"
+    assert (safe_file_name("CON.txt") ?? "") == "_CON.txt"
+    assert (safe_file_name("com1") ?? "") == "_com1"
+    assert (safe_file_name("COMMENTS.txt") ?? "") == "COMMENTS.txt"
+    assert safe_file_name("..").is_none()
+    assert safe_file_name("\u{202E}").is_none()
+    let long = ""
+    for _ in 0..300 { long.push("я") }
+    let cut = safe_file_name("$long.png") ?? ""
+    assert cut.len() <= 200 && cut.ends_with(".png")
+}
+test "actions: editing and deleting go by the channel's permissions" {
+    // Ours, the permissions (none known: ""), a system admin, archived, a system message, time over; may edit, may delete.
+    let member = "edit_post delete_post create_post"
+    let cases: Vec<(bool, str, bool, bool, bool, bool, bool, bool)> = [
+        (true, member.clone(), false, false, false, false, true, true)
+        (false, member.clone(), false, false, false, false, false, false)
+        (false, "edit_post delete_post delete_others_posts", false, false, false, false, false, true)
+        (true, "delete_post", false, false, false, false, false, true)
+        (true, member.clone(), false, true, false, false, false, false)
+        (true, member.clone(), false, false, true, false, false, true)
+        (true, member.clone(), false, false, false, true, false, true)
+        (true, "", false, false, false, false, true, true)
+        (false, "", false, false, false, false, false, false)
+        (false, "", true, false, false, false, true, true)
+    ]
+    for x in cases {
+        let a = eb.App {}
+        a.me.id = "me"
+        if x.2 { a.me.roles = "system_user system_admin" }
+        a.now_ms = 100000
+        if x.5 { a.prefs.server.insert("IsLicensed", "true"); a.prefs.server.insert("PostEditTimeLimit", "10") }
+        let c = eb.Channel { id: "c", kind: "O", team_id: "t", delete_at: if x.3 { 5 } else { 0 } }
+        a.channels.put("c", c)
+        if !x.1.is_empty() {
+            let perms = Set.new<str>()
+            for w in x.1.split(" ") { let _ = perms.insert(w.clone()) }
+            a.s.header.rights.put("t|", eb.header.Rights { known: true, perms })
+        }
+        let p = eb.Post { id: "p", channel_id: "c", user_id: if x.0 { "me" } else { "bob" }, kind: if x.4 { "system_join_channel" } else { "" }, create_at: 80000 }
+        let (edit, delete) = a.post_rights(p)
+        assert edit == x.6 && delete == x.7
+    }
+}
+test "actions: a reaction the server refused is taken back" {
+    provide { eb.Io } {
+        let a = eb.App {}
+        let u = gx.Ui {}
+        a.me.id = "me"
+        a.posts.put("p", eb.Entry { p: eb.Post { id: "p", reactions: [eb.Reaction { user_id: "bob", post_id: "p", emoji_name: "+1" }] } })
+        a.set_my_reaction(mut u, "p", "tada", true)
+        a.s.actions.reacting.set(reaction_key("p", "tada"), "true")
+        let _ = a.s.actions.reacting.take(reaction_key("p", "tada"))
+        // An echo of the older state meanwhile does not undo it.
+        a.reaction_event(mut u, eb.Reaction { user_id: "me", post_id: "p", emoji_name: "tada" }, false)
+        assert a.posts.list[0].p.reactions.len() == 2
+        update(mut u, mut a, eb.Reply { status: 500, ok: false }, .Reacted("p", "tada", true))
+        assert a.posts.list[0].p.reactions.len() == 1 && a.posts.list[0].p.reactions[0].user_id == "bob"
+    }
+}

@@ -1,0 +1,150 @@
+s	source.ocamllex
+s	punctuation.section.embedded.ocaml.begin.ocamllex
+s	keyword.other.pattern-definition.ocamllex
+s	entity.name.type.pattern.stupid-goddamn-hack.ocamllex
+s	keyword.other.ocamllex
+s	entity.name.function.entrypoint.ocamllex
+s	keyword.operator.ocamllex
+s	punctuation.separator.match-pattern.ocamllex
+s	keyword.operator.symbol.ocamllex
+s	invalid.illegal.unrecognized-character.ocamllex
+s	meta.embedded.ocaml
+s	punctuation.section.embedded.ocaml.end.ocamllex
+s	meta.pattern-definition.ocaml
+s	meta.pattern-match.ocaml
+s	punctuation.definition.string.begin.ocaml
+s	comment.block.empty.ocaml
+s	comment.block.ocaml
+s	meta.paren-group.ocamllex
+s	punctuation.definition.sub-pattern.begin.ocamllex
+s	entity.name.type.pattern.reference.stupid-goddamn-hack.ocamllex
+s	keyword.other.pattern.ocamllex
+s	constant.language.eof.ocamllex
+s	constant.language.universal-match.ocamllex
+s	punctuation.definition.character-class.begin.ocamllex
+s	punctuation.definition.character-class.negation.ocamllex
+s	keyword.operator.pattern.modifier.ocamllex
+s	keyword.operator.pattern.alternation.ocamllex
+s	punctuation.definition.action.begin.ocamllex
+s	string.quoted.double.ocamllex
+s	punctuation.definition.string.end.ocaml
+s	punctuation.separator.string.ignore-eol.ocaml
+s	constant.character.string.escape.ocaml
+s	constant.character.regexp.escape.ocaml
+s	invalid.illegal.character.string.escape
+s	comment.block.string.quoted.double.ocaml
+s	comment.block.string.constant.character.escape.ocaml
+s	meta.pattern.sub-pattern.ocamllex
+s	punctuation.definition.sub-pattern.end.ocamllex
+s	meta.pattern.character-class.ocamllex
+s	punctuation.definition.character-class.end.ocamllex
+s	punctuation.separator.character-class.range.ocamllex
+s	punctuation.definition.char.begin.ocamllex
+s	punctuation.definition.char.end.ocamllex
+s	constant.character.ocamllex
+s	meta.action.ocamllex
+s	punctuation.definition.action.end.ocamllex
+r	
+r	^\s*({)
+r	\b(let)\s+([a-z][a-zA-Z0-9'_]*)\s+=
+r	(rule|and)\s+([a-z][a-zA-Z0-9_]*)\s+(=)\s+(parse)(?=\s*(?m:$))|((?<!\|)(\|)(?!\|))
+r	=
+r	\(
+r	(’|‘|“|”)
+r	^\s*(})
+r	^(?:\s*let)|(?:\s*(rule|(?m:$)))
+r	(?:^\s*((and)\b|(?=\|)|(?m:$)))
+r	(?=[^\\])(")
+r	\(\*(?:(\*)| ( )\*)\)
+r	\(\*
+r	\)
+r	(\()
+r	[a-z][a-zA-Z0-9'_]
+r	\bas\b
+r	eof
+r	_
+r	(\[)(\^?)
+r	\*|\+|\?
+r	\|
+r	[^\']({)
+r	(")
+r	\\(?m:$)[ \t]*
+r	\\(x[a-fA-F0-9][a-fA-F0-9]|[0-2]\d\d|[bnrt'"\\])
+r	\\[\|\(\)1-9$^.*+?\[\]]
+r	\\(?!(x[a-fA-F0-9][a-fA-F0-9]|[0-2]\d\d|[bnrt'"\\]|[\|\(\)1-9$^.*+?\[\]]|(?m:$)[ \t]*))(?:.)
+r	\*\)
+r	"
+r	(\))
+r	(])(?!\')
+r	-
+r	(')([^\\]|\\(x[a-fA-F0-9][a-fA-F0-9]|[0-2]\d\d|[bnrt'"\\]))(')
+r	(})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1	+3		
+m	2		1=2;2=3	+4		
+m	3		1=4;2=5;3=6;4=4;5=7	+5		
+i	6
+i	7
+m	4	8				
+m	5			+8		
+m	6	9				
+c	10					
+m	7		1=11	<		
+i	50:2
+c	12					
+m	8			<		
+i	9
+c	13					
+m	9			<		
+i	9
+i	10
+c						strings
+m	10		1=14	+11		
+c						comments
+m	11	16	1=15;2=15			
+m	12			+12		
+m	10			+13		
+c	17					
+m	13			<		
+i	2
+c						match-patterns
+m	14		1=18	+14		
+m	15	19				
+m	16	20				
+m	17	21				
+m	18	22				
+m	19		1=23;2=24	+15		
+m	20	25				
+m	21	26				
+i	16
+i	6
+c						actions
+m	22		1=27	+17		
+c	28					
+m	23		1=29	<		
+m	24	30				
+m	25	31				
+m	26	32				
+m	27	33				
+c	16					
+m	28			<		
+i	7
+c	34					
+m	29			<		
+m	25	35				
+c	36					
+m	30		1=37	<		
+i	9
+c	38					
+m	31		1=39	<		
+m	32	40				
+i	16
+c						chars
+m	33	43	1=41;4=42			
+c	44					
+m	34		1=45	<		
+i	50:2

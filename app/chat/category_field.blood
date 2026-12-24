@@ -1,0 +1,121 @@
+/// The input for a channel's default category: the custom ones as a list, or a new one typed in.
+/// One dialog at a time has it: "Create a new channel" or Channel Settings.
+/// Ported from `src/chat/category_field.rs`.
+namespace eb.category_field
+
+const KEY: str = "category-field"
+/// Its input; the text is the category's name.
+pub fn key_of() -> u64 { gx.id(KEY) }
+
+pub struct State { open: bool = false }
+
+pub enum Msg { Pick(str) }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Pick(name) => {
+            u.field_set(key_of(), name)
+            a.s.category_field.open = false
+        }
+    }
+    u.dirty = true
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != key_of() { return false }
+    if what == gx.F_CHANGE || what == gx.F_FOCUS { a.s.category_field.open = true }
+    if what == gx.F_ENTER {
+        a.s.category_field.open = false
+        let (shown, new) = options(a.category_names(), u.field_text(k))
+        if !shown.is_empty() { u.field_set(k, shown[0]) } else if !new.is_empty() { u.field_set(k, new) }
+    }
+    u.dirty = true
+    true
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The names that fit what is typed, and a new one to make of it ("" for none).
+fn options(names: [str], typed: str) -> (Vec<str>, str) {
+    let name = typed.trim()
+    let q = eb.lower(name)
+    let shown: Vec<str> = []
+    let known = false
+    for n in names {
+        if eb.lower(n).contains(q) { shown.push(n.clone()) }
+        if n.trim() == name { known = true }
+    }
+    (shown, if eb.count(name) >= 2 && !known { name } else { "" })
+}
+pub fn eb.App.category_sorting(a: eb.App) -> bool { a.config_is("EnableChannelCategorySorting") }
+priv fn eb.App.category_names(a: eb.App) -> Vec<str> {
+    let names: Vec<str> = []
+    for c in a.categories { if c.kind == "custom" { names.push(c.display_name.clone()) } }
+    names.sort_by { x, y => eb.lower(x).cmp(eb.lower(y)) }
+    names.dedup()
+    names
+}
+pub fn eb.App.open_category_field(mut a: eb.App, mut u: gx.Ui, value: str) {
+    u.field_set(key_of(), value)
+    a.s.category_field.open = false
+}
+pub fn eb.App.render_category_field(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let k = key_of()
+    let on = u.focus == k
+    let filled = !u.field_empty(k)
+    u.el(gx.vflex())
+    u.el(gx.div().relative())
+    u.set_id(gx.id("category-box"))
+    a.mm_field_begin(mut u)
+    u.el(gx.hflex().h(38.0).pl(12.0).pr(10.0).gap(4.0).text_size(14.0).line_height(20.0).cursor_text())
+    u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), "folder", 16.0)
+    u.field(gx.div().flex_1().min_w0().mx(10.0), k, a.tr(if on { "Select category or type a new one" } else { "Choose a default category (optional)" }), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    if filled {
+        u.el(gx.div().flex_none().pointer().text_color(t.fg(0.32)).hover_text(t.fg(0.56)))
+        u.on_down(.CategoryField(.Pick("")))
+        u.icon("circle-x", 16.0)
+        u.end()
+    }
+    u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), "chevron-down", 16.0)
+    u.end()
+    a.mm_field_end(mut u, "Default category (optional)", on, filled, "")
+    let (shown, new) = options(a.category_names(), u.field_text(k))
+    if on && a.s.category_field.open && (!shown.is_empty() || !new.is_empty()) {
+        u.layer(gx.Place { at: gx.BL, dy: 4.0, prio: 1 })
+        let w = if u.rect_of(gx.id("category-box")) is .Some(r) { r.2 } else { 0.0 }
+        u.el(gx.vflex().w(w).py(8.0).max_h(260.0).scroll_y().rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).shadow_lg().text_size(14.0))
+        u.scrolls(gx.id("category-list"))
+        u.occlude()
+        for name in shown {
+            a.category_row(mut u, "folder", name)
+            u.text(name)
+            u.end()
+        }
+        if !new.is_empty() {
+            a.category_row(mut u, "folder-plus", new)
+            u.label(gx.div().text_color(t.fg(0.64)), a.tr("Create new category: "))
+            u.label(gx.div().ml(-6.0), new)
+            u.end()
+        }
+        u.end()
+        u.end()
+    }
+    u.end()
+    u.label(gx.div().mt(8.0).text_size(12.0).line_height(16.0).text_color(t.fg(0.75)), a.tr("Sets the default sidebar category for users when they join the channel."))
+    u.end()
+}
+priv fn eb.App.category_row(a: eb.App, mut u: gx.Ui, icon: str, name: str) needs { eb.Io } {
+    u.el(gx.hflex().shrink0().h(36.0).px(20.0).gap(10.0).pointer().hover_bg(a.t.fg(0.08)))
+    u.on_down(.CategoryField(.Pick(name.clone())))
+    u.icon_in(gx.div().flex_none().text_color(a.t.fg(0.64)), icon, 16.0)
+}
+
+test "the categories offered for what is typed" {
+    let names = ["Work", "home"]
+    let (all, none) = options(names, " ")
+    assert all.len() == 2 && none == ""
+    let (some, new) = options(names, "OM")
+    assert some.len() == 1 && some[0] == "home" && new == "OM"
+    assert options(names, " Work ").1 == "" && options(names, "x").1 == ""
+}

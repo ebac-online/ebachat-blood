@@ -1,0 +1,525 @@
+/// Everything that can happen, as one value: made by the list of modules in `app/chat`.
+namespace eb
+
+/// What the app and its views need from outside.
+pub bundle Io = { ui.WindowHost, eb.native.Sys }
+
+pub enum Msg {
+    None
+    /// An input spoke: its key and `gx.F_*`.
+    Field(u64, u8)
+    DragMove
+    DragEnd
+    /// A request nobody waits for failed.
+    Failed
+    /// Send a lost request again.
+    Resend(i64)
+    /// Is the session still good?
+    Checked
+    About(eb.about.Msg)
+    Account(eb.account.Msg)
+    AccountAccess(eb.account_access.Msg)
+    Actions(eb.actions.Msg)
+    AddToChannel(eb.add_to_channel.Msg)
+    AdminConsole(eb.admin_console.Msg)
+    Attachment(eb.attachment.Msg)
+    Boot(eb.boot.Msg)
+    Browse(eb.browse.Msg)
+    Categories(eb.categories.Msg)
+    CategoryField(eb.category_field.Msg)
+    Center(eb.center.Msg)
+    ChannelAccess(eb.channel_access.Msg)
+    ChannelInfo(eb.channel_info.Msg)
+    ChannelInvite(eb.channel_invite.Msg)
+    ChannelNotify(eb.channel_notify.Msg)
+    ChannelSelect(eb.channel_select.Msg)
+    ChannelSettings(eb.channel_settings.Msg)
+    Commands(eb.commands.Msg)
+    Composer(eb.composer.Msg)
+    ConnBanner(eb.conn_banner.Msg)
+    ConvertGm(eb.convert_gm.Msg)
+    CreateTeam(eb.create_team.Msg)
+    CustomStatus(eb.custom_status.Msg)
+    CustomTheme(eb.custom_theme.Msg)
+    DateTime(eb.date_time.Msg)
+    Desktop(eb.desktop.Msg)
+    Diag(eb.diag.Msg)
+    DmDialog(eb.dm_dialog.Msg)
+    Drafts(eb.drafts.Msg)
+    EditHeader(eb.edit_header.Msg)
+    EmojiPage(eb.emoji_page.Msg)
+    ErrorPage(eb.error_page.Msg)
+    Extras(eb.extras.Msg)
+    FileResults(eb.file_results.Msg)
+    Forms(eb.forms.Msg)
+    Header(eb.header.Msg)
+    HtmlView(eb.html_view.Msg)
+    ImageMenu(eb.image_menu.Msg)
+    InfoAbout(eb.info_about.Msg)
+    Interactive(eb.interactive.Msg)
+    Intro(eb.intro.Msg)
+    Invite(eb.invite.Msg)
+    JoinRequests(eb.join_requests.Msg)
+    LinkPreview(eb.link_preview.Msg)
+    LinkStatus(eb.link_status.Msg)
+    Links(eb.links.Msg)
+    Login(eb.login.Msg)
+    MarkAllRead(eb.mark_all_read.Msg)
+    Markup(eb.markup.Msg)
+    MediaGallery(eb.media_gallery.Msg)
+    MembersRhs(eb.members_rhs.Msg)
+    Modals(eb.modals.Msg)
+    MsgKeys(eb.msg_keys.Msg)
+    NameColor(eb.name_color.Msg)
+    NewChannel(eb.new_channel.Msg)
+    Onboarding(eb.onboarding.Msg)
+    Overlay(eb.overlay.Msg)
+    Paste(eb.paste.Msg)
+    PdfView(eb.pdf_view.Msg)
+    Pickers(eb.pickers.Msg)
+    PostBox(eb.post_box.Msg)
+    PostView(eb.post_view.Msg)
+    Posts(eb.posts.Msg)
+    Prepare(eb.prepare.Msg)
+    Preview(eb.preview.Msg)
+    ProfileCard(eb.profile_card.Msg)
+    QuoteBox(eb.quote_box.Msg)
+    Reactions(eb.reactions.Msg)
+    ReplyRef(eb.reply_ref.Msg)
+    Restore(eb.restore.Msg)
+    Rhs(eb.rhs.Msg)
+    RhsPopout(eb.rhs_popout.Msg)
+    Routes(eb.routes.Msg)
+    SearchBar(eb.search_bar.Msg)
+    SearchTerms(eb.search_terms.Msg)
+    Security(eb.security.Msg)
+    Sending(eb.sending.Msg)
+    Settings(eb.settings.Msg)
+    SettingsLists(eb.settings_lists.Msg)
+    Shortcuts(eb.shortcuts.Msg)
+    Sidebar(eb.sidebar.Msg)
+    SidebarCta(eb.sidebar_cta.Msg)
+    SidebarDnd(eb.sidebar_dnd.Msg)
+    Spelling(eb.spelling.Msg)
+    StartCache(eb.start_cache.Msg)
+    TeamMembers(eb.team_members.Msg)
+    TeamSettings(eb.team_settings.Msg)
+    Teams(eb.teams.Msg)
+    Threads(eb.threads.Msg)
+    Tray(eb.tray.Msg)
+    Users(eb.users.Msg)
+    VideoPoster(eb.video_poster.Msg)
+    View(eb.view.Msg)
+    WebPlayer(eb.web_player.Msg)
+    Widgets(eb.widgets.Msg)
+    Ws(eb.ws.Msg)
+}
+
+/// What the modules keep for themselves.
+pub struct Modules {
+    about: eb.about.State = eb.about.State {}
+    account: eb.account.State = eb.account.State {}
+    account_access: eb.account_access.State = eb.account_access.State {}
+    actions: eb.actions.State = eb.actions.State {}
+    add_to_channel: eb.add_to_channel.State = eb.add_to_channel.State {}
+    admin_console: eb.admin_console.State = eb.admin_console.State {}
+    attachment: eb.attachment.State = eb.attachment.State {}
+    boot: eb.boot.State = eb.boot.State {}
+    browse: eb.browse.State = eb.browse.State {}
+    categories: eb.categories.State = eb.categories.State {}
+    category_field: eb.category_field.State = eb.category_field.State {}
+    center: eb.center.State = eb.center.State {}
+    channel_access: eb.channel_access.State = eb.channel_access.State {}
+    channel_info: eb.channel_info.State = eb.channel_info.State {}
+    channel_invite: eb.channel_invite.State = eb.channel_invite.State {}
+    channel_notify: eb.channel_notify.State = eb.channel_notify.State {}
+    channel_select: eb.channel_select.State = eb.channel_select.State {}
+    channel_settings: eb.channel_settings.State = eb.channel_settings.State {}
+    commands: eb.commands.State = eb.commands.State {}
+    composer: eb.composer.State = eb.composer.State {}
+    conn_banner: eb.conn_banner.State = eb.conn_banner.State {}
+    convert_gm: eb.convert_gm.State = eb.convert_gm.State {}
+    create_team: eb.create_team.State = eb.create_team.State {}
+    custom_status: eb.custom_status.State = eb.custom_status.State {}
+    custom_theme: eb.custom_theme.State = eb.custom_theme.State {}
+    date_time: eb.date_time.State = eb.date_time.State {}
+    desktop: eb.desktop.State = eb.desktop.State {}
+    diag: eb.diag.State = eb.diag.State {}
+    dm_dialog: eb.dm_dialog.State = eb.dm_dialog.State {}
+    drafts: eb.drafts.State = eb.drafts.State {}
+    edit_header: eb.edit_header.State = eb.edit_header.State {}
+    emoji_page: eb.emoji_page.State = eb.emoji_page.State {}
+    error_page: eb.error_page.State = eb.error_page.State {}
+    extras: eb.extras.State = eb.extras.State {}
+    file_results: eb.file_results.State = eb.file_results.State {}
+    forms: eb.forms.State = eb.forms.State {}
+    header: eb.header.State = eb.header.State {}
+    html_view: eb.html_view.State = eb.html_view.State {}
+    image_menu: eb.image_menu.State = eb.image_menu.State {}
+    info_about: eb.info_about.State = eb.info_about.State {}
+    interactive: eb.interactive.State = eb.interactive.State {}
+    intro: eb.intro.State = eb.intro.State {}
+    invite: eb.invite.State = eb.invite.State {}
+    join_requests: eb.join_requests.State = eb.join_requests.State {}
+    link_preview: eb.link_preview.State = eb.link_preview.State {}
+    link_status: eb.link_status.State = eb.link_status.State {}
+    links: eb.links.State = eb.links.State {}
+    login: eb.login.State = eb.login.State {}
+    mark_all_read: eb.mark_all_read.State = eb.mark_all_read.State {}
+    markup: eb.markup.State = eb.markup.State {}
+    media_gallery: eb.media_gallery.State = eb.media_gallery.State {}
+    members_rhs: eb.members_rhs.State = eb.members_rhs.State {}
+    modals: eb.modals.State = eb.modals.State {}
+    msg_keys: eb.msg_keys.State = eb.msg_keys.State {}
+    name_color: eb.name_color.State = eb.name_color.State {}
+    new_channel: eb.new_channel.State = eb.new_channel.State {}
+    onboarding: eb.onboarding.State = eb.onboarding.State {}
+    overlay: eb.overlay.State = eb.overlay.State {}
+    paste: eb.paste.State = eb.paste.State {}
+    pdf_view: eb.pdf_view.State = eb.pdf_view.State {}
+    pickers: eb.pickers.State = eb.pickers.State {}
+    post_box: eb.post_box.State = eb.post_box.State {}
+    post_view: eb.post_view.State = eb.post_view.State {}
+    posts: eb.posts.State = eb.posts.State {}
+    prepare: eb.prepare.State = eb.prepare.State {}
+    preview: eb.preview.State = eb.preview.State {}
+    profile_card: eb.profile_card.State = eb.profile_card.State {}
+    quote_box: eb.quote_box.State = eb.quote_box.State {}
+    reactions: eb.reactions.State = eb.reactions.State {}
+    reply_ref: eb.reply_ref.State = eb.reply_ref.State {}
+    restore: eb.restore.State = eb.restore.State {}
+    rhs: eb.rhs.State = eb.rhs.State {}
+    rhs_popout: eb.rhs_popout.State = eb.rhs_popout.State {}
+    routes: eb.routes.State = eb.routes.State {}
+    search_bar: eb.search_bar.State = eb.search_bar.State {}
+    search_terms: eb.search_terms.State = eb.search_terms.State {}
+    security: eb.security.State = eb.security.State {}
+    sending: eb.sending.State = eb.sending.State {}
+    settings: eb.settings.State = eb.settings.State {}
+    settings_lists: eb.settings_lists.State = eb.settings_lists.State {}
+    shortcuts: eb.shortcuts.State = eb.shortcuts.State {}
+    sidebar: eb.sidebar.State = eb.sidebar.State {}
+    sidebar_cta: eb.sidebar_cta.State = eb.sidebar_cta.State {}
+    sidebar_dnd: eb.sidebar_dnd.State = eb.sidebar_dnd.State {}
+    spelling: eb.spelling.State = eb.spelling.State {}
+    start_cache: eb.start_cache.State = eb.start_cache.State {}
+    team_members: eb.team_members.State = eb.team_members.State {}
+    team_settings: eb.team_settings.State = eb.team_settings.State {}
+    teams: eb.teams.State = eb.teams.State {}
+    threads: eb.threads.State = eb.threads.State {}
+    tray: eb.tray.State = eb.tray.State {}
+    users: eb.users.State = eb.users.State {}
+    video_poster: eb.video_poster.State = eb.video_poster.State {}
+    view: eb.view.State = eb.view.State {}
+    web_player: eb.web_player.State = eb.web_player.State {}
+    widgets: eb.widgets.State = eb.widgets.State {}
+    ws: eb.ws.State = eb.ws.State {}
+}
+
+pub fn update(mut u: gx.Ui, mut a: App, r: Reply, move m: Msg) needs { Io } {
+    match m {
+        .None => {}
+        .Field(k, what) => field(mut u, mut a, k, what)
+        .DragMove => a.drag_move(mut u)
+        .DragEnd => a.drag_end(mut u)
+        .Failed => a.fail(mut u, r)
+        .Resend(id) => a.resend(id)
+        .Checked => a.session_checked(mut u, r)
+        .About(x) => eb.about.update(mut u, mut a, r, move x)
+        .Account(x) => eb.account.update(mut u, mut a, r, move x)
+        .AccountAccess(x) => eb.account_access.update(mut u, mut a, r, move x)
+        .Actions(x) => eb.actions.update(mut u, mut a, r, move x)
+        .AddToChannel(x) => eb.add_to_channel.update(mut u, mut a, r, move x)
+        .AdminConsole(x) => eb.admin_console.update(mut u, mut a, r, move x)
+        .Attachment(x) => eb.attachment.update(mut u, mut a, r, move x)
+        .Boot(x) => eb.boot.update(mut u, mut a, r, move x)
+        .Browse(x) => eb.browse.update(mut u, mut a, r, move x)
+        .Categories(x) => eb.categories.update(mut u, mut a, r, move x)
+        .CategoryField(x) => eb.category_field.update(mut u, mut a, r, move x)
+        .Center(x) => eb.center.update(mut u, mut a, r, move x)
+        .ChannelAccess(x) => eb.channel_access.update(mut u, mut a, r, move x)
+        .ChannelInfo(x) => eb.channel_info.update(mut u, mut a, r, move x)
+        .ChannelInvite(x) => eb.channel_invite.update(mut u, mut a, r, move x)
+        .ChannelNotify(x) => eb.channel_notify.update(mut u, mut a, r, move x)
+        .ChannelSelect(x) => eb.channel_select.update(mut u, mut a, r, move x)
+        .ChannelSettings(x) => eb.channel_settings.update(mut u, mut a, r, move x)
+        .Commands(x) => eb.commands.update(mut u, mut a, r, move x)
+        .Composer(x) => eb.composer.update(mut u, mut a, r, move x)
+        .ConnBanner(x) => eb.conn_banner.update(mut u, mut a, r, move x)
+        .ConvertGm(x) => eb.convert_gm.update(mut u, mut a, r, move x)
+        .CreateTeam(x) => eb.create_team.update(mut u, mut a, r, move x)
+        .CustomStatus(x) => eb.custom_status.update(mut u, mut a, r, move x)
+        .CustomTheme(x) => eb.custom_theme.update(mut u, mut a, r, move x)
+        .DateTime(x) => eb.date_time.update(mut u, mut a, r, move x)
+        .Desktop(x) => eb.desktop.update(mut u, mut a, r, move x)
+        .Diag(x) => eb.diag.update(mut u, mut a, r, move x)
+        .DmDialog(x) => eb.dm_dialog.update(mut u, mut a, r, move x)
+        .Drafts(x) => eb.drafts.update(mut u, mut a, r, move x)
+        .EditHeader(x) => eb.edit_header.update(mut u, mut a, r, move x)
+        .EmojiPage(x) => eb.emoji_page.update(mut u, mut a, r, move x)
+        .ErrorPage(x) => eb.error_page.update(mut u, mut a, r, move x)
+        .Extras(x) => eb.extras.update(mut u, mut a, r, move x)
+        .FileResults(x) => eb.file_results.update(mut u, mut a, r, move x)
+        .Forms(x) => eb.forms.update(mut u, mut a, r, move x)
+        .Header(x) => eb.header.update(mut u, mut a, r, move x)
+        .HtmlView(x) => eb.html_view.update(mut u, mut a, r, move x)
+        .ImageMenu(x) => eb.image_menu.update(mut u, mut a, r, move x)
+        .InfoAbout(x) => eb.info_about.update(mut u, mut a, r, move x)
+        .Interactive(x) => eb.interactive.update(mut u, mut a, r, move x)
+        .Intro(x) => eb.intro.update(mut u, mut a, r, move x)
+        .Invite(x) => eb.invite.update(mut u, mut a, r, move x)
+        .JoinRequests(x) => eb.join_requests.update(mut u, mut a, r, move x)
+        .LinkPreview(x) => eb.link_preview.update(mut u, mut a, r, move x)
+        .LinkStatus(x) => eb.link_status.update(mut u, mut a, r, move x)
+        .Links(x) => eb.links.update(mut u, mut a, r, move x)
+        .Login(x) => eb.login.update(mut u, mut a, r, move x)
+        .MarkAllRead(x) => eb.mark_all_read.update(mut u, mut a, r, move x)
+        .Markup(x) => eb.markup.update(mut u, mut a, r, move x)
+        .MediaGallery(x) => eb.media_gallery.update(mut u, mut a, r, move x)
+        .MembersRhs(x) => eb.members_rhs.update(mut u, mut a, r, move x)
+        .Modals(x) => eb.modals.update(mut u, mut a, r, move x)
+        .MsgKeys(x) => eb.msg_keys.update(mut u, mut a, r, move x)
+        .NameColor(x) => eb.name_color.update(mut u, mut a, r, move x)
+        .NewChannel(x) => eb.new_channel.update(mut u, mut a, r, move x)
+        .Onboarding(x) => eb.onboarding.update(mut u, mut a, r, move x)
+        .Overlay(x) => eb.overlay.update(mut u, mut a, r, move x)
+        .Paste(x) => eb.paste.update(mut u, mut a, r, move x)
+        .PdfView(x) => eb.pdf_view.update(mut u, mut a, r, move x)
+        .Pickers(x) => eb.pickers.update(mut u, mut a, r, move x)
+        .PostBox(x) => eb.post_box.update(mut u, mut a, r, move x)
+        .PostView(x) => eb.post_view.update(mut u, mut a, r, move x)
+        .Posts(x) => eb.posts.update(mut u, mut a, r, move x)
+        .Prepare(x) => eb.prepare.update(mut u, mut a, r, move x)
+        .Preview(x) => eb.preview.update(mut u, mut a, r, move x)
+        .ProfileCard(x) => eb.profile_card.update(mut u, mut a, r, move x)
+        .QuoteBox(x) => eb.quote_box.update(mut u, mut a, r, move x)
+        .Reactions(x) => eb.reactions.update(mut u, mut a, r, move x)
+        .ReplyRef(x) => eb.reply_ref.update(mut u, mut a, r, move x)
+        .Restore(x) => eb.restore.update(mut u, mut a, r, move x)
+        .Rhs(x) => eb.rhs.update(mut u, mut a, r, move x)
+        .RhsPopout(x) => eb.rhs_popout.update(mut u, mut a, r, move x)
+        .Routes(x) => eb.routes.update(mut u, mut a, r, move x)
+        .SearchBar(x) => eb.search_bar.update(mut u, mut a, r, move x)
+        .SearchTerms(x) => eb.search_terms.update(mut u, mut a, r, move x)
+        .Security(x) => eb.security.update(mut u, mut a, r, move x)
+        .Sending(x) => eb.sending.update(mut u, mut a, r, move x)
+        .Settings(x) => eb.settings.update(mut u, mut a, r, move x)
+        .SettingsLists(x) => eb.settings_lists.update(mut u, mut a, r, move x)
+        .Shortcuts(x) => eb.shortcuts.update(mut u, mut a, r, move x)
+        .Sidebar(x) => eb.sidebar.update(mut u, mut a, r, move x)
+        .SidebarCta(x) => eb.sidebar_cta.update(mut u, mut a, r, move x)
+        .SidebarDnd(x) => eb.sidebar_dnd.update(mut u, mut a, r, move x)
+        .Spelling(x) => eb.spelling.update(mut u, mut a, r, move x)
+        .StartCache(x) => eb.start_cache.update(mut u, mut a, r, move x)
+        .TeamMembers(x) => eb.team_members.update(mut u, mut a, r, move x)
+        .TeamSettings(x) => eb.team_settings.update(mut u, mut a, r, move x)
+        .Teams(x) => eb.teams.update(mut u, mut a, r, move x)
+        .Threads(x) => eb.threads.update(mut u, mut a, r, move x)
+        .Tray(x) => eb.tray.update(mut u, mut a, r, move x)
+        .Users(x) => eb.users.update(mut u, mut a, r, move x)
+        .VideoPoster(x) => eb.video_poster.update(mut u, mut a, r, move x)
+        .View(x) => eb.view.update(mut u, mut a, r, move x)
+        .WebPlayer(x) => eb.web_player.update(mut u, mut a, r, move x)
+        .Widgets(x) => eb.widgets.update(mut u, mut a, r, move x)
+        .Ws(x) => eb.ws.update(mut u, mut a, r, move x)
+    }
+}
+
+fn field(mut u: gx.Ui, mut a: App, k: u64, what: u8) needs { Io } {
+    if eb.about.field(mut u, mut a, k, what) { return }
+    if eb.account.field(mut u, mut a, k, what) { return }
+    if eb.account_access.field(mut u, mut a, k, what) { return }
+    if eb.actions.field(mut u, mut a, k, what) { return }
+    if eb.add_to_channel.field(mut u, mut a, k, what) { return }
+    if eb.admin_console.field(mut u, mut a, k, what) { return }
+    if eb.attachment.field(mut u, mut a, k, what) { return }
+    if eb.boot.field(mut u, mut a, k, what) { return }
+    if eb.browse.field(mut u, mut a, k, what) { return }
+    if eb.categories.field(mut u, mut a, k, what) { return }
+    if eb.category_field.field(mut u, mut a, k, what) { return }
+    if eb.center.field(mut u, mut a, k, what) { return }
+    if eb.channel_access.field(mut u, mut a, k, what) { return }
+    if eb.channel_info.field(mut u, mut a, k, what) { return }
+    if eb.channel_invite.field(mut u, mut a, k, what) { return }
+    if eb.channel_notify.field(mut u, mut a, k, what) { return }
+    if eb.channel_select.field(mut u, mut a, k, what) { return }
+    if eb.channel_settings.field(mut u, mut a, k, what) { return }
+    if eb.commands.field(mut u, mut a, k, what) { return }
+    if eb.composer.field(mut u, mut a, k, what) { return }
+    if eb.conn_banner.field(mut u, mut a, k, what) { return }
+    if eb.convert_gm.field(mut u, mut a, k, what) { return }
+    if eb.create_team.field(mut u, mut a, k, what) { return }
+    if eb.custom_status.field(mut u, mut a, k, what) { return }
+    if eb.custom_theme.field(mut u, mut a, k, what) { return }
+    if eb.date_time.field(mut u, mut a, k, what) { return }
+    if eb.desktop.field(mut u, mut a, k, what) { return }
+    if eb.diag.field(mut u, mut a, k, what) { return }
+    if eb.dm_dialog.field(mut u, mut a, k, what) { return }
+    if eb.drafts.field(mut u, mut a, k, what) { return }
+    if eb.edit_header.field(mut u, mut a, k, what) { return }
+    if eb.emoji_page.field(mut u, mut a, k, what) { return }
+    if eb.error_page.field(mut u, mut a, k, what) { return }
+    if eb.extras.field(mut u, mut a, k, what) { return }
+    if eb.file_results.field(mut u, mut a, k, what) { return }
+    if eb.forms.field(mut u, mut a, k, what) { return }
+    if eb.header.field(mut u, mut a, k, what) { return }
+    if eb.html_view.field(mut u, mut a, k, what) { return }
+    if eb.image_menu.field(mut u, mut a, k, what) { return }
+    if eb.info_about.field(mut u, mut a, k, what) { return }
+    if eb.interactive.field(mut u, mut a, k, what) { return }
+    if eb.intro.field(mut u, mut a, k, what) { return }
+    if eb.invite.field(mut u, mut a, k, what) { return }
+    if eb.join_requests.field(mut u, mut a, k, what) { return }
+    if eb.link_preview.field(mut u, mut a, k, what) { return }
+    if eb.link_status.field(mut u, mut a, k, what) { return }
+    if eb.links.field(mut u, mut a, k, what) { return }
+    if eb.login.field(mut u, mut a, k, what) { return }
+    if eb.mark_all_read.field(mut u, mut a, k, what) { return }
+    if eb.markup.field(mut u, mut a, k, what) { return }
+    if eb.media_gallery.field(mut u, mut a, k, what) { return }
+    if eb.members_rhs.field(mut u, mut a, k, what) { return }
+    if eb.modals.field(mut u, mut a, k, what) { return }
+    if eb.msg_keys.field(mut u, mut a, k, what) { return }
+    if eb.name_color.field(mut u, mut a, k, what) { return }
+    if eb.new_channel.field(mut u, mut a, k, what) { return }
+    if eb.onboarding.field(mut u, mut a, k, what) { return }
+    if eb.overlay.field(mut u, mut a, k, what) { return }
+    if eb.paste.field(mut u, mut a, k, what) { return }
+    if eb.pdf_view.field(mut u, mut a, k, what) { return }
+    if eb.pickers.field(mut u, mut a, k, what) { return }
+    if eb.post_box.field(mut u, mut a, k, what) { return }
+    if eb.post_view.field(mut u, mut a, k, what) { return }
+    if eb.posts.field(mut u, mut a, k, what) { return }
+    if eb.prepare.field(mut u, mut a, k, what) { return }
+    if eb.preview.field(mut u, mut a, k, what) { return }
+    if eb.profile_card.field(mut u, mut a, k, what) { return }
+    if eb.quote_box.field(mut u, mut a, k, what) { return }
+    if eb.reactions.field(mut u, mut a, k, what) { return }
+    if eb.reply_ref.field(mut u, mut a, k, what) { return }
+    if eb.restore.field(mut u, mut a, k, what) { return }
+    if eb.rhs.field(mut u, mut a, k, what) { return }
+    if eb.rhs_popout.field(mut u, mut a, k, what) { return }
+    if eb.routes.field(mut u, mut a, k, what) { return }
+    if eb.search_bar.field(mut u, mut a, k, what) { return }
+    if eb.search_terms.field(mut u, mut a, k, what) { return }
+    if eb.security.field(mut u, mut a, k, what) { return }
+    if eb.sending.field(mut u, mut a, k, what) { return }
+    if eb.settings.field(mut u, mut a, k, what) { return }
+    if eb.settings_lists.field(mut u, mut a, k, what) { return }
+    if eb.shortcuts.field(mut u, mut a, k, what) { return }
+    if eb.sidebar.field(mut u, mut a, k, what) { return }
+    if eb.sidebar_cta.field(mut u, mut a, k, what) { return }
+    if eb.sidebar_dnd.field(mut u, mut a, k, what) { return }
+    if eb.spelling.field(mut u, mut a, k, what) { return }
+    if eb.start_cache.field(mut u, mut a, k, what) { return }
+    if eb.team_members.field(mut u, mut a, k, what) { return }
+    if eb.team_settings.field(mut u, mut a, k, what) { return }
+    if eb.teams.field(mut u, mut a, k, what) { return }
+    if eb.threads.field(mut u, mut a, k, what) { return }
+    if eb.tray.field(mut u, mut a, k, what) { return }
+    if eb.users.field(mut u, mut a, k, what) { return }
+    if eb.video_poster.field(mut u, mut a, k, what) { return }
+    if eb.view.field(mut u, mut a, k, what) { return }
+    if eb.web_player.field(mut u, mut a, k, what) { return }
+    if eb.widgets.field(mut u, mut a, k, what) { return }
+    if eb.ws.field(mut u, mut a, k, what) { return }
+}
+/// Offers a key press to the modules: what lies on top first. True: somebody took it.
+pub fn keys(mut u: gx.Ui, mut a: App, code: i32, m: ui.Mods) -> bool needs { Io } {
+    if eb.overlay.key(mut u, mut a, code, m) { return true }
+    if eb.image_menu.key(mut u, mut a, code, m) { return true }
+    if eb.extras.key(mut u, mut a, code, m) { return true }
+    if eb.pickers.key(mut u, mut a, code, m) { return true }
+    if eb.search_bar.key(mut u, mut a, code, m) { return true }
+    if eb.modals.key(mut u, mut a, code, m) { return true }
+    if eb.date_time.key(mut u, mut a, code, m) { return true }
+    if eb.web_player.key(mut u, mut a, code, m) { return true }
+    if eb.preview.key(mut u, mut a, code, m) { return true }
+    if eb.media_gallery.key(mut u, mut a, code, m) { return true }
+    if eb.about.key(mut u, mut a, code, m) { return true }
+    if eb.account.key(mut u, mut a, code, m) { return true }
+    if eb.account_access.key(mut u, mut a, code, m) { return true }
+    if eb.actions.key(mut u, mut a, code, m) { return true }
+    if eb.add_to_channel.key(mut u, mut a, code, m) { return true }
+    if eb.admin_console.key(mut u, mut a, code, m) { return true }
+    if eb.attachment.key(mut u, mut a, code, m) { return true }
+    if eb.boot.key(mut u, mut a, code, m) { return true }
+    if eb.browse.key(mut u, mut a, code, m) { return true }
+    if eb.categories.key(mut u, mut a, code, m) { return true }
+    if eb.category_field.key(mut u, mut a, code, m) { return true }
+    if eb.center.key(mut u, mut a, code, m) { return true }
+    if eb.channel_access.key(mut u, mut a, code, m) { return true }
+    if eb.channel_info.key(mut u, mut a, code, m) { return true }
+    if eb.channel_invite.key(mut u, mut a, code, m) { return true }
+    if eb.channel_notify.key(mut u, mut a, code, m) { return true }
+    if eb.channel_select.key(mut u, mut a, code, m) { return true }
+    if eb.channel_settings.key(mut u, mut a, code, m) { return true }
+    if eb.commands.key(mut u, mut a, code, m) { return true }
+    if eb.composer.key(mut u, mut a, code, m) { return true }
+    if eb.conn_banner.key(mut u, mut a, code, m) { return true }
+    if eb.convert_gm.key(mut u, mut a, code, m) { return true }
+    if eb.create_team.key(mut u, mut a, code, m) { return true }
+    if eb.custom_status.key(mut u, mut a, code, m) { return true }
+    if eb.custom_theme.key(mut u, mut a, code, m) { return true }
+    if eb.desktop.key(mut u, mut a, code, m) { return true }
+    if eb.diag.key(mut u, mut a, code, m) { return true }
+    if eb.dm_dialog.key(mut u, mut a, code, m) { return true }
+    if eb.drafts.key(mut u, mut a, code, m) { return true }
+    if eb.edit_header.key(mut u, mut a, code, m) { return true }
+    if eb.emoji_page.key(mut u, mut a, code, m) { return true }
+    if eb.error_page.key(mut u, mut a, code, m) { return true }
+    if eb.file_results.key(mut u, mut a, code, m) { return true }
+    if eb.forms.key(mut u, mut a, code, m) { return true }
+    if eb.header.key(mut u, mut a, code, m) { return true }
+    if eb.html_view.key(mut u, mut a, code, m) { return true }
+    if eb.info_about.key(mut u, mut a, code, m) { return true }
+    if eb.interactive.key(mut u, mut a, code, m) { return true }
+    if eb.intro.key(mut u, mut a, code, m) { return true }
+    if eb.invite.key(mut u, mut a, code, m) { return true }
+    if eb.join_requests.key(mut u, mut a, code, m) { return true }
+    if eb.link_preview.key(mut u, mut a, code, m) { return true }
+    if eb.link_status.key(mut u, mut a, code, m) { return true }
+    if eb.links.key(mut u, mut a, code, m) { return true }
+    if eb.mark_all_read.key(mut u, mut a, code, m) { return true }
+    if eb.markup.key(mut u, mut a, code, m) { return true }
+    if eb.members_rhs.key(mut u, mut a, code, m) { return true }
+    if eb.msg_keys.key(mut u, mut a, code, m) { return true }
+    if eb.name_color.key(mut u, mut a, code, m) { return true }
+    if eb.new_channel.key(mut u, mut a, code, m) { return true }
+    if eb.onboarding.key(mut u, mut a, code, m) { return true }
+    if eb.paste.key(mut u, mut a, code, m) { return true }
+    if eb.pdf_view.key(mut u, mut a, code, m) { return true }
+    if eb.post_box.key(mut u, mut a, code, m) { return true }
+    if eb.post_view.key(mut u, mut a, code, m) { return true }
+    if eb.posts.key(mut u, mut a, code, m) { return true }
+    if eb.prepare.key(mut u, mut a, code, m) { return true }
+    if eb.profile_card.key(mut u, mut a, code, m) { return true }
+    if eb.quote_box.key(mut u, mut a, code, m) { return true }
+    if eb.reactions.key(mut u, mut a, code, m) { return true }
+    if eb.reply_ref.key(mut u, mut a, code, m) { return true }
+    if eb.restore.key(mut u, mut a, code, m) { return true }
+    if eb.rhs.key(mut u, mut a, code, m) { return true }
+    if eb.rhs_popout.key(mut u, mut a, code, m) { return true }
+    if eb.routes.key(mut u, mut a, code, m) { return true }
+    if eb.search_terms.key(mut u, mut a, code, m) { return true }
+    if eb.security.key(mut u, mut a, code, m) { return true }
+    if eb.sending.key(mut u, mut a, code, m) { return true }
+    if eb.settings.key(mut u, mut a, code, m) { return true }
+    if eb.settings_lists.key(mut u, mut a, code, m) { return true }
+    if eb.shortcuts.key(mut u, mut a, code, m) { return true }
+    if eb.sidebar.key(mut u, mut a, code, m) { return true }
+    if eb.sidebar_cta.key(mut u, mut a, code, m) { return true }
+    if eb.sidebar_dnd.key(mut u, mut a, code, m) { return true }
+    if eb.spelling.key(mut u, mut a, code, m) { return true }
+    if eb.start_cache.key(mut u, mut a, code, m) { return true }
+    if eb.team_members.key(mut u, mut a, code, m) { return true }
+    if eb.team_settings.key(mut u, mut a, code, m) { return true }
+    if eb.teams.key(mut u, mut a, code, m) { return true }
+    if eb.threads.key(mut u, mut a, code, m) { return true }
+    if eb.tray.key(mut u, mut a, code, m) { return true }
+    if eb.users.key(mut u, mut a, code, m) { return true }
+    if eb.video_poster.key(mut u, mut a, code, m) { return true }
+    if eb.widgets.key(mut u, mut a, code, m) { return true }
+    if eb.ws.key(mut u, mut a, code, m) { return true }
+    false
+}

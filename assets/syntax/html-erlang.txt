@@ -1,0 +1,35 @@
+s	text.html.erlang
+s	punctuation.definition.tag.begin.html
+s	entity.name.tag.erl.html
+s	meta.tag.erl.begin.html
+s	meta.tag.erl.end.html
+s	invalid.illegal.attributes-unexpected.html
+s	source.erlang.embedded.html
+r	
+r	(<)((?i:erl))(?=[\t\n\f /<>])
+r	(</)((?i:erl))(?=[\t\n\f /<>])
+r	[^[\t\n\f /<>]]+
+r	(?=</(?i:erl)[\t\n\f /<>])
+r	(?=(?=</(?i:erl)[\t\n\f /<>]))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	29:2
+c						tag-erlang
+m	1		1=1;2=2	+4,5		
+c						tag-erlang-body
+m	2		1=1;2=2	=6		
+m	0			+7,15:5	8	
+c	3					tag-erlang-attributes
+i	29:35
+i	29:36
+c	4					
+i	29:35
+m	3	5				
+c		6				
+m	4			<		
+c						
+m	5			<		

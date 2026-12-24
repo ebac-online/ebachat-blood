@@ -1,0 +1,55 @@
+s	text.html.mediawiki.elm-build-output
+s	markup.heading.4.elm-build-output
+s	support.constant.type.elm-build-output
+s	invalid.illegal.error.elm-build-output
+s	invalid.deprecated.warning.elm-build-output
+s	markup.underline.link.elm-build-output
+s	constant.numeric.elm-build-output
+s	comment.line.heading.3.elm-build-output
+s	constant.language.boolean.true.elm-build-output
+s	meta.report.elm-build-output
+s	string.unquoted.elm-build-output
+s	meta.separator.elm-build-output
+s	punctuation.definition.raw.elm-build-output
+s	comment.line.brackets.elm-build-output
+s	keyword.other.unit.elm-build-output
+s	markup.raw.inline.elm-build-output
+s	variable.other.elm.elm-build-output
+s	markup.raw.block.elm-build-output
+r	
+r	^(::) 
+r	(?x)           # Minimally modified `file_regex` from `Elm Make.sublime-build`⏎^\-\-[ ]     # Leading delimiter⏎((error)     # \2: error⏎|(warning)   # \3: warning⏎|\w+         # \1: any (?m:$)type⏎)[:][ ]      # separator⏎(.+)         # \4: tag⏎[ ][-][ ]    # separator⏎(.+?):       # \5: (?m:$)file⏎(\d+):       # \6: (?m:$)line⏎(\d+)        # \7: (?m:$)column⏎\n(?m:$)          # End
+r	^\[
+r	^\n(?m:$)
+r	\S+[/\.]\S+
+r	(?i)\bsuccess\w+
+r	(`)(?!`)
+r	(?m)^ {4}
+r	\b\d+\.\d+(s)\b
+r	\]
+r	\1
+r	\n+(?!^ {4})
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1			+3		
+m	2		0=1;1=2;2=3;3=4;4=2;5=5;6=6;7=6	+4		
+m	3			+5		
+c	7					
+m	4			<		
+m	5	5				
+m	6	8				
+c	9	10				
+m	4		0=11	<		
+m	7		0=12	+6		
+m	8			+7		
+c	13					
+m	9	6	1=14			
+m	10			<		
+c	15	16			b	
+m	11		0=12	<		b
+c	17					
+m	12			<		
+i	116:2

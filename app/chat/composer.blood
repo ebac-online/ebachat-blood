@@ -1,0 +1,1134 @@
+/// The message boxes: under the channel, in the thread, of a post being edited. Ported from `src/chat/composer.rs`.
+namespace eb.composer
+
+struct Upload {
+    id: u64
+    /// The box it went up from, see [[eb.draft_key]].
+    key: str
+    name: str
+    ask: i64
+    /// A file of ours to remove once it is sent (a pasted picture).
+    ours: str
+}
+
+/// What only this module keeps.
+pub struct State {
+    /// The channel or thread each pane's `attachments` belong to, and the files of the others, put
+    /// away until their box shows again. In memory only.
+    files_key: [str; 3] = ["", "", ""]
+    stash: eb.Table<Vec<eb.FileInfo>> = eb.Table<Vec<eb.FileInfo>> {}
+    uploads: [Vec<Upload>; 3] = [[], [], []]
+    upload_no: u64 = 0
+    /// Which upload each file came with.
+    file_no: Map<str, u64> = Map.new<str, u64>()
+    /// The save each box has waiting for typing to pause: only the newest number counts.
+    autosave: [u64; 3] = [0, 0, 0]
+    typing_sent: u64 = 0
+    /// What this client last sent the server for each draft, newest last ("" a deletion): what is
+    /// new to save, and which `draft_*` events are only the echo of our own saves.
+    pushed: eb.Table<Vec<str>> = eb.Table<Vec<str>> {}
+    /// Saves waiting for the one on its way, so they arrive in the order they were made.
+    queue: Vec<eb.Draft> = []
+    pushing: bool = false
+}
+
+pub enum Msg {
+    None
+    Autosave(eb.Pane, u64)
+    Format(eb.Pane, str)
+    Send(eb.Pane)
+    Attach(eb.Pane)
+    Picked(eb.Pane)
+    PriorityMenu
+    NoPriority
+    More(eb.Pane, u64)
+    ShowFormat
+    Emoji(eb.Pane)
+    /// A press beside the text, inside the frame.
+    Focus(eb.Pane)
+    Detach(eb.Pane, str)
+    Stop(i64)
+    Uploaded(eb.Pane, u64)
+    /// Opens an attached file: its card, the file.
+    Open(Vec<eb.FileInfo>, str)
+    Pushed(str, str)
+    Drafts(Vec<eb.Draft>)
+    LoadDrafts
+    SaveEdit
+    CancelEdit
+    /// A save of an edit was answered: the post before, the text and the files sent, where.
+    Edited(eb.Post, str, Vec<eb.FileInfo>, eb.Pane)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .None => {}
+        .Autosave(p, n) => if a.s.composer.autosave[p.ix()] == n { a.autosave_draft(mut u, p) }
+        .Format(p, kind) => a.format(mut u, p, kind)
+        .Send(p) => a.send(mut u, p)
+        .Attach(p) => a.attach(mut u, p)
+        .Picked(p) => if !r.headers.is_empty() { a.upload(mut u, p, lines_of(r.headers)) }
+        .PriorityMenu => if u.rect_of(gx.id("prio")) is .Some(b) { a.open_menu(mut u, b.0, b.1 + 4.0, .Priority) }
+        .NoPriority => { a.priority = ""; a.autosave_soon(mut u, .Center) }
+        .More(p, shown) => a.menu_here(mut u, .Format(p, shown))
+        .ShowFormat => a.show_format = !a.show_format
+        .Emoji(p) => a.open_emoji(mut u, .Compose(p), (u.mx / u.scale, u.my / u.scale))
+        .Focus(p) => { u.focus_on(p.box()); u.field_point(p.box(), u.mods.shift, 1) }
+        .Detach(p, id) => {
+            let keep: Vec<eb.FileInfo> = []
+            for f in a.attachments[p.ix()] { if f.id != id { keep.push(f.clone()) } }
+            a.attachments[p.ix()] = keep
+            a.autosave_soon(mut u, p)
+        }
+        .Stop(ask) => a.cancel(ask)
+        .Uploaded(p, id) => a.uploaded(mut u, r, p, id)
+        .Open(files, id) => a.open_files(mut u, "", files, id)
+        .Pushed(k, sig) => {
+            if r.ok {
+                let keep: Vec<eb.Draft> = []
+                for d in a.pending_drafts() { if eb.draft_key(d.channel_id, d.root_id) != k || draft_sig(d) != sig { keep.push(d.clone()) } }
+                a.keep_pending(keep)
+            }
+            a.push_next()
+        }
+        .Drafts(pending) => a.drafts_came(mut u, r, pending)
+        .LoadDrafts => a.load_drafts(mut u)
+        .SaveEdit => a.save_edit(mut u)
+        .CancelEdit => a.cancel_edit(mut u)
+        .Edited(old, text, files, pane) => a.edited(mut u, r, old, text, files, pane)
+    }
+    u.dirty = true
+}
+
+/// Which message box input `k` belongs to.
+pub fn pane_of(k: u64) -> Option<eb.Pane> {
+    if k == eb.Pane.Center.box() { return .Some(.Center) }
+    if k == eb.Pane.Rhs.box() { return .Some(.Rhs) }
+    if k == eb.Pane.Edit.box() { return .Some(.Edit) }
+    .None
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    let .Some(pane) = pane_of(k) else { return false }
+    a.box_field(mut u, pane, k, what)
+    true
+}
+/// The same for any typing field of a pane's box.
+pub fn eb.App.box_field(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, k: u64, what: u8) needs { eb.Io } {
+    match what {
+        gx.F_CHANGE => a.box_changed(mut u, pane)
+        gx.F_ENTER => {
+            if a.ac_key(mut u, pane, "enter") { return }
+            if a.enter_sends(mut u, pane, u.mods.cmd) {
+                // Ctrl+Enter in an open code block closes it.
+                let text = u.field_text(k)
+                if u.mods.cmd && in_code_block(text) { u.field_set(k, "$text\n```") }
+                a.send(mut u, pane)
+            } else if !u.mods.cmd { a.new_line(mut u, pane, k) }
+        }
+        gx.F_ESCAPE => a.escape(mut u)
+        _ => {}
+    }
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn eb.App.new_line(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, k: u64) needs { eb.Io } {
+    let c = u.field_caret(k)
+    u.field_replace(k, std.num.min(c.0, c.1), std.num.max(c.0, c.1), "\n")
+    a.box_changed(mut u, pane)
+}
+/// The text of a box is no longer what it was.
+pub fn eb.App.box_changed(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    a.s.commands.errors[pane.ix()] = .None
+    if pane != .Edit {
+        let parent: str = ""
+        if pane == .Rhs { if a.rhs is .Thread(r) { parent = r.clone() } }
+        a.send_typing(mut u, parent)
+    }
+    a.autosave_soon(mut u, pane)
+    a.update_autocomplete(mut u, pane, true)
+    u.dirty = true
+}
+
+fn lines_of(s: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for l in s.lines() { if !l.is_empty() { out.push(l.clone()) } }
+    out
+}
+
+/// An odd number of fences: Enter makes a new line there.
+pub fn in_code_block(text: str) -> bool { text.count("```") % 2 == 1 }
+
+pub fn eb.App.enter_sends(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, ctrl: bool) -> bool needs { eb.Io } {
+    match a.prefs.ctrl_enter_mode() {
+        "all" => ctrl
+        "off" => !ctrl
+        _ => ctrl || !in_code_block(u.field_text(pane.box()))
+    }
+}
+
+/// The channel and the root a pane writes to.
+pub fn eb.App.pane_target(a: eb.App, pane: eb.Pane) -> (str, str) {
+    if pane == .Edit {
+        if a.editing is .Some(e) { if a.post_of(e.0) is .Some(p) { return (p.channel_id.clone(), p.root_id.clone()) } }
+    }
+    if pane == .Rhs {
+        if a.rhs is .Thread(r) {
+            if a.post_of(r) is .Some(p) { return (p.channel_id.clone(), r.clone()) }
+            for k in a.drafts.keys { if eb.key_root(k) == r { return (eb.key_channel(k), r.clone()) } }
+            return (a.channel_id.clone(), r.clone())
+        }
+    }
+    (a.channel_id.clone(), "")
+}
+
+// ---- Sending ------------------------------------------------------------------------------------
+
+pub fn eb.App.send(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } { a.submit_as(mut u, pane, true, false) }
+/// `slash`: a text that begins with a slash is a command.
+pub fn eb.App.submit(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, slash: bool) needs { eb.Io } { a.submit_as(mut u, pane, slash, false) }
+/// The same once "Confirm sending notifications" was answered.
+pub fn eb.App.submit_confirmed(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, slash: bool) needs { eb.Io } { a.submit_as(mut u, pane, slash, true) }
+
+priv fn eb.App.submit_as(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, slash: bool, confirmed: bool) needs { eb.Io } {
+    a.end_preview(mut u, pane)
+    if a.length_error(mut u, pane).is_some() { return }
+    let i = pane.ix()
+    a.s.commands.errors[i] = .None
+    if pane == .Edit { a.save_edit(mut u); return }
+    let text = a.box_text(u, pane).trim()
+    let (ch, root) = a.pane_target(pane)
+    let k = eb.draft_key(ch, root)
+    let quoted = a.reply_refs.get_cloned_str(k)
+    if (text.is_empty() && a.attachments[i].is_empty() && quoted.is_none()) || a.uploading(pane) { return }
+    if pane == .Rhs {
+        if a.post_of(root) is .Some(p) {
+            if p.delete_at > 0 {
+                a.notice(mut u, "Comment could not be posted", "Someone deleted the message on which you tried to post a comment.")
+                return
+            }
+        }
+    }
+    if !confirmed && a.ask_before_notifying_all(mut u, pane, ch, text, slash) { return }
+    a.set_box_text(mut u, pane, "")
+    let files = a.attachments[i].clone()
+    a.attachments[i] = []
+    a.s.composer.typing_sent = 0
+    a.s.msg_keys.sent.push(text)
+    if a.drafts.drop(k) || !a.last_pushed(k).is_empty() { a.push_draft(mut u, k) }
+    let priority: Option<str> = .None
+    if root.is_empty() && !a.priority.is_empty() { priority = .Some(a.priority.clone()); a.priority = "" }
+    if text.starts_with("/") && slash {
+        a.run_command(mut u, pane, ch, root, text, files, priority)
+        return
+    }
+    let sent = text.clone()
+    if quoted is .Some(post) {
+        let _ = a.reply_refs.remove(k)
+        sent = eb.reply_ref.with_reference(text, a.post_link(post))
+    }
+    a.add_recent_emojis(mut u, eb.pickers.emoji_names_in(sent))
+    a.send_post(mut u, ch, root, sent, files, priority)
+}
+
+/// What could not be sent goes back into its box, or into its draft when another one is open there.
+pub fn eb.App.restore_unsent(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, key_: str, text: str, files: Vec<eb.FileInfo>, priority: Option<str>) needs { eb.Io } {
+    let i = pane.ix()
+    if pane == .Edit || a.composer_key[i] != key_ {
+        if !files.is_empty() {
+            let all = files.clone()
+            if a.s.composer.stash.get(key_) is .Some(x) { all.append_cloned(x) }
+            a.s.composer.stash.put(key_, all)
+        }
+        let d = if a.drafts.get(key_) is .Some(x) { x.to_owned() } else { empty_draft(key_) }
+        d.message = before_later(text, d.message)
+        d.update_at = a.now_ms
+        a.drafts.put(key_, d)
+        a.push_draft(mut u, key_)
+        return
+    }
+    let all = files.clone()
+    for f in a.attachments[i] { all.push(f.clone()) }
+    a.attachments[i] = all
+    if a.priority.is_empty() { if priority is .Some(x) { a.priority = x.clone() } }
+    let whole = before_later(text, a.box_text(u, pane))
+    a.set_box_text(mut u, pane, whole)
+}
+fn before_later(text: str, later: str) -> str { if later.trim().is_empty() { text.clone() } else { "$text\n$later" } }
+fn empty_draft(k: str) -> eb.Draft { eb.Draft { channel_id: eb.key_channel(k), root_id: eb.key_root(k) } }
+
+// ---- What each box holds --------------------------------------------------------------------------
+
+/// Keeps the boxes on the open channel and thread: the text left behind becomes its draft, and the
+/// draft of what opened is put in. Called before every frame.
+pub fn eb.App.track_composers(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    for p in eb.spelling.PANES { a.check_spelling(mut u, p) }
+    let panes: [eb.Pane; 2] = [.Center, .Rhs]
+    for pane in panes {
+        let i = pane.ix()
+        let open = if pane == .Center { a.view == .Channel && !a.channel_id.is_empty() } else { a.rhs is .Thread(_) }
+        let target: str = ""
+        if open { let (ch, root) = a.pane_target(pane); target = eb.draft_key(ch, root) }
+        if a.s.composer.files_key[i] != target {
+            let from = a.s.composer.files_key[i].clone()
+            if !from.is_empty() && !a.attachments[i].is_empty() { a.s.composer.stash.put(from, a.attachments[i].clone()) }
+            a.attachments[i] = a.key_files(target)
+            let _ = a.s.composer.stash.drop(target)
+            a.s.composer.files_key[i] = target.clone()
+        }
+        if a.composer_key[i] == target { continue }
+        if a.editing is .Some(e) { if e.1 == pane { a.cancel_edit(mut u) } }
+        let left = a.composer_key[i].clone()
+        a.composer_key[i] = ""
+        if !left.is_empty() && a.commit_draft(mut u, pane, left) { a.push_draft(mut u, left) }
+        let text: str = ""
+        let priority: str = ""
+        if a.drafts.get(target) is .Some(d) { text = d.message.clone(); priority = d.priority.clone() }
+        if pane == .Center && (!left.is_empty() || !priority.is_empty()) { a.priority = priority }
+        a.composer_key[i] = target
+        if a.box_text(u, pane) != text { a.set_box_text(mut u, pane, text) }
+        // Not over a dialog opened while the channel was on its way: what is typed there would land here, and Enter send it.
+        let over = a.switcher_on || a.search_on || a.modal != .None || a.lightbox_on
+        if pane == .Center && open && !over { u.focus_on(pane.box()) }
+    }
+    if a.focus_reply {
+        a.focus_reply = false
+        if a.rhs is .Thread(_) { u.focus_on(eb.Pane.Rhs.box()) }
+    }
+    let center = u.focus == eb.Pane.Center.box()
+    if a.view == .Threads && (center || (u.focus == eb.Pane.Rhs.box() && !(a.rhs is .Thread(_)))) { u.focus_on(0) }
+    if a.channels.get(a.channel_id) is .Some(c) {
+        let ch = c.to_owned()
+        let shut = a.restricted_dm(mut u, ch) || a.no_box(ch)
+        if shut && center { u.focus_on(0) }
+    }
+}
+/// This channel has no message box: archived, somebody gone, nothing may be written.
+priv fn eb.App.no_box(a: eb.App, c: eb.Channel) -> bool { c.delete_at != 0 || a.dm_deactivated(c) || a.read_only(c) }
+
+/// The files waiting to be sent with a draft.
+pub fn eb.App.key_files(a: eb.App, key_: str) -> Vec<eb.FileInfo> {
+    for i in 0..2 { if !key_.is_empty() && a.s.composer.files_key[i] == key_ { return a.attachments[i].clone() } }
+    if a.s.composer.stash.get(key_) is .Some(x) { x.to_owned() } else { [] }
+}
+/// Forgets the files of a draft.
+pub fn eb.App.drop_files(mut a: eb.App, key_: str) {
+    let _ = a.s.composer.stash.drop(key_)
+    for i in 0..2 { if a.s.composer.files_key[i] == key_ { a.attachments[i] = [] } }
+}
+pub fn eb.App.draft_with_files(a: eb.App, key_: str) -> eb.Draft {
+    let d = if a.drafts.get(key_) is .Some(x) { x.to_owned() } else { empty_draft(key_) }
+    d.files = a.key_files(key_)
+    d.file_ids = ids_of(d.files)
+    d
+}
+fn ids_of(files: [eb.FileInfo]) -> Vec<str> {
+    let out: Vec<str> = []
+    for f in files { out.push(f.id.clone()) }
+    out
+}
+/// What a box holds now, as a draft.
+priv fn eb.App.box_draft(a: eb.App, mut u: gx.Ui, pane: eb.Pane, key_: str) -> eb.Draft needs { eb.Io } {
+    let text = a.box_text(u, pane)
+    let files = a.key_files(key_)
+    eb.Draft {
+        message: if text.trim().is_empty() { "" } else { text.clone() }
+        update_at: a.now_ms
+        file_ids: ids_of(files)
+        files
+        priority: if pane == .Center && eb.key_root(key_).is_empty() { a.priority.clone() } else { "" }
+        ..empty_draft(key_)
+    }
+}
+
+// ---- Drafts -------------------------------------------------------------------------------------
+
+/// What a draft says, to tell it from another: "" for an empty one.
+pub fn draft_sig(d: eb.Draft) -> str {
+    if d.is_empty() { return "" }
+    "${d.message}\u{0}${std.text.join(d.file_ids, ",")}\u{0}${d.priority}"
+}
+fn remember_push(mut sent: Vec<str>, sig: str) {
+    let keep: Vec<str> = []
+    for x in sent { if x != sig { keep.push(x.clone()) } }
+    keep.push(sig.clone())
+    while keep.len() > 4 { let _ = keep.remove(0) catch { std.NotFound { .. } => "" } }
+    sent = keep
+}
+fn upsert(mut list: Vec<eb.Draft>, d: eb.Draft) {
+    let keep: Vec<eb.Draft> = []
+    for x in list { if x.channel_id != d.channel_id || x.root_id != d.root_id { keep.push(x.clone()) } }
+    keep.push(d.clone())
+    list = keep
+}
+/// `me`: for the server; "": for our own file, which keeps the files and the time too.
+fn draft_json(d: eb.Draft, me: str) -> str {
+    let w = eb.js.obj()
+    if !me.is_empty() { w.str("user_id", me) }
+    w.str("channel_id", d.channel_id)
+    w.str("root_id", d.root_id)
+    w.str("message", d.message)
+    w.strs("file_ids", d.file_ids)
+    if !d.priority.is_empty() {
+        w.key("priority")
+        w.open()
+        w.str("priority", d.priority)
+        w.close()
+    }
+    if me.is_empty() {
+        w.int("update_at", d.update_at)
+        w.key("metadata")
+        w.open()
+        w.key("files")
+        w.open_list()
+        for f in d.files { f.write(mut w) }
+        w.close_list()
+        w.close()
+    }
+    w.done()
+}
+
+/// Saves that did not reach the server yet, kept in a file for the next start.
+priv fn eb.App.pending_drafts(a: eb.App) -> Vec<eb.Draft> needs { eb.Io } {
+    let out: Vec<eb.Draft> = []
+    let file = a.posts_file("pending-drafts")
+    if file.is_empty() { return out }
+    let d = eb.js.doc(eb.read_file(file))
+    if eb.js.root(d) is .Some(n) {
+        if !n.is_array() { return out }
+        let it = n.elems()
+        while it.next(n) is .Some(e) { out.push(eb.Draft.read(e)) }
+    }
+    out
+}
+priv fn eb.App.keep_pending(a: eb.App, list: [eb.Draft]) needs { eb.Io } {
+    let file = a.posts_file("pending-drafts")
+    if file.is_empty() { return }
+    if list.len == 0 { eb.native.Sys.file_remove(file); return }
+    let w = eb.js.W.new()
+    w.open_list()
+    for d in list { w.piece(draft_json(d, "")) }
+    w.close_list()
+    let _ = eb.native.Sys.file_write(file, w.text(), 0)
+}
+
+/// Puts what the box holds into the drafts; false when that is what they have already.
+pub fn eb.App.commit_draft(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, key_: str) -> bool needs { eb.Io } {
+    let d = a.box_draft(mut u, pane, key_)
+    let old: str = ""
+    if a.drafts.get(key_) is .Some(x) { old = draft_sig(x) }
+    if old == draft_sig(d) { return false }
+    let _ = a.drafts_remote.remove(key_)
+    if d.is_empty() { let _ = a.drafts.drop(key_) } else { a.drafts.put(key_, d) }
+    u.dirty = true
+    true
+}
+/// The window closes: what is in the boxes and what could not be sent is kept, here and (as far as
+/// the program still lives) on the server.
+pub fn eb.App.commit_drafts_on_exit(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let changed = a.failed_into_drafts()
+    let panes: [eb.Pane; 2] = [.Center, .Rhs]
+    for pane in panes {
+        let k = a.composer_key[pane.ix()].clone()
+        if !k.is_empty() && a.commit_draft(mut u, pane, k) && !eb.channel_select.has(changed, k) { changed.push(k) }
+    }
+    if changed.is_empty() { return }
+    let list = a.pending_drafts()
+    for k in changed { let d = eb.Draft { update_at: a.now_ms, ..a.draft_with_files(k) }; upsert(mut list, d); if a.prefs.sync_drafts() { a.save_draft(d) } }
+    a.keep_pending(list)
+}
+/// Sends a draft or, when it is empty, its deletion; `.Pushed` comes back.
+priv fn eb.App.save_draft(mut a: eb.App, d: eb.Draft) needs { eb.Io } {
+    let done: eb.Msg = .Composer(.Pushed(eb.draft_key(d.channel_id, d.root_id), draft_sig(d)))
+    if d.is_empty() {
+        let root: str = if d.root_id.is_empty() { "" } else { "/${d.root_id}" }
+        a.del_or("/users/${a.me.id}/channels/${d.channel_id}/drafts$root", done)
+    } else { a.post_or("/drafts", draft_json(d, a.me.id), done) }
+}
+pub fn eb.App.push_draft(mut a: eb.App, mut u: gx.Ui, key_: str) needs { eb.Io } { a.push_value(a.draft_with_files(key_)) }
+priv fn eb.App.push_value(mut a: eb.App, d: eb.Draft) needs { eb.Io } {
+    if !a.prefs.sync_drafts() { return }
+    let k = eb.draft_key(d.channel_id, d.root_id)
+    let x = eb.Draft { update_at: a.now_ms, ..d.clone() }
+    let list = a.pending_drafts()
+    upsert(mut list, x)
+    a.keep_pending(list)
+    let sent: Vec<str> = if a.s.composer.pushed.get(k) is .Some(v) { v.to_owned() } else { [] }
+    remember_push(mut sent, draft_sig(x))
+    a.s.composer.pushed.put(k, sent)
+    let _ = a.drafts_remote.remove(k)
+    a.s.composer.queue.push(x)
+    if !a.s.composer.pushing { a.push_next() }
+}
+priv fn eb.App.push_next(mut a: eb.App) needs { eb.Io } {
+    a.s.composer.pushing = !a.s.composer.queue.is_empty()
+    if !a.s.composer.pushing { return }
+    let d = a.s.composer.queue.remove(0) catch { std.NotFound { .. } => { return } }
+    a.save_draft(d)
+}
+priv fn eb.App.last_pushed(a: eb.App, k: str) -> str {
+    if a.s.composer.pushed.get(k) is .Some(v) { if !v.is_empty() { return v[v.len() - 1].clone() } }
+    ""
+}
+/// Saves the draft once typing has paused for half a second.
+pub fn eb.App.autosave_soon(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    a.s.composer.autosave[pane.ix()] += 1
+    a.later(500, .Composer(.Autosave(pane, a.s.composer.autosave[pane.ix()])))
+}
+pub fn eb.App.autosave_draft(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    if pane == .Edit || a.composer_key[pane.ix()].is_empty() { return }
+    let k = a.composer_key[pane.ix()].clone()
+    let d = a.box_draft(mut u, pane, k)
+    let saved = a.last_pushed(k)
+    if !a.s.composer.pushed.has(k) { if a.drafts.get(k) is .Some(x) { saved = draft_sig(x) } }
+    if saved != draft_sig(d) { a.push_value(d) }
+}
+
+pub fn eb.App.load_drafts(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.drafts_wanted = a.me.id.is_empty()
+    if a.drafts_wanted || !a.prefs.sync_drafts() { return }
+    a.drafts_team = a.team_id.clone()
+    let pending = a.pending_drafts()
+    a.keep_pending([])
+    a.get_or("/users/${a.me.id}/teams/${a.team_id}/drafts", .Composer(.Drafts(pending)))
+}
+priv fn eb.App.drafts_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, pending: Vec<eb.Draft>) needs { eb.Io } {
+    if !r.ok {
+        a.note(r.words())
+        // What was changed meanwhile is newer than what waited.
+        let list = pending.clone()
+        for d in a.pending_drafts() { upsert(mut list, d) }
+        a.keep_pending(list)
+        a.later(5000, .Composer(.LoadDrafts))
+        return
+    }
+    let list: Vec<eb.Draft> = []
+    if r.root() is .Some(n) {
+        if n.is_array() {
+            let it = n.elems()
+            while it.next(n) is .Some(e) { list.push(eb.Draft.read(e)) }
+        }
+    }
+    for d in list { let _ = a.take_draft(mut u, d) }
+    for d in pending {
+        let k = eb.draft_key(d.channel_id, d.root_id)
+        // Written on another device, or typed here, since then.
+        if a.drafts.get(k) is .Some(x) { if x.update_at > d.update_at { continue } }
+        if d.is_empty() { let _ = a.drafts.drop(k) } else {
+            if !d.files.is_empty() && a.key_files(k).is_empty() { a.put_files(k, d.files) }
+            a.drafts.put(k, d.clone())
+        }
+        a.push_draft(mut u, k)
+        for i in 0..2 { if a.composer_key[i] == k { a.composer_key[i] = "" } }
+    }
+}
+/// The files of a draft from elsewhere, into its box or put away for it.
+priv fn eb.App.put_files(mut a: eb.App, k: str, files: Vec<eb.FileInfo>) {
+    for i in 0..2 { if a.s.composer.files_key[i] == k { a.attachments[i] = files.clone(); return } }
+    a.s.composer.stash.put(k, files.clone())
+}
+/// A draft from the server; false when ours is newer or it is only the echo of our own save.
+pub fn eb.App.take_draft(mut a: eb.App, mut u: gx.Ui, d: eb.Draft) -> bool needs { eb.Io } {
+    let k = eb.draft_key(d.channel_id, d.root_id)
+    let gone = d.is_empty()
+    if a.s.composer.pushed.get(k) is .Some(v) { let sent = v.to_owned(); if eb.channel_select.has(sent, draft_sig(d)) { return false } }
+    let _ = a.s.composer.pushed.drop(k)
+    if a.drafts.get(k) is .Some(ours) { if ours.update_at > d.update_at || (!gone && ours.update_at == d.update_at) { return false } }
+    if !gone && !d.files.is_empty() && a.key_files(k).is_empty() { a.put_files(k, d.files) }
+    if gone { let _ = a.drafts.drop(k) } else { a.drafts.put(k, d.clone()) }
+    let panes: [eb.Pane; 2] = [.Center, .Rhs]
+    for pane in panes { if a.composer_key[pane.ix()] == k && a.box_text(u, pane).trim().is_empty() { a.composer_key[pane.ix()] = "" } }
+    u.dirty = true
+    true
+}
+
+// ---- Typing -------------------------------------------------------------------------------------
+
+pub fn eb.App.send_typing(mut a: eb.App, mut u: gx.Ui, parent: str) needs { eb.Io } {
+    if a.typing_off() || (a.s.composer.typing_sent != 0 && a.now - std.num.min(a.s.composer.typing_sent, a.now) < 3000000000) { return }
+    a.s.composer.typing_sent = a.now
+    let w = eb.js.obj()
+    w.str("channel_id", a.channel_id)
+    w.str("parent_id", parent)
+    a.post_again_or("/users/me/typing", w.done(), .Composer(.None))
+}
+pub fn eb.App.redraw_typing(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { u.dirty = true }
+pub fn eb.App.typing_text(a: eb.App, ch: str, parent: str) -> str {
+    let names: Vec<str> = []
+    if a.typing.get(ch) is .Some(v) {
+        let l = v.to_owned()
+        for t in l {
+            if t.root != parent || t.at + 5000000000 <= a.now { continue }
+            if a.users.get(t.user) is .Some(x) { names.push(a.user_name(x)) }
+        }
+    }
+    if names.is_empty() { return "" }
+    if names.len() == 1 { return a.fmt("{user} is typing...", [("user", names[0].clone())]) }
+    let last = names.pop() catch { std.NotFound { .. } => "" }
+    a.fmt("{users} and {last} are typing...", [("users", std.text.join(names, ", ")), ("last", last)])
+}
+/// The text with its three dots coming and going in turn.
+pub fn eb.App.typing_el(a: eb.App, mut u: gx.Ui, text: str) needs { eb.Io } {
+    if text.is_empty() { return }
+    if !a.active { u.text(text); return }
+    let base = text.clone()
+    while base.ends_with(".") { base = base[0..base.len() - 1].clone() }
+    u.el(gx.hflex())
+    u.text(base)
+    let d = u.cycle(1200)
+    for i in 0..3 {
+        let x = d - i.to_f32() * 0.18
+        if x < 0.0 { x += 1.0 }
+        u.label(gx.div().opacity(if x < 0.5 { 0.25 + 1.5 * x } else { 1.75 - 1.5 * x }), ".")
+    }
+    u.end()
+}
+
+// ---- Formatting ---------------------------------------------------------------------------------
+
+pub fn eb.App.format(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, kind: str) needs { eb.Io } {
+    let k = pane.box()
+    let text = u.field_text(k)
+    let c = u.field_caret(k)
+    let (out, from, to) = eb.paste.format_md(text, c.0, c.1, kind)
+    if out != text { u.field_replace(k, 0, text.len(), out) }
+    u.field_select(k, from, to)
+    u.focus_on(k)
+}
+
+const TOOL: f32 = 34.0
+const RULE: f32 = 11.0
+/// How many formatting buttons fit into `room`; all of them, or as many as leave place for "…".
+fn formats_shown(room: f32) -> u64 {
+    let w: [f32; 9] = [TOOL, TOOL, TOOL, TOOL, TOOL + RULE, TOOL, TOOL, TOOL, TOOL]
+    if 9.0 * TOOL + RULE <= room { 9 } else { eb.widgets.fit_count(room - TOOL, w) }
+}
+
+// ---- Files --------------------------------------------------------------------------------------
+
+const MAX_FILES: u64 = 10
+priv fn eb.App.files_limit(a: eb.App) -> str {
+    a.fmt("Uploads limited to {count, number} files maximum. Please use additional posts for more files.", [("count", "$MAX_FILES")])
+}
+/// Which of `files` (name, size) may go up beside the `count` there are, and what is wrong with the others.
+priv fn eb.App.upload_check(a: eb.App, files: [(str, i64)], count: u64, max: i64) -> (Vec<u64>, str) {
+    let room: u64 = if count < MAX_FILES { MAX_FILES - count } else { 0 }
+    let ok: Vec<u64> = []
+    let big: Vec<str> = []
+    let empty: Vec<str> = []
+    for i in 0..files.len {
+        if ok.len() >= room { break }
+        if files[i].1 > max { big.push(files[i].0.clone()); continue }
+        if files[i].1 == 0 { empty.push(files[i].0.clone()) }
+        ok.push(i)
+    }
+    // Mattermost's megabytes, as JavaScript prints them.
+    let mb = "${max.to_f64() / 1048576.0}"
+    if mb.ends_with(".0") { mb = mb[0..mb.len() - 2].clone() }
+    let errors: Vec<str> = []
+    if files.len > room { errors.push(a.files_limit()) }
+    if big.len() == 1 { errors.push(a.fmt("File above {max}MB could not be uploaded: {filename}", [("max", mb.clone()), ("filename", big[0].clone())])) }
+    if big.len() > 1 { errors.push(a.fmt("Files above {max}MB could not be uploaded: {filenames}", [("max", mb.clone()), ("filenames", std.text.join(big, ", "))])) }
+    if empty.len() == 1 { errors.push(a.fmt("You are uploading an empty file: {filename}", [("filename", empty[0].clone())])) }
+    if empty.len() > 1 { errors.push(a.fmt("You are uploading empty files: {filenames}", [("filenames", std.text.join(empty, ", "))])) }
+    (ok, std.text.join(errors, ", "))
+}
+priv fn eb.App.upload_error(mut a: eb.App, pane: eb.Pane, error: str) { a.s.commands.errors[pane.ix()] = if error.is_empty() { .None } else { .Words(error.clone()) } }
+/// Files going up from the box that shows.
+priv fn eb.App.uploading(a: eb.App, pane: eb.Pane) -> bool { a.uploads_here(pane) > 0 }
+priv fn eb.App.uploads_here(a: eb.App, pane: eb.Pane) -> u64 {
+    let n: u64 = 0
+    for x in a.s.composer.uploads[pane.ix()] { if x.key == a.s.composer.files_key[pane.ix()] { n += 1 } }
+    n
+}
+
+pub fn eb.App.attach(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    if a.attachments[pane.ix()].len() + a.uploads_here(pane) >= MAX_FILES { a.upload_error(pane, a.files_limit()); return }
+    a.pick_files(u, true, .Composer(.Picked(pane)))
+}
+pub fn eb.App.upload(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, paths: Vec<str>) needs { eb.Io } {
+    let files: Vec<(str, i64)> = []
+    let real: Vec<str> = []
+    for p in paths {
+        let size = eb.native.Sys.file_size(p)
+        if size >= 0 { files.push((file_name(p), size)); real.push(p.clone()) }
+    }
+    if files.is_empty() { a.upload_error(pane, a.tr("This attachment cannot be uploaded.").to_owned()); return }
+    for i in a.admit(pane, files) { a.start_upload(pane, files[i].0, real[i], false) }
+}
+pub fn file_name(path: str) -> str {
+    let i = path.len()
+    while i > 0 && path.byte(i - 1) != '\\' && path.byte(i - 1) != '/' { i -= 1 }
+    path[i..path.len()].clone()
+}
+priv fn eb.App.admit(mut a: eb.App, pane: eb.Pane, files: [(str, i64)]) -> Vec<u64> {
+    if a.prefs.cfg("EnableFileAttachments") == "false" {
+        a.upload_error(pane, a.tr("File attachments are disabled.").to_owned())
+        return []
+    }
+    let (ok, error) = a.upload_check(files, a.attachments[pane.ix()].len() + a.uploads_here(pane), a.max_file_size())
+    a.upload_error(pane, error)
+    ok
+}
+/// `ours`: the file is removed once it is sent.
+priv fn eb.App.start_upload(mut a: eb.App, pane: eb.Pane, name: str, path: str, ours: bool) needs { eb.Io } {
+    let (ch, _) = a.pane_target(pane)
+    a.s.composer.upload_no += 1
+    let id = a.s.composer.upload_no
+    let ask = a.send_file("/files", [("channel_id", ch)], "files", name, path, .Composer(.Uploaded(pane, id)))
+    a.s.composer.uploads[pane.ix()].push(Upload { id, key: a.s.composer.files_key[pane.ix()].clone(), name: name.clone(), ask, ours: if ours { path.clone() } else { "" } })
+}
+priv fn eb.App.uploaded(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, pane: eb.Pane, id: u64) needs { eb.Io } {
+    let i = pane.ix()
+    let at = a.s.composer.uploads[i].len()
+    for j in 0..a.s.composer.uploads[i].len() { if a.s.composer.uploads[i][j].id == id { at = j } }
+    let x = a.s.composer.uploads[i].remove(at) catch { std.NotFound { .. } => { return } }
+    if !x.ours.is_empty() { eb.native.Sys.file_remove(x.ours) }
+    if !r.ok {
+        if r.message != "cancelled" { a.fail(mut u, r) }
+        return
+    }
+    let files: Vec<eb.FileInfo> = []
+    if r.root() is .Some(n) {
+        if eb.js.get(n, "file_infos") is .Some(v) {
+            if v.is_array() {
+                let it = v.elems()
+                while it.next(v) is .Some(e) { files.push(eb.FileInfo.read(e)) }
+            }
+        }
+    }
+    if !x.key.is_empty() && a.s.composer.files_key[i] != x.key {
+        // Its box shows another channel by now.
+        let all = a.key_files(x.key)
+        a.place_files(mut all, files, id)
+        a.put_files(x.key, all)
+        a.push_draft(mut u, x.key)
+        return
+    }
+    let all = std.mem.take(mut a.attachments[i])
+    a.place_files(mut all, files, id)
+    a.attachments[i] = all
+    a.autosave_soon(mut u, pane)
+}
+/// Puts what upload `id` brought among the files there: in the order they were chosen, not in which they came.
+priv fn eb.App.place_files(mut a: eb.App, mut all: Vec<eb.FileInfo>, files: [eb.FileInfo], id: u64) {
+    let at: u64 = 0
+    while at < all.len() && (a.s.composer.file_no.lookup(all[at].id) ?? 0) <= id { at += 1 }
+    for f in files {
+        a.s.composer.file_no.insert(f.id.clone(), id)
+        all.insert(at, f.clone()) catch { std.NotFound { .. } => {} }
+        at += 1
+    }
+}
+
+/// Files over the window: `what` 0 gone, 1 moving, 2 dropped with their paths, one a line.
+pub fn eb.App.files_dragged(mut a: eb.App, mut u: gx.Ui, what: i64, x: f32, y: f32, paths: str) needs { eb.Io } {
+    a.files_over = what == 1
+    u.moved(x, y)
+    u.dirty = true
+    if what != 2 { return }
+    let right = a.rhs is .Thread(_) && x >= a.vw - a.rhs_pane_w()
+    a.upload(mut u, if right { .Rhs } else { .Center }, lines_of(paths))
+}
+
+// ---- Pasting --------------------------------------------------------------------------------------
+
+/// Uploads the picture and the files on the clipboard. False: there are none.
+priv fn eb.App.paste_files(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
+    let done = false
+    let file = "${eb.cache_root()}\\paste\\${a.now}.png"
+    if eb.native.Sys.clip_picture(file) == 1 {
+        done = true
+        let t = a.today()
+        let name = "Image Pasted at ${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)} ${eb.pad2(t.hour)}-${eb.pad2(t.min)}-${eb.pad2(t.sec)}.png"
+        if a.admit(pane, [(name.clone(), eb.native.Sys.file_size(file))]).is_empty() { eb.native.Sys.file_remove(file) } else { a.start_upload(pane, name, file, true) }
+    }
+    let paths = clip_files()
+    if !paths.is_empty() { a.upload(mut u, pane, lines_of(paths)); done = true }
+    done
+}
+/// Pastes what the clipboard holds into a pane: files, a picture, a table, text. False: nothing special, paste plain text.
+pub fn eb.App.paste(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } { a.paste_files(mut u, pane) || a.smart_paste(mut u, pane) }
+fn clip_files() -> str needs { eb.Io } {
+    let one: [u8; 1] = [0]
+    let n = eb.native.Sys.clip_files(mut one[0..0])
+    if n <= 0 { return "" }
+    let b = std.Vec.filled<u8>(n.to_u64(), 0)
+    let k = eb.native.Sys.clip_files(mut b)
+    eb.native.text(b[0..std.num.min(std.num.max(k, 0).to_u64(), b.len())])
+}
+/// A link over selected text, a page's text as markdown.
+priv fn eb.App.smart_paste(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
+    let k = u.focus
+    let clip = u.clipboard()
+    if clip.is_empty() || a.focused_block(u, pane).is_none() { return false }
+    let text = u.field_text(k)
+    let c = u.field_caret(k)
+    let from = text.floor_char_boundary(std.num.min(c.0, c.1))
+    let to = text.floor_char_boundary(std.num.max(c.0, c.1))
+    let md = eb.paste.link_paste(text, from, to, clip)
+    if md.is_none() {
+        let b = std.Vec.filled<u8>(eb.paste.MAX_HTML + 1024, 0)
+        let n = eb.native.Sys.clip_html(mut b)
+        if n > 0 { if eb.paste.cf_html(b[0..n.to_u64()]) is .Some(h) { md = eb.paste.html_paste(h, clip.replace("\r\n", "\n"), text[0..from], text[to..text.len()]) } }
+    }
+    let .Some(s) = md else { return false }
+    u.type_text(s, false)
+    true
+}
+/// Ctrl+Shift+V: the text as it is.
+pub fn eb.App.paste_plain(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } { if !a.paste_files(mut u, pane) { u.type_text(u.clipboard(), false) } }
+
+// ---- Editing a post --------------------------------------------------------------------------------
+
+pub fn eb.App.edit_post(mut a: eb.App, mut u: gx.Ui, id: str, pane: eb.Pane) needs { eb.Io } {
+    let .Some(i) = a.posts.find(id) else { return }
+    let p = a.posts.list[i].p.clone()
+    a.open_edit(mut u, id, pane, p.message, p.files)
+}
+priv fn eb.App.open_edit(mut a: eb.App, mut u: gx.Ui, id: str, pane: eb.Pane, text: str, files: Vec<eb.FileInfo>) needs { eb.Io } {
+    a.cancel_edit(mut u)
+    a.remeasure_post(mut u, id)
+    a.editing = .Some((id.clone(), pane))
+    a.attachments[eb.Pane.Edit.ix()] = files.clone()
+    a.s.commands.errors[eb.Pane.Edit.ix()] = .None
+    u.field_set(eb.Pane.Edit.box(), text)
+    u.focus_on(eb.Pane.Edit.box())
+}
+priv fn eb.App.save_edit(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let e = eb.Pane.Edit.ix()
+    let .Some(x) = a.editing else { return }
+    let (id, pane) = (x.0.clone(), x.1)
+    if !a.s.composer.uploads[e].is_empty() || a.length_error(mut u, .Edit).is_some() { return }
+    let text = u.field_text(eb.Pane.Edit.box()).trim()
+    let files = a.attachments[e].clone()
+    if text.is_empty() && files.is_empty() { a.confirm_delete(mut u, id); return }
+    a.cancel_edit(mut u)
+    let .Some(i) = a.posts.find(id) else { return }
+    let old = a.posts.list[i].p.clone()
+    let ids = ids_of(files)
+    if old.message.trim() == text && std.text.join(ids_of(old.files), ",") == std.text.join(ids, ",") { return }
+    a.store(mut u, eb.Post { message: text.clone(), edit_at: a.now_ms, files: files.clone(), ..old.clone() })
+    a.refresh_lists(mut u)
+    let w = eb.js.obj()
+    w.str("message", text)
+    w.strs("file_ids", ids)
+    a.put_or("/posts/$id/patch", w.done(), .Composer(.Edited(old, text, files, pane)))
+}
+priv fn eb.App.edited(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, old: eb.Post, text: str, files: Vec<eb.FileInfo>, pane: eb.Pane) needs { eb.Io } {
+    if r.ok {
+        if r.root() is .Some(n) { a.apply_post(mut u, eb.Post.read(n), false) }
+        return
+    }
+    if a.posts.find(old.id) is .Some(i) {
+        if a.posts.list[i].p.message == text {
+            a.store(mut u, old)
+            a.refresh_lists(mut u)
+        }
+    }
+    if a.editing.is_none() { a.open_edit(mut u, old.id, pane, text, files) }
+    a.fail(mut u, r)
+}
+pub fn eb.App.cancel_edit(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Some(x) = a.editing else { return }
+    let (id, pane) = (x.0.clone(), x.1)
+    let e = eb.Pane.Edit.ix()
+    a.editing = .None
+    a.remeasure_post(mut u, id)
+    a.attachments[e] = []
+    for i in 0..a.s.composer.uploads[e].len() { a.cancel(a.s.composer.uploads[e][i].ask) }
+    if a.ac_on == .Some(.Edit) { let _ = a.dismiss_ac(mut u) }
+    u.field_set(eb.Pane.Edit.box(), "")
+    u.focus_on(pane.box())
+}
+
+// ---- Drawing --------------------------------------------------------------------------------------
+
+/// The card of an attached file. `remove`: what its cross sends, `.None` for no cross.
+pub fn eb.App.attached_card(a: eb.App, mut u: gx.Ui, key: str, f: eb.FileInfo, files: [eb.FileInfo], move remove: eb.Msg) needs { eb.Io } {
+    let ext = if f.extension.is_empty() { ext_of(f.name) } else { f.extension.clone() }
+    let kind = eb.widgets.file_kind(ext)
+    u.el(gx.div().shrink0().pointer())
+    u.key(gx.id("$key-${f.id}"))
+    u.on_click(.Composer(.Open(files.to_vec(), f.id.clone())))
+    a.file_card(mut u, "$key-${f.id}", f.name, kind, if kind == "image" && f.has_preview_image { "T:${f.id}" } else { "" }, "${eb.upper(ext)}\u{1}${eb.human_size(f.size)}", .None, move remove)
+    u.end()
+}
+pub fn ext_of(name: str) -> str { let i = name.rfind(".") catch { std.NotFound { .. } => { return "" } }; name[i + 1..name.len()].clone() }
+
+/// `thumb` is a picture key or "", `percent` how far the upload has come; "\u{1}" in `detail` is a gap.
+pub fn eb.App.file_card(a: eb.App, mut u: gx.Ui, key: str, name: str, kind: str, thumb: str, detail: str, percent: Option<u64>, move remove: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().relative().shrink0().w(320.0).h(64.0).rounded(4.0).border_1().border_color(t.fg(0.2)).bg(t.center_bg).overflow_hidden())
+    u.key(gx.id(key))
+    u.el(gx.div().w(63.0).h_full().shrink0().flex().items_center().justify_center())
+    if thumb.is_empty() || !u.pic(gx.div().size(40.0).rounded(4.0), thumb, 2) { u.file_icon(gx.div(), kind, 32.0, 40.0) }
+    u.end()
+    u.el(gx.vflex().relative().flex_1().min_w0().h_full().justify_center().gap(3.0).pr(32.0).text_size(12.0).text_color(t.center_text))
+    u.label(gx.div().truncate().semibold(), name)
+    u.el(gx.hflex().gap(4.0).opacity(0.73))
+    for s in detail.split("\u{1}") { u.label(gx.div(), s) }
+    u.end()
+    if percent is .Some(n) {
+        u.el(gx.div().absolute().left(0.0).right(0.0).bottom(0.0).h(7.0).bg(gx.rgb(0xf5f5f5)))
+        u.leaf_el(gx.div().h_full().w_len(gx.pct(std.num.min(n, 100).to_f32() / 100.0)).bg(gx.rgb(0x285ab9)))
+        u.end()
+    }
+    u.end()
+    if !(remove is .None) {
+        u.el(gx.div().absolute().top(4.0).right(4.0).size(28.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.fg(0.75)).hover_bg(t.fg(0.08)))
+        u.occlude()
+        u.on_click(move remove)
+        u.icon("x", 18.0)
+        u.end()
+    }
+    u.end()
+}
+
+/// A button of the bar that rests while the preview shows.
+priv fn eb.App.off_btn(a: eb.App, mut u: gx.Ui, glyph: str) needs { eb.Io } {
+    u.el(gx.div().size(32.0).shrink0().flex().items_center().justify_center().cursor_default().text_color(a.t.fg(0.32)))
+    u.icon(glyph, 32.0 * 0.56)
+    u.end()
+}
+priv fn eb.App.tool_btn(a: eb.App, mut u: gx.Ui, off: bool, on: bool, glyph: str, tip: str, move m: Msg) needs { eb.Io } {
+    if off { a.off_btn(mut u, glyph); return }
+    u.icon_btn(glyph, 32.0, if on { a.t.button_bg } else { a.t.fg(0.64) }, a.t.fg(0.08))
+    u.tip(tip)
+    u.on_click(.Composer(m))
+    u.end()
+}
+fn format_tip(kind: str, label: str) -> str {
+    match kind {
+        "bold" => eb.widgets.tip_keys(label, ["Ctrl", "B"])
+        "italic" => eb.widgets.tip_keys(label, ["Ctrl", "I"])
+        "strike" => eb.widgets.tip_keys(label, ["Ctrl", "Shift", "X"])
+        "link" => eb.widgets.tip_keys(label, ["Ctrl", "Alt", "K"])
+        "code" => eb.widgets.tip_keys(label, ["Ctrl", "Alt", "C"])
+        "quote" => eb.widgets.tip_keys(label, ["Ctrl", "Shift", "9"])
+        "bullets" => eb.widgets.tip_keys(label, ["Ctrl", "Shift", "8"])
+        "numbers" => eb.widgets.tip_keys(label, ["Ctrl", "Shift", "7"])
+        _ => label.clone()
+    }
+}
+/// The box where a message's text is typed and that `field` hears of.
+pub fn eb.App.input(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let hint: str = ""
+    if pane == .Center { hint = a.fmt("Write to {channelDisplayName}", [("channelDisplayName", a.chan_name_of(a.channel_id))]) }
+    if pane == .Rhs { hint = a.tr("Reply to this thread...").to_owned() }
+    a.message_field(mut u, pane.box(), hint, if pane == .Rhs { 8.0 } else { 12.0 }, a.bad_words(pane))
+}
+pub fn eb.App.message_field(a: eb.App, mut u: gx.Ui, k: u64, hint: str, rows: f32, marks: [gx.Mark]) needs { eb.Io } {
+    a.area(mut u, gx.div().w_full().pl(10.0).pr(20.0).py(8.0).min_h(36.0).max_h(rows * 20.0 + 16.0), k, hint, gx.FieldOpts { hint: a.t.fg(0.64) }, marks)
+}
+pub fn text_id(pane: eb.Pane) -> u64 { gx.id2("box-text", pane.ix()) }
+
+pub fn eb.App.render_composer(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let t = a.t
+    let i = pane.ix()
+    let empty = a.attachments[i].is_empty() && a.reply_ref(pane).is_none() && a.box_text(u, pane).trim().is_empty()
+    let previewing = a.previewing(pane)
+    let eye = (!empty && a.show_format) || previewing
+    let focused = a.focused_block(u, pane).is_some()
+    let s = gx.vflex().relative().rounded(eb.widgets.CARD_R).border_1().border_color(t.fg(if focused { 0.32 } else { 0.16 })).bg(t.center_bg)
+    u.el(if focused { s } else { s.hover_border(t.fg(0.24)) })
+    u.set_id(gx.id2("box", i))
+    a.render_autocomplete(mut u, pane)
+    if pane == .Center { a.tour_anchor(mut u, "composer") }
+    if pane == .Center && !a.priority.is_empty() {
+        u.el(gx.hflex().px(16.0).pt(12.0).gap(6.0))
+        a.priority_tag(mut u, a.priority)
+        u.el(gx.div().pointer().text_color(t.fg(0.64)))
+        u.on_click(.Composer(.NoPriority))
+        u.tip("Remove priority")
+        u.icon("x", 14.0)
+        u.end()
+        u.end()
+    }
+    // Room for the eye in the corner; the original puts it over the quote's cross.
+    let corner = eye && !(pane == .Center && !a.priority.is_empty())
+    a.render_reply_ref(mut u, pane, corner)
+    if previewing { a.render_preview(mut u, pane) } else {
+        a.render_quote_heads(mut u, pane, corner && a.reply_ref(pane).is_none())
+        u.el(gx.div().relative().pl(6.0).pr(if eye { 40.0 } else { 6.0 }).pt(12.0).pb(4.0).text_size(14.0).line_height(20.0))
+        u.set_id(text_id(pane))
+        u.on_right(.Spelling(.Menu(pane)))
+        u.on_down(.Composer(.Focus(pane)))
+        a.input(mut u, pane)
+        u.end()
+    }
+    if eye { a.preview_button(mut u, pane) }
+    a.render_files(mut u, pane)
+    a.render_tools(mut u, pane, previewing, empty)
+    u.end()
+}
+/// The files that go with the message, sideways when they are many.
+priv fn eb.App.render_files(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    let i = pane.ix()
+    if a.attachments[i].is_empty() && !a.uploading(pane) { return }
+    u.el(gx.hflex().scroll_x().gap(8.0).px(16.0).pt(4.0).pb(8.0))
+    u.scrolls(gx.id2("box-files", i))
+    for f in a.attachments[i] { a.attached_card(mut u, "box-$i", f, a.attachments[i], .Composer(.Detach(pane, f.id.clone()))) }
+    for x in a.s.composer.uploads[i] {
+        if x.key != a.s.composer.files_key[i] { continue }
+        let n = a.percent(x.ask)
+        let detail = if n >= 100 { a.tr("Processing...").to_owned() } else { "${a.tr("Uploading...")} ($n%)" }
+        a.file_card(mut u, "box-$i-up-${x.id}", x.name, eb.widgets.file_kind(ext_of(x.name)), "", detail, .Some(n), .Composer(.Stop(x.ask)))
+    }
+    u.end()
+}
+/// How wide the pane that holds the box is.
+priv fn eb.App.bar_room(a: eb.App, pane: eb.Pane) -> f32 {
+    let at = pane
+    if pane == .Edit { if a.editing is .Some(e) { at = e.1 } }
+    let w = if at == .Rhs { a.rhs_pane_w() } else { a.center_w() }
+    match pane { .Center => w - 48.0 - 192.0, .Rhs => w - 32.0 - 158.0, .Edit => w - 84.0 - 106.0 } - 18.0
+}
+priv fn eb.App.render_tools(a: eb.App, mut u: gx.Ui, pane: eb.Pane, off: bool, empty: bool) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().px(8.0).pb(8.0).gap(2.0))
+    if !off { u.on_down(.Composer(.Focus(pane))) }
+    u.el(gx.hflex().flex_1().min_w0().overflow_hidden().gap(2.0))
+    let shown: u64 = if a.show_format { formats_shown(a.bar_room(pane)) } else { 0 }
+    let list = eb.paste.formats()
+    for j in 0..shown {
+        if j == 4 { u.leaf_el(gx.div().w(1.0).h(20.0).mx(4.0).bg(t.fg(0.16))) }
+        a.tool_btn(mut u, off, false, list[j].1, format_tip(list[j].2, list[j].0), .Format(pane, list[j].2.clone()))
+    }
+    if pane == .Center {
+        u.el(gx.div())
+        u.set_id(gx.id("prio"))
+        a.tool_btn(mut u, off, !a.priority.is_empty(), "circle-alert", "Message priority", .PriorityMenu)
+        u.end()
+    }
+    if a.show_format && shown < 9 { a.tool_btn(mut u, off, false, "ellipsis", "Show hidden formatting options", .More(pane, shown)) }
+    u.end()
+    u.el(gx.hflex().shrink0().gap(2.0))
+    a.tool_btn(mut u, off, a.show_format, "a-large-small", eb.widgets.tip_keys(if a.show_format { "Hide formatting" } else { "Show formatting" }, ["Ctrl", "Alt", "T"]), .ShowFormat)
+    a.tool_btn(mut u, false, false, "paperclip", "Attachment", .Attach(pane))
+    a.tool_btn(mut u, off, false, "face-slightly-smiling", "Emoji", .Emoji(pane))
+    if pane != .Edit {
+        let s = gx.div().ml(4.0).w(48.0).h(32.0).rounded(4.0).flex().items_center().justify_center()
+        u.el(if empty { s.bg(t.fg(0.08)).text_color(t.fg(0.32)) } else { s.bg(t.button_bg).hover_bg(eb.darker(t.button_bg, 0.1)).pointer().text_color(t.button_text) })
+        u.tip(eb.widgets.tip_keys("Send now", ["Enter"]))
+        u.on_click(.Composer(.Send(pane)))
+        u.icon("send-horizontal", 18.0)
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+
+pub fn eb.App.render_center_composer(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let c = if a.channels.get(a.channel_id) is .Some(x) { x.to_owned() } else { eb.Channel {} }
+    if c.delete_at != 0 { a.render_archived_bar(mut u, "You are viewing an <b>archived channel</b>. New messages cannot be posted."); return }
+    if a.dm_deactivated(c) { a.render_archived_bar(mut u, "You are viewing an archived channel with a <b>deactivated user</b>. New messages cannot be posted."); return }
+    if a.is_restricted(c.id) { a.render_archived_bar(mut u, "You no longer have any teams in common with this user. New messages cannot be posted."); return }
+    let s = gx.vflex().shrink0().px(24.0)
+    u.el(if a.prefs.centered() { s.w_full().max_w(1076.0).mx_auto() } else { s })
+    a.box_and_line(mut u, .Center, c, "", 24.0)
+    u.end()
+}
+pub fn eb.App.render_reply(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let .Thread(root) = a.rhs else { return }
+    let c = eb.Channel {}
+    if a.post_of(root) is .Some(p) { if a.result_channel(p.channel_id) is .Some(x) { c = x.to_owned() } }
+    if c.delete_at != 0 { a.render_archived_thread(mut u); return }
+    if a.dm_deactivated(c) { a.render_deactivated_thread(mut u); return }
+    u.el(gx.vflex().shrink0().px(16.0))
+    a.box_and_line(mut u, .Rhs, c, root, 16.0)
+    u.end()
+}
+/// Notes about the person written to, the box and the line under it: an error or who is typing.
+priv fn eb.App.box_and_line(a: eb.App, mut u: gx.Ui, pane: eb.Pane, c: eb.Channel, root: str, side: f32) needs { eb.Io } {
+    u.el(gx.vflex().mx(0.0 - side))
+    a.dm_notes(mut u, c)
+    u.end()
+    if a.read_only(c) { a.render_read_only(mut u) } else { a.render_composer(mut u, pane) }
+    u.el(gx.hflex().h(24.0).text_size(12.0).text_color(a.t.fg(0.64)))
+    u.el(gx.div().flex_1().min_w0())
+    if a.has_submit_error(mut u, pane) { a.submit_error_el(mut u, pane) } else { a.typing_el(mut u, a.typing_text(c.id, root)) }
+    u.end()
+    u.end()
+}
+pub fn eb.App.render_edit(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex().w_full().gap(8.0))
+    u.on_down(.None)
+    a.render_composer(mut u, .Edit)
+    if eb.post_box.has_at_mention(u.field_text(eb.Pane.Edit.box())) {
+        u.el(gx.hflex().mt(-4.0).gap(4.0).text_size(12.0).line_height(17.0).text_color(t.fg(0.75)))
+        u.el(gx.div().text_color(t.fg(0.64)))
+        u.icon("info", 14.0)
+        u.end()
+        u.text(a.tr("Editing this message with an '@mention' will not notify the recipient."))
+        u.end()
+    }
+    u.el(gx.hflex().gap(8.0))
+    let b = gx.hflex().h(32.0).px(16.0).rounded(4.0).pointer().text_size(12.0).semibold()
+    u.el(b.bg(t.button_bg).text_color(t.button_text).hover_bg(eb.darker(t.button_bg, 0.1)))
+    u.on_click(.Composer(.SaveEdit))
+    u.text(a.tr("Save"))
+    u.end()
+    u.el(b.bg(t.button_bg.alpha(0.08)).text_color(t.button_bg).hover_bg(t.button_bg.alpha(0.12)))
+    u.on_click(.Composer(.CancelEdit))
+    u.text(a.tr("Cancel"))
+    u.end()
+    u.el(gx.div().min_w0().text_size(12.0).text_color(t.fg(0.75)))
+    if a.has_submit_error(mut u, .Edit) { a.submit_error_el(mut u, .Edit) } else {
+        u.text(eb.untag(a.fmt("<strong>{key}ENTER</strong> to Save, <strong>ESC</strong> to Cancel", [("key", if a.prefs.ctrl_enter_mode() == "all" { "CTRL+" } else { "" })])))
+    }
+    u.end()
+    u.end()
+    u.end()
+}
+
+test "drafts, fences and the formatting bar" {
+    assert in_code_block("a ```\nx") && !in_code_block("``` x ```")
+    let d = eb.Draft { message: " ", channel_id: "c" }
+    assert draft_sig(d) == ""
+    d.message = "hi"
+    d.file_ids = ["f1", "f2"]
+    d.priority = "urgent"
+    assert draft_sig(d) == "hi\u{0}f1,f2\u{0}urgent"
+    let sent: Vec<str> = []
+    for x in ["a", "b", "c", "a", "d", "e"] { remember_push(mut sent, x) }
+    assert std.text.join(sent, "") == "cade"
+    let list: Vec<eb.Draft> = []
+    upsert(mut list, d)
+    upsert(mut list, eb.Draft { message: "new", ..d.clone() })
+    assert list.len() == 1 && list[0].message == "new"
+    d.update_at = 7
+    d.files = [eb.FileInfo { id: "f1", name: "x.png" }]
+    let back = eb.js.doc(std.bytes.of_str(draft_json(d, "")))
+    if eb.js.root(back) is .Some(n) {
+        let r = eb.Draft.read(n)
+        assert draft_sig(r) == draft_sig(d) && r.update_at == 7 && r.files.len() == 1 && r.files[0].name == "x.png"
+    } else { assert false }
+    assert formats_shown(317.0) == 9 && formats_shown(316.0) == 7 && formats_shown(100.0) == 1 && formats_shown(-20.0) == 0
+    assert file_name("C:\\a b\\ж.txt") == "ж.txt"
+}
+test "too many, too big and empty files" {
+    let a = eb.App {}
+    let list: Vec<(str, i64)> = []
+    for i in 0..12 { list.push(("f$i", 5)) }
+    let (ok, e) = a.upload_check(list, 0, 10)
+    assert ok.len() == 10 && e.starts_with("Uploads limited to 10 files")
+    let (ok2, e2) = a.upload_check([("big", 2097153), ("none", 0)], 0, 2097152)
+    assert ok2.len() == 1 && ok2[0] == 1
+    assert e2 == "File above 2MB could not be uploaded: big, You are uploading an empty file: none"
+}
+test "of a draft kept here and the server's the newer one wins" {
+    provide { eb.Io } {
+        let a = eb.App {}
+        let u = gx.Ui {}
+        a.me.id = "me"
+        let there = "[{\"channel_id\":\"c1\",\"message\":\"there\",\"update_at\":5},{\"channel_id\":\"c2\",\"message\":\"there\",\"update_at\":5},{\"channel_id\":\"c3\",\"message\":\"there\",\"update_at\":5}]"
+        let mine: Vec<eb.Draft> = [eb.Draft { channel_id: "c1", message: "here", update_at: 4 }, eb.Draft { channel_id: "c2", message: "here", update_at: 6 }, eb.Draft { channel_id: "c3", update_at: 6 }]
+        a.drafts_came(mut u, eb.Reply { doc: eb.js.doc(std.bytes.of_str(there)) }, mine)
+        let says = Vec.new<str>()
+        for c in ["c1", "c2", "c3"] { says.push(if a.drafts.get(eb.draft_key(c, "")) is .Some(d) { d.message.clone() } else { "-" }) }
+        assert std.text.join(says, " ") == "there here -"
+    }
+}

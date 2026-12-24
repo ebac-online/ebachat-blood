@@ -1,0 +1,233 @@
+/// Dragging channels, categories and teams in the sidebar. Ported from `src/chat/sidebar_dnd.rs`.
+namespace eb.sidebar_dnd
+
+pub enum Dragged { None, Channel(str, bool), Category(str, str), Team(str) }
+pub enum DropAt { None, Channel(str, str), Category(str) }
+
+pub struct State {
+    what: Dragged = .None
+    /// Where in the dragged element it was taken.
+    dx: f32 = 0.0
+    dy: f32 = 0.0
+    /// Where it would land; "" stands for the end. The line there, in the list's own coordinates.
+    drop: DropAt = .None
+    line: f32 = 0.0
+}
+pub enum Msg {
+    Channel(str)
+    Category(str, str)
+    Team(str)
+    /// Let go over the list, over a team.
+    Dropped
+    OnTeam(str)
+}
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Channel(id) => {
+            let dm = if a.channels.get(id) is .Some(c) { c.is_private_talk() } else { false }
+            a.take(u, gx.id("ch-$id"))
+            a.s.sidebar_dnd.what = .Channel(id, dm)
+        }
+        .Category(id, title) => { a.take(u, gx.id("cat-$id")); a.s.sidebar_dnd.what = .Category(id, title) }
+        .Team(id) => { a.take(u, gx.id("team-$id")); a.s.sidebar_dnd.what = .Team(id) }
+        .Dropped => {
+            let at = std.mem.replace(mut a.s.sidebar_dnd.drop, .None)
+            match at {
+                .Channel(cat, before) => if a.s.sidebar_dnd.what is .Channel(id, dm) { let x = id.clone(); a.drop_channel(mut u, x, dm, cat, before) }
+                .Category(before) => if a.s.sidebar_dnd.what is .Category(id, _) { let x = id.clone(); a.drop_category(mut u, x, before) }
+                .None => {}
+            }
+        }
+        .OnTeam(to) => if a.s.sidebar_dnd.what is .Team(id) { let x = id.clone(); if x != to { a.move_team(mut u, x, to) } }
+    }
+    u.dirty = true
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+priv fn eb.App.take(mut a: eb.App, u: gx.Ui, k: u64) {
+    a.s.sidebar_dnd.drop = .None
+    if u.rect_of(k) is .Some(b) {
+        a.s.sidebar_dnd.dx = u.press_x / u.scale - b.0
+        a.s.sidebar_dnd.dy = u.press_y / u.scale - b.1
+    }
+}
+pub fn eb.App.drag_ended(mut a: eb.App) { a.s.sidebar_dnd.what = .None; a.s.sidebar_dnd.drop = .None }
+pub fn eb.App.team_dragged(a: eb.App) -> bool { a.s.sidebar_dnd.what is .Team(_) }
+
+/// A row of the sidebar that something can be dropped at, top and bottom in the list's coordinates.
+struct Place { kind: u8 = 0, cat: str = "", ch: str = "", y0: f32 = 0.0, y1: f32 = 0.0 }
+const HEAD: u8 = 1
+const CHANNEL: u8 = 2
+const BOX: u8 = 3
+
+fn row_at(rows: [Place], y: f32) -> Option<u64> {
+    for i in 0..rows.len { if rows[i].y0 <= y && y < rows[i].y1 { return .Some(i) } }
+    .None
+}
+fn channel_target(rows: [Place], y: f32) -> (DropAt, f32) {
+    let .Some(i) = row_at(rows, y) else { return (.None, 0.0) }
+    let r = rows[i].clone()
+    let next = if i + 1 < rows.len && rows[i + 1].kind == CHANNEL && rows[i + 1].cat == r.cat { rows[i + 1].ch.clone() } else { "" }
+    if r.kind == BOX { return (.Channel(r.cat, ""), r.y0) }
+    if r.kind == CHANNEL && y < (r.y0 + r.y1) / 2.0 { return (.Channel(r.cat, r.ch), r.y0) }
+    (.Channel(r.cat, next), r.y1)
+}
+fn category_target(rows: [Place], y: f32) -> (DropAt, f32) {
+    let .Some(i) = row_at(rows, y) else { return (.None, 0.0) }
+    let cat = rows[i].cat.clone()
+    let y0 = rows[i].y0
+    let y1 = rows[i].y1
+    let next = ""
+    let past = false
+    for r in rows {
+        if r.cat == cat { y0 = std.num.min(y0, r.y0); y1 = std.num.max(y1, r.y1); past = true } else if past && r.kind == HEAD && next.is_empty() { next = r.cat.clone() }
+    }
+    if y < (y0 + y1) / 2.0 { (.Category(cat), y0) } else { (.Category(next), y1) }
+}
+/// `order` with `id` moved before `before` ("" for the end).
+pub fn place(order: [str], id: str, before: str) -> Vec<str> {
+    if before == id { return order.to_vec() }
+    eb.channel_select.place_all(order, [id.clone()], before)
+}
+pub fn accepts(kind: str, dm: bool) -> bool {
+    match kind { "direct_messages" => dm, "channels" => !dm, "unreads" | "" => false, _ => true }
+}
+priv fn eb.App.takes(a: eb.App, cat: str, dm: bool) -> bool {
+    for c in a.categories { if c.id == cat { return accepts(c.kind, dm) } }
+    false
+}
+
+/// The pointer has moved with something in hand.
+pub fn eb.App.sidebar_drag_over(mut a: eb.App, mut u: gx.Ui) {
+    if a.s.sidebar_dnd.what is .None { return }
+    u.dirty = true
+    if a.team_dragged() { return }
+    let k = eb.Scroller.Sidebar.key()
+    a.s.sidebar_dnd.drop = .None
+    let .Some(b) = u.rect_of(k) else { return }
+    let x = u.mx / u.scale
+    let y = u.my / u.scale
+    if x < b.0 || x >= b.0 + b.2 || y < b.1 || y >= b.1 + b.3 { return }
+    let sc = u.scroll_at(k).y / u.scale
+    // Near an edge the list scrolls while the pointer moves.
+    let step: f32 = if y < b.1 + 32.0 { -12.0 } else if y > b.1 + b.3 - 32.0 { 12.0 } else { 0.0 }
+    if step != 0.0 { u.scroll_to(k, std.num.max(0.0, std.num.min(sc + step, u.scroll_at(k).max_y / u.scale))) }
+    let rows: Vec<Place> = []
+    for s in a.sidebar() {
+        let r = Place { kind: HEAD, cat: s.id.clone() }
+        if u.rect_of(gx.id("cat-${s.id}")) is .Some(p) { r.y0 = p.1; r.y1 = p.1 + p.3; rows.push(r) }
+        if u.rect_of(gx.id("box-${s.id}")) is .Some(p) { rows.push(Place { kind: BOX, cat: s.id.clone(), y0: p.1, y1: p.1 + p.3 }) }
+        for id in s.ids { if u.rect_of(gx.id("ch-$id")) is .Some(p) { rows.push(Place { kind: CHANNEL, cat: s.id.clone(), ch: id.clone(), y0: p.1, y1: p.1 + p.3 }) } }
+    }
+    let (to, line): (DropAt, f32) = (.None, 0.0)
+    if a.s.sidebar_dnd.what is .Channel(_, dm) {
+        let (t, l) = channel_target(rows, y)
+        if t is .Channel(cat, _) { if a.takes(cat, dm) { to = t.clone(); line = l } }
+    } else {
+        let (t, l) = category_target(rows, y)
+        if t is .Category(before) { if before != "unreads" { to = t.clone(); line = l } }
+    }
+    a.s.sidebar_dnd.drop = to
+    a.s.sidebar_dnd.line = line - b.1 + sc
+}
+/// The line where it would land, in the box around the list.
+pub fn eb.App.drop_line(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.sidebar_dnd.drop is .None || !u.dragging { return }
+    let y = a.s.sidebar_dnd.line - u.scroll_at(eb.Scroller.Sidebar.key()).y / u.scale - 1.0
+    u.leaf_el(gx.div().absolute().left(0.0).right(0.0).top(y).h(2.0).bg(a.t.sidebar_active_border))
+}
+
+priv fn eb.App.drop_channel(mut a: eb.App, mut u: gx.Ui, id: str, dm: bool, cat: str, before: str) needs { eb.Io } {
+    if !a.takes(cat, dm) { return }
+    let target = eb.Category {}
+    for c in a.categories { if c.id == cat { target = c.clone() } }
+    let manual = target.sorting.is_empty() && target.kind != "direct_messages"
+    let sorting = if manual { "manual" } else { target.sorting.clone() }
+    let base = target.channel_ids.clone()
+    if manual { a.sort_ids(target.sorting, target.kind, mut base) }
+    let moved = a.moving(id, target.kind)
+    let ids = eb.channel_select.place_all(base, moved, before)
+    if ids == target.channel_ids && sorting == target.sorting { return }
+    if !a.selection.contains(id) { let _ = a.clear_channel_selection(mut u) }
+    let changed: Vec<str> = []
+    for i in 0..a.categories.len() {
+        if a.categories[i].id == cat {
+            a.categories[i].channel_ids = ids.clone()
+            a.categories[i].sorting = sorting.clone()
+        } else {
+            let left: Vec<str> = []
+            for x in a.categories[i].channel_ids { if !moved.contains(x) { left.push(x.clone()) } }
+            if left.len() == a.categories[i].channel_ids.len() { continue }
+            a.categories[i].channel_ids = left
+        }
+        a.categories[i].seal()
+        changed.push(a.categories[i].id.clone())
+    }
+    a.drop_moved(moved)
+    a.save_categories(mut u, changed)
+}
+priv fn eb.App.drop_category(mut a: eb.App, mut u: gx.Ui, id: str, before: str) needs { eb.Io } {
+    let order: Vec<str> = []
+    for c in a.categories { order.push(c.id.clone()) }
+    let new = place(order, id, before)
+    if new == order { return }
+    eb.sync.in_order(mut a.categories, new)
+    let team = a.team_id.clone()
+    a.s.sidebar.sync.order.set(team, std.text.join(new, ","))
+    a.send_order(team)
+}
+
+/// What follows the pointer.
+pub fn eb.App.render_dragged(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !u.dragging || a.s.sidebar_dnd.what is .None { return }
+    let t = a.t
+    u.layer(gx.Place { fixed: true, x: u.mx / u.scale - a.s.sidebar_dnd.dx, y: u.my / u.scale - a.s.sidebar_dnd.dy, prio: 95 })
+    match a.s.sidebar_dnd.what {
+        .Channel(id, _) => {
+            let n = if a.selection.contains(id) { a.selection.len() } else { 1 }
+            a.ghost(mut u, a.chan_name_of(id), 14.0, false)
+            if n > 1 {
+                u.el(gx.div().absolute().top(-8.0).right(-8.0).h(25.0).px(9.0).flex().items_center().rounded(20.0).bg(t.center_text).shadow_md().text_size(12.0).semibold().text_color(t.center_bg))
+                u.text(a.fmt("{count} selected", [("count", "$n")]))
+                u.end()
+            }
+            u.end()
+        }
+        .Category(_, title) => { a.ghost(mut u, title, 12.0, true); u.end() }
+        .Team(id) => {
+            u.el(gx.div().size(eb.widgets.TEAM_FACE).opacity(0.85).shadow_lg().rounded(eb.widgets.TEAM_FACE_R))
+            for x in a.teams { if x.id == id { a.team_face(mut u, x, 0.24) } }
+            u.end()
+        }
+        .None => {}
+    }
+    u.end()
+}
+priv fn eb.App.ghost(a: eb.App, mut u: gx.Ui, label: str, size: f32, strong: bool) needs { eb.Io } {
+    let t = a.t
+    let s = gx.div().h(32.0).max_w(240.0).px(16.0).flex().items_center().rounded(4.0).bg(t.sidebar_bg).border_1().border_color(t.sidebar_text.alpha(0.16)).shadow_lg().opacity(0.9).text_size(size).text_color(t.sidebar_text)
+    u.el(if strong { s.semibold() } else { s })
+    u.label(gx.div().truncate(), label)
+}
+pub fn eb.App.drop_box(a: eb.App, mut u: gx.Ui, cat: str) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.div().mx(16.0).my(4.0).h(40.0).flex().items_center().justify_center().rounded(4.0).border_1().border_color(t.sidebar_text.alpha(0.24)).text_size(12.0).text_color(t.sidebar_text.alpha(0.64)))
+    u.set_id(gx.id("box-$cat"))
+    u.text(a.tr("Drag channels here..."))
+    u.end()
+}
+
+test "a drop finds its place among the rows" {
+    let rows = [
+        Place { kind: HEAD, cat: "x", y0: 0.0, y1: 32.0 }, Place { kind: CHANNEL, cat: "x", ch: "a", y0: 32.0, y1: 64.0 },
+        Place { kind: CHANNEL, cat: "x", ch: "b", y0: 64.0, y1: 96.0 }, Place { kind: HEAD, cat: "y", y0: 104.0, y1: 136.0 }
+    ]
+    let (at, y) = channel_target(rows, 40.0)
+    assert at is .Channel(c, b) && c == "x" && b == "a" && y == 32.0
+    let (at2, y2) = channel_target(rows, 90.0)
+    assert at2 is .Channel(_, b2) && b2 == "" && y2 == 96.0
+    let (at3, _y) = category_target(rows, 90.0)
+    assert at3 is .Category(b3) && b3 == "y"
+    assert channel_target(rows, 100.0).0 is .None
+}

@@ -1,0 +1,398 @@
+s	source.stylus
+s	keyword.control.at-rule.other.stylus
+s	variable.other.animation-name.stylus
+s	keyword.control.at-rule.media.stylus
+s	entity.name.function.stylus
+s	punctuation.definition.parameters.start.stylus
+s	entity.other.attribute-name.mixin.stylus
+s	keyword.language.stylus
+s	punctuation.section.start.stylus
+s	punctuation.section.end.stylus
+s	punctuation.definition.comment.stylus
+s	keyword.control.stylus
+s	meta.function-call.stylus
+s	punctuation.definition.parameters.end.stylus
+s	meta.selector.stylus
+s	entity.other.animation-keyframe.stylus
+s	entity.other.attribute-name.stylus
+s	punctuation.separator.key-value.stylus
+s	support.type.vendor-prefix.stylus
+s	meta.property-name.stylus
+s	support.type.property-name.stylus
+s	string.quoted.single.stylus
+s	string.quoted.double.stylus
+s	constant.character.escape.stylus
+s	constant.language.stylus
+s	keyword.operator.stylus
+s	keyword.other.stylus
+s	variable.language.stylus
+s	variable.other.property.stylus
+s	entity.function-name.stylus
+s	comment.line.stylus
+s	comment.block.stylus
+s	punctuation.terminator.statement.stylus
+s	punctuation.delimiter.comma.stylus
+s	entity.other.placeholder.stylus
+s	keyword.operator.selector.stylus
+s	entity.name.tag.stylus
+s	entity.other.attribute-name.class.stylus
+s	entity.other.attribute-name.id.stylus
+s	punctuation.section.embedded.start.stylus
+s	punctuation.terminator.rule.stylus
+s	meta.at-rule.media.stylus
+s	keyword.operator.logic.media.stylus
+s	support.constant.media.stylus
+s	constant.color.w3c-standard-color-name.stylus
+s	keyword.language.function.misc.stylus
+s	constant.property-value.stylus
+s	variable.other.stylus
+s	punctuation.definition.entity.start.stylus
+s	puncutation.definition.entity.stylus
+s	entity.other.attribute-name.pseudo-class.stylus
+s	entity.other.attribute-name.pseudo-element.stylus
+s	puncutation.definition.parameters.start.stylus
+s	puncutation.definition.parameters.end.stylus
+s	stylus.embedded.source
+s	punctuation.section.embedded.end.stylus
+s	meta.hash.stylus
+s	constant.other.color.rgb-value.stylus
+s	constant.other.color.rgb-value.red.stylus
+s	constant.other.color.rgb-value.green.stylus
+s	constant.other.color.rgb-value.blue.stylus
+s	constant.other.color.rgb-value.alpha.stylus
+s	punctuation.definition.constant.stylus
+s	keyword.other.unit.stylus
+s	constant.numeric.stylus
+s	meta.hash-access.stylus
+s	punctuation.delimiter.hash.stylus
+s	punctuation.definition.entity.end.stylus
+s	meta.attribute-selector.stylus
+s	string.unquoted.stylus
+s	support.type.property-name.media.stylus
+s	support.constant.property-value.stylus
+r	
+r	^\s*(@(?:import|charset|css|font-face|(?:-webkit-)?keyframes)(?:\s+([\w-]+))?)\b
+r	^\s*(@media)\s*
+r	(?x)⏎(?<=^|;|})⏎\s*⏎(?=⏎    [\[\]'".\w$-]+⏎    \s*⏎    ([?:]?=)⏎    (?![^\[]*\])⏎)
+r	(?x)            # multi-line regex definition mode⏎⏎^(\s*)          # starts at the beginning of line⏎([\w$-]+)       # identifier (name)⏎(\()            # start of argument list⏎(?=⏎    .*?⏎    \)\s*\{     # we see a curly brace afterwards⏎)               # which means this is a function definition
+r	(?x)                # multi-line regex definition mode⏎(⏎⏎    (^|;)           # starts at the beginning of line or at a ;⏎    \s*⏎    (\+?\s*         # for block mixins⏎     [\w$-]+)       # identifier (name)⏎    (\()            # start of argument list⏎    (?=⏎        .*?⏎        \)\s*;?\s*  # if there are only spaces and semicolons⏎        (?m:$)|;         # then this a⏎    )⏎)
+r	(?x) # multi-line regex definition mode⏎(^|(?<=\*/|\}))\s*⏎(?=⏎    font(?!⏎        \s*:\s⏎        |⏎        -⏎        |⏎        .*?⏎        (?:⏎            \/|normal|bold|light(er?)|serif|sans|monospace|⏎            \b\d+(?:\b|px|r?em|%)|⏎            var\s*\(|⏎            ['"][^\]]*(?m:$)⏎        )⏎    ) | # we need to distinguish between tag and property `cursor`⏎    cursor(?!⏎        \s*[:;]\s⏎        |⏎        -⏎        |⏎        .*?⏎        (?:⏎            (?:url\s*\()|⏎            (?:-moz-|-webkit-|-ms-)?⏎            (?:auto|default|none|context-menu|help|pointer|progress|⏎            wait|cell|crosshair|text|vertical-text|alias|copy|⏎            move|no-drop|not-allowed|e-resize|n-resize|ne-resize|⏎            nw-resize|s-resize|se-resize|sw-resize|w-resize|⏎            ew-resize|ns-resize|nesw-resize|nwse-resize|col-resize|⏎            row-resize|all-scroll|zoom-in|zoom-out|grab|grabbing⏎            normal|bold|light(er?)|serif|sans|monospace)⏎        )⏎    ) | (⏎        (⏎        altGlyph|altGlyphDef|altGlyphItem|animate|animateColor|⏎        animateMotion|animateTransform|circle|clipPath|color-profile|⏎        defs|desc|ellipse|feBlend|feColorMatrix|⏎        feComponentTransfer|feComposite|feConvolveMatrix|⏎        feDiffuseLighting|feDisplacementMap|feDistantLight|feFlood|⏎        feFuncA|feFuncB|feFuncG|feFuncR|feGaussianBlur|feImage|feMerge|⏎        feMergeNode|feMorphology|feOffset|fePointLight|⏎        feSpecularLighting|feSpotLight|feTile|feTurbulence|filter|⏎        font-face|font-face-format|font-face-name|font-face-src|⏎        font-face-uri|foreignObject|g|glyph|glyphRef|hkern|image|line|⏎        linearGradient|marker|mask|metadata|missing-glyph|mpath|path|⏎        pattern|polygon|polyline|radialGradient|rect|set|stop|svg|⏎        switch|symbol|text|textPath|tref|tspan|use|view|vkern|⏎        a|abbr|acronym|address|applet|area|article|aside|audio|b|base|⏎        basefont|bdi|bdo|bgsound|big|blink|blockquote|body|br|button|⏎        canvas|caption|center|cite|code|col|colgroup|data|⏎        datalist|dd|decorator|del|details|dfn|dir|div|dl|dt|element|⏎        em|embed|fieldset|figcaption|figure|footer|form|frame|⏎        frameset|h1|h2|h3|h4|h5|h6|head|header|hgroup|hr|html|i|iframe|⏎        img|input|ins|isindex|kbd|keygen|label|legend|li|link|listing|⏎        main|map|mark|marquee|menu|menuitem|meta|meter|nav|nobr|⏎        noframes|noscript|object|ol|optgroup|option|output|p|param|⏎        plaintext|pre|progress|q|rp|rt|ruby|s|samp|script|section|⏎        select|shadow|small|source|spacer|span|strike|strong|style|⏎        sub|summary|sup|table|tbody|td|template|textarea|tfoot|th|⏎        thead|time|title|tr|track|tt|u|ul|var|video|wbr|xmp)⏎⏎        \s*([\s,.#\[]|:[^\s]|(?=\{|(?m:$)))⏎⏎    ) | (⏎        [:~>\[*\/]       # symbols but they are valid for selector⏎⏎    ) | (⏎⏎        \+\s*[\w$-]+\b\s*      # are an identifier starting with (?m:$)⏎        (?!\()              # and they can't have anything besides⏎⏎    ) | (                    # for animtions⏎⏎        \d+(\.\d+)?%|(from|to)\b⏎⏎    ) | (                   # Placeholder selectors⏎⏎        \$[\w$-]+\b\s*      # are an identifier starting with (?m:$)⏎        (?=(?m:$)|\{)            # and they can't have anything besides⏎⏎    ) | (                   # CSS class⏎⏎        \.[a-zA-Z0-9_-]+⏎⏎    ) | (                   # CSS id⏎⏎        \#[a-zA-Z0-9_-]+⏎⏎    ) | (                   # Reference to parent⏎⏎        ([\w\d_-]+)?        # matching any word right before &⏎        (&)             # & itself, escaped because of plist⏎        ([\w\d_-]+)?        # matching any word right after &⏎    )⏎)
+r	(?x)                # multi-line regex definition mode⏎(?<=^|;|{)\s*    # starts after beginning of line, '{' or ';''⏎(?=                 # lookahead for⏎    (⏎     [a-zA-Z0-9_-]  # then a letter⏎     |              # or⏎     (\{(.*?)\})    # interpolation⏎     |              # or⏎     (/\*.*?\*/)    # comment⏎    )+⏎⏎    \s*[:\s]\s*     # value is separated by colon or space⏎⏎    (?!(\s*\{))     # if there are only spaces afterwards⏎⏎    (?!⏎        [^}]*?      # checking for an unclosed curly braces on this⏎        \{          # line because if one exists it means that⏎        [^}]*       # this is a selector and not a property⏎        ((?m:$)|\})⏎    )⏎)
+r	@extends?\s
+r	\{
+r	\}
+r	\/\*
+r	(?m:$)|;|(?=\{)
+r	(?m:$)|(?=\{)
+r	(?m:$)|;
+r	(^\s*|\s+)(for)\s+(?=.*?\s+in\s+)
+r	(^\s*|\s+)(if|unless|else)(?=[\s({]|(?m:$))\s*
+r	^\s*(return)
+r	(\))
+r	⏎|(?m:$)|(?=\{\s*\}.*(?m:$))|(?=\{.*?[:;])|(?=\{)(?!.+\}.*(?m:$))
+r	\d+(\.\d+)?%|from|to
+r	.
+r	(?=\}|;)|(?<!,)\s*\n
+r	(?<!^|;|{)\s*(?:(:)|\s)
+r	-(moz|o|ms|webkit|khtml)-
+r	(?=(?m:$)|;)
+r	'[^']*'
+r	"[^"]*"
+r	\\.
+r	\b(true|false|null)\b
+r	((?:\?|:|!|~|\+|-|(?:\*)?\*|\/|%|(\.)?\.\.|<|>|(?:=|:|\?|\+|-|\*|\/|%|<|>)?=|!=)|\b(?:in|is(?:nt)?|(?<!:)not)\b)
+r	(\b|\s)(return|else)\b
+r	(\b|\s)(!important|in|is defined|is a)\b
+r	\barguments\b
+r	@[a-z-]+
+r	([\w$-]+)(\()
+r	(\/\/).*(?m:$)
+r	\*\/
+r	\s*(?![{;]|(?m:$))
+r	(?m:$)|\{
+r	(?=(?m:$)|\{)
+r	(;)|(?=(?m:$))
+r	\s*,\s*
+r	\$[\w$-]+\b
+r	[:~>]
+r	(?x) # multi-line regex definition mode⏎\b(⏎    altGlyph|altGlyphDef|altGlyphItem|animate|animateColor|⏎    animateMotion|animateTransform|circle|clipPath|color-profile|⏎    defs|desc|ellipse|feBlend|feColorMatrix|⏎    feComponentTransfer|feComposite|feConvolveMatrix|⏎    feDiffuseLighting|feDisplacementMap|feDistantLight|feFlood|⏎    feFuncA|feFuncB|feFuncG|feFuncR|feGaussianBlur|feImage|feMerge|⏎    feMergeNode|feMorphology|feOffset|fePointLight|⏎    feSpecularLighting|feSpotLight|feTile|feTurbulence|filter|⏎    font-face|font-face-format|font-face-name|font-face-src|⏎    font-face-uri|foreignObject|g|glyph|glyphRef|hkern|image|line|⏎    linearGradient|marker|mask|metadata|missing-glyph|mpath|path|⏎    pattern|polygon|polyline|radialGradient|rect|set|stop|svg|⏎    switch|symbol|text|textPath|tref|tspan|use|view|vkern|⏎    a|abbr|acronym|address|applet|area|article|aside|audio|b|base|⏎    basefont|bdi|bdo|bgsound|big|blink|blockquote|body|br|button|⏎    canvas|caption|center|cite|code|col|colgroup|content|data|⏎    datalist|dd|decorator|del|details|dfn|dir|div|dl|dt|element|⏎    em|embed|fieldset|figcaption|figure|font|footer|form|frame|⏎    frameset|h1|h2|h3|h4|h5|h6|head|header|hgroup|hr|html|i|iframe|⏎    img|input|ins|isindex|kbd|keygen|label|legend|li|link|listing|⏎    main|map|mark|marquee|menu|menuitem|meta|meter|nav|nobr|⏎    noframes|noscript|object|ol|optgroup|option|output|p|param|⏎    plaintext|pre|progress|q|rp|rt|ruby|s|samp|script|section|⏎    select|shadow|small|source|spacer|span|strike|strong|style|⏎    sub|summary|sup|table|tbody|td|template|textarea|tfoot|th|⏎    thead|time|title|tr|track|tt|u|ul|var|video|wbr|xmp⏎)\b
+r	\.[a-zA-Z0-9_-]+
+r	#[a-zA-Z0-9_-]+
+r	(?x)            # multi-line regex definition mode⏎([\w\d_-]+)?    # matching any word right before &⏎(&)         # & itself, escaped because of plist⏎([\w\d_-]+)?    # matching any word right after &
+r	(;)|(?=\})|(?=(?<!\,)\s*\n)
+r	\s*(?=[{;]|(?m:$))
+r	(?i)\s*(only|not)?\s*(all|aural|braille|embossed|handheld|print|projection|screen|tty|tv)?(?![\w\d$-]+)
+r	\b(aqua|black|blue|fuchsia|gray|green|lime|maroon|navy|olive|orange|purple|red|silver|teal|white|yellow)\b
+r	(hsla?|rgba?)\s*(\()
+r	(url)\s*(\()
+r	(?=[\w$-]+(?:\.|\[[^\]=]*\]))
+r	\b(absolute|all(-scroll)?|always|armenian|auto|avoid|baseline|below|bidi-override|block|bold(er)?|(border|content|padding)-box|both|bottom|break-all|break-word|capitalize|center|char|circle|cjk-ideographic|col-resize|collapse|crosshair|cursive|dashed|decimal-leading-zero|decimal|default|disabled|disc|distribute-all-lines|distribute-letter|distribute-space|distribute|dotted|double|e-resize|ellipsis|fantasy|fixed|geometricPrecision|georgian|groove|hand|hebrew|help|hidden|hiragana-iroha|hiragana|horizontal|ideograph-alpha|ideograph-numeric|ideograph-parenthesis|ideograph-space|inactive|inherit|inline-block|inline|inset|inside|inter-ideograph|inter-word|italic|justify|katakana-iroha|katakana|keep-all|left|lighter|line-edge|line-through|line|list-item|loose|lower-alpha|lower-greek|lower-latin|lower-roman|lowercase|lr-tb|ltr|medium|middle|move|monospace|n-resize|ne-resize|newspaper|no-drop|no-repeat|nw-resize|none|normal|not-allowed|nowrap|oblique|optimize(Legibility|Quality|Speed)|outset|outside|overline|pointer|pre(-(wrap|line))?|progress|relative|repeat-x|repeat-y|repeat|right|ridge|row-resize|rtl|(sans-)?serif|s-resize|scroll|se-resize|separate|small-caps|solid|square|static|strict|sub|super|sw-resize|table(-(row|cell|footer-group|header-group))?|tb-rl|text-bottom|text-top|text|thick|thin|top|transparent|underline|upper-alpha|upper-latin|upper-roman|uppercase|vertical(-(ideographic|text))?|visible(Painted|Fill|Stroke)?|w-resize|wait|whitespace|zero|smaller|larger|((xx?-)?(small(er)?|large(r)?))|painted|fill|stroke)\b
+r	([\w$-]+\b)
+r	\[(?=[^\]]*\])
+r	(:)(active|checked|default|disabled|empty|enabled|first-child|first-of-type|first|fullscreen|focus|hover|indeterminate|in-range|invalid|last-child|last-of-type|left|link|only-child|only-of-type|optional|out-of-range|read-only|read-write|required|right|root|scope|target|valid|visited)\b
+r	(:?:)(before|after)\b
+r	(::)(first-letter|first-number|selection)\b
+r	((:)dir)\s*(?:(\()(ltr|rtl)?(\)))?
+r	((:)lang)\s*(?:(\()(\w+(-\w+)?)?(\)))?
+r	\s*(?:(,)|(?=[{;]|(?m:$)))
+r	(?x)⏎(?:⏎    ([\w$-]+)⏎    |⏎    ('[^']*')⏎    |⏎    ("[^"]*")⏎)⏎\s*⏎(:)⏎\s*
+r	\)
+r	(?x) # multi-line regex definition mode⏎\b⏎(?:0*((?:1?[0-9]{1,2})|(?:2(?:[0-4][0-9]|5[0-5])))\s*(,)\s*)⏎(?:0*((?:1?[0-9]{1,2})|(?:2(?:[0-4][0-9]|5[0-5])))\s*(,)\s*)⏎(?:0*((?:1?[0-9]{1,2})|(?:2(?:[0-4][0-9]|5[0-5])))\b)
+r	(?x) # multi-line regex definition mode⏎\b⏎((?:[0-9]{1,2}|100)%)(,) # red⏎\s*⏎((?:[0-9]{1,2}|100)%)(,) # green⏎\s*⏎((?:[0-9]{1,2}|100)%)    # blue
+r	(?x) # multi-line regex definition mode⏎(?:\s*(,)\s*((0?\.[0-9]+)|[0-1]))?
+r	(?x) # multi-line regex definition mode⏎(\#)(?:⏎        ([0-9a-fA-F])⏎        ([0-9a-fA-F])⏎        ([0-9a-fA-F])⏎        ([0-9a-fA-F])?⏎|       ([0-9a-fA-F]{2})⏎        ([0-9a-fA-F]{2})⏎        ([0-9a-fA-F]{2})⏎        ([0-9a-fA-F]{2})?⏎)\b
+r	(?x)                    # multi-line regex definition mode⏎(?:-|\+)?               # negative / positive⏎(?:⏎    (?:⏎        [0-9]+          # integer part⏎        (?:\.[0-9]+)?   # fraction⏎    ) |⏎    (?:\.[0-9]+)        # fraction without leading zero⏎)⏎((?:                    # units⏎    px|pt|ch|cm|mm|in|⏎    r?em|ex|pc|vw|vh|vmin|vmax|deg|⏎    g?rad|turn|dpi|dpcm|dppx|m?s|k?Hz⏎)\b|%)?
+r	(?=[^''""\[\]\w.$-]|\s|(?m:$))
+r	\.
+r	\[
+r	\]
+r	(?<=\[)|(?<=\{)
+r	([|~]?=)
+r	((:)(?:nth-child|nth-last-child|nth-of-type|nth-last-of-type|nth-match|nth-last-match|nth-column|nth-last-column))\s*(\()
+r	((:)not)\s*(\()
+r	\s*(and)?\s*(\()\s*
+r	(;)|(?=\}|(?m:$))
+r	(?=[|~=\]\s])
+r	\b(odd|even)\b
+r	\b(\d+)?n\b
+r	\d+
+r	\s*:\s*
+r	(?x)⏎(⏎    ((min|max)-)?⏎    (⏎        ((device-)?(height|width|aspect-ratio))|⏎        (color(-index)?)|monochrome|resolution⏎    )⏎)|grid|scan|orientation
+r	\b(portrait|landscape|progressive|interlace)\b
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1		1=1;2=2	+4		
+m	2		1=3	+5		
+m	3			+6		
+i	7
+i	8
+i	9
+m	4		2=4;3=5	+10		
+m	5		3=6;4=5	+11		
+m	6			+12		
+m	7			+13		
+m	8		0=7	+14		
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+i	21
+m	9	8				
+m	10	9				
+c						comments
+i	22
+m	11		0=10	+23		
+c						
+m	12			<		
+i	15
+c						
+m	13			<		
+i	24
+c						
+m	14			<		
+i	25
+c						iteration
+m	15		2=11	+26		
+c						conditionals
+m	16		2=11	+27		
+c						return
+m	17		1=11	+28		
+c	12					
+m	18		1=13	<		
+i	25
+c	12					
+m	18		1=13	<		
+i	25
+c	14					
+m	19			<		
+i	29
+m	20	15				
+i	30
+m	21	16				
+c						
+m	22			<		
+i	3
+i	31
+m	23		1=17	+32		
+m	24	18				
+m	21	19,20				
+c						
+m	25			<		
+i	30
+c						string-quoted
+m	26	21				
+m	27	22				
+c						escape
+m	28	23				
+c						language-constants
+m	29	24				
+c						language-operators
+m	30	25				
+c						language-keywords
+m	31	11				
+m	32	26				
+m	33	27				
+c						property-reference
+m	34	28				
+c						function-call
+m	35		1=29;2=5	+33		
+c						single-line-comment
+m	36	30	1=10			
+c	31					
+m	37		0=10	<		
+c						media-query
+m	38			+34		
+c						expression
+i	22
+i	29
+i	7
+i	8
+i	18
+i	19
+i	35
+i	36
+i	37
+i	21
+i	15
+i	16
+i	38
+i	17
+i	39
+i	20
+i	40
+c						
+m	39			<		
+i	25
+c						
+m	40			<		
+i	25
+c						
+m	41		1=32	<		
+i	25
+c						comma
+m	42	33				
+c						selector-components
+i	3
+i	31
+i	41
+i	42
+m	43	34				
+m	44	35				
+m	45	36				
+m	46	37				
+m	47	38				
+m	48		1=16;2=27;3=16			
+c						interpolation
+m	9		0=39	+43		
+c						
+m	49		1=40	<		
+i	3
+i	25
+c	12					
+m	18		1=13	<		
+i	25
+c	41					
+m	50			<		
+m	51		1=42;2=43	+44		
+i	40
+c						hash-definition
+m	9		0=39	+45		
+c						color-values
+m	52	44				
+m	53		1=45;2=5	+46		
+i	47
+c						url
+m	54		1=29;2=5	+48		
+c						hash-access
+m	55			+49		
+c						language-property-value-constants
+m	56	46				
+c						variable
+m	57	47				
+c						attribute-selector
+m	58		0=48	+50		
+c						pseudo
+m	59	50	1=49			
+m	60	51	1=49			
+m	61	51	1=49			
+m	62		1=51;2=49;3=52;4=24;5=53			
+m	63		1=51;2=49;3=52;4=24;5=53			
+i	51
+i	52
+c	54					
+m	10		0=55	<		
+i	25
+c						
+m	64			<		
+i	53
+c	56					
+m	10		0=55	<		
+i	22
+m	65		1=20;2=21;3=22;4=17	+54		
+c						
+m	66		0=13	<		
+m	67		1=57,58;2=33;3=57,59;4=33;5=57,60			
+m	68		1=57,58;2=33;3=57,59;4=33;5=57,60			
+m	69		1=33;2=57,61			
+i	47
+c						numeric-values
+m	70	57	1=62;2=58;3=59;4=60;5=61;6=58;7=59;8=60;9=61			
+m	71	64	1=63			
+c	12					
+m	18		1=13	<		
+i	15
+i	17
+i	39
+i	20
+i	40
+c	65					
+m	72			<		
+m	73	66				
+m	74	48				
+m	75	67				
+i	15
+i	40
+c	68					
+m	75		0=67	<		
+m	76			+55		
+i	31
+m	77		1=25			
+i	15
+m	21		0=69			
+c						pseudo-nth
+m	78		1=50;2=49;3=52	+56		
+c						pseudo-not
+m	79		1=51;2=49;3=52	+57		
+c						media-query-list
+m	80		1=42;2=5	+58		
+c						
+m	81		1=32	<		
+i	25
+c						
+m	82			<		
+i	31
+m	21		0=16			
+c						
+m	66		0=53	<		
+i	18
+i	31
+m	83	24				
+m	84	27	1=64			
+m	85	64				
+c						
+m	66		0=53	<		
+i	30
+c						
+m	66		0=13	<		
+i	59
+i	47
+c						media-query-properties
+m	86		0=17			
+m	87		0=70			
+m	88		1=71			

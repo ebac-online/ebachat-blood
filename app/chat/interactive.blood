@@ -1,0 +1,576 @@
+/// What integrations put into messages to press and choose, and the dialogs they open.
+/// Ported from `src/chat/interactive.rs`.
+namespace eb.interactive
+
+/// One input of a dialog. A drop-down is every kind not named in `render_dialog`.
+struct Field {
+    name: str = ""
+    label: str = ""
+    kind: str = ""
+    subtype: str = ""
+    placeholder: str = ""
+    help: str = ""
+    optional: bool = false
+    min_length: i64 = 0
+    /// (text, value).
+    options: Vec<(str, str)> = []
+}
+struct Dialog {
+    url: str = ""
+    callback_id: str = ""
+    state: str = ""
+    channel: str = ""
+    title: str = ""
+    intro: str = ""
+    submit_label: str = ""
+    notify_on_cancel: bool = false
+    fields: Vec<Field> = []
+    /// What is chosen, by field; the text inputs keep their own.
+    values: Map<str, str> = Map.new<str, str>()
+    errors: Map<str, str> = Map.new<str, str>()
+    error: str = ""
+    submitting: bool = false
+    /// Tells its answer from one to a dialog before it.
+    no: u64 = 0
+}
+/// A pressed `mm:action/` link: still running, or its error.
+struct Inline { run: u64 = 0, running: bool = false, error: str = "" }
+
+pub struct State {
+    dialog: Dialog = Dialog {}
+    /// By link.
+    inline: Map<str, Inline> = Map.new<str, Inline>()
+    /// What the last action of a post failed with.
+    errors: Map<str, str> = Map.new<str, str>()
+    /// What was chosen in a message's drop-down, by post and action.
+    choice: Map<str, str> = Map.new<str, str>()
+    runs: u64 = 0
+}
+
+pub enum Msg {
+    None
+    /// A button of an attachment: post, action, cookie.
+    Do(str, str, str)
+    Ran(str)
+    /// Opens the choices of a message's drop-down.
+    Choices(str, str)
+    /// A pressed link answered or took too long: post, link, which press.
+    InlineRan(str, str, u64)
+    InlineLate(str, str, u64)
+    Value(str, str)
+    Options(str)
+    Submit(bool)
+    Submitted(u64)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Do(post, action, cookie) => a.do_action(mut u, post, action, cookie, "")
+        .Choices(post, action) => {
+            let (x, y) = (u.mx / u.scale, u.my / u.scale)
+            a.open_menu(mut u, x, y, .Action(post, action))
+        }
+        .Ran(post) => {
+            if r.ok {
+                if r.root() is .Some(n) {
+                    let id = eb.js.s(n, "trigger_id")
+                    if !id.is_empty() { a.dialog_trigger = id }
+                    let url = eb.js.s(n, "goto_location")
+                    if !url.is_empty() { a.goto_location(mut u, url) }
+                }
+                return
+            }
+            a.s.interactive.errors.insert(post.clone(), a.action_failed(r))
+            a.remeasure_post(mut u, post)
+        }
+        .InlineRan(post, url, run) => {
+            if !a.inline_runs(url, run) { return }
+            if r.ok {
+                let _ = a.s.interactive.inline.remove(url)
+                if r.root() is .Some(n) {
+                    let to = eb.js.s(n, "goto_location")
+                    if !to.is_empty() { a.goto_location(mut u, to) }
+                }
+            } else { a.s.interactive.inline.insert(url, Inline { run, error: a.action_failed(r) }) }
+            a.remeasure_post(mut u, post)
+        }
+        .InlineLate(post, url, run) => {
+            if !a.inline_runs(url, run) { return }
+            a.s.interactive.inline.insert(url, Inline { run, error: a.tr("Action timed out. Try again.").to_owned() })
+            a.remeasure_post(mut u, post)
+        }
+        .Value(name, v) => a.s.interactive.dialog.values.insert(name, v)
+        .Options(name) => {
+            let (x, y) = (u.mx / u.scale, u.my / u.scale)
+            a.open_menu(mut u, x, y, .DialogOption(name))
+        }
+        .Submit(cancel) => a.submit_dialog(mut u, cancel)
+        .Submitted(no) => {
+            if a.modal != .Dialog || a.s.interactive.dialog.no != no { return }
+            a.s.interactive.dialog.submitting = false
+            if !r.ok {
+                a.s.interactive.dialog.error = if r.status == 0 || r.message.is_empty() { a.tr("Submission failed").to_owned() } else { r.message.clone() }
+                return
+            }
+            let errors = Map.new<str, str>()
+            let error = ""
+            if r.root() is .Some(n) { errors = eb.js.map(n, "errors"); error = eb.js.s(n, "error") }
+            if errors.len() == 0 && error.is_empty() { a.close_modal(mut u); return }
+            a.s.interactive.dialog.errors = errors
+            a.s.interactive.dialog.error = error
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if a.modal != .Dialog { return false }
+    for f in a.s.interactive.dialog.fields {
+        if input_key(f.name) != k { continue }
+        if what == gx.F_ENTER && f.kind == "textarea" { u.field_newline(k) }
+        u.dirty = true
+        return true
+    }
+    false
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+priv fn eb.App.action_failed(a: eb.App, r: eb.Reply) -> str {
+    if r.status == 0 || r.message.is_empty() { a.tr("Action failed to execute").to_owned() } else { r.message.clone() }
+}
+
+// ---- Links that do something --------------------------------------------------------------------
+
+/// Only integrations' messages may carry them.
+priv fn allows_inline(p: eb.Post) -> bool { p.prop("from_bot") == "true" || p.prop("from_webhook") == "true" || p.prop("from_plugin") == "true" }
+/// Their `mmaction://` links with the post they belong to written in.
+pub fn route_inline_actions(md: str, p: eb.Post) -> str {
+    if md.contains("mmaction://") && allows_inline(p) { md.replace("](mmaction://", "](mm:action/${p.id}/") } else { md.clone() }
+}
+/// Of an `mm:action/` link: is it running, and what it failed with ("" for nothing).
+pub fn eb.App.inline_state(a: eb.App, url: str) -> (bool, str) {
+    if a.s.interactive.inline.get_view_str(url) is .Some(x) { (x.running, x.error.clone()) } else { (false, "") }
+}
+priv fn eb.App.inline_runs(a: eb.App, url: str, run: u64) -> bool {
+    if a.s.interactive.inline.get_view_str(url) is .Some(x) { x.running && x.run == run } else { false }
+}
+fn action_ok(s: str) -> bool {
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-' || b == '_') { return false }
+    }
+    !s.is_empty()
+}
+fn cut(s: str, at: str) -> (str, str) {
+    let i = s.find(at) catch { std.NotFound { .. } => { return (s.clone(), "") } }
+    (s[0..i].clone(), s[i + at.len()..s.len()].clone())
+}
+/// A press on `mm:action/{post}/{action}?{query}`; `rest` is what follows `mm:action/`.
+pub fn eb.App.inline_action(mut a: eb.App, mut u: gx.Ui, rest: str) needs { eb.Io } {
+    let (post, tail) = cut(rest, "/")
+    if !eb.is_id(post) { return }
+    // A link typed by a person looks the same: the post must be one that may carry them.
+    let cookie = ""
+    if a.post_of(post) is .Some(p) {
+        if !allows_inline(p) { return }
+        cookie = p.prop("mm_blocks_actions")
+    } else { return }
+    let (action, query) = cut(tail, "?")
+    if !action_ok(action) || query.len() > 2048 { return }
+    let url = "mm:action/$rest"
+    if a.inline_state(url).0 { return }
+    let w = eb.js.obj()
+    w.str("selected_option", "")
+    w.str("integration_format", "mm_block")
+    if !cookie.is_empty() { w.str("cookie", cookie) }
+    let args = Map.new<str, str>()
+    for kv in query.split("&") {
+        let (k, v) = cut(kv, "=")
+        if !k.is_empty() { args.insert(k, eb.url_decode(v)) }
+    }
+    if args.len() > 0 {
+        w.key("query")
+        w.open()
+        for k in args.keys_view() { w.str(k, args.get_cloned_str(k) ?? "") }
+        w.close()
+    }
+    a.s.interactive.runs += 1
+    let run = a.s.interactive.runs
+    a.s.interactive.inline.insert(url.clone(), Inline { run, running: true })
+    a.remeasure_post(mut u, post)
+    a.post_or("/posts/$post/actions/$action", w.done(), .Interactive(.InlineRan(post.clone(), url.clone(), run)))
+    a.later(15000, .Interactive(.InlineLate(post.clone(), url, run)))
+    u.dirty = true
+}
+
+// ---- Buttons and drop-downs of attachments ------------------------------------------------------
+
+/// The part of an attachment's action that choosing needs.
+struct Choice { source: str = "", cookie: str = "", options: Vec<(str, str)> = [] }
+/// The action `id` of a post's attachments; an empty one when it is not there.
+priv fn choice_of(props: str, id: str) -> Choice {
+    let d = eb.js.doc(props)
+    let .Some(root) = eb.js.root(d) else { return Choice {} }
+    let .Some(list) = eb.js.get(root, "attachments") else { return Choice {} }
+    if !list.is_array() { return Choice {} }
+    let it = list.elems()
+    while it.next(list) is .Some(at) {
+        let .Some(v) = eb.js.get(at, "actions") else { continue }
+        if !v.is_array() { continue }
+        let jt = v.elems()
+        while jt.next(v) is .Some(x) { if eb.js.s(x, "id") == id { return Choice { source: eb.js.s(x, "data_source"), cookie: eb.js.s(x, "cookie"), options: options_of(x) } } }
+    }
+    Choice {}
+}
+/// (text, value) of what a message's drop-down offers.
+pub fn eb.App.action_options(a: eb.App, post: str, action: str) -> Vec<(str, str)> {
+    let .Some(p) = a.post_of(post) else { return [] }
+    let c = choice_of(p.props, action)
+    a.action_choices(c.source, c.options)
+}
+/// The people or the channels when `source` asks for them, else the integration's own `options`.
+priv fn eb.App.action_choices(a: eb.App, source: str, options: Vec<(str, str)>) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    match source {
+        "users" => for v in a.users.list { if v.delete_at == 0 && !v.is_bot { out.push(("@${v.username}", v.id.clone())) } }
+        "channels" => for v in a.channels.list { if v.kind == "O" || v.kind == "P" { out.push((v.display_name.clone(), v.id.clone())) } }
+        _ => return options.clone()
+    }
+    out.sort_by { x, y => if x.0 != y.0 { x.0.cmp(y.0) } else { x.1.cmp(y.1) } }
+    out
+}
+priv fn options_of(n: std.json.DocNode) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = []
+    let .Some(v) = eb.js.get(n, "options") else { return out }
+    if !v.is_array() { return out }
+    let it = v.elems()
+    while it.next(v) is .Some(o) { out.push((eb.js.s(o, "text"), eb.js.s(o, "value"))) }
+    out
+}
+pub fn eb.App.choose_action(mut a: eb.App, mut u: gx.Ui, post: str, action: str, text: str, value: str) needs { eb.Io } {
+    let cookie = if a.post_of(post) is .Some(p) { choice_of(p.props, action).cookie } else { "" }
+    a.s.interactive.choice.insert("$post\n$action", text.clone())
+    a.remeasure_post(mut u, post)
+    a.do_action(mut u, post, action, cookie, value)
+}
+pub fn eb.App.do_action(mut a: eb.App, mut u: gx.Ui, post: str, action: str, cookie: str, selected: str) needs { eb.Io } {
+    let w = eb.js.obj()
+    w.str("selected_option", selected)
+    if !cookie.is_empty() { w.str("cookie", cookie) }
+    a.run_action(mut u, post, action, w.done())
+}
+pub fn eb.App.run_action(mut a: eb.App, mut u: gx.Ui, post: str, action: str, body: str) needs { eb.Io } {
+    if a.s.interactive.errors.remove(post).is_some() { a.remeasure_post(mut u, post) }
+    if !eb.is_id(post) { return }
+    a.post_or("/posts/$post/actions/${eb.url_encode(action)}", body, .Interactive(.Ran(post.clone())))
+    u.dirty = true
+}
+
+/// "good", "danger", "#aabbcc".
+priv fn style_color(s: str) -> Option<gx.Color> {
+    match s {
+        "good" | "success" => .Some(gx.rgb(eb.attachment.SUCCESS))
+        "warning" => .Some(gx.rgb(eb.attachment.WARNING))
+        "danger" => .Some(gx.rgb(eb.attachment.DANGER))
+        _ => if s.starts_with("#") { eb.hex_color(s) } else { .None }
+    }
+}
+/// The buttons and drop-downs of attachment number `i` of a post, and what the last one failed with.
+pub fn eb.App.attachment_actions(a: eb.App, mut u: gx.Ui, id: str, i: u64) needs { eb.Io } {
+    let .Some(p) = a.post_of(id) else { return }
+    let d = eb.js.doc(p.props)
+    let .Some(root) = eb.js.root(d) else { return }
+    let .Some(list) = eb.js.get(root, "attachments") else { return }
+    if !list.is_array() { return }
+    let it = list.elems()
+    let n: u64 = 0
+    while it.next(list) is .Some(at) {
+        n += 1
+        if n != i + 1 { continue }
+        if eb.js.get(at, "actions") is .Some(v) { a.draw_actions(mut u, id, v) }
+        return
+    }
+}
+priv fn eb.App.draw_actions(a: eb.App, mut u: gx.Ui, id: str, v: std.json.DocNode) needs { eb.Io } {
+    if !v.is_array() { return }
+    let t = a.t
+    let it = v.elems()
+    let any = false
+    while it.next(v) is .Some(x) {
+        if !any {
+            any = true
+            u.el(gx.vflex())
+            u.el(gx.hflex().flex_wrap().gap(12.0))
+        }
+        let action = eb.js.s(x, "id")
+        if action.is_empty() { continue }
+        let name = eb.js.s(x, "name")
+        if eb.js.s(x, "type") == "select" {
+            let chosen = a.s.interactive.choice.get_cloned_str("$id\n$action")
+            u.el(gx.Style { max_w: gx.pct(1.0), ..gx.hflex().w(352.0).h(36.0).px(12.0).gap(8.0).rounded(4.0).border_1().border_color(t.fg(0.16)).pointer().hover_border(t.fg(0.48)).text_size(14.0) })
+            u.stop_press()
+            u.on_click(.Interactive(.Choices(id.clone(), action.clone())))
+            u.label(gx.div().flex_1().min_w0().truncate().text_color(if chosen.is_some() { t.center_text } else { t.fg(0.64) }), chosen ?? name)
+            u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), "chevron-down", 16.0)
+            u.end()
+            continue
+        }
+        let s = gx.hflex().h(36.0).px(16.0).rounded(4.0).text_size(14.0).semibold()
+        if eb.js.b(x, "disabled") { u.el(s.bg(t.fg(0.08)).text_color(t.fg(0.32))) } else {
+            let style = eb.js.s(x, "style")
+            let c = style_color(style) ?? t.button_bg
+            u.el(if style == "primary" { s.bg(t.button_bg).text_color(t.button_text).pointer().hover_bg(eb.darker(t.button_bg, 0.1)) } else { s.bg(c.alpha(0.08)).text_color(c).pointer().hover_bg(c.alpha(0.12)) })
+            u.on_click(.Interactive(.Do(id.clone(), action.clone(), eb.js.s(x, "cookie"))))
+        }
+        u.stop_press()
+        u.text(name)
+        u.end()
+    }
+    if !any { return }
+    u.end()
+    if a.s.interactive.errors.get_view_str(id) is .Some(e) { u.label(gx.div().mt(4.0).text_size(14.0).text_color(t.error), e) }
+    u.end()
+}
+
+// ---- Dialogs ------------------------------------------------------------------------------------
+
+fn input_key(name: str) -> u64 { gx.id("dlg-$name") }
+fn typed(f: Field) -> bool { f.kind == "text" || f.kind == "textarea" }
+
+priv fn eb.App.read_field(a: eb.App, n: std.json.DocNode) -> Field {
+    Field {
+        name: eb.js.s(n, "name")
+        label: eb.js.s(n, "display_name")
+        kind: eb.js.s(n, "type")
+        subtype: eb.js.s(n, "subtype")
+        placeholder: eb.js.s(n, "placeholder")
+        help: eb.js.s(n, "help_text")
+        optional: eb.js.b(n, "optional")
+        min_length: eb.js.i(n, "min_length")
+        // The original leaves such a drop-down of a dialog empty.
+        options: a.action_choices(eb.js.s(n, "data_source"), options_of(n))
+    }
+}
+/// The server sends a dialog; `data` is its JSON. Only the one our own action asked for is opened.
+pub fn eb.App.open_dialog(mut a: eb.App, mut u: gx.Ui, data: str) needs { eb.Io } {
+    let doc = eb.js.doc(data)
+    let .Some(root) = eb.js.root(doc) else { return }
+    let trigger = eb.js.s(root, "trigger_id")
+    if trigger.is_empty() || a.dialog_trigger != trigger { return }
+    let .Some(n) = eb.js.get(root, "dialog") else { return }
+    a.s.interactive.runs += 1
+    let d = Dialog {
+        url: eb.js.s(root, "url")
+        callback_id: eb.js.s(n, "callback_id")
+        state: eb.js.s(n, "state")
+        channel: a.channel_id.clone()
+        title: eb.js.s(n, "title")
+        intro: eb.js.s(n, "introduction_text")
+        submit_label: eb.js.s(n, "submit_label")
+        notify_on_cancel: eb.js.b(n, "notify_on_cancel")
+        no: a.s.interactive.runs
+    }
+    let first = true
+    u.focus_on(0)
+    if eb.js.get(n, "elements") is .Some(v) { if v.is_array() {
+        let it = v.elems()
+        while it.next(v) is .Some(e) {
+            let f = a.read_field(e)
+            if f.name.is_empty() { continue }
+            // A string, a number or a boolean.
+            let raw = eb.js.raw(e, "default")
+            let start = if raw.starts_with("\"") { eb.js.s(e, "default") } else if raw == "null" || raw.starts_with("{") || raw.starts_with("[") { "" } else { raw }
+            if typed(f) {
+                let max = eb.js.i(e, "max_length")
+                if eb.js.has(e, "max_length") && max >= 0 { start = eb.take_chars(start, max.to_u64()) }
+                u.field_set(input_key(f.name), start)
+                if first { u.focus_on(input_key(f.name)); first = false }
+            } else { d.values.insert(f.name.clone(), start) }
+            d.fields.push(f)
+        }
+    } }
+    a.menu = .None
+    a.s.interactive.dialog = d
+    a.modal = .Dialog
+    u.dirty = true
+}
+/// What is wrong with a value, in English with a number to put in.
+priv fn field_error(f: Field, value: str) -> Option<(str, i64)> {
+    let v = value.trim()
+    if v.is_empty() { return if f.optional || f.kind == "bool" { .None } else { .Some(("This field is required.", 0)) } }
+    if !typed(f) { return .None }
+    if eb.count(v).to_i64() < f.min_length { return .Some(("Minimum input length is {minLength}.", f.min_length)) }
+    if f.subtype == "email" && !v.contains("@") { return .Some(("Must be a valid email address.", 0)) }
+    if f.subtype == "number" && number(v).is_none() { return .Some(("Must be a number.", 0)) }
+    if f.subtype == "url" && !v.starts_with("http://") && !v.starts_with("https://") { return .Some(("URL must include http:// or https://.", 0)) }
+    .None
+}
+priv fn number(s: str) -> Option<f64> {
+    let v = std.num.parse_f64(s.trim()) catch { std.Malformed { .. } => { return .None } }
+    // JSON has no infinity.
+    if v - v == 0.0 { .Some(v) } else { .None }
+}
+pub fn eb.App.submit_dialog(mut a: eb.App, mut u: gx.Ui, cancel: bool) needs { eb.Io } {
+    if a.modal != .Dialog { return }
+    u.dirty = true
+    let w = eb.js.obj()
+    w.str("url", a.s.interactive.dialog.url)
+    w.str("callback_id", a.s.interactive.dialog.callback_id)
+    w.str("state", a.s.interactive.dialog.state)
+    w.str("channel_id", a.s.interactive.dialog.channel)
+    w.str("team_id", a.team_id)
+    w.str("user_id", a.me.id)
+    w.bool("cancelled", cancel)
+    if cancel {
+        if a.s.interactive.dialog.notify_on_cancel { a.post("/actions/dialogs/submit", w.done(), .None) }
+        a.close_modal(mut u)
+        return
+    }
+    let errors = Map.new<str, str>()
+    w.key("submission")
+    w.open()
+    for f in a.s.interactive.dialog.fields {
+        let value = if typed(f) { u.field_text(input_key(f.name)) } else { a.s.interactive.dialog.values.get_cloned_str(f.name) ?? "" }
+        if field_error(f, value) is .Some(e) { errors.insert(f.name.clone(), a.fmt(e.0, [("minLength", "${e.1}")])) }
+        if f.kind == "bool" { w.bool(f.name, value == "true") } else if f.kind == "text" && f.subtype == "number" {
+            if number(value) is .Some(v) { w.num(f.name, v) } else { w.raw(f.name, "") }
+        } else if value.trim().is_empty() { w.raw(f.name, "") } else { w.str(f.name, value) }
+    }
+    w.close()
+    let bad = errors.len() > 0
+    a.s.interactive.dialog.errors = errors
+    if bad || a.s.interactive.dialog.submitting { return }
+    a.s.interactive.dialog.submitting = true
+    a.s.interactive.dialog.error = ""
+    a.post_or("/actions/dialogs/submit", w.done(), .Interactive(.Submitted(a.s.interactive.dialog.no)))
+}
+/// The choices of a dialog's drop-down, for its menu.
+pub fn eb.App.dialog_option_items(a: eb.App, name: str) -> Vec<eb.overlay.Item> {
+    let out: Vec<eb.overlay.Item> = []
+    if a.modal != .Dialog { return out }
+    let chosen = a.s.interactive.dialog.values.get_cloned_str(name)
+    for f in a.s.interactive.dialog.fields {
+        if f.name != name { continue }
+        for o in f.options {
+            let on = if chosen is .Some(v) { v == o.1 } else { false }
+            out.push(eb.overlay.Item { check: on, ..eb.overlay.raw_item(o.0, "", .Interactive(.Value(name.clone(), o.1.clone()))) })
+        }
+        break
+    }
+    out
+}
+
+pub fn eb.App.render_dialog(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.interactive.dialog
+    a.modal_head(mut u, 600.0)
+    u.text(d.title)
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().gap(24.0).text_size(14.0))
+    if !d.intro.is_empty() {
+        u.el(gx.div())
+        a.md(mut u, "dialog-intro", d.intro, eb.markup.Look { mentions: false })
+        u.end()
+    }
+    for f in d.fields { a.dialog_field(mut u, f) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    if !d.error.is_empty() { u.label(gx.div().flex_1().min_w0().text_size(14.0).text_color(t.error), d.error) }
+    a.button(mut u, .Plain, a.tr("Cancel"), .Interactive(.Submit(true)))
+    a.button(mut u, .Primary, if d.submitting { a.tr("Submitting...") } else { a.tr(if d.submit_label.is_empty() { "Submit" } else { d.submit_label }) }, .Interactive(.Submit(false)))
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.dialog_field(a: eb.App, mut u: gx.Ui, f: Field) needs { eb.Io } {
+    let t = a.t
+    let error = a.s.interactive.dialog.errors.get_cloned_str(f.name) ?? ""
+    let edge = if error.is_empty() { t.fg(0.16) } else { t.error }
+    let value = a.s.interactive.dialog.values.get_cloned_str(f.name) ?? ""
+    u.el(gx.vflex())
+    u.el(gx.hflex().gap(4.0).mb(8.0).semibold())
+    u.text(f.label)
+    if f.optional { u.label(gx.div().normal().text_color(t.fg(0.64)), a.tr("(optional)")) }
+    u.end()
+    match f.kind {
+        "text" | "textarea" => {
+            let many = f.kind == "textarea"
+            let k = input_key(f.name)
+            // As high as a drop-down. (The original adds the text area's own padding: 54 px, the text 10 px further in.)
+            u.el(gx.div().px(12.0).py(9.0).rounded(4.0).border_1().border_color(edge).line_height(20.0).cursor_text())
+            u.field(gx.div().w_full().min_h(if many { 60.0 } else { 20.0 }).max_h(if many { 200.0 } else { 20.0 }), k, f.placeholder, gx.FieldOpts { multi: many, hint: t.fg(0.64) }, [])
+            u.end()
+        }
+        "bool" => {
+            let on = value == "true"
+            a.dialog_choice(mut u, false, on, f.placeholder, .Interactive(.Value(f.name.clone(), if on { "false" } else { "true" })))
+        }
+        "radio" => {
+            u.el(gx.vflex().gap(8.0))
+            for o in f.options { a.dialog_choice(mut u, true, value == o.1, o.0, .Interactive(.Value(f.name.clone(), o.1.clone()))) }
+            u.end()
+        }
+        _ => {
+            let shown: Option<str> = .None
+            for o in f.options { if shown.is_none() && o.1 == value { shown = .Some(o.0.clone()) } }
+            u.el(gx.hflex().h(40.0).px(12.0).gap(8.0).rounded(4.0).border_1().border_color(edge).pointer())
+            u.on_click(.Interactive(.Options(f.name.clone())))
+            u.label(gx.div().flex_1().min_w0().truncate().text_color(if shown.is_some() { t.center_text } else { t.fg(0.64) }), shown ?? f.placeholder)
+            u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), "chevron-down", 16.0)
+            u.end()
+        }
+    }
+    let note = if error.is_empty() { f.help } else { error }
+    if !note.is_empty() { u.label(gx.div().mt(8.0).text_size(12.0).text_color(if error.is_empty() { t.fg(0.64) } else { t.error }), note) }
+    u.end()
+}
+priv fn eb.App.dialog_choice(a: eb.App, mut u: gx.Ui, radio: bool, on: bool, label: str, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.hflex().gap(8.0).pointer())
+    u.on_click(move m)
+    u.control(radio, on)
+    u.text(label)
+    u.end()
+}
+
+// ---- Tests --------------------------------------------------------------------------------------
+
+test "interactive: dialog fields are checked as Mattermost does" {
+    let req = Field { kind: "text" }
+    assert field_error(req, "  ").is_some()
+    assert field_error(Field { kind: "text", optional: true }, "").is_none()
+    let email = Field { kind: "text", subtype: "email" }
+    assert field_error(email, "nope").is_some() && field_error(email, "a@b.c").is_none()
+    let num = Field { kind: "text", subtype: "number" }
+    assert field_error(num, "1x").is_some() && field_error(num, "-2.5").is_none()
+    let short = Field { kind: "text", min_length: 3 }
+    assert field_error(short, "ab").is_some() && field_error(short, "абв").is_none()
+}
+test "interactive: only integrations' links are routed" {
+    let id = "abcdefghijklmnopqrstuvwxyz"
+    let bot = eb.Post { id: id.clone(), props: "{\"from_bot\":\"true\"}" }
+    let man = eb.Post { id: id.clone(), props: "{}" }
+    assert route_inline_actions("[Go](mmaction://go?a=1)", bot) == "[Go](mm:action/$id/go?a=1)"
+    assert route_inline_actions("[Go](mmaction://go?a=1)", man) == "[Go](mmaction://go?a=1)"
+    assert action_ok("a-b_1") && !action_ok("") && !action_ok("../x")
+    let (k, v) = cut("a=b=c", "=")
+    assert k == "a" && v == "b=c"
+}
+test "interactive: a drop-down's choices come from the post" {
+    let a = eb.App {}
+    let id = "abcdefghijklmnopqrstuvwxyz"
+    a.posts.put(id, eb.Entry { p: eb.Post { id: id.clone(), props: "{\"attachments\":[7,{\"actions\":3},{\"actions\":[{\"id\":\"x\"},{\"id\":\"pick\",\"options\":[{\"text\":\"One\",\"value\":\"1\"},{\"text\":\"Two\"}]}]}]}" } })
+    let v = a.action_options(id, "pick")
+    assert v.len() == 2 && v[0].0 == "One" && v[0].1 == "1" && v[1].1 == ""
+    assert a.action_options(id, "none").is_empty() && a.action_options("gone", "pick").is_empty()
+}
+test "interactive: a dialog offers people and channels too" {
+    let a = eb.App {}
+    a.users.put("u2", eb.User { id: "u2", username: "zoe" })
+    a.users.put("u1", eb.User { id: "u1", username: "adam" })
+    a.users.put("u3", eb.User { id: "u3", username: "gone", delete_at: 5 })
+    let d = eb.js.doc("{\"type\":\"select\",\"data_source\":\"users\"}")
+    if eb.js.root(d) is .Some(n) {
+        let f = a.read_field(n)
+        assert f.options.len() == 2 && f.options[0].0 == "@adam" && f.options[1].1 == "u2"
+    } else { assert false }
+}

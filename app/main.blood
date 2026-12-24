@@ -1,0 +1,243 @@
+/// The app's entry and its loop.
+namespace eb
+
+const NS: u64 = 1000000
+
+/// Everything the interface has asked for since the last time.
+fn drain(mut u: gx.Ui, mut a: App) needs { Io } {
+    let left: u64 = 10000
+    while !u.out.is_empty() && left > 0 {
+        let list = std.mem.take(mut u.out)
+        for m in list {
+            update(mut u, mut a, Reply {}, m.clone())
+            left -= 1
+        }
+        u.dirty = true
+    }
+}
+fn handle(mut u: gx.Ui, mut a: App, e: ui.engine.HostEvent) needs { Io } {
+    match e.kind {
+        EV_QUIT => a.close_window(mut u)
+        EV_KEY => { u.keyed = true; a.key_pressed(mut u, e.a, ui.engine.mac_mods(e.mods)) }
+        // The mouse's side buttons; a dialog lies over what they would turn.
+        EV_HOTKEY => if a.signed_in && a.modal == .None && !a.switcher_on { if e.a == 9001 { a.go_history(mut u, true) } else if e.a == 9002 { a.go_history(mut u, false) } }
+        EV_TEXT => {
+            u.keyed = true
+            // Plain letters come only as text: an open menu looks for its shortcuts first.
+            if a.menu.is_some() && e.b >= 32 {
+                let k = eb.native.Sys.key_of(e.b.to_i64())
+                if eb.overlay.key(mut u, mut a, (k & 0xFFFF).to_i32(), ui.engine.mac_mods(if k > 0xFFFF { 2 } else { 0 })) { u.dirty = true; return }
+            }
+            if a.signed_in && u.focus == 0 && e.b >= 32 { let _ = a.type_into_reply(mut u) }
+            feed(mut u, e)
+        }
+        EV_PREEDIT | EV_COMMIT => { u.keyed = true; ime(mut u, mut a, e.kind == EV_COMMIT, std.num.max(e.a, 0).to_u64()) }
+        // The web view takes the keyboard without the window leaving the front: `ACTIVE` says when it does.
+        EV_FOCUS | EV_BLUR => {}
+        EV_MOVE | EV_DOWN | EV_UP => {
+            if a.autoscroll_on && a.autoscroll_input(mut u, match e.kind { EV_MOVE => 0, EV_DOWN => 1, _ => 2 }, (e.mods >> 16) & 3, e.a.to_f32() / 16.0 / u.zoom, e.b.to_f32() / 16.0 / u.zoom) { return }
+            if e.kind == EV_DOWN && ((e.mods >> 16) & 3) == 0 && !a.selection.is_empty() {
+                let m = ui.engine.mac_mods(e.mods)
+                let on = false
+                for x in a.selection { on = on || u.is_over(gx.id("ch-$x")) }
+                if !m.cmd && !m.shift && !on { let _ = a.clear_channel_selection(mut u) }
+            }
+            feed(mut u, e)
+            if e.kind == EV_MOVE && a.drag != .None { a.drag_move(mut u) }
+            // What was in hand is dropped by the messages of the release, which end the drag too.
+            if e.kind == EV_UP && a.drag != .None { a.drag_end(mut u) }
+        }
+        _ => feed(mut u, e)
+    }
+}
+/// A composition of an input method: shown in the input as it goes (`at`: its caret, in bytes), typed once it is done.
+fn ime(mut u: gx.Ui, mut a: App, commit: bool, at: u64) needs { Io } {
+    let b = std.Vec.filled<u8>(4096, 0)
+    let n = if commit { ui.WindowHost.ime_commit(u.host, mut b) } else { ui.WindowHost.ime_preedit(u.host, mut b) }
+    let s = std.text.from_utf8_lossy(b[0..std.num.min(n, b.len())])
+    if !s.is_empty() && a.signed_in && u.focus == 0 { let _ = a.type_into_reply(mut u) }
+    if commit { u.compose("", 0); if n > 0 { u.type_text(s, true) } } else { u.compose(s, at) }
+}
+
+/// The window has come to the front or left it.
+fn App.focus_changed(mut a: App, mut u: gx.Ui, on: bool) needs { Io } {
+    a.active = on
+    // Another window came to the front: nothing goes on that the pointer began here.
+    if !on { let _ = a.autoscroll_stop(mut u); a.drag_end(mut u) }
+    if !on || !a.signed_in { return }
+    a.window_seen(mut u)
+    if a.view == .Channel && !a.channel_id.is_empty() { a.mark_viewed(mut u) }
+    a.read_open_thread(mut u)
+}
+
+fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
+    match e.f[0] {
+        eb.native.HTTP => {
+            let r = Reply {}
+            if a.answer(mut r, e, u.now) is .Some(m) { update(mut u, mut a, r, m.clone()); u.dirty = true }
+        }
+        eb.native.PROGRESS => { a.net.moved(e); u.dirty = true }
+        eb.native.WS_OPEN | eb.native.WS_TEXT | eb.native.WS_CLOSED => {
+            let r = Reply {}
+            if a.ws_came(mut r, e, u.now) { update(mut u, mut a, r, .Ws(.Event)) }
+        }
+        eb.native.PIC | eb.native.PIC_FAILED | eb.native.FRAME => if a.poster_came(mut u, e) || u.pic_came(e) { u.dirty = true }
+        eb.native.DROP => if a.signed_in { a.files_dragged(mut u, e.f[2], e.f[3].to_f32() / u.zoom, e.f[4].to_f32() / u.zoom, eb.native.text(e.data)) }
+        eb.native.PLACED => {
+            u.scale = eb.native.Sys.win(u.host, eb.native.W_DPI, 0).to_f32() / 96.0 * u.zoom
+            a.remember_window(u)
+            u.dirty = true
+        }
+        eb.native.ACTIVE => {
+            u.active = e.f[2] != 0
+            u.dirty = true
+            a.focus_changed(mut u, u.active)
+        }
+        eb.native.WEB => a.web_came(mut u, e)
+        eb.native.PDF => a.pdf_came(mut u, e)
+        eb.native.CLOCK => {
+            if e.f[2] == 1 { a.ws_wake() }
+            u.reduce_motion = eb.native.Sys.animations() == 0
+            u.dirty = true
+        }
+        eb.native.CACHE => if e.f[1] <= 0 { update(mut u, mut a, Reply {}, .Settings(.Counted(e.f[2]))) }
+        _ => { let _ = eb.desktop.native_event(mut u, mut a, e) }
+    }
+}
+/// Where the window stands, for the next start.
+fn App.remember_window(mut a: App, u: gx.Ui) needs { Io } {
+    if a.popout || eb.native.Sys.win(u.host, eb.native.W_IS_FULL, 0) != 0 { return }
+    let p: [f32; 5] = [0.0; 5]
+    if eb.native.Sys.win_place(u.host, mut p) == 0 { return }
+    let at: [f32; 4] = [p[0], p[1], p[2], p[3]]
+    let max = p[4] != 0.0
+    if at[2] < 200.0 || at[3] < 150.0 { return }
+    if a.session.win != at || a.session.maximized != max {
+        a.session.win = at
+        a.session.maximized = max
+        if a.save_session_at == 0 { a.save_session_at = a.now + 500 * NS }
+    }
+}
+
+fn draw(mut u: gx.Ui, mut a: App) needs { Io } {
+    a.settle(mut u)
+    drain(mut u, mut a)
+    u.dirty = false
+    u.wake = 0
+    u.ticking = false
+    for _ in 0..5 {
+        u.begin()
+        a.frame(mut u)
+        if !u.finish() { break }
+    }
+    a.place_web(u)
+    u.paint(if a.signed_in { a.t.sidebar_bg } else { gx.WHITE })
+    u.present()
+    let _ = ui.WindowHost.set_cursor(u.host, match u.cursor { gx.CUR_HAND => 1, gx.CUR_TEXT => 2, gx.CUR_EW => 3, gx.CUR_NS => 4, _ => 0 })
+    a.ask_pics(mut u)
+    u.sweep_pics()
+    // What the views asked for is done in the next turn, not at the next event.
+    if !u.out.is_empty() { u.dirty = true }
+}
+
+/// When the next drawing may come: at once in the window being used, 50 times a second in one nobody has touched for
+/// half a second (as fast as browsers play a GIF), some times a second in one behind others.
+fn draw_due(a: App, u: gx.Ui, drawn: u64, touched: u64) -> u64 needs { Io } {
+    let fps = a.session.bg_fps.to_u64()
+    if fps == 0 || u.active || (a.session.bg_hover && eb.native.Sys.win(u.host, eb.native.W_HOVERED, 0) != 0) {
+        if u.now < touched + 500 * NS { 0 } else { drawn + 20 * NS }
+    } else { drawn + 1000 * NS / fps }
+}
+
+/// The earlier of two times, 0 being none.
+fn sooner(a: u64, b: u64) -> u64 { if a == 0 || (b != 0 && b < a) { b } else { a } }
+/// How long to sleep until `next`, a minute at most.
+fn wait_ms(next: u64, now: u64) -> u64 { if next == 0 { 60000 } else if next > now { std.num.min((next - now) / NS + 1, 60000) } else { 0 } }
+
+test "waiting" {
+    assert sooner(0, 0) == 0 && sooner(0, 5) == 5 && sooner(5, 0) == 5 && sooner(5, 3) == 3 && sooner(3, 5) == 3
+    assert wait_ms(0, 9 * NS) == 60000 && wait_ms(9 * NS, 9 * NS) == 0 && wait_ms(1, 9 * NS) == 0 && wait_ms(10 * NS, 9 * NS) == 2 && wait_ms(100000 * NS, 0) == 60000
+}
+
+pub fn main() -> u8 needs { std.sys.Env } {
+    provide { ui.WindowHost, eb.native.Sys } {
+        eb.native.Sys.init()
+        eb.native.Sys.crash_file(cache_root())
+        if eb.native.Sys.shell_identity(if has_arg("--popout") { 1 } else { 0 }) == 0 { return 0 }
+        let a = App {}
+        a.session = Session.load()
+        a.read_popout_args()
+        let place = a.session.win
+        let host = ui.WindowHost.open(if place[2] > 0.0 { place[2].to_u64() } else { 1280 }, if place[3] > 0.0 { place[3].to_u64() } else { 820 }, eb.desktop.APP_NAME, WINDOW_HIDDEN)
+        if host == 0 { return 1 }
+        eb.native.Sys.window(host, 1)
+        fonts(host)
+        let u = gx.Ui { host, width: 1280.0, height: 820.0 }
+        u.zoom = a.session.zoom.to_f32() / 100.0
+        u.scale = eb.native.Sys.win(host, eb.native.W_DPI, 0).to_f32() / 96.0 * u.zoom
+        u.reduce_motion = eb.native.Sys.animations() == 0
+        let _ = ui.WindowHost.set_min_size(host, 400.0, 300.0)
+        if a.popout { eb.native.Sys.win_center(host, if a.rhs_window { 800.0 } else { 900.0 }, 700.0) }
+        else { eb.native.Sys.win_put(host, place[0], place[1], place[2], place[3], if a.session.maximized { 1 } else { 0 }) }
+        u.now = ui.WindowHost.now_ns()
+        a.now = u.now
+        a.now_ms = eb.native.Sys.now_ms()
+        a.s.diag.started = a.now_ms
+        a.net.base = a.session.server.clone()
+        a.desktop_start(mut u)
+        a.emojis = EmojiTable.load()
+        a.entities = load_entities()
+        a.lang = Lang.load(if a.session.locale.is_empty() { "en" } else { a.session.locale })
+        a.emojis = EmojiTable.load()
+        if a.session.token.is_empty() { a.s.login.expired = !a.session.user_id.is_empty(); a.open_login(mut u) } else { a.start(mut u) }
+        if !a.starts_hidden() { let _ = ui.WindowHost.set_visible(host, 1) }
+
+        let zero = ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 }
+        let ev = std.Vec.filled<ui.engine.HostEvent>(64, zero)
+        let drawn: u64 = 0
+        let touched: u64 = 0
+        while !a.quit {
+            let now = ui.WindowHost.now_ns()
+            // Until the drawing that is due, the wake that asked for it has nothing more to say.
+            let next = if u.dirty { 0 } else { u.wake }
+            next = sooner(next, a.net.wake())
+            next = sooner(next, a.save_session_at)
+            if u.dirty || u.ticking { next = sooner(next, std.num.max(draw_due(a, u, drawn, touched), 1)) }
+            let n = ui.WindowHost.poll(host, wait_ms(next, now), mut ev)
+            u.now = ui.WindowHost.now_ns()
+            a.now = u.now
+            a.now_ms = eb.native.Sys.now_ms()
+            if n > 0 { touched = u.now }
+            for i in 0..n {
+                handle(mut u, mut a, ev[i])
+                drain(mut u, mut a)
+            }
+            while eb.native.next() is .Some(e) {
+                native_event(mut u, mut a, e)
+                drain(mut u, mut a)
+            }
+            while a.net.due(u.now) is .Some(m) {
+                update(mut u, mut a, Reply {}, m.clone())
+                drain(mut u, mut a)
+            }
+            if a.ws_tick(u.now) { u.dirty = true }
+            if a.save_session_at != 0 && a.save_session_at <= u.now { a.save_session_at = 0; a.save_session() }
+            if u.wake != 0 && u.now >= u.wake { u.dirty = true }
+            if (u.dirty || u.ticking) && draw_due(a, u, drawn, touched) <= u.now {
+                if eb.native.Sys.win(host, eb.native.W_IS_VISIBLE, 0) != 0 { draw(mut u, mut a); drawn = u.now }
+                else {
+                    // Nobody sees it, but the badge, the title and what is read go on.
+                    a.settle(mut u)
+                    drain(mut u, mut a)
+                    u.dirty = false
+                    u.ticking = false
+                    u.wake = 0
+                }
+            }
+        }
+        eb.native.Sys.shell_stop()
+        let _ = ui.WindowHost.close(host)
+        0
+    }
+}
+const WINDOW_HIDDEN: u64 = 128

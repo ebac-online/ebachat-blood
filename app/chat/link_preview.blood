@@ -1,0 +1,249 @@
+/// A link's preview under a message as Mattermost 12 draws it: the Open Graph card with the site, title
+/// and description, its picture big under them or as an 80 px thumbnail beside them; and a YouTube
+/// link's video, which opens on YouTube (there is no player here). Ported from `src/chat/link_preview.rs`.
+namespace eb.link_preview
+
+/// The post prop that takes a post's link preview away.
+const REMOVE_PREVIEW: str = "remove_link_preview"
+/// Hover group of a YouTube video.
+const VIDEO: u8 = 45
+
+pub struct State {}
+pub enum Msg {
+    /// "Remove link preview" of a post, and its answer.
+    Remove(str)
+    Removed
+    /// A right click on a preview's picture.
+    Menu(str)
+    Open(str)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        // The post keeps its text, its preview goes for everyone.
+        .Remove(id) => {
+            let props = if a.post_of(id) is .Some(p) { without_preview(p.props) } else { return }
+            a.put("/posts/$id/patch", "{\"props\":$props}", .LinkPreview(.Removed))
+        }
+        .Removed => if r.root() is .Some(n) { a.apply_post(mut u, eb.Post.read(n), false) }
+        .Menu(src) => { let x = u.mx / u.scale; let y = u.my / u.scale; a.open_image_menu(mut u, "e:$src", "", eb.image_menu.name_from_url(src), x, y) }
+        .Open(url) => eb.links.open_plain(url, "")
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// A post's props that ask for no preview. The server takes the last of two equal keys.
+fn without_preview(props: str) -> str {
+    let p = props.trim()
+    let body = if p.starts_with("{") && p.ends_with("}") { p[1..p.len() - 1].trim().clone() } else { "" }
+    "{$body${if body.is_empty() { "" } else { "," }}\"$REMOVE_PREVIEW\":\"true\"}"
+}
+
+fn after(s: str, heads: [str]) -> Option<str> {
+    for h in heads { if s.starts_with(h) { return .Some(s[h.len()..s.len()].clone()) } }
+    .None
+}
+/// The video id of a YouTube link (watch, embed, `v/` and `youtu.be` links): only one of 11 characters.
+pub fn youtube_id(url: str) -> Option<str> {
+    let .Some(rest) = after(url.trim(), ["https://", "http://"]) else { return .None }
+    rest = after(rest, ["www.", "m."]) ?? rest
+    let id = ""
+    if after(rest, ["youtu.be/"]) is .Some(x) { id = x } else {
+        let .Some(x) = after(rest, ["youtube.com/"]) else { return .None }
+        if x.starts_with("watch") || x.starts_with("embed/watch") {
+            // `v=` anywhere in the query.
+            let at = x.find("v=") catch { NotFound => return .None }
+            id = x[at + 2..x.len()].clone()
+        } else {
+            let .Some(y) = after(x, ["v/", "embed/"]) else { return .None }
+            id = y
+        }
+    }
+    let end = std.num.min(eb.find_byte(id, '#', 0), std.num.min(eb.find_byte(id, '&', 0), eb.find_byte(id, '?', 0)))
+    if end == 11 { .Some(id[0..end].clone()) } else { .None }
+}
+
+/// Whether a preview's picture is shown big under the text (at least 150 px wide and 4:3 or wider),
+/// else as a thumbnail beside it.
+pub fn large_picture(w: f32, h: f32) -> bool { w >= 150.0 && h > 0.0 && w / h >= 4.0 / 3.0 }
+/// The size a preview's picture is drawn at: a big one shrinks into 392×240, a thumbnail fills 80×80.
+pub fn preview_size(w: f32, h: f32, large: bool) -> (f32, f32) {
+    if w <= 0.0 || h <= 0.0 { return (0.0, 0.0) }
+    let k = if large { std.num.min(std.num.min(392.0 / w, 240.0 / h), 1.0) } else { std.num.min(80.0 / w, 80.0 / h) }
+    (w * k, h * k)
+}
+
+/// What an embed says.
+struct Card { url: str = "", title: str = "", site: str = "", desc: str = "", w: f32 = 0.0, h: f32 = 0.0 }
+fn read_card(e: str) -> Card {
+    let c = Card {}
+    let d = eb.js.doc(e)
+    let .Some(n) = eb.js.root(d) else { return c }
+    c.url = eb.js.s(n, "url")
+    let .Some(x) = eb.js.get(n, "data") else { return c }
+    c.title = eb.js.s(x, "title")
+    c.site = eb.js.s(x, "site_name")
+    c.desc = eb.js.s(x, "description")
+    let .Some(list) = eb.js.get(x, "images") else { return c }
+    if !list.is_array() { return c }
+    let it = list.elems()
+    if it.next(list) is .Some(i) { c.w = eb.js.f(i, "width").to_f32(); c.h = eb.js.f(i, "height").to_f32() }
+    c
+}
+
+/// `e`: the embed's JSON; `group`: the hover group of the message's row.
+pub fn eb.App.render_link_preview(a: eb.App, mut u: gx.Ui, e: str, p: eb.Post, group: u8) needs { eb.Io } {
+    if p.prop(REMOVE_PREVIEW) == "true" { return }
+    let c = read_card(e)
+    let shown = a.prefs.collapse_previews() == a.toggled_previews.contains(p.id)
+    if youtube_id(c.url).is_some() { a.render_youtube(mut u, e, c, p, shown); return }
+    if c.title.is_empty() { return }
+    let t = a.t
+    let src = eb.post_view.og_image_src(e) ?? ""
+    for z in p.images { if z.url == src && z.width > 0 && z.height > 0 { c.w = z.width.to_f32(); c.h = z.height.to_f32() } }
+    let large = !src.is_empty() && large_picture(c.w, c.h)
+
+    u.el(gx.Style { shadow: gx.LIFT + 1, ..gx.vflex().relative().w_full().max_w(700.0).my(5.0).p(16.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).text_size(14.0).line_height(20.0).text_color(t.center_text).hover_border(t.fg(0.24)).hover_shadow(gx.LIFT + 2).pointer() })
+    u.stop_press()
+    if !eb.links.is_internal(c.url) { u.on_click(.Links(.Open(c.url.clone()))) }
+    if p.user_id == a.me.id {
+        u.el(gx.div().absolute().top(-1.0).left(-28.0).invisible().by_group(group).hover_show())
+        u.el(gx.div().p(5.0).rounded(4.0).pointer().text_color(t.fg(0.75)).hover_bg(t.fg(0.08)).hover_text(t.fg(0.8)))
+        u.tip(a.tr("Remove link preview"))
+        u.stop_press()
+        u.on_click(.LinkPreview(.Remove(p.id.clone())))
+        u.icon("x", 14.0)
+        u.end()
+        u.end()
+    }
+    u.el(gx.hflex().items_start().w_full())
+    u.el(gx.vflex().flex_1().min_w0())
+    if !c.site.is_empty() { u.label(gx.div().text_size(11.0).line_height(16.0).text_color(t.fg(0.75)).truncate(), c.site) }
+    u.label(gx.div().mb(4.0).semibold().text_color(t.link).truncate(), c.title)
+    if !c.desc.is_empty() { u.label(gx.div().line_clamp(2), c.desc) }
+    u.end()
+    if !src.is_empty() && !large {
+        u.el(gx.div().shrink0())
+        a.card_picture(mut u, src, c, false)
+        u.end()
+    }
+    u.end()
+    if large && shown {
+        u.el(gx.div().relative().mt(12.0).pb(4.8))
+        a.card_picture(mut u, src, c, true)
+        a.fold_preview(mut u, gx.div().absolute().top(-4.0).left(-4.0), p.id)
+        u.end()
+    } else if large {
+        u.el(gx.hflex().mt(12.0).h(24.0).self_start().pointer().text_size(12.0).text_color(t.fg(0.75)))
+        u.stop_press()
+        u.on_click(.MediaGallery(.Toggle(p.id.clone())))
+        u.caret(false, t.fg(0.75), 18.0)
+        u.text(a.tr("Show image preview"))
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.card_picture(a: eb.App, mut u: gx.Ui, src: str, c: Card, large: bool) needs { eb.Io } {
+    let k = "e:$src"
+    u.el(gx.div().rounded(4.0).overflow_hidden())
+    u.on_right(.LinkPreview(.Menu(src.clone())))
+    let z = preview_size(c.w, c.h, large)
+    if z.0 > 0.0 {
+        let s = gx.div().w(z.0)
+        u.el(if large { s.max_w_full() } else { s })
+        u.el(gx.div().w_full().aspect(z.0 / z.1))
+        let _ = u.pic(gx.div().size_full(), k, 2)
+        u.end()
+        u.end()
+    } else if u.has_pic(k) {
+        // Without a size it is a thumbnail: its place is kept while it loads.
+        let own = u.pic_size(k) ?? (0.0, 0.0)
+        let _ = u.pic(gx.div().w(std.num.min(own.0, 80.0)).h(std.num.min(own.1, 80.0)), k, 1)
+    } else { u.leaf_el(gx.div().size(80.0)) }
+    u.end()
+}
+/// The round button that folds a preview's picture away; `s` says where it stands.
+priv fn eb.App.fold_preview(a: eb.App, mut u: gx.Ui, s: gx.Style, post: str) needs { eb.Io } {
+    let t = a.t
+    u.el(s.size(24.0).rounded_full().flex().items_center().justify_center().bg(t.center_bg).border_1().border_color(t.fg(0.16)).pointer())
+    u.tip(a.tr("Hide image preview"))
+    u.stop_press()
+    u.on_click(.MediaGallery(.Toggle(post.clone())))
+    u.caret(true, t.fg(0.75), 18.0)
+    u.end()
+}
+/// A YouTube link: "YouTube - <title>" and the video's picture with a play button; either opens it there.
+priv fn eb.App.render_youtube(a: eb.App, mut u: gx.Ui, e: str, c: Card, p: eb.Post, shown: bool) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex().pt(5.0).w_full())
+    u.el(gx.hflex().mt(10.0).mb(10.0).gap(4.0).font_weight(500))
+    u.label(gx.div().shrink0().text_size(14.0), "YouTube - ")
+    u.el(gx.div().min_w0().truncate().text_size(15.0).text_color(t.link).pointer().hover_underline())
+    u.stop_press()
+    u.on_click(.LinkPreview(.Open(c.url.clone())))
+    u.text(c.title)
+    u.end()
+    u.end()
+    if shown {
+        u.el(gx.div().relative().mb(8.0).w(480.0).max_w_full().group(VIDEO))
+        u.el(gx.div().relative().w_full().aspect(16.0 / 9.0).rounded(4.0).overflow_hidden().bg(gx.BLACK).pointer())
+        u.stop_press()
+        u.on_click(.LinkPreview(.Open(c.url.clone())))
+        if eb.post_view.og_image_src(e) is .Some(src) { let _ = u.pic(gx.div().absolute().inset0(), "e:$src", 2) }
+        u.leaf_el(gx.div().absolute().inset0().by_group(VIDEO).hover_bg(gx.BLACK.alpha(0.16)))
+        u.el(gx.div().absolute().inset0().flex().items_center().justify_center())
+        u.el(gx.div().w(80.0).h(56.0).rounded(8.0).flex().items_center().justify_center().bg(gx.BLACK.alpha(0.9)).by_group(VIDEO).hover_bg(gx.rgb(0xff0033)))
+        u.art_sharp(gx.div().ml(4.0), "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 26 30\"><path d=\"M2 1.5v27L25 15z\" fill=\"#fff\"/></svg>", 26.0, 30.0, [])
+        u.end()
+        u.end()
+        u.end()
+        // The original has this button too, but never shows it: its hover group is another element's.
+        a.fold_preview(mut u, gx.div().absolute().top(-6.0).left(-2.0).invisible().by_group(VIDEO).hover_show(), p.id)
+        u.end()
+    } else {
+        u.el(gx.div().w(18.0).mb(8.0).pointer())
+        u.tip(a.tr("Show image preview"))
+        u.stop_press()
+        u.on_click(.MediaGallery(.Toggle(p.id.clone())))
+        u.caret(false, t.fg(0.75), 18.0)
+        u.end()
+    }
+    u.end()
+}
+
+test "YouTube links as Mattermost reads them" {
+    let id = "dQw4w9WgXcQ"
+    for url in [
+        "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "https://youtube.com/watch?feature=share&v=dQw4w9WgXcQ&t=10",
+        "http://m.youtube.com/watch?v=dQw4w9WgXcQ#t=5", "https://youtu.be/dQw4w9WgXcQ?si=abc",
+        "https://www.youtube.com/embed/dQw4w9WgXcQ", "https://www.youtube.com/v/dQw4w9WgXcQ"
+    ] { assert (youtube_id(url) ?? "") == id }
+    for url in [
+        "https://www.youtube.com/", "https://www.youtube.com/watch?v=short", "https://youtube.com/channel/UCxyz",
+        "https://notyoutube.com/watch?v=dQw4w9WgXcQ", "ftp://youtu.be/dQw4w9WgXcQ", "https://youtu.be/", "https://youtu.be/ёёёёёёёёёёё", ""
+    ] { assert youtube_id(url).is_none() }
+}
+test "pictures big or thumbnails" {
+    // Mattermost 12: GitHub's 1280×640 repository card is big, its 200×200 avatar a thumbnail.
+    assert large_picture(1280.0, 640.0) && !large_picture(200.0, 200.0) && !large_picture(120.0, 60.0) && !large_picture(400.0, 0.0)
+    assert preview_size(1280.0, 640.0, true) == (392.0, 196.0) && preview_size(300.0, 200.0, true) == (300.0, 200.0)
+    // A thumbnail grows to 80 too.
+    assert preview_size(200.0, 200.0, false) == (80.0, 80.0) && preview_size(40.0, 20.0, false) == (80.0, 40.0)
+    assert preview_size(0.0, 10.0, false) == (0.0, 0.0)
+}
+test "an embed, and props without its preview" {
+    let c = read_card("""
+        {"type":"opengraph","url":"https://x/y","data":{"title":"T","site_name":"S","description":"D","images":[{"secure_url":"https://x/a.png","width":1280,"height":640}]}}
+        """)
+    assert c.url == "https://x/y" && c.title == "T" && c.site == "S" && c.desc == "D" && c.w == 1280.0 && c.h == 640.0
+    for bad in ["", "null", "{\"data\":[]}", "{\"data\":{\"images\":{}}}", "{\"data\":{\"images\":[1]}}"] { assert read_card(bad).title.is_empty() }
+    assert without_preview("{\"a\":1}") == "{\"a\":1,\"remove_link_preview\":\"true\"}"
+    assert without_preview("{}") == "{\"remove_link_preview\":\"true\"}" && without_preview("") == without_preview("{}")
+}
+test "the picture of an embed" {
+    let og = """
+        {"data":{"images":[{"url":"http://x/a.png","secure_url":""},{"url":"http://x/b.png"}]}}
+        """
+    assert (eb.post_view.og_image_src(og) ?? "") == "http://x/a.png"
+}

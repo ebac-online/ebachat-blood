@@ -1,0 +1,63 @@
+/// A video's tile shows a frame of it and its length. Ported from `src/chat/video_poster.rs`; the
+/// frame itself is read by `native/media.cpp`.
+namespace eb.video_poster
+
+const NONE: u64 = 0xffffffff
+
+pub struct State {
+    /// Seconds, by file id.
+    secs: Map<str, f64> = Map.new<str, f64>()
+    /// Pictures (their places in `u.x.list`) waiting to be made, one video at a time.
+    queue: Vec<u64> = []
+    busy: u64 = NONE
+}
+pub enum Msg { None }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// A result about a picture, before the pictures get it: true when it is not theirs yet. A poster that
+/// is not on the disk is made; one that could not be made stays failed for this run.
+pub fn eb.App.poster_came(mut a: eb.App, mut u: gx.Ui, e: eb.native.Event) -> bool needs { eb.Io } {
+    if e.f[1] < eb.PIC_BASE { return false }
+    let i = (e.f[1] - eb.PIC_BASE).to_u64()
+    if i >= u.x.list.len() || !u.x.list[i].key.starts_with("v:") { return false }
+    if e.f[0] == eb.native.FRAME {
+        a.s.video_poster.secs.insert(u.x.list[i].key[2..u.x.list[i].key.len()].clone(), e.f[2].to_f64() / 1000.0)
+        return true
+    }
+    if a.s.video_poster.busy != i {
+        if e.f[0] != eb.native.PIC_FAILED { return false }
+        a.s.video_poster.queue.push(i)
+        a.next_poster(mut u)
+        return true
+    }
+    a.s.video_poster.busy = NONE
+    a.next_poster(mut u)
+    false
+}
+priv fn eb.App.next_poster(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    while a.s.video_poster.busy == NONE && !a.s.video_poster.queue.is_empty() {
+        let i = a.s.video_poster.queue.remove(0) catch { std.NotFound { .. } => return }
+        // Gone from the screen while it waited: not made.
+        if u.x.list[i].seen < u.x.drawn { u.x.list[i].state = eb.P_GONE; continue }
+        let key = u.x.list[i].key.clone()
+        let .Some(s) = a.pic_source(key) else { continue }
+        let (w, h) = s.box_px(u.scale)
+        a.s.video_poster.busy = i
+        eb.native.Sys.poster(eb.PIC_BASE + i.to_i64(), a.net.url(s.path), a.net.auth(), a.pic_file(key, s, u.scale), w, h)
+    }
+}
+
+fn two(n: u64) -> str { if n < 10 { "0$n" } else { "$n" } }
+/// 7.4 is "0:07", 3723 is "1:02:03".
+pub fn duration_label(secs: f64) -> str {
+    let s = if secs > 0.0 && secs < 1e9 { (secs + 0.5).to_u64() } else { 0 }
+    if s >= 3600 { "${s / 3600}:${two(s / 60 % 60)}:${two(s % 60)}" } else { "${s / 60}:${two(s % 60)}" }
+}
+
+test "how long" {
+    assert duration_label(7.4) == "0:07" && duration_label(59.6) == "1:00" && duration_label(3723.0) == "1:02:03"
+    assert duration_label(0.0) == "0:00" && duration_label(-5.0) == "0:00" && duration_label(1e300) == "0:00"
+}

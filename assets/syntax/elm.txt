@@ -1,0 +1,182 @@
+s	source.elm
+s	punctuation.definition.entity.elm
+s	keyword.operator.function.infix.elm
+s	constant.language.unit.elm
+s	keyword.other.elm
+s	invalid
+s	support.function.prelude.elm
+s	entity.name.type.elm
+s	keyword.control.elm
+s	constant.numeric.float.elm
+s	constant.numeric.elm
+s	punctuation.definition.string.begin.elm
+s	constant.character.escape.elm
+s	punctuation.definition.string.end.elm
+s	string.quoted.single.elm
+s	keyword.other.port.elm
+s	entity.name.function.elm
+s	hide.from.goto_symbol
+s	keyword.other.colon.elm
+s	constant.other.elm
+s	keyword.operator.elm
+s	support.function.delimiter.elm
+s	constant.language.delimiter.elm
+s	keyword.other.parenthesis.elm
+s	meta.declaration.module.elm
+s	meta.import.elm
+s	keyword.import.elm
+s	entity.glsl.elm
+s	string.quoted.double.elm
+s	constant.character.escape.control.elm
+s	meta.function.type-declaration.elm
+s	punctuation.definition.comment.elm
+s	comment.line.double-dash.elm
+s	entity.name.function.infix.elm
+s	support.other.module.elm
+s	entity.other.inherited-class.elm
+s	variable.other.generic-type.elm
+s	keyword.other.big-arrow.elm
+s	meta.class-constraint.elm
+s	keyword.other.arrow.elm
+s	storage.type.elm
+s	support.constant.unit.elm
+s	meta.declaration.exports.elm
+s	punctuation.separator.comma.elm
+s	meta.other.unknown.elm
+s	comment.block.elm
+r	
+r	(`)[a-zA-Z_']*?(`)
+r	\(\)
+r	^\b((effect|port)\s+)?(module)\s+
+r	^\b(import)\s+((open)\s+)?
+r	(\[)(glsl)(\|)
+r	type( alias)? (\w+)
+r	\b(case|of|let|in|as)\s+
+r	\b(if|then|else)\s+
+r	\b([0-9]+\.[0-9]+([eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+)\b
+r	\b([0-9]+)\b
+r	"""
+r	"
+r	(?x)⏎(')⏎(?:⏎  [\ -\[\]-~]               # Basic Char⏎  | (\\(?:NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|BS|HT|LF|VT|FF|CR|SO|SI|DLE⏎    |DC1|DC2|DC3|DC4|NAK|SYN|ETB|CAN|EM|SUB|ESC|FS|GS|RS⏎    |US|SP|DEL|[abfnrtv\\\"'\&]))   # Escapes⏎  | (\^[A-Z@\[\]\\\^_])           # Control Chars⏎)⏎(')
+r	^(port\s+)?([a-z_][a-zA-Z0-9_']*|\([|!%$+\-.,=</>]+\))\s*((:)([:]+)?)
+r	\bport\s+
+r	\b[A-Z]\w*\b
+r	^[a-z][A-Za-z0-9_']*\s+
+r	[|!%$?~+:\-.=</>&\\*^]+
+r	([\[\]\{\},])
+r	([\(\)])
+r	(?m:$)|;
+r	(where)\s*\{
+r	(exposing)
+r	(where)
+r	[a-z]+
+r	((?m:$)|;)
+r	(as|exposing)
+r	(\|\])
+r	\\(NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|BS|HT|LF|VT|FF|CR|SO|SI|DLE|DC1|DC2|DC3|DC4|NAK|SYN|ETB|CAN|EM|SUB|ESC|FS|GS|RS|US|SP|DEL|[abfnrtv\\'\&])
+r	\^[A-Z@\[\]\\\^_]
+r	\\(NUL|SOH|STX|ETX|EOT|ENQ|ACK|BEL|BS|HT|LF|VT|FF|CR|SO|SI|DLE|DC1|DC2|DC3|DC4|NAK|SYN|ETB|CAN|EM|SUB|ESC|FS|GS|RS|US|SP|DEL|[abfnrtv\\\"'\&])
+r	(?m:$)\n?
+r	(--).*(?m:$)\n?
+r	(\([|!%$+:\-.=</>]+\)|\(,+\))
+r	[A-Z][A-Za-z._'0-9]*
+r	\}
+r	\(
+r	\(\s*([A-Z][A-Za-z]*)\s+([a-z][A-Za-z_']*)\)\s*(=>)
+r	->
+r	=>
+r	\b[a-z][a-zA-Z0-9_']*\b
+r	\b[A-Z][a-zA-Z0-9_']*\b
+r	\{-(?!#)
+r	\)
+r	\b[a-z][a-zA-Z_'0-9]*
+r	\b[A-Z][A-Za-z_'0-9]*
+r	,
+r	\(.*?\)
+r	-\}
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1;2=1			
+m	2	3				
+m	3		1=4;3=4	+3		
+m	4		1=4;3=5	+4		
+m	5		1=4;2=6;3=4	+5		
+m	6	4	2=7			
+m	7	4				
+m	8	8				
+m	9	9				
+m	10	10				
+m	11		0=11	+6		
+m	12		0=11	+7		
+m	13	14	1=11;2=12;3=13			
+m	14		1=15;2=16,17;4=18;5=5	+8		
+m	15	15				
+m	16	19				
+i	9
+m	17	16				
+i	10
+m	18	20				
+m	19	22	1=21			
+m	20	23				
+c	24					
+m	21			<		
+i	11
+m	22		1=4	+12		
+m	23	4				
+i	13
+m	24	4				
+m	25	5				
+c	25					
+m	26			<		
+m	27	26				
+i	11
+i	13
+c	27					
+m	28		1=4	<		
+i	126:2
+c	28					
+m	11		0=13	<		
+m	29	12				
+m	30	29				
+c	28					
+m	12		0=13	<		
+m	31	12				
+m	30	29				
+c	30					
+m	32			<		
+i	14
+c						comments
+m	33	32	1=31			
+i	15
+c						infix_op
+m	34	33				
+c						module_name
+m	35	34				
+c						
+m	36			<		
+i	14
+c						module_exports
+m	37			+16		
+c						type_signature
+m	38	38	1=35;2=36;3=37			
+m	39	39				
+m	40	37				
+m	41	36				
+m	42	40				
+m	2	41				
+i	9
+c						block_comment
+m	43		0=31	+17		
+c	42					
+m	44			<		
+m	45	16				
+m	46	40				
+m	47	43				
+i	10
+m	48	44				
+c	45					
+i	15
+m	49		0=31	<		

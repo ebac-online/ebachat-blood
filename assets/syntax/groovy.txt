@@ -1,0 +1,465 @@
+s	source.groovy
+s	punctuation.definition.comment.groovy
+s	comment.line.hashbang.groovy
+s	keyword.other.package.groovy
+s	storage.type.package.groovy
+s	meta.package.groovy
+s	keyword.other.import.groovy
+s	storage.type.import.groovy
+s	meta.import.groovy
+s	storage.modifier.access-control.groovy
+s	storage.modifier.static.groovy
+s	storage.modifier.final.groovy
+s	storage.modifier.other.groovy
+s	storage.type.class.groovy
+s	entity.name.type.class.groovy
+s	entity.name.function.constructor.groovy
+s	storage.type.return-type.void.groovy
+s	storage.type.return-type.primitive.groovy
+s	storage.type.return-type.class.groovy
+s	storage.type.return-type.def.groovy
+s	entity.name.function.groovy
+s	meta.definition.class.groovy
+s	storage.modifier.extends.groovy
+s	entity.other.inherited-class.groovy
+s	meta.definition.class.inherited.classes.groovy
+s	storage.modifier.implements.groovy
+s	meta.definition.constructor.groovy
+s	meta.definition.method.groovy
+s	constant.other.key.groovy
+s	punctuation.definition.separator.key-value.groovy
+s	punctuation.section.block.begin.groovy
+s	meta.definition.class.implemented.interfaces.groovy
+s	entity.other.inherited-class.interface.groovy
+s	punctuation.definition.implemented.interfaces.separator.groovy
+s	punctuation.definition.parameters.begin.groovy
+s	storage.modifier.throws.groovy
+s	comment.block.empty.groovy
+s	comment.line.double-slash.groovy
+s	support.function.print.groovy
+s	support.function.testing.groovy
+s	support.function.other.groovy
+s	keyword.control.exception.groovy
+s	keyword.control.groovy
+s	keyword.other.new.groovy
+s	keyword.control.assert.groovy
+s	keyword.other.throws.groovy
+s	keyword.operator.as.groovy
+s	keyword.operator.is.groovy
+s	keyword.operator.elvis.groovy
+s	keyword.operator.range.groovy
+s	keyword.operator.arrow.groovy
+s	keyword.operator.leftshift.groovy
+s	punctuation.accessor.dot.groovy
+s	punctuation.accessor.groovy
+s	keyword.operator.ternary.groovy
+s	keyword.operator.match.groovy
+s	keyword.operator.find.groovy
+s	keyword.operator.instanceof.groovy
+s	keyword.operator.comparison.groovy
+s	keyword.operator.assignment.groovy
+s	keyword.operator.increment-decrement.groovy
+s	keyword.operator.arithmetic.groovy
+s	keyword.operator.logical.groovy
+s	storage.type.annotation.groovy
+s	punctuation.definition.annotation-arguments.begin.groovy
+s	storage.type.def.groovy
+s	storage.type.primitive.groovy
+s	meta.block.groovy
+s	punctuation.section.block.end.groovy
+s	meta.definition.method.parameters.groovy
+s	punctuation.definition.parameters.end.groovy
+s	storage.type.parameter.groovy
+s	variable.parameter.groovy
+s	meta.definition.method.parameter.groovy
+s	punctuation.definition.parameters.separator.groovy
+s	meta.definition.method.throwables.groovy
+s	storage.type.throwable.groovy
+s	punctuation.definition.throwables.separator.groovy
+s	meta.case.groovy
+s	punctuation.definition.case-terminator.groovy
+s	meta.declaration.assertion.groovy
+s	keyword.operator.assert.expression-separator.groovy
+s	variable.language.groovy
+s	constant.numeric.groovy
+s	constant.other.groovy
+s	constant.language.groovy
+s	punctuation.definition.structure.begin.groovy
+s	meta.method.groovy
+s	punctuation.definition.method-parameters.begin.groovy
+s	meta.evaluation.ternary.groovy
+s	keyword.operator.ternary.expression-separator.groovy
+s	meta.declaration.annotation.groovy
+s	punctuation.definition.annotation-arguments.end.groovy
+s	punctuation.definition.separator.groovy
+s	comment.block.groovy
+s	punctuation.definition.string.begin.groovy
+s	punctuation.definition.string.regexp.begin.groovy
+s	meta.structure.groovy
+s	punctuation.definition.structure.end.groovy
+s	meta.method-call.groovy
+s	punctuation.definition.method-parameters.end.groovy
+s	punctuation.definition.separator.parameter.groovy
+s	string.quoted.double.block.groovy
+s	invalid.illegal
+s	punctuation.definition.string.end.groovy
+s	punctuation.section.embedded.groovy
+s	invalid.illegal.groovy
+s	string.quoted.single.block.groovy
+s	string.quoted.double.groovy
+s	invalid.illegal.unclosed-string.groovy
+s	invalid.illegal.identifier.groovy
+s	string.quoted.single.groovy
+s	string.regexp.groovy
+s	punctuation.definition.string.regexp.end.groovy
+s	constant.character.escape.groovy
+s	string.quoted.other.dollar-slashy.groovy
+s	invalid.illegal.escape.groovy
+s	variable.other.interpolated.groovy
+s	source.groovy.embedded.source
+s	invalid.illegal.newline.groovy
+r	
+r	^(#!).+(?m:$)\n
+r	^\s*(package)\s+([^ ;]+)
+r	^\s*(import)\s+([^ ;$]+);?
+r	(?x)^\s*⏎(?:(?:\b(?:(public|private|protected)|(static)|(final)|(native|synchronized|abstract|threadsafe|transient))\b\s*)*) # modifier⏎(class)\s+⏎(\w+)\s* # identifier
+r	(?x)^\s*⏎  (?: # zero or more modifiers⏎    (?:⏎      (public|private|protected)|(final)|(native|synchronized|abstract|threadsafe|transient)⏎    )⏎    \s+⏎  )?⏎  \s*⏎  ([A-Z](?:[a-zA-Z0-9_])+) # constructor/class name⏎  \s*⏎  (?=\()
+r	(?x)^\s*⏎  (?:⏎    (?: # or modifier and optional type⏎      (?:(?:\b(public|private|protected)|(static)|(final)|(native|synchronized|abstract|threadsafe|transient))\b\s+)+\s* # modifier⏎      (?:\b⏎        (void\b)⏎        |⏎        ((?:boolean|byte|char|short|int|float|long|double)\b) # primitive⏎        |⏎        ( # or class type⏎          (?:\w+\.)*[A-Z]\w+\b # Class name⏎          (?:<(?:[\w, ]*)>)? # optional Generic type⏎          (?:\[\s*\])* # zero or more square brackets (array)⏎        )⏎      )?⏎    )⏎    |⏎    (?:\b # or type by itself⏎      (def\b)⏎      |⏎      (void\b)⏎      |⏎      ((?:boolean|byte|char|short|int|float|long|double)\b) # primitive⏎      |⏎      ( # or class type⏎        (?:\w+\.)*[A-Z]\w+\b # Class name⏎        (?:<(?:[\w, ]*)>)? # optional generics info⏎        (?:\[\s*\])* # zero or more square brackets (array)⏎      )⏎    )⏎  )⏎  \s*⏎  (\w+) # method name⏎  \s*⏎  (?=\() # opening parens
+r	(?m:$)|(?=\})
+r	(extends)\s+([a-zA-Z0-9_\.]+(?:<(?:[a-zA-Z0-9_, ])+>)?)\s*
+r	(implements)\s
+r	{|(?m:$)\n?
+r	(\w+)\s*(:)
+r	\{
+r	(?=\s*extends|(?m:$)|\{)
+r	((?:[a-z]\w*.)*[A-Z]\w*)\s*(?:(,)|(?m:$)|\{)
+r	\(
+r	(?<=\))\s*(throws)\s
+r	/\*\*/
+r	(//).*(?m:$)\n?
+r	(?x)\b(?:sprintf|print(?:f|ln)?)\b
+r	(?x)\b(?:shouldFail|fail(?:NotEquals)?|ass(?:ume|ert(?:S(?:cript|ame)|N(?:ot(?:Same|⏎Null)|ull)|Contains|T(?:hat|oString|rue)|Inspect|Equals|False|Length|⏎ArrayEquals)))\b
+r	(?x)\b(?:sleep|inspect|dump|use|with)\b
+r	\b(try|catch|finally|throw)\b
+r	\b(return|break|continue|default|do|while|for|switch|if|else)\b
+r	\bcase\b
+r	\b(new)\b
+r	\b(assert)\s
+r	\b(throws)\b
+r	\b(as)\b
+r	\b(is)\b
+r	\?\:
+r	\.\.
+r	\->
+r	<<
+r	(?<=\S)\.(?=\S)
+r	(?<=\S)\?\.(?=\S)
+r	\?
+r	==~
+r	=~
+r	\b(instanceof)\b
+r	(===|==|!=|<=|>=|<=>|<>|<|>|<<)
+r	=
+r	(\-\-|\+\+)
+r	(\-|\+|\*|\/|%)
+r	(!|&&|\|\|)
+r	(@[^ (]+)(\()
+r	@\S+
+r	\b(def)\b
+r	\b(boolean|byte|char|short|int|float|long|double)(?:\[\s*\])*\b
+r	\b(private|protected|public)\b
+r	\b(static)\b
+r	\b(final)\b
+r	\b(native|synchronized|abstract|threadsafe|transient)\b
+r	\}
+r	\)
+r	(?x)\s*⏎  (⏎    (?:boolean|byte|char|short|int|float|long|double|(?:\w+\.)*[A-Z]\w*\b(?:<(?:[\w, ]*)>)?(?:\[\s*\])*)⏎  )?⏎  \s*⏎  ([a-z_][A-Za-z0-9_]*) # variable
+r	(boolean|byte|char|short|int|float|long|double|(?:\w+\.)*[A-Z]\w*\b(?:<(?:[\w, ]*)>)?(?:\[\s*\])*)
+r	,
+r	(?=(?m:$)|\{)
+r	/\*
+r	:
+r	\b(this|super)\b
+r	((0(x|X)[0-9a-fA-F]*)|(\+|-)?\b(([0-9]+\.?[0-9]*)|(\.[0-9]+))((e|E)(\+|-)?[0-9]+)?)([LlFfUuDd]|UL|ul)?\b
+r	\b([A-Z][A-Z0-9_]+)\b
+r	\b(true|false|null)\b
+r	(?x)⏎    \b(⏎      (?:[a-z]\w*\.)* # Optional package specification⏎      [A-Z]\w+\b # Class name⏎      (?:<(?:[\w, ]*)>)? # Optional Generics⏎      (?:\[\s*\])* # Optional brackets (array)⏎    )\b
+r	\[
+r	(\w+)(\()
+r	(\))
+r	(\w*)\s*(=)
+r	\*/
+r	"""
+r	'''
+r	"
+r	'
+r	/(?=[^/]+/)
+r	\$/
+r	\]
+r	""""
+r	\$\{
+r	\$(?=")
+r	\$[^"]+
+r	\n
+r	/
+r	\\/
+r	/\$
+r	\$/|\$\$
+r	\\[nrtbf\$\\'"]
+r	\\.
+r	\$(?:(?:(?xi)⏎  # Valid unicode letters according to:⏎  # http://groovy-lang.org/syntax.html#_normal_identifiers⏎  #   Literal Unicode         Escaped Unicode⏎      [\x{00C0}-\x{00D6}]  |  \\u00C[0-9A-F] | \\u00D[0-6]⏎    | [\x{00D8}-\x{00F6}]  |  \\u00D[89A-F]  | \\u00E[0-9A-F] | \\u00F[0-6]⏎    | [\x{00F8}-\x{00FF}]  |  \\u00F[89A-F]⏎    | [\x{0100}-\x{FFFE}]  |  \\u0[1-9A-F][0-9A-F]{2} | \\u(?!FFFF)[1-9A-F][0-9A-F]{3}⏎)|[a-zA-Z_])(?:(?:(?xi)⏎  # Valid unicode letters according to:⏎  # http://groovy-lang.org/syntax.html#_normal_identifiers⏎  #   Literal Unicode         Escaped Unicode⏎      [\x{00C0}-\x{00D6}]  |  \\u00C[0-9A-F] | \\u00D[0-6]⏎    | [\x{00D8}-\x{00F6}]  |  \\u00D[89A-F]  | \\u00E[0-9A-F] | \\u00F[0-6]⏎    | [\x{00F8}-\x{00FF}]  |  \\u00F[89A-F]⏎    | [\x{0100}-\x{FFFE}]  |  \\u0[1-9A-F][0-9A-F]{2} | \\u(?!FFFF)[1-9A-F][0-9A-F]{3}⏎)|[a-zA-Z0-9_])*
+r	(?=\n)
+r	\\\n
+r	\\u\h{4}
+r	\\u(?!\h{4}).{4}
+r	\.(?=(?:(?:(?xi)⏎  # Valid unicode letters according to:⏎  # http://groovy-lang.org/syntax.html#_normal_identifiers⏎  #   Literal Unicode         Escaped Unicode⏎      [\x{00C0}-\x{00D6}]  |  \\u00C[0-9A-F] | \\u00D[0-6]⏎    | [\x{00D8}-\x{00F6}]  |  \\u00D[89A-F]  | \\u00E[0-9A-F] | \\u00F[0-6]⏎    | [\x{00F8}-\x{00FF}]  |  \\u00F[89A-F]⏎    | [\x{0100}-\x{FFFE}]  |  \\u0[1-9A-F][0-9A-F]{2} | \\u(?!FFFF)[1-9A-F][0-9A-F]{3}⏎)|[a-zA-Z_])(?:(?:(?xi)⏎  # Valid unicode letters according to:⏎  # http://groovy-lang.org/syntax.html#_normal_identifiers⏎  #   Literal Unicode         Escaped Unicode⏎      [\x{00C0}-\x{00D6}]  |  \\u00C[0-9A-F] | \\u00D[0-6]⏎    | [\x{00D8}-\x{00F6}]  |  \\u00D[89A-F]  | \\u00E[0-9A-F] | \\u00F[0-6]⏎    | [\x{00F8}-\x{00FF}]  |  \\u00F[89A-F]⏎    | [\x{0100}-\x{FFFE}]  |  \\u0[1-9A-F][0-9A-F]{2} | \\u(?!FFFF)[1-9A-F][0-9A-F]{3}⏎)|[a-zA-Z0-9_])*)
+r	(?:(?:(?xi)⏎  # Valid unicode letters according to:⏎  # http://groovy-lang.org/syntax.html#_normal_identifiers⏎  #   Literal Unicode         Escaped Unicode⏎      [\x{00C0}-\x{00D6}]  |  \\u00C[0-9A-F] | \\u00D[0-6]⏎    | [\x{00D8}-\x{00F6}]  |  \\u00D[89A-F]  | \\u00E[0-9A-F] | \\u00F[0-6]⏎    | [\x{00F8}-\x{00FF}]  |  \\u00F[89A-F]⏎    | [\x{0100}-\x{FFFE}]  |  \\u0[1-9A-F][0-9A-F]{2} | \\u(?!FFFF)[1-9A-F][0-9A-F]{3}⏎)|[a-zA-Z_])(?:(?:(?xi)⏎  # Valid unicode letters according to:⏎  # http://groovy-lang.org/syntax.html#_normal_identifiers⏎  #   Literal Unicode         Escaped Unicode⏎      [\x{00C0}-\x{00D6}]  |  \\u00C[0-9A-F] | \\u00D[0-6]⏎    | [\x{00D8}-\x{00F6}]  |  \\u00D[89A-F]  | \\u00E[0-9A-F] | \\u00F[0-6]⏎    | [\x{00F8}-\x{00FF}]  |  \\u00F[89A-F]⏎    | [\x{0100}-\x{FFFE}]  |  \\u0[1-9A-F][0-9A-F]{2} | \\u(?!FFFF)[1-9A-F][0-9A-F]{3}⏎)|[a-zA-Z0-9_])*
+r	\b
+r	^
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1			
+m	2	5	1=3;2=4			
+m	3	8	1=6;2=7			
+i	3
+c						groovy
+i	4
+i	5
+i	6
+c						classes
+m	4		1=9;2=10;3=11;4=12;5=13;6=14	+7		
+c						methods
+m	5		1=9;2=11;3=12;4=15	+8		
+m	6		1=9;2=10;3=11;4=12;5=16;6=17;7=18;8=19;9=16;10=17;11=18;12=20	+9		
+c						groovy-code
+i	10
+i	11
+i	12
+c	21					
+m	7			<		
+m	8	24	1=22;2=23			
+m	9		1=25	+13		
+c	26					
+m	10			<		
+i	14
+c	27					
+m	10			<		
+i	14
+c						groovy-code-minus-map-keys
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+i	21
+c						map-keys
+m	11		1=28;2=29			
+c						block
+m	12	30		+22		
+c	31					
+m	13			<		
+m	14		1=32;2=33			
+c						method-declaration-remainder
+m	15	34		+23		
+m	16		1=35	+24		
+c						comments
+m	17	36,1				
+i	35:2
+i	25
+m	18	37	1=1			
+c						support-functions
+m	19	38				
+m	20	39				
+m	21	40				
+c						keyword-language
+m	22	41				
+m	23	42				
+m	24	42		+26		
+m	25	43				
+m	26		1=44	+27		
+m	27	45				
+c						values
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+c						keyword-operator
+m	28	46				
+m	29	47				
+m	30	48				
+m	31	49				
+m	32	50				
+m	33	51				
+m	34	52				
+m	35	53				
+m	36	54		+35		
+m	37	55				
+m	38	56				
+m	39	57				
+m	40	58				
+m	41	59				
+m	42	60				
+m	43	61				
+m	44	62				
+c						storage-types
+m	45		1=63;2=64	+36		
+m	46	63				
+m	47	65				
+m	48	66				
+c						storage-modifiers
+m	49	9				
+m	50	10				
+m	51	11				
+m	52	12				
+c	67					
+m	53	68		<		
+i	6
+c		69				
+m	54	70		<		
+m	55	73	1=71;2=72			
+m	56	73	1=71			
+m	57	74				
+i	25
+c	75					
+m	58			<		
+m	14		1=76;2=77			
+c						comment-block
+m	59	1		+37		
+c	78					
+m	60	79		<		
+i	10
+c	80					
+m	7			<		
+m	60	81				
+i	10
+c						variables
+m	61	82				
+c						strings
+i	38
+i	39
+i	40
+i	41
+i	42
+i	43
+c						numbers
+m	62	83				
+c						constants
+m	63	84				
+m	64	85				
+c						class-object
+m	65	13				
+c						structures
+m	66	86		+44		
+c						method-call
+m	67		1=87;2=88	+45		
+c	89					
+m	7			<		
+m	60	90				
+i	10
+c	91					
+m	68		1=92	<		
+m	69		1=28;2=59			
+i	18
+m	57	93				
+c	94					
+m	70	1		<		
+c						string-quoted-triple-double
+m	71	95		+46		
+c						string-quoted-triple-single
+m	72	95		+47		
+c						string-quoted-double
+m	73	95		+48		
+c						string-quoted-single
+m	74	95		+49		
+c						regexp
+m	75	96		+50		
+c						string-dollar-slashy
+m	76	95		+51		
+c	97					
+m	77	98		<		
+i	6
+m	57	93				
+c	99					
+m	54	100		<		
+m	57	101				
+i	6
+c	102					
+m	78	103		<		
+m	71	104		<		
+i	52
+i	53
+m	79	105		+54		
+m	80	106				
+m	81	106				
+c	107					
+m	72	104		<		
+i	52
+c	108					
+m	73	104		<		
+m	82	109		<		
+i	52
+i	53
+m	79	105		+55		
+m	80	110				
+m	81	110				
+c	111					
+m	74	104		<		
+m	82	109		<		
+i	52
+c	112					
+m	83	113		<		
+m	84	114				
+i	56
+i	57
+i	53
+m	79	105		+58		
+c	115					
+m	85	104		<		
+m	86	114				
+i	56
+i	57
+i	53
+m	79	105		+59		
+c						string-escape-sequences
+i	57
+i	56
+m	87	114				
+m	88	116				
+c						single-dollar-string-interpolation
+m	89	117		+60		
+c	118					
+m	53	105		<		
+i	56
+i	6
+c	118					
+m	53	105		<		
+i	56
+m	90			<		
+i	6
+c						escaped-end-of-line
+m	91	114		+61		
+c						unicode-escape-sequence
+m	92	114				
+m	93	116				
+c	118					
+m	53	105		<		
+i	56
+m	82	119		<		
+i	6
+c	118					
+m	53	105		<		
+i	56
+i	6
+c						
+m	94	52				
+m	95	117				
+m	96			<		
+c						
+m	97			<		

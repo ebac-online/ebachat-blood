@@ -1,0 +1,76 @@
+s	source.varlink
+s	storage.type.interface.varlink
+s	entity.name.interface.varlink
+s	meta.type.declaration.varlink
+s	storage.type.method.varlink
+s	entity.name.method.varlink
+s	meta.method.declaration.varlink
+s	storage.type.type.varlink
+s	entity.name.type.varlink
+s	storage.type.error.varlink
+s	entity.name.error.varlink
+s	meta.error.declaration.varlink
+s	punctuation.definition.comment.varlink
+s	keyword.operator.varlink
+s	punctuation.section.group.end.varlink
+s	punctuation.section.group.begin.varlink
+s	comment.line.documentation.varlink
+s	variable.parameter.varlink
+s	punctuation.separator.varlink
+s	storage.type.varlink
+s	storage.modifier.varlink
+r	
+r	(interface)\s+(\b([a-z](\-*[a-z0-9])*(\.[a-z0-9](\-*[a-z0-9])*)+)\b)
+r	(method)\s+(\b([A-Z][a-zA-Z0-9_]*)\b)\s*(?=[(])
+r	(type)\s+(\b([A-Z][a-zA-Z0-9_]*)\b)\s*(?=[(])
+r	(error)\s+(\b([A-Z][a-zA-Z0-9_]*)\b)\s*(?=[(])
+r	#
+r	(->)\s*(?=[(])
+r	\)
+r	\(
+r	(?m:$)\n?
+r	(?=\))
+r	\b[A-Za-z]([_]?[A-Za-z0-9])*\b
+r	,
+r	:
+r	(?=\()
+r	(?=,)
+r	\b(string|bool|int|float|object)\b
+r	(\[\]|\[string\]|\?)
+r	\b([A-Z][a-zA-Z0-9_]*)\b
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						statements
+i	4
+m	1	3	1=1;2=2			
+m	2	6	1=4;2=5	+5,6		
+m	3	3	1=7;2=8	+6		
+m	4	11	1=9;2=10	+6		
+c						comments
+m	5	12		+7		
+c						method-return
+m	6	13		=6		
+c						block
+i	4
+m	7	14		<		
+m	8	15		+8		
+c	16					
+m	9			<		
+c						block-inner
+i	4
+m	10			<		
+m	11	17				
+m	12	18				
+m	13	18		+9		
+c						type
+i	4
+m	14			+6		
+m	10			<		
+m	15			<		
+m	16	19				
+m	17	20				
+m	18	8				

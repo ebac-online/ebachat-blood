@@ -1,0 +1,336 @@
+/// A date and a time to pick, and the two dialogs that are only that: a reminder about a message and "Do not
+/// disturb until". Ported from `src/chat/date_time.rs`.
+///
+/// Times here are the wall clock's in the user's zone: seconds since 1970 as if it were UTC.
+namespace eb.date_time
+
+const HALF_HOUR: i64 = 1800
+const DAY: i64 = 86400
+
+@derive(Copy, Eq)
+enum Picker { None, Calendar, Times }
+
+/// The inputs of the dialog that is open; there is only one.
+pub struct State {
+    pub at: i64 = 0
+    /// A day of the month the calendar shows.
+    month: i64 = 0
+    open: Picker = .None
+    /// What a press outside has just closed: the click on its own field that follows does not open it again.
+    closed: Picker = .None
+    closed_at: u64 = 0
+    post: str = ""
+}
+
+pub enum Msg {
+    Toggle(Picker)
+    Out
+    Month(i64)
+    Day(i64)
+    Time(i64)
+    Remind
+    Dnd
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Toggle(p) => {
+            let again = a.s.date_time.closed == p && a.now - a.s.date_time.closed_at < 500000000
+            a.s.date_time.closed = .None
+            a.s.date_time.open = if again || a.s.date_time.open == p { .None } else { p }
+        }
+        .Out => {
+            a.s.date_time.closed = a.s.date_time.open
+            a.s.date_time.closed_at = a.now
+            a.s.date_time.open = .None
+        }
+        .Month(by) => a.s.date_time.month = month_start(month_start(a.s.date_time.month) + (if by > 0 { 31 } else { -1 }))
+        .Day(day) => {
+            a.s.date_time.at = pick_day(day, a.s.date_time.at, a.wall_now())
+            a.s.date_time.month = day
+            a.s.date_time.open = .None
+        }
+        .Time(t) => {
+            a.s.date_time.at = t
+            a.s.date_time.open = .None
+        }
+        .Remind => {
+            let w = eb.js.obj()
+            w.int("target_time", a.instant(a.s.date_time.at))
+            a.post("/users/${a.me.id}/posts/${a.s.date_time.post}/reminder", w.done(), .None)
+            a.close_modal(mut u)
+            u.focus_on(eb.Pane.Center.box())
+        }
+        .Dnd => {
+            let end = a.instant(a.s.date_time.at)
+            if end * 1000 < a.now_ms { return }
+            a.close_modal(mut u)
+            a.set_dnd(mut u, end)
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// Enter confirms, once no picker is open.
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if code != gx.KEY_ENTER || m.cmd || m.ctrl || m.opt || m.shift || (a.modal != .Reminder && a.modal != .Dnd) { return false }
+    if a.s.date_time.open == .None { u.out.push(if a.modal == .Dnd { .DateTime(.Dnd) } else { .DateTime(.Remind) }) }
+    true
+}
+/// Escape closes an open picker before its dialog.
+pub fn eb.App.date_time_escape(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if a.s.date_time.open == .None || (a.modal != .Reminder && a.modal != .Dnd && a.modal != .CustomStatus) { return false }
+    a.s.date_time.open = .None
+    u.dirty = true
+    true
+}
+
+// ---- Time ---------------------------------------------------------------------------------------
+
+/// The wall clock now.
+pub fn eb.App.wall_now(a: eb.App) -> i64 needs { eb.Io } { a.wall(a.now_ms) }
+pub fn eb.App.wall(a: eb.App, ms: i64) -> i64 needs { eb.Io } { eb.floor_div(ms, 1000) + a.utc_offset(ms) }
+/// The moment (unix seconds) the wall clock shows `wall`: the earlier of two, an hour on when the clock skips it.
+pub fn eb.App.instant(a: eb.App, wall: i64) -> i64 needs { eb.Io } {
+    // The offsets a day before and after: a change between them is the only one that matters.
+    let x = wall - a.utc_offset((wall - DAY) * 1000)
+    let y = wall - a.utc_offset((wall + DAY) * 1000)
+    let (first, second) = if x < y { (x, y) } else { (y, x) }
+    if a.wall(first * 1000) == wall { first } else if a.wall(second * 1000) == wall { second } else { second }
+}
+fn day_num(wall: i64) -> i64 { eb.floor_div(wall, DAY) }
+fn time_of(wall: i64) -> eb.Time { eb.Time.at(wall * 1000, 0) }
+/// Up to the next half hour.
+pub fn rounded(wall: i64) -> i64 {
+    // A minute already begun does not count: 1:30:59 is 1:30.
+    let t = eb.floor_div(wall, 60) * 60
+    (0 - eb.floor_div(0 - t, HALF_HOUR)) * HALF_HOUR
+}
+fn month_start(day: i64) -> i64 { day - eb.Time.of_day(day).mday.to_i64() + 1 }
+/// The half hours of a day, for today those still ahead.
+fn time_options(day: i64, now: i64) -> Vec<i64> {
+    let out: Vec<i64> = []
+    let t = if day == day_num(now) { rounded(now) } else { day * DAY }
+    while day_num(t) == day { out.push(t); t += HALF_HOUR }
+    out
+}
+/// The first day (a Sunday) of each week of a month.
+fn month_weeks(day: i64) -> Vec<i64> {
+    let first = month_start(day)
+    let next = month_start(first + 31)
+    let out: Vec<i64> = []
+    let start = first - eb.Time.of_day(first).wday.to_i64()
+    while start < next { out.push(start); start += 7 }
+    out
+}
+/// Another day at the same time; today never before now.
+fn pick_day(day: i64, at: i64, now: i64) -> i64 {
+    let t = day * DAY + (at - day_num(at) * DAY)
+    if day != day_num(now) { t } else if t > now { rounded(t) } else { rounded(now) }
+}
+fn tomorrow_nine_of(now: i64) -> i64 { (day_num(now) + 1) * DAY + 9 * 3600 }
+/// Late in the evening it is tomorrow morning.
+fn dnd_start(now: i64) -> i64 {
+    let t = time_of(now)
+    if t.hour == 23 && t.min > 20 { tomorrow_nine_of(now) } else { rounded(now) }
+}
+pub fn date_label(l: eb.Lang, day: i64, today: i64) -> str {
+    if day == today { return l.tr("Today").to_owned() }
+    if day == today + 1 { return l.tr("Tomorrow").to_owned() }
+    if day == today - 1 { return l.tr("Yesterday").to_owned() }
+    l.numeric_date(eb.Time.of_day(day))
+}
+fn until(l: eb.Lang, end: eb.Time, today: i64, h24: bool) -> str {
+    let time = l.time_hm(end, h24)
+    if end.day == today + 1 { return l.fmt("Until tomorrow {time}", [("time", time)]) }
+    if end.day != today { time = "${l.short_month_day(end, true)} $time" }
+    l.fmt("Until {time}", [("time", time)])
+}
+
+/// Milliseconds since 1970 of tomorrow, 9:00 in the user's zone.
+pub fn eb.App.tomorrow_nine(a: eb.App) -> i64 needs { eb.Io } { a.instant(tomorrow_nine_of(a.wall_now())) * 1000 }
+/// "Fri, 9:00 AM".
+pub fn eb.App.tomorrow_hint(a: eb.App, at: i64) -> str needs { eb.Io } {
+    a.fmt("{shortDay}, {shortTime}", [("shortDay", a.lang.short_weekday(a.local(at))), ("shortTime", a.time(at))])
+}
+/// When "Do not disturb" ends, in words; 0 for never.
+pub fn eb.App.dnd_until(a: eb.App, end_ms: i64) -> str needs { eb.Io } {
+    if end_ms <= 0 { return a.tr("Until indefinitely").to_owned() }
+    until(a.lang, a.local(end_ms), a.today().day, a.prefs.military())
+}
+
+// ---- The inputs ---------------------------------------------------------------------------------
+
+/// Sets the inputs to a wall time, both closed.
+pub fn eb.App.date_time_start(mut a: eb.App, at: i64) {
+    a.s.date_time.at = at
+    a.s.date_time.month = day_num(at)
+    a.s.date_time.open = .None
+    a.s.date_time.closed = .None
+}
+pub fn eb.App.date_time_open(a: eb.App) -> bool { a.s.date_time.open != .None }
+
+/// The date and the time side by side; `s` is the row's own style.
+pub fn eb.App.render_date_time(a: eb.App, mut u: gx.Ui, s: gx.Style) needs { eb.Io } {
+    let at = a.s.date_time.at
+    let now = a.wall_now()
+    let open = a.s.date_time.open
+    u.el(gx.Style { flex: true, ..s }.gap(24.0))
+    u.el(gx.div().relative().flex_1())
+    a.input_like(mut u, "Date", "calendar", date_label(a.lang, day_num(at), day_num(now)), .Calendar)
+    if open == .Calendar { a.render_calendar(mut u, day_num(at), day_num(now)) }
+    u.end()
+    u.el(gx.div().relative().flex_1())
+    a.input_like(mut u, "Time", "clock-outline", a.lang.time_hm(time_of(at), a.prefs.military()), .Times)
+    if open == .Times { a.render_times(mut u, day_num(at), now) }
+    u.end()
+    u.end()
+}
+priv fn eb.App.input_like(a: eb.App, mut u: gx.Ui, label: str, glyph: str, value: str, which: Picker) needs { eb.Io } {
+    let t = a.t
+    let on = a.s.date_time.open == which
+    let s = gx.hflex().relative().w_full().h(40.0).px(12.0).gap(8.0).rounded(4.0).bg(t.center_bg).border_1().border_color(if on { t.button_bg } else { t.fg(0.24) }).pointer().text_size(14.0)
+    u.el(if on { s } else { s.hover_border(t.fg(0.48)) })
+    if which == .Times { u.set_id(gx.id("dt-time")) }
+    u.on_click(.DateTime(.Toggle(which)))
+    // One more pixel around the open one; GPUI's shadows, which it is there, end on whole ones.
+    let w = u.scale.ceil() / u.scale
+    let d = -1.0 - w
+    if on { u.leaf_el(gx.div().absolute().top(d).left(d).right(d).bottom(d).rounded(5.0).border(w).border_color(t.button_bg)) }
+    u.label(gx.div().absolute().top(-8.0).left(12.0).px(4.0).bg(t.center_bg).text_size(10.0).line_height(14.0), a.tr(label))
+    u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), glyph, 18.0)
+    u.label(gx.div().truncate(), value)
+    u.end()
+}
+priv fn eb.App.popover(a: eb.App, mut u: gx.Ui, s: gx.Style) {
+    u.layer(gx.Place { dy: 44.0, margin: 8.0, prio: 1 })
+    u.el(gx.Style { shadow: gx.LIFT + 4, ..s.rounded(4.0).bg(a.t.center_bg).border_1().border_color(a.t.fg(0.16)) })
+    u.occlude()
+    u.on_out(.DateTime(.Out))
+}
+priv fn eb.App.render_calendar(a: eb.App, mut u: gx.Ui, picked: i64, today: i64) needs { eb.Io } {
+    let t = a.t
+    let month = a.s.date_time.month
+    a.popover(mut u, gx.vflex().w(342.0).p(16.0))
+    u.el(gx.hflex().h(36.0).mb(4.0))
+    u.label(gx.div().flex_1().pl(5.0).text_size(16.0).semibold(), a.lang.month_year(eb.Time.of_day(month)))
+    a.month_step(mut u, "chevron-left", -1)
+    u.leaf_el(gx.div().w(8.0))
+    a.month_step(mut u, "chevron-right", 1)
+    u.leaf_el(gx.div().w(5.0))
+    u.end()
+    let weeks = month_weeks(month)
+    u.el(gx.hflex())
+    for i in 0..7 { u.label(gx.hflex().w(44.0).h(36.0).justify_center().text_size(12.0).semibold().text_color(t.fg(0.75)), a.lang.calendar_weekday(eb.Time.of_day(weeks[0] + i.to_i64()))) }
+    u.end()
+    for start in weeks {
+        u.el(gx.hflex())
+        for i in 0..7 {
+            let day = start + i.to_i64()
+            let past = day < today
+            let s = gx.hflex().size(36.0).rounded_full().justify_center().text_size(14.0).semibold()
+            u.el(gx.hflex().w(44.0).h(44.0).justify_center())
+            u.el(if day == picked { s.bg(t.button_bg).text_color(t.button_text) } else if past { s.text_color(t.fg(0.32)) } else { s.pointer().hover_bg(t.fg(0.08)) })
+            if !past { u.on_click(.DateTime(.Day(day))) }
+            u.text("${eb.Time.of_day(day).mday}")
+            u.end()
+            u.end()
+        }
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+priv fn eb.App.month_step(a: eb.App, mut u: gx.Ui, glyph: str, by: i64) needs { eb.Io } {
+    u.el(gx.hflex().size(36.0).rounded(4.0).justify_center().pointer().hover_bg(a.t.fg(0.08)))
+    u.on_click(.DateTime(.Month(by)))
+    u.icon_in(gx.div().text_color(a.t.fg(0.75)), glyph, 18.0)
+    u.end()
+}
+priv fn eb.App.render_times(a: eb.App, mut u: gx.Ui, day: i64, now: i64) needs { eb.Io } {
+    let w: f32 = if u.rect_of(gx.id("dt-time")) is .Some(r) { r.2 } else { 200.0 }
+    a.popover(mut u, gx.vflex().w(std.num.max(w, 200.0)).max_h(300.0).py(8.0).scroll_y().text_size(16.0))
+    u.scrolls(gx.id("dt-times"))
+    for at in time_options(day, now) {
+        u.el(gx.hflex().flex_none().h(36.0).px(20.0).text_size(14.0).pointer().hover_bg(a.t.fg(0.08)))
+        u.on_click(.DateTime(.Time(at)))
+        u.text(a.lang.time_hm(time_of(at), a.prefs.military()))
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+
+// ---- The dialogs --------------------------------------------------------------------------------
+
+pub fn eb.App.open_reminder(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    a.date_time_start(rounded(a.wall_now()))
+    a.s.date_time.post = post.clone()
+    a.modal = .Reminder
+    u.focus_on(0)
+    u.dirty = true
+}
+pub fn eb.App.open_dnd_until(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.date_time_start(dnd_start(a.wall_now()))
+    a.modal = .Dnd
+    u.focus_on(0)
+    u.dirty = true
+}
+pub fn eb.App.render_reminder(a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.only_date_time(mut u, "Set a reminder", "Set reminder", .DateTime(.Remind)) }
+pub fn eb.App.render_dnd_until(a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.only_date_time(mut u, "Disable notifications until", "Disable Notifications", .DateTime(.Dnd)) }
+priv fn eb.App.only_date_time(a: eb.App, mut u: gx.Ui, title: str, button: str, move m: eb.Msg) needs { eb.Io } {
+    a.modal_begin(mut u, title, 600.0, .Modals(.Close))
+    a.render_date_time(mut u, gx.div().mt(8.0))
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).pt(4.0).pb(24.0).justify_end())
+    a.mm_button(mut u, .Primary, button, move m)
+    u.end()
+    a.modal_end(mut u)
+}
+
+// ---- Tests --------------------------------------------------------------------------------------
+
+priv fn at(y: i64, m: u32, d: u32, h: i64, min: i64, s: i64) -> i64 { eb.day_of(y, m, d) * DAY + h * 3600 + min * 60 + s }
+test "date_time: times go by half hours from the next one" {
+    assert rounded(at(2026, 11, 12, 1, 41, 10)) == at(2026, 11, 12, 2, 0, 0)
+    assert rounded(at(2026, 11, 12, 1, 5, 0)) == at(2026, 11, 12, 1, 30, 0)
+    assert rounded(at(2026, 11, 12, 1, 30, 59)) == at(2026, 11, 12, 1, 30, 0)
+    assert rounded(at(2026, 11, 12, 23, 45, 0)) == at(2026, 11, 13, 0, 0, 0)
+    let now = at(2026, 11, 12, 22, 10, 0)
+    let today = time_options(eb.day_of(2026, 11, 12), now)
+    assert today.len() == 3 && today[0] == at(2026, 11, 12, 22, 30, 0)
+    let later = time_options(eb.day_of(2026, 11, 15), now)
+    assert later.len() == 48 && later[47] == at(2026, 11, 15, 23, 30, 0)
+    assert time_options(eb.day_of(2026, 11, 12), at(2026, 11, 12, 23, 50, 0)).is_empty()
+}
+test "date_time: the calendar shows whole weeks from Sunday" {
+    let v = month_weeks(eb.day_of(2026, 11, 20))
+    assert v.len() == 5 && v[0] == eb.day_of(2026, 11, 1) && v[4] + 6 == eb.day_of(2026, 12, 5)
+    v = month_weeks(eb.day_of(2026, 8, 1))
+    assert v.len() == 6 && v[0] == eb.day_of(2026, 7, 26)
+    assert month_weeks(eb.day_of(2026, 2, 10)).len() == 4
+}
+test "date_time: a picked day keeps its time but is never in the past" {
+    let now = at(2026, 11, 12, 14, 10, 0)
+    assert pick_day(eb.day_of(2026, 11, 20), at(2026, 11, 12, 9, 0, 0), now) == at(2026, 11, 20, 9, 0, 0)
+    assert pick_day(eb.day_of(2026, 11, 12), at(2026, 11, 20, 9, 0, 0), now) == at(2026, 11, 12, 14, 30, 0)
+    assert pick_day(eb.day_of(2026, 11, 12), at(2026, 11, 20, 18, 0, 0), now) == at(2026, 11, 12, 18, 0, 0)
+}
+test "date_time: do not disturb begins at the next half hour or tomorrow morning" {
+    assert tomorrow_nine_of(at(2026, 12, 31, 18, 5, 0)) == at(2027, 1, 1, 9, 0, 0)
+    assert dnd_start(at(2026, 11, 12, 10, 41, 10)) == at(2026, 11, 12, 11, 0, 0)
+    assert dnd_start(at(2026, 11, 12, 23, 20, 30)) == at(2026, 11, 12, 23, 30, 0)
+    assert dnd_start(at(2026, 11, 12, 23, 21, 0)) == at(2026, 11, 13, 9, 0, 0)
+}
+test "date_time: do not disturb and the date in words" {
+    let l = eb.Lang {}
+    l.lists.insert("@ampm", ["AM", "PM"])
+    l.lists.insert("@smonths", ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])
+    let today = eb.day_of(2026, 11, 12)
+    assert until(l, time_of(at(2026, 11, 12, 22, 40, 0)), today, false) == "Until 10:40 PM"
+    assert until(l, time_of(at(2026, 11, 13, 9, 0, 0)), today, false) == "Until tomorrow 9:00 AM"
+    assert until(l, time_of(at(2026, 11, 13, 9, 0, 0)), today, true) == "Until tomorrow 09:00"
+    assert until(l, time_of(at(2026, 11, 16, 10, 55, 0)), today, false) == "Until Nov 16, 2026 10:55 AM"
+    assert date_label(l, today, today) == "Today" && date_label(l, today + 1, today) == "Tomorrow" && date_label(l, today - 1, today) == "Yesterday"
+    assert date_label(l, today + 3, today) == "11/15/2026"
+}

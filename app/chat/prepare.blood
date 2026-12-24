@@ -1,0 +1,272 @@
+/// The first admin's setup: the organization's name, its invitation link, the launch. Ported from `src/chat/prepare.rs`.
+namespace eb.prepare
+
+@derive(Copy, Eq)
+enum Step { Organization, Invite, Launching }
+
+pub struct State {
+    on: bool = false
+    step: Step = .Organization
+    /// The name was sent once: what is wrong with it shows from then on.
+    tried: bool = false
+    team_error: bool = false
+    busy: bool = false
+    team: Option<eb.Team> = .None
+    submit_error: bool = false
+    /// When the last step was sent.
+    started: u64 = 0
+}
+pub enum Msg { Complete, Admins, Continue, Made, Previous, Finish, Done, Launched, HideError }
+
+const NAME: str = "prepare-name"
+/// The launching page stays at least this long, ms.
+const LAUNCH: u64 = 1500
+
+/// The team's address from the organization's name, or what is wrong with the name.
+fn org_url(name: str) -> (str, str) {
+    let url = eb.create_team.url_from(name)
+    if url.is_empty() { return ("", "You must enter an organization name") }
+    if url.len() < eb.create_team.NAME_MIN || url.len() > eb.create_team.NAME_MAX { return ("", "Organization name must be between {min} and {max} characters") }
+    if eb.create_team.reserved(url) { return ("", "Organization name may not <a>start with a reserved word</a>.") }
+    (url, "")
+}
+/// Mattermost asks only the server's first admin.
+fn first_admin(me: eb.User, admins: [eb.User]) -> bool {
+    for u in admins { if u.create_at < me.create_at { return false } }
+    true
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Complete => {
+            let done = !r.ok
+            if r.root() is .Some(n) { if eb.js.s(n, "value") == "true" { done = true } }
+            if !done { a.get_or("/users?page=0&per_page=100&roles=system_admin", .Prepare(.Admins)); return }
+            if a.teams.is_empty() { a.open_select_team(mut u) }
+        }
+        .Admins => {
+            if !a.teams.is_empty() { return }
+            if r.ok && first_admin(a.me, eb.users.read_users(r)) { a.open_prepare(mut u) } else { a.open_select_team(mut u) }
+        }
+        .Continue => {
+            let name = u.field_text(gx.id(NAME)).trim()
+            if a.s.prepare.busy || a.s.prepare.step != .Organization || name.is_empty() { return }
+            a.s.prepare.tried = true
+            a.s.prepare.team_error = false
+            let (url, wrong) = org_url(name)
+            if !wrong.is_empty() { return }
+            if a.s.prepare.team is .Some(t) {
+                if t.display_name == name { a.s.prepare.step = .Invite; return }
+                let w = eb.js.obj()
+                w.str("display_name", name)
+                a.put_or("/teams/${t.id}/patch", w.done(), .Prepare(.Made))
+            } else { a.post_or("/teams", eb.create_team.new_team(name, url), .Prepare(.Made)) }
+            a.s.prepare.busy = true
+        }
+        .Made => {
+            a.s.prepare.busy = false
+            let .Some(n) = r.root() else { a.s.prepare.team_error = true; return }
+            if !r.ok { a.s.prepare.team_error = true; return }
+            a.s.prepare.team = .Some(eb.Team.read(n))
+            a.s.prepare.step = .Invite
+        }
+        .Previous => {
+            a.s.prepare.step = .Organization
+            a.s.prepare.submit_error = false
+            u.focus_on(gx.id(NAME))
+        }
+        .Finish => {
+            if a.s.prepare.team is .None { return }
+            a.s.prepare.step = .Launching
+            a.s.prepare.submit_error = false
+            a.s.prepare.started = u.now
+            let w = eb.js.obj()
+            w.str("organization", u.field_text(gx.id(NAME)).trim())
+            w.strs("install_plugins", [])
+            a.post_or("/system/onboarding/complete", w.done(), .Prepare(.Done))
+        }
+        .Done => {
+            if !r.ok {
+                a.s.prepare.step = .Invite
+                a.s.prepare.submit_error = true
+                return
+            }
+            let spent = (u.now - std.num.min(a.s.prepare.started, u.now)) / 1000000
+            a.later(LAUNCH - std.num.min(spent, LAUNCH), .Prepare(.Launched))
+        }
+        .Launched => {
+            let .Some(t) = std.mem.take(mut a.s.prepare.team) else { return }
+            a.s.prepare.on = false
+            let id = t.id.clone()
+            let have = false
+            for x in a.teams { if x.id == id { have = true } }
+            if !have { a.teams.push(t); a.sort_teams(mut u) }
+            if a.team_id != id {
+                a.switch_team(mut u, id)
+                a.teams_changed(mut u)
+            }
+        }
+        .HideError => a.s.prepare.submit_error = false
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(NAME) { return false }
+    if what == gx.F_ENTER { u.out.push(.Prepare(.Continue)) }
+    if what == gx.F_CHANGE { a.s.prepare.team_error = false }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// We are in no team: the setup for the server's first admin, else the teams to join.
+pub fn eb.App.open_no_team(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.prepare.on { return }
+    if !a.is_admin() || !a.config_is("EnableOnboardingFlow") { a.open_select_team(mut u); return }
+    a.get_or("/system/onboarding/complete", .Prepare(.Complete))
+}
+fn eb.App.open_prepare(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.menu = .None
+    a.close_team_pages()
+    a.s.prepare = State { on: true }
+    u.field_set(gx.id(NAME), "")
+    u.focus_on(gx.id(NAME))
+    u.dirty = true
+}
+
+pub fn eb.App.render_prepare(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.prepare
+    if !s.on { return }
+    let t = a.t
+    let w = a.vw
+    let h = std.num.max(u.height - eb.widgets.HEADER_H, 0.0)
+    let narrow = w < 900.0
+    u.el(gx.div().absolute().top(eb.widgets.HEADER_H).left(0.0).right(0.0).bottom(0.0).overflow_hidden().bg(t.center_bg).text_color(t.center_text))
+    u.occlude()
+    if s.step == .Invite && w >= 1200.0 { u.art_sharp(gx.div().absolute().top(h * 0.25).left(w - 497.0), "onboarding/invite-members.svg", 697.0, 468.0, []) }
+    match s.step {
+        .Organization => a.prepare_organization(mut u, w, h, narrow)
+        .Invite => a.prepare_invite(mut u, h, narrow)
+        .Launching => a.prepare_launching(mut u, narrow)
+    }
+    if s.step != .Launching && w >= 1270.0 {
+        u.el(gx.vflex().absolute().left(0.0).top(0.0).bottom(0.0).w(120.0).items_center().justify_center())
+        for first in [true, false] { u.leaf_el(gx.div().my(5.0).size(6.0).rounded_full().bg(gx.rgb(0x166de0)).opacity(if first == (s.step == .Organization) { 1.0 } else { 0.2 })) }
+        u.end()
+    }
+    u.el(gx.hflex().absolute().top(32.0).right(32.0).gap(8.0))
+    u.art_sharp(gx.div(), "ebac-logo.svg", 30.0, 29.4, [("fill=\"#22053d\"", "fill=\"${eb.color_hex(title_color(t))}\"")])
+    u.label(gx.div().heading().text_size(24.0).bold().text_color(title_color(t)), eb.desktop.APP_NAME)
+    u.end()
+    if s.submit_error {
+        u.el(gx.hflex().absolute().bottom(24.0).left(w / 2.0 - 202.0).w(404.0).p(10.0).gap(9.0).rounded(4.0).bg(t.dnd).text_color(t.center_bg).text_size(14.0).semibold())
+        u.icon("triangle-alert", 16.0)
+        u.label(gx.div().flex_1(), a.tr("Something went wrong. Please try again."))
+        u.el(gx.div().pointer())
+        u.on_click(.Prepare(.HideError))
+        u.icon("x", 16.0)
+        u.end()
+        u.end()
+    }
+    u.end()
+}
+/// Mattermost's `--indigo-400`, its titles here, on a light theme; the text's colour on a dark one.
+priv fn title_color(t: eb.Palette) -> gx.Color { if t.is_dark() { t.center_text } else { gx.rgb(0x28427b) } }
+priv fn eb.App.prepare_title(a: eb.App, mut u: gx.Ui, text: str, narrow: bool) needs { eb.Io } {
+    let s = gx.div().mb(12.0).heading().semibold().text_color(title_color(a.t))
+    u.label(if narrow { s.text_size(36.0).line_height(39.6) } else { s.text_size(56.0).line_height(61.6) }, a.tr(text))
+}
+priv fn eb.App.prepare_words(a: eb.App, mut u: gx.Ui, text: str, narrow: bool) needs { eb.Io } {
+    let s = gx.div().mb(24.0).text_color(a.t.fg(0.75))
+    u.label(if narrow { s.text_size(16.0).line_height(22.86) } else { s.text_size(18.0).line_height(25.71) }, a.tr(text))
+}
+priv fn eb.App.prepare_organization(a: eb.App, mut u: gx.Ui, w: f32, h: f32, narrow: bool) needs { eb.Io } {
+    let s = a.s.prepare
+    let t = a.t
+    let k = gx.id(NAME)
+    let problem = ""
+    if s.team_error { problem = a.tr("There was an error, please try again.").to_owned() } else if s.tried {
+        let (_, e) = org_url(u.field_text(k))
+        if !e.is_empty() { problem = eb.create_team.words(a, e) }
+    }
+    let right = 300.0 + std.num.max(std.num.min(w - 300.0, 1030.0), 0.0) - 10.0
+    u.el(gx.vflex().size_full().justify_center())
+    u.el(gx.hflex().items_start().pl(255.0))
+    u.el(gx.div().relative().flex_none().mt(-25.0).w(205.0).h(180.0))
+    u.art_sharp(gx.div(), "onboarding/organization.svg", 205.0, 180.0, [])
+    u.leaf_el(gx.div().absolute().top(185.0).left(102.0).w(1.0).h(h).bg(t.fg(0.24)))
+    u.end()
+    u.el(gx.vflex().ml(50.0).w(std.num.max(right - 510.0, 452.0)))
+    a.prepare_title(mut u, "What’s the name of your organization?", narrow)
+    a.prepare_words(mut u, "We’ll use this to help personalize your workspace.", narrow)
+    u.el(gx.vflex().mb(24.0))
+    u.el(gx.hflex().w(452.0).h(50.0).px(18.0).rounded(4.0).border(2.0).border_color(if u.focus == k { t.button_bg } else { t.fg(0.16) }).bg(t.center_bg).text_size(14.0).line_height(20.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), k, a.tr("Organization name"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    u.end()
+    if !problem.is_empty() { u.label(gx.div().mt(8.0).text_size(12.0).text_color(t.dnd), problem) }
+    u.end()
+    u.el(gx.hflex())
+    a.mm_button(mut u, .Primary, "Continue", if u.field_empty(k) || s.busy { .None } else { .Prepare(.Continue) })
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn eb.App.prepare_invite(a: eb.App, mut u: gx.Ui, h: f32, narrow: bool) needs { eb.Io } {
+    let t = a.t
+    let id = if a.s.prepare.team is .Some(x) { x.invite_id.clone() } else { "" }
+    let link = "${a.net.base}/signup_user_complete/?id=$id"
+    let copied = a.link_copied == "invite-link"
+    u.el(gx.vflex().size_full().pl(310.0))
+    u.el(gx.vflex().w(547.0))
+    u.leaf_el(gx.div().ml(50.0).w(1.0).h(h * 0.25).flex_none().bg(t.fg(0.24)))
+    u.el(gx.hflex().mt(50.0).mb(25.0).gap(5.0).text_size(12.0).semibold().text_color(t.button_bg).pointer())
+    u.on_click(.Prepare(.Previous))
+    u.icon("chevron-up", 12.0)
+    u.text(a.tr("Previous"))
+    u.end()
+    a.prepare_title(mut u, "Invite your team members", narrow)
+    a.prepare_words(mut u, "Collaboration is tough by yourself. Invite a few team members using the invitation link below.", narrow)
+    u.el(gx.hflex().mb(24.0))
+    u.el(gx.hflex().flex_1().min_w0().h(48.0).px(14.0).overflow_hidden().rounded_l(4.0).border_1().border_r(0.0).border_color(t.fg(0.2)).text_size(16.0).text_color(t.fg(0.75)))
+    u.label(gx.div().nowrap(), link)
+    u.end()
+    u.el(gx.hflex().flex_none().w(180.0).h(48.0).gap(8.0).justify_center().rounded_r(4.0).border_1().border_color(t.button_bg).bg(t.center_bg).text_color(t.button_bg).text_size(16.0).semibold().pointer().hover_bg(t.button_bg.alpha(0.08)))
+    u.on_click(.Invite(.CopyLink(link)))
+    u.icon(if copied { "check" } else { "link" }, 18.0)
+    u.text(a.tr(if copied { "Link Copied" } else { "Copy Link" }))
+    u.end()
+    u.end()
+    u.el(gx.hflex())
+    a.mm_button(mut u, .Primary, "Finish setup", .Prepare(.Finish))
+    u.end()
+    u.leaf_el(gx.div().mt(50.0).ml(50.0).w(1.0).h(h * 0.35).flex_none().bg(t.fg(0.24)))
+    u.end()
+    u.end()
+}
+/// "Launching your workspace now": a turning circle over the words, in the middle of the page.
+priv fn eb.App.prepare_launching(a: eb.App, mut u: gx.Ui, narrow: bool) needs { eb.Io } {
+    u.el(gx.vflex().size_full().items_center().justify_center())
+    u.el(gx.vflex().w(420.0).items_center().text_center())
+    u.el(gx.div().mb(16.0))
+    a.turning_circle(mut u, 32.0, a.t.button_bg)
+    u.end()
+    a.prepare_title(mut u, "Launching your workspace now", narrow)
+    a.prepare_words(mut u, "It’ll be ready in a moment", narrow)
+    u.end()
+    u.end()
+}
+
+test "organization names as Mattermost checks them" {
+    let (url, e) = org_url("Probe Org")
+    assert url == "probe-org" && e.is_empty()
+    for x in [("   ", "You must enter"), ("Организация", "You must enter"), ("A", "Organization name must be"), ("Admins", "Organization name may not")] {
+        let (_, e) = org_url(x.0)
+        assert e.starts_with(x.1)
+    }
+}
+test "the first admin is the oldest" {
+    let me = eb.User { id: "me", create_at: 20 }
+    assert first_admin(me, [eb.User { create_at: 20 }, eb.User { create_at: 30 }])
+    assert !first_admin(me, [eb.User { create_at: 20 }, eb.User { create_at: 10 }])
+}

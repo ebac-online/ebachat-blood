@@ -1,0 +1,519 @@
+s	text.html.twig
+s	punctuation.definition.tag.html
+s	entity.name.tag.html
+s	entity.name.tag.xml.html
+s	punctuation.definition.comment.html
+s	entity.name.tag.style.html
+s	entity.name.tag.script.html
+s	entity.name.tag.structure.any.html
+s	punctuation.definition.tag.begin.html
+s	entity.name.tag.block.any.html
+s	entity.name.tag.inline.any.html
+s	entity.name.tag.other.html
+s	invalid.illegal.incomplete.html
+s	invalid.illegal.bad-angle-bracket.html
+s	meta.tag.any.html
+s	meta.scope.between-tag-pair.html
+s	meta.tag.preprocessor.xml.html
+s	comment.block.html
+s	invalid.illegal.bad-comments-or-CDATA.html
+s	meta.tag.sgml.html
+s	source.css.embedded.html
+s	source.js.embedded.html
+s	meta.tag.structure.any.html
+s	meta.tag.block.any.html
+s	punctuation.definition.tag.end.html
+s	meta.tag.inline.any.html
+s	meta.tag.other.html
+s	punctuation.definition.entity.html
+s	constant.character.entity.html
+s	invalid.illegal.bad-ampersand.html
+s	punctuation.section.tag.twig
+s	punctuation.definition.comment.begin.twig
+s	entity.other.attribute-name.html
+s	punctuation.definition.string.begin.html
+s	meta.tag.sgml.doctype.html
+s	string.quoted.double.doctype.identifiers-and-DTDs.html
+s	constant.other.inline-data.html
+s	punctuation.definition.comment.erb
+s	punctuation.section.embedded.ruby
+s	punctuation.section.embedded.ruby.nitro
+s	punctuation.definition.comment.js
+s	comment.line.double-slash.js
+s	meta.tag.template.value.twig
+s	meta.tag.template.block.twig
+s	comment.block.twig
+s	punctuation.definition.comment.end.twig
+s	entity.other.attribute-name.id.html
+s	punctuation.separator.key-value.html
+s	string.quoted.double.html
+s	punctuation.definition.string.end.html
+s	string.quoted.single.html
+s	comment.block.erb
+s	source.ruby.embedded.html
+s	punctuation.definition.comment.ruby
+s	comment.line.number-sign.ruby
+s	source.ruby.nitro.embedded.html
+s	punctuation.definition.comment.ruby.nitro
+s	comment.line.number-sign.ruby.nitro
+s	source.python.embedded.html
+s	comment.block.js
+s	constant.language.twig
+s	constant.numeric.twig
+s	keyword.operator.arithmetic.twig
+s	keyword.operator.assignment.twig
+s	keyword.operator.bitwise.twig
+s	keyword.operator.comparison.twig
+s	keyword.operator.logical.twig
+s	keyword.operator.other.twig
+s	support.function.twig
+s	punctuation.definition.parameters.begin.twig
+s	meta.function-call.twig
+s	punctuation.separator.property.twig
+s	variable.other.property.twig
+s	variable.other.twig
+s	punctuation.section.array.begin.twig
+s	punctuation.section.array.end.twig
+s	meta.function-call.other.twig
+s	punctuation.definition.string.begin.twig
+s	punctuation.section.hash.begin.twig
+s	keyword.control.twig
+s	meta.attribute-with-value.id.html
+s	meta.function.arguments.twig
+s	punctuation.definition.parameters.end.twig
+s	string.quoted.single.twig
+s	punctuation.definition.string.end.twig
+s	string.quoted.double.twig
+s	meta.array.twig
+s	punctuation.separator.object.twig
+s	meta.hash.twig
+s	punctuation.section.hash.end.twig
+s	punctuation.separator.key-value.twig
+s	meta.toc-list.id.html
+r	
+r	(<)([a-zA-Z0-9:]++)(?=[^>]*></\2>)
+r	(<\?)(xml)
+r	<!--
+r	<!
+r	(?:^\s+)?(<)((?i:style))\b(?![^>]*/>)
+r	(?:^\s+)?(<)((?i:script))\b(?![^>]*/>)
+r	(</?)((?i:body|head|html)\b)
+r	(</?)((?i:address|blockquote|dd|div|dl|dt|fieldset|form|frame|frameset|h1|h2|h3|h4|h5|h6|iframe|noframes|object|ol|p|ul|applet|center|dir|hr|menu|pre)\b)
+r	(</?)((?i:a|abbr|acronym|area|b|base|basefont|bdo|big|br|button|caption|cite|code|col|colgroup|del|dfn|em|font|head|html|i|img|input|ins|isindex|kbd|label|legend|li|link|map|meta|noscript|optgroup|option|param|q|s|samp|script|select|small|span|strike|strong|style|sub|sup|table|tbody|td|textarea|tfoot|th|thead|title|tr|tt|u|var)\b)
+r	(</?)([a-zA-Z0-9:]+)
+r	<>
+r	<
+r	(>(<)/)(\2)(>)
+r	(\?>)
+r	--\s*>
+r	--
+r	>
+r	(?i:DOCTYPE)
+r	\[CDATA\[
+r	(\s*)(?!--|>)\S(\s*)
+r	(</)((?i:style))(>)(?:\s*\n)?
+r	(>)
+r	(?<=</(script|SCRIPT))(>)(?:\s*\n)?
+r	(?<!</(?:script|SCRIPT))(>)
+r	((?: ?/)?>)
+r	(&)([a-zA-Z0-9]+|#[0-9]+|#x[0-9a-fA-F]+)(;)
+r	&
+r	\{\{-?
+r	\{%-?
+r	\{#-?
+r	\b([a-zA-Z\-:]+)
+r	"
+r	'
+r	(?=>)
+r	"[^">]*"
+r	]](?=>)
+r	<%+#
+r	<%+(?!>)=?
+r	<\?r(?!>)=?
+r	(?=(^\s*)?<\?)
+r	(?:^\s*)<\?python(?!.*\?>)
+r	(?=</(?i:style))
+r	(</)((?i:script))
+r	(//).*?((?=</script)|(?m:$)\n?)
+r	/\*
+r	-?\}\}
+r	-?%\}
+r	-?#\}
+r	\b(id)\b\s*(=)
+r	%>
+r	-?%>
+r	(#).*?(?=-?%>)
+r	-?\?>
+r	(#).*?(?=-?\?>)
+r	(?!(^\s*)?<\?)
+r	\?>(?:\s*(?m:$)\n)?
+r	\*/|(?=</script)
+r	(?i)(?<=[\s\[\(\{:,])(?:true|false|null|none)(?=[\s\)\]\}\,])
+r	(?<=[\s\[\(\{:,]|\.\.|\*\*)[0-9]+(?:\.[0-9]+)?(?=[\s\)\]\}\,]|\.\.|\*\*)
+r	(?<=\s)(\+|-|//?|%|\*\*?)(?=\s)
+r	(?<=\s)(=|~)(?=\s)
+r	(?<=\s)(b-(?:and|or|xor))(?=\s)
+r	(?<=\s)((?:!|=)=|<=?|>=?|(?:not )?in|is(?: not)?|(?:ends|starts) with|matches)(?=\s)
+r	(?<=\s)(\?|:|and|not|or)(?=\s)
+r	(?<=[a-zA-Z0-9_\x{7f}-\x{ff}\]\)'"])\.\.(?=[a-zA-Z0-9_\x{7f}-\x{ff}'"])
+r	(?<=[a-zA-Z0-9_\x{7f}-\x{ff}\]\}\)'"])\|(?=[a-zA-Z_\x{7f}-\x{ff}])
+r	(?<=[\s\(\[\{:,])(attribute|block|constant|cycle|date|divisible by|dump|include|max|min|parent|random|range|same as|source|template_from_string)(\()
+r	(?<=is\s)(defined|empty|even|iterable|odd)
+r	(?x)⏎        (?<=[\s\(\[\{:,])⏎        ([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)⏎        (?:⏎            (\.)([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)⏎        )?⏎        (\()
+r	(?<=[\s\{\[\(:,])([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)(?=[\s\}\[\]\(\)\.\|,:])
+r	(?x)⏎    (?<=[a-zA-Z0-9_\x{7f}-\x{ff}])⏎    (\.)([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)⏎    (?=[\.\s\|\[\)\]\}:,])
+r	(?x)⏎    (?<=[a-zA-Z0-9_\x{7f}-\x{ff}])⏎    (\.)([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)⏎    (\()
+r	(?x)⏎    (?<=[a-zA-Z0-9_\x{7f}-\x{ff}\]])⏎    (?:⏎        (\[)('[a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*')(\])⏎        |(\[)("[a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*")(\])⏎        |(\[)([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)(\])⏎    )
+r	(?<=(?:[a-zA-Z0-9_\x{7f}-\x{ff}\]\)\'\"]\|)|\{%\sfilter\s)(batch|convert_encoding|date|date_modify|default|e(?:scape)?|format|join|merge|number_format|replace|round|slice|split|trim)(\()
+r	(?<=(?:[a-zA-Z0-9_\x{7f}-\x{ff}\]\)\'\"]\|)|\{%\sfilter\s)(abs|capitalize|e(?:scape)?|first|join|(?:json|url)_encode|keys|last|length|lower|nl2br|number_format|raw|reverse|round|sort|striptags|title|trim|upper)(?=[\s\|\]\}\):,]|\.\.|\*\*)
+r	(?<=(?:[a-zA-Z0-9_\x{7f}-\x{ff}\]\)\'\"]\|)|\{%\sfilter\s)([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)(\()
+r	(?<=(?:[a-zA-Z0-9_\x{7f}-\x{ff}\]\)\'\"]\|)|\{%\sfilter\s)([a-zA-Z_\x{7f}-\x{ff}][a-zA-Z0-9_\x{7f}-\x{ff}]*)
+r	(?:(?<!\\)|(?<=\\\\))'
+r	(?:(?<!\\)|(?<=\\\\))"
+r	(?<=[\s\(\{\[:,])\[
+r	(?<=[\s\(\{\[:,])\{
+r	(?<=\s)((?:end)?(?:autoescape|block|embed|filter|for|if|macro|raw|sandbox|set|spaceless|trans|verbatim)|as|do|else|elseif|extends|flush|from|ignore missing|import|include|only|use|with)(?=\s)
+r	(?<='|")
+r	\)
+r	\]
+r	,
+r	\}
+r	:
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;2=2	+3		
+m	2		1=1;2=3	+4		
+m	3		0=4	+5		
+m	4		0=1	+6		
+i	7
+m	5		1=1;2=5	+8		
+m	6		1=1;2=6	+9		
+m	7		1=1;2=7	+10		
+m	8		1=8;2=9	+11		
+m	9		1=8;2=10	+12		
+m	10		1=8;2=11	+13		
+i	14
+m	11	12				
+m	12	13				
+i	15
+i	16
+i	17
+c	14				b	
+m	13		1=1;2=15;3=2;4=1	<		b
+i	18
+c	16					
+m	14		1=1	<		
+i	19
+i	20
+i	21
+c	17					
+m	15		0=4	<		
+m	16	18				
+i	7
+c	19					
+m	17		0=1	<		
+m	18			+22		
+m	19			+23		
+m	20	18				
+c						embedded-code
+i	24
+i	25
+i	15
+i	16
+i	17
+i	26
+c	20					
+m	21		1=1;2=5;3=1	<		
+i	18
+m	22		1=1	+27		
+c	21					
+m	23		2=1	<		
+i	18
+m	24		1=1	+28		
+c	22					
+m	22		1=1	<		
+i	18
+c	23					
+m	22		1=24	<		
+i	18
+c	25					
+m	25		1=24	<		
+i	18
+c	26					
+m	22		1=24	<		
+i	18
+c						entities
+m	26	28	1=27;3=27			
+m	27	29				
+c						twig-print-tag
+m	28		0=30	+29		
+c						twig-statement-tag
+m	29		0=30	+30		
+c						twig-comment-tag
+m	30		0=31	+31		
+c						tag-stuff
+i	32
+i	19
+i	20
+i	21
+i	7
+c						tag-generic-attribute
+m	31	32				
+c						string-double-quoted
+m	32		0=33	+33		
+c						string-single-quoted
+m	33		0=33	+34		
+c	34					
+m	34			<		
+m	35	35				
+c	36					
+m	36			<		
+c						ruby
+m	37		0=37	+35		
+m	38		0=38	+36		
+m	39		0=39	+37		
+c						php
+m	40			+38		
+c						python
+m	41			+39		
+c						
+m	42			<		
+i	7
+i	10:2
+c						
+m	43		1=1;2=6	<		
+m	44	41	1=40			
+m	45		0=40	+40		
+i	25
+i	15
+i	16
+i	17
+i	133:2
+c	42					
+m	46		0=30	<		
+i	41
+i	42
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+i	52
+i	53
+i	54
+c	43					
+m	47		0=30	<		
+i	41
+i	55
+i	42
+i	43
+i	44
+i	45
+i	48
+i	49
+i	50
+i	51
+i	46
+i	47
+i	52
+i	53
+i	54
+c	44					
+m	48		0=45	<		
+c						tag-id-attribute
+m	49		1=46;2=47	+56		
+c	48					
+m	32		0=49	<		
+i	7
+i	14
+c	50					
+m	33		0=49	<		
+i	7
+i	14
+c	51					
+m	50		0=37	<		
+c	52					
+m	51		0=38	<		
+m	52	54	1=53			
+i	73:2
+c	55					
+m	53		0=39	<		
+m	54	57	1=56			
+i	73:2
+c						
+m	55			<		
+c	58					
+m	56			<		
+i	61:2
+c	59					
+m	57		0=40	<		
+c						twig-constants
+m	58	60				
+m	59	61				
+c						twig-operators
+m	60		1=62			
+m	61		1=63			
+m	62		1=64			
+m	63		1=65			
+m	64		1=66			
+m	65		0=67			
+m	66		0=67			
+c						twig-functions-warg
+m	67		1=68;2=69	+57		
+c						twig-functions
+m	68		1=68			
+c						twig-macros
+m	69		1=70;2=71;3=72;4=69	+58		
+c						twig-objects
+m	70		1=73			
+c						twig-properties
+m	71		1=71;2=72			
+m	72		1=71;2=72;3=69	+59		
+m	73		1=74;2=72;3=75;4=74;5=72;6=75;7=74;8=72;9=75			
+c						twig-filters-warg
+m	74		1=68;2=69	+60		
+c						twig-filters
+m	75		1=68			
+c						twig-filters-warg-ud
+m	76		1=76;2=69	+61		
+c						twig-filters-ud
+m	77		1=76			
+c						twig-strings
+m	78		0=77	+62		
+m	79		0=77	+63		
+c						twig-arrays
+m	80		0=74	+64		
+c						twig-hashes
+m	81		0=78	+65		
+c						twig-keywords
+m	82	79				
+c	80					
+m	83			<		
+m	32		0=33	+66		
+m	33		0=33	+67		
+c		81				
+m	84		0=82	<		
+i	41
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+i	52
+i	53
+c		81				
+m	84		0=82	<		
+i	41
+i	42
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+i	52
+i	53
+i	54
+c		81				
+m	84		0=82	<		
+i	41
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+i	52
+i	53
+c		81				
+m	84		0=82	<		
+i	41
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+i	52
+i	53
+i	54
+c		81				
+m	84		0=82	<		
+i	41
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+i	52
+i	53
+i	54
+c	83					
+m	78		0=84	<		
+c	85					
+m	79		0=84	<		
+c	86					
+m	85		0=75	<		
+i	53
+i	54
+i	41
+i	52
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+m	86	87				
+c	88					
+m	87		0=89	<		
+i	54
+i	53
+i	41
+i	52
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+i	50
+i	51
+m	88	90				
+m	86	87				
+c	48	91				
+m	32		0=49	<		
+i	7
+i	14
+c	50	91				
+m	33		0=49	<		
+i	7
+i	14

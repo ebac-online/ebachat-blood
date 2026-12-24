@@ -1,0 +1,151 @@
+/// The standard emoji: `assets/emoji.tsv` (unified, category, skin, names) and the words that find them.
+namespace eb
+
+pub struct Emoji {
+    /// Its file's name: "1f600".
+    unified: str = ""
+    category: str = ""
+    /// "" none, "d" the default tone, else the tone ("1f3fb"), "+" for a second one.
+    skin: str = ""
+    names: Vec<str> = []
+}
+pub const CATEGORIES: [str; 10] = ["smileys-emotion", "people-body", "animals-nature", "food-drink", "travel-places", "activities", "objects", "symbols", "flags", "custom"]
+
+pub struct EmojiTable {
+    list: Vec<Emoji> = []
+    by_name: Map<str, u64> = Map.new<str, u64>()
+    by_unified: Map<str, u64> = Map.new<str, u64>()
+    /// Search words in order, each with its emoji names; read when first asked for.
+    words: Vec<(str, str)> = []
+}
+
+pub fn EmojiTable.load() -> EmojiTable needs { Io } {
+    let t = EmojiTable {}
+    let text = eb.native.text(asset("emoji.tsv"))
+    for line in text.lines() {
+        let f = line.split("\t")
+        if f.len() < 4 { continue }
+        let i = t.list.len()
+        let names = f[3].trim().split(" ")
+        for n in names { if !t.by_name.contains(n) { t.by_name.insert(n.clone(), i) } }
+        if !t.by_unified.contains(f[0]) { t.by_unified.insert(f[0].clone(), i) }
+        t.list.push(Emoji { unified: f[0].clone(), category: f[1].clone(), skin: f[2].clone(), names: move names })
+    }
+    t
+}
+/// HTML's named characters: "amp" to "&".
+pub fn load_entities() -> Map<str, str> needs { Io } {
+    let out = Map.new<str, str>()
+    for line in eb.native.text(asset("entities.tsv")).lines() {
+        let f = line.split("\t")
+        if f.len() == 2 { out.insert(f[0].clone(), glyph_of(f[1].replace(" ", "-"))) }
+    }
+    out
+}
+pub fn Emoji.name(e: Emoji) -> str { e.names.get_cloned(0) ?? "" }
+/// The emoji as text.
+pub fn Emoji.glyph(e: Emoji) -> str { glyph_of(e.unified) }
+pub fn glyph_of(unified: str) -> str {
+    let out: Vec<u8> = []
+    for h in unified.split("-") {
+        let v: u32 = 0
+        for i in 0..h.len() { let d = hex_of(h.byte(i)); if d < 16 { v = v * 16 + d.to_u32() } }
+        if v > 0 && v < 0x110000 { let _ = out.push_scalar(v) }
+    }
+    std.text.from_utf8_lossy(out)
+}
+priv fn Emoji.tone(e: Emoji) -> str { if e.skin == "" { "" } else if e.skin == "d" { "default" } else { e.skin.replace("+", "") } }
+
+/// The index of an emoji by one of its names.
+pub fn EmojiTable.find(t: EmojiTable, name: str) -> Option<u64> { t.by_name.lookup(name) }
+/// The unified code of a name, "" when it is not a standard emoji.
+pub fn EmojiTable.hex(t: EmojiTable, name: str) -> str {
+    if t.by_name.lookup(name) is .Some(i) { t.list[i].unified.clone() } else { "" }
+}
+pub fn EmojiTable.by_code(t: EmojiTable, unified: str) -> Option<u64> {
+    let u = lower(unified)
+    if t.by_unified.lookup(u) is .Some(i) { return .Some(i) }
+    if t.by_unified.lookup("${u}-fe0f") is .Some(i) { return .Some(i) }
+    t.by_unified.lookup(u.replace("-fe0f", ""))
+}
+priv fn bare(u: str) -> str {
+    let out: Vec<str> = []
+    for c in u.split("-") { if c != "fe0f" && !(c >= "1f3fb" && c <= "1f3ff" && c.len() == 5) { out.push(c.clone()) } }
+    std.text.join(out, "-")
+}
+/// The same emoji in a skin tone.
+pub fn EmojiTable.in_tone(t: EmojiTable, i: u64, tone: str) -> u64 {
+    let want = lower(tone)
+    let mine = t.list[i].tone()
+    if mine == "" || t.list[i].skin.ends_with("+") || mine == want { return i }
+    let me = bare(t.list[i].unified)
+    for k in 0..t.list.len() {
+        if t.list[k].skin == "" || t.list[k].skin.ends_with("+") { continue }
+        if t.list[k].tone() == want && bare(t.list[k].unified) == me { return k }
+    }
+    i
+}
+/// A category's emoji: those without tones, then those in the tone.
+pub fn EmojiTable.category(t: EmojiTable, name: str, tone: str) -> Vec<u64> {
+    let want = lower(tone)
+    let out: Vec<u64> = []
+    for i in 0..t.list.len() { if t.list[i].category == name && t.list[i].skin == "" { out.push(i) } }
+    for i in 0..t.list.len() { if t.list[i].category == name && t.list[i].skin != "" && t.list[i].tone() == want { out.push(i) } }
+    out
+}
+/// Emoji found by a word of the user's language or English ("кот", "cat").
+pub fn EmojiTable.by_word(mut t: EmojiTable, word: str, max: u64) -> Vec<u64> needs { Io } {
+    let out: Vec<u64> = []
+    let w = lower(word).replace("ё", "е")
+    let letters = count(w)
+    if letters < 2 { return out }
+    if t.words.is_empty() {
+        let text = eb.native.text(asset("emoji_words.tsv"))
+        for l in text.lines() {
+            let c = find_byte(l, '\t', 0)
+            if c < l.len() { t.words.push((l[0..c].clone(), l[c + 1..l.len()].clone())) }
+        }
+    }
+    let lo: u64 = 0
+    let hi = t.words.len()
+    while lo < hi {
+        let mid = (lo + hi) / 2
+        if t.words[mid].0 < w { lo = mid + 1 } else { hi = mid }
+    }
+    let hits: Vec<u64> = []
+    while lo < t.words.len() && t.words[lo].0.starts_with(w) {
+        if letters >= 3 || t.words[lo].0 == w { hits.push(lo) }
+        lo += 1
+    }
+    // Shortest words first, keeping the order among equals.
+    for len in 0u64..64 {
+        for h in hits {
+            if t.words[h].0.len() != len { continue }
+            for n in t.words[h].1.split(" ") {
+                if out.len() >= max { return out }
+                if t.by_name.lookup(n) is .Some(i) { if !out.contains(i) { out.push(i) } }
+            }
+        }
+    }
+    out
+}
+/// The name of an emoji that a search begins, else its first.
+pub fn Emoji.search_name(e: Emoji, search: str) -> str {
+    for n in e.names { if n.starts_with(search) { return n.clone() } }
+    e.name()
+}
+/// Mattermost's order of found emoji.
+pub fn emoji_order(a: str, a_custom: bool, b: str, b_custom: bool, search: str) -> Ordering {
+    let pa = a.starts_with(search)
+    let pb = b.starts_with(search)
+    if pa != pb { return if pa { .Less } else { .Greater } }
+    let up_a = a == "thumbsup" || a == "+1"
+    let up_b = b == "thumbsup" || b == "+1"
+    let down_a = a == "thumbsdown" || a == "-1"
+    let down_b = b == "thumbsdown" || b == "-1"
+    if up_a && down_b { return .Less }
+    if down_a && up_b { return .Greater }
+    if a_custom != b_custom { return if b_custom { .Less } else { .Greater } }
+    name_order(a, b)
+}
+pub const MAX_RECENT: u64 = 27

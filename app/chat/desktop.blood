@@ -1,0 +1,207 @@
+/// The system around the window: notifications, sounds, the tray, starting with the system.
+/// Ported from `src/desktop.rs`; the system's side of it is `native/shell.cpp`.
+namespace eb.desktop
+
+pub struct State {
+    /// What the badge shows: mentions, and 1 when only something is unread.
+    mentions: i64 = 0
+    dot: bool = false
+    /// The mentions there were before the taskbar's button lit up, -1 while it is not lit.
+    lit: i64 = -1
+    /// When a notification last made its sound.
+    rang: u64 = 0
+}
+pub enum Msg { Tidy, Prefetch }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Tidy => a.tidy_cache()
+        .Prefetch => a.prefetch_emoji(u)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub const APP_NAME: str = "EBAChat"
+const SOUNDS: [str; 6] = ["bing", "crackle", "down", "hello", "ripple", "upstairs"]
+
+/// The server's own name for itself, "EBAChat" when it has none.
+pub fn site_or_app(n: str) -> str { if n.is_empty() || n == "Mattermost" { APP_NAME.clone() } else { n.clone() } }
+pub fn eb.App.site_name(a: eb.App) -> str { site_or_app(a.prefs.cfg("SiteName")) }
+
+// ---- Notifications ------------------------------------------------------------------------------
+
+/// One window tells the news: the main one, or a pop-out once that is gone.
+priv fn tells(a: eb.App) -> bool needs { eb.Io } { eb.native.Sys.is_teller() != 0 }
+
+/// Shows a notification; a click on it opens the post `id`. `group` is the channel or the thread.
+pub fn eb.App.notify(mut a: eb.App, mut u: gx.Ui, id: str, group: str, title: str, body: str) needs { eb.Io } {
+    if tells(a) { eb.native.Sys.toast(id, group, title, body) }
+}
+/// Takes the notifications of a channel or a thread away: they have been read.
+pub fn eb.App.clear_notifications(a: eb.App, group: str) needs { eb.Io } { eb.native.Sys.toast_clear(group) }
+/// Many messages at once ring once.
+pub fn eb.App.notification_sound(mut a: eb.App, name: str) needs { eb.Io } {
+    if !tells(a) || (a.s.desktop.rang != 0 && a.now - std.num.min(a.s.desktop.rang, a.now) < 3000000000) { return }
+    a.s.desktop.rang = std.num.max(a.now, 1)
+    a.play_sound(name)
+}
+/// One of Mattermost's sounds by its name; any other is Bing, as there.
+pub fn eb.App.play_sound(a: eb.App, name: str) needs { eb.Io } {
+    let file = eb.lower(name)
+    let known = false
+    for s in SOUNDS { known = known || s == file }
+    if !known { file = "bing" }
+    eb.native.Sys.sound("assets\\sounds\\$file.mp3")
+}
+/// Windows shows no notifications of this app.
+pub fn eb.App.notifications_blocked(a: eb.App) -> bool needs { eb.Io } { eb.native.Sys.toasts_blocked() != 0 }
+
+// ---- The badge ----------------------------------------------------------------------------------
+
+/// Whether the taskbar's button is to light up (1), go out (0) or stay as it is (-1): new mentions
+/// light it, and reading them down to what there was before puts it out.
+priv fn flash_after(mut lit: i64, prev: i64, now: i64, front: bool, news: bool) -> i32 {
+    if front { lit = -1; return -1 }
+    if now > prev {
+        if !news { return -1 }
+        if lit < 0 { lit = prev }
+        return 1
+    }
+    if lit < 0 || now > lit { return -1 }
+    lit = -1
+    0
+}
+/// The mention count on the taskbar button, or a dot; `news`: a mention has just come.
+pub fn eb.App.show_badge(mut a: eb.App, mut u: gx.Ui, n: i64, dot: bool, news: bool) needs { eb.Io } {
+    let was = a.s.desktop.mentions
+    let grew = n > was || (n == 0 && was == 0 && dot && !a.s.desktop.dot)
+    a.s.desktop.mentions = n
+    a.s.desktop.dot = dot
+    let label = if n > 99 { "99+" } else if n > 0 { "$n" } else if dot { "•" } else { "" }
+    let tip = if n > 0 { a.tr("You have been mentioned").to_owned() } else if dot { a.tr("You have unread channels").to_owned() } else { APP_NAME.clone() }
+    eb.native.Sys.badge(label, tip, if n > 0 { 2 } else if dot { 1 } else { 0 }, if grew && eb.native.Sys.animations() != 0 { 1 } else { 0 })
+    let lit = a.s.desktop.lit
+    let on = flash_after(mut lit, was, n, eb.native.Sys.win(u.host, eb.native.W_IS_FRONT, 0) != 0, news)
+    a.s.desktop.lit = lit
+    if on >= 0 { let _ = eb.native.Sys.win(u.host, eb.native.W_FLASH, on.to_i64()) }
+}
+/// The window has come to the front: it stops flashing by itself.
+pub fn eb.App.window_seen(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.s.desktop.lit = -1 }
+test "the taskbar button lights up for news alone" {
+    let lit: i64 = -1
+    // Counts loaded at the start are no news.
+    assert flash_after(mut lit, 0, 3, false, false) == -1
+    assert flash_after(mut lit, 3, 4, false, true) == 1
+    assert flash_after(mut lit, 4, 6, false, true) == 1
+    assert flash_after(mut lit, 6, 4, false, false) == -1
+    // Read elsewhere, down to what there was.
+    assert flash_after(mut lit, 4, 3, false, false) == 0
+    assert flash_after(mut lit, 3, 2, false, false) == -1
+    assert flash_after(mut lit, 2, 5, true, true) == -1 && lit == -1
+}
+
+// ---- The window, the tray -----------------------------------------------------------------------
+
+/// Closing the window only hides it. A pop-out closes for good: nothing would bring it back.
+pub fn eb.App.hides_to_tray(a: eb.App) -> bool needs { eb.Io } { !a.popout && a.session.close_to_tray != 0 && eb.native.Sys.tray_up() != 0 }
+pub fn eb.App.hide_window(a: eb.App, u: gx.Ui) needs { eb.Io } {
+    // The window's own flag may already say hidden; the system's word is the last.
+    let _ = ui.WindowHost.set_visible(u.host, 0)
+    let _ = eb.native.Sys.win(u.host, eb.native.W_SHOW, 0)
+}
+pub fn eb.App.show_window(a: eb.App, u: gx.Ui) needs { eb.Io } {
+    let _ = ui.WindowHost.set_visible(u.host, 1)
+    let _ = eb.native.Sys.win(u.host, eb.native.W_SHOW, 1)
+}
+/// Started with Windows, the app waits in the tray, unless there is something to do in its window.
+pub fn eb.App.starts_hidden(a: eb.App) -> bool needs { eb.Io, std.sys.Env } { a.hides_to_tray() && !a.session.token.is_empty() && eb.has_arg("--autostart") }
+
+/// The user's own copy, not one started for a test: only it starts with Windows.
+pub fn is_main_copy() -> bool needs { eb.Io } { eb.native.Sys.is_main_copy() != 0 }
+pub fn autostart_enabled() -> bool needs { eb.Io } { eb.native.Sys.autostart(-1) == 1 }
+/// "" or what went wrong.
+pub fn set_autostart(on: bool) -> str needs { eb.Io } {
+    let r = eb.native.Sys.autostart(if on { 1 } else { 0 })
+    if r >= 0 { return "" }
+    let b = std.Vec.filled<u8>(1024, 0)
+    let n = eb.native.Sys.error_text(-r, mut b)
+    if n > 0 { std.text.from_utf8_lossy(b[0..n.to_u64()]) } else { "error ${-r}" }
+}
+
+/// Shows a file in its folder.
+pub fn reveal(path: str) needs { eb.Io } { let _ = eb.native.Sys.open(path, 1) }
+/// The first free name for a file in the downloads folder: "(1) name" and on. The name must be a safe one.
+pub fn download_path(name: str) -> str needs { eb.Io } {
+    let dir = eb.folder(2)
+    let path = "$dir\\$name"
+    let i: u32 = 1
+    while i < 10000 && eb.native.Sys.exists(path) != 0 {
+        path = "$dir\\($i) $name"
+        i += 1
+    }
+    path
+}
+
+/// A result of the system's side that no other module knows: the tray, toasts, web pages, videos, PDF.
+pub fn native_event(mut u: gx.Ui, mut a: eb.App, e: eb.native.Event) -> bool needs { eb.Io } {
+    match e.f[0] {
+        eb.native.TRAY => {
+            match e.f[2] {
+                1 => { a.show_window(u); u.dirty = true }
+                2 => a.open_tray_menu(mut u, e.f[3].to_f32(), e.f[4].to_f32())
+                _ => a.window_told(mut u, eb.native.text(e.data))
+            }
+        }
+        eb.native.TOAST => {
+            u.dirty = true
+            if e.f[2] != 1 { return true }
+            a.show_window(u)
+            let id = eb.native.text(e.data)
+            if a.signed_in && !id.is_empty() { a.open_permalink(mut u, id) }
+        }
+        _ => return false
+    }
+    true
+}
+
+// ---- Start and end ------------------------------------------------------------------------------
+
+/// Called once at the start, before the window shows.
+pub fn eb.App.desktop_start(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    // Toasts show the picture from here, where nothing moves it.
+    let icon = "${eb.cache_root()}\\icon.png"
+    if !a.popout && eb.native.Sys.exists(icon) == 0 { let _ = eb.native.Sys.file_write(icon, eb.asset("icon.png"), 0) }
+    eb.native.Sys.shell_start(icon)
+    if a.popout { return }
+    a.tidy_cache()
+    a.later(30000, .Desktop(.Prefetch))
+}
+/// The session is over: says so, as the window may be out of sight.
+pub fn eb.App.tell_expired(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !tells(a) { return }
+    eb.native.Sys.toast("", "", a.tr("Session Expired"), a.tr("Please sign in to continue receiving notifications."))
+    a.play_sound("Bing")
+}
+
+/// The clean-up of what is kept on the disk, now and every day: pictures and messages not used for
+/// 30 days, whole pictures for 7, and the oldest pictures beyond 500 MB.
+fn eb.App.tidy_cache(mut a: eb.App) needs { eb.Io } {
+    let root = eb.cache_root()
+    if !a.net.base.is_empty() { eb.native.Sys.cache_tidy_later("${eb.images_dir(a.net.base)}\\full", 7, 1099511627776) }
+    eb.native.Sys.cache_tidy_later("$root\\images", 30, 524288000)
+    eb.native.Sys.cache_tidy_later("$root\\posts", 30, 1099511627776)
+    // Videos and sounds opened in the system's player.
+    eb.native.Sys.cache_tidy_later("$root\\media", 7, 1099511627776)
+    a.later(86400000, .Desktop(.Tidy))
+}
+/// Every emoji's file, so that a message or the picker never waits for one.
+/// ponytail: once per run, not per server; a sign-in to another server waits for the next run.
+fn eb.App.prefetch_emoji(mut a: eb.App, u: gx.Ui) needs { eb.Io } {
+    if !a.signed_in || a.net.base.is_empty() { a.later(30000, .Desktop(.Prefetch)); return }
+    let list = ""
+    for e in a.emojis.list {
+        let key = "s:${e.unified}"
+        if a.pic_source(key) is .Some(s) { list.push("${a.net.url(s.path)}\t${a.pic_file(key, s, u.scale)}\n") }
+    }
+    eb.native.Sys.fetch_files(list)
+}

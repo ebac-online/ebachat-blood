@@ -1,0 +1,792 @@
+s	text.html.svelte
+s	punctuation.definition.tag.begin.html
+s	entity.name.tag.xml.html
+s	meta.tag.style.begin.html
+s	entity.name.tag.style.html
+s	meta.tag.script.begin.html
+s	entity.name.tag.script.html
+s	entity.name.tag.structure.any.html
+s	entity.name.tag.block.any.html
+s	entity.name.tag.block.form.html
+s	entity.name.tag.inline.any.html
+s	entity.name.tag.inline.form.html
+s	entity.name.tag.inline.a.html
+s	entity.name.tag.inline.table.html
+s	invalid.illegal.incomplete.html
+s	punctuation.section.embedded.begin.svelte
+s	keyword.control.loop.svelte
+s	keyword.control.conditional.svelte
+s	keyword.control.await.svelte
+s	keyword.other.svelte
+s	punctuation.definition.comment.begin.html
+s	invalid.illegal.bad-comments-or-CDATA.html
+s	keyword.declaration.cdata.html
+s	keyword.declaration.doctype.html
+s	meta.tag.preprocessor.xml.html
+s	punctuation.definition.tag.end.html
+s	meta.tag.structure.any.html
+s	meta.tag.block.any.html
+s	meta.tag.block.form.html
+s	meta.tag.inline.any.html
+s	meta.tag.inline.form.html
+s	meta.tag.inline.a.html
+s	meta.tag.inline.table.html
+s	meta.tag.custom.html
+s	entity.name.tag.custom.html
+s	invalid.illegal.custom-tag-name.html
+s	meta.tag.other.html
+s	entity.name.tag.other.html
+s	punctuation.definition.entity.html
+s	punctuation.terminator.entity.html
+s	constant.character.entity.hexadecimal.html
+s	constant.character.entity.decimal.html
+s	constant.character.entity.named.html
+s	meta.embedded.block.svelte
+s	source.js.svelte
+s	punctuation.section.embedded.end.svelte
+s	variable.other.readwrite.svelte
+s	keyword.operator.comma.svelte
+s	comment.block.html
+s	punctuation.definition.comment.end.html
+s	meta.tag.sgml.cdata.html
+s	string.unquoted.cdata.html
+s	meta.tag.sgml.doctype.html
+s	punctuation.section.brackets.begin.html
+s	keyword.content.external.html
+s	constant.language.doctype.html
+s	punctuation.definition.string.begin.html
+s	meta.brackets.html
+s	meta.internal-subset.xml.html
+s	punctuation.section.brackets.end.html
+s	meta.attribute-with-value.html
+s	punctuation.separator.key-value.html
+s	entity.other.attribute-name.html
+s	invalid.illegal.attribute-name.html
+s	string.quoted.double.html
+s	punctuation.definition.string.end.html
+s	string.quoted.single.html
+s	meta.tag.style.end.html
+s	source.css.embedded.html
+s	source.js.embedded.html
+s	support.function.svelte
+s	punctuation.separator.svelte
+s	string.unquoted.svelte
+s	entity.other.attribute-name.svelte
+s	storage.type.svelte
+s	entity.other.attribute-name.id.html
+s	entity.other.attribute-name.class.html
+s	entity.other.attribute-name.style.html
+s	entity.other.attribute-name.event.html
+s	variable.language.dollar.js
+s	meta.attribute-with-value.id.html
+s	meta.attribute-with-value.class.html
+s	meta.attribute-with-value.style.html
+s	meta.attribute-with-value.event.html
+s	string.unquoted.html
+s	invalid.illegal.attribute-value.html
+s	meta.tag.script.end.html
+s	support.constant.svelte
+s	string.quoted.double
+s	string.quoted.single
+s	meta.toc-list.id.html
+s	meta.class-name.html
+s	source.css
+s	text.html.embedded.html
+s	source.scss.embedded.html
+s	source.sass.embedded.html
+s	source.less.embedded.html
+s	source.stylus.embedded.html
+s	source.postcss.embedded.html
+s	source.ts.embedded.html
+s	source.coffee.embedded.html
+s	source.livescript.embedded.html
+r	
+r	(<\?)(xml)
+r	(<)((?i:style))(?=[^[^\t\n\f /<>]])
+r	(<)((?i:script))(?=[^[^\t\n\f /<>]])
+r	(</?)((?i:body|head|html)(?=[^[^\t\n\f /<>]]))
+r	(</?)((?ix:⏎  address|applet|article|aside|blockquote|center|dd|dir|div|dl|dt|figcaption|figure|footer|frame|frameset|h1|h2|h3|h4|h5|h6|header|iframe|menu|nav|noframes|object|ol|p|pre|section|ul⏎)(?=[^[^\t\n\f /<>]]))
+r	(</?)((?i:hr)(?=[^[^\t\n\f /<>]]))
+r	(</?)((?i:form|fieldset)(?=[^[^\t\n\f /<>]]))
+r	(</?)((?ix:⏎  abbr|acronym|area|audio|b|base|basefont|bdi|bdo|big|br|canvas|caption|cite|code|del|details|dfn|dialog|em|font|head|html|i|img|ins|isindex|kbd|li|link|map|mark|menu|menuitem|meta|noscript|param|picture|q|rp|rt|rtc|ruby|s|samp|script|small|source|span|strike|strong|style|sub|summary|sup|time|title|track|tt|u|var|video|wbr⏎)(?=[^[^\t\n\f /<>]]))
+r	(</?)((?ix:⏎  button|datalist|input|label|legend|meter|optgroup|option|output|progress|select|template|textarea⏎)(?=[^[^\t\n\f /<>]]))
+r	(</?)((?i:a)(?=[^[^\t\n\f /<>]]))
+r	(</?)((?i:col|colgroup|table|tbody|td|tfoot|th|thead|tr)(?=[^[^\t\n\f /<>]]))
+r	</?(?=[A-Za-z][^\t\n\f /<>]*?-)
+r	</?(?=[A-Za-z])
+r	<>
+r	\{@(html|debug)
+r	(\{)(#each)\b
+r	(\{)(\/each)\b
+r	(\{)(#if|\/if|:else(?:\s+if)?)\b
+r	(\{)(#await)\b
+r	(\{)(\/await|:then|:catch)\b
+r	(\{)(#key|\/key)\b
+r	(<!--)(-?>)?
+r	(<!\[)(CDATA)(\[)
+r	(<!)(DOCTYPE)
+r	\?>
+r	>
+r	(?=[^[^\t\n\f /<>]])
+r	(?x:⏎  # https://html.spec.whatwg.org/multipage/custom-elements.html#custom-elements-core-concepts⏎    [-_a-z0-9\x{00B7}]⏎  | \\\.⏎  | [\x{00C0}-\x{00D6}]⏎  | [\x{00D8}-\x{00F6}]⏎  | [\x{00F8}-\x{02FF}]⏎  | [\x{0300}-\x{037D}]⏎  | [\x{037F}-\x{1FFF}]⏎  | [\x{200C}-\x{200D}]⏎  | [\x{203F}-\x{2040}]⏎  | [\x{2070}-\x{218F}]⏎  | [\x{2C00}-\x{2FEF}]⏎  | [\x{3001}-\x{D7FF}]⏎  | [\x{F900}-\x{FDCF}]⏎  | [\x{FDF0}-\x{FFFD}]⏎  | [\x{10000}-\x{EFFFF}]⏎)+
+r	[^\t\n\f /<>]
+r	(&#[xX])\h+(;)
+r	(&#)[0-9]+(;)
+r	(&)[a-zA-Z0-9]+(;)
+r	\}
+r	(?i)\bas\b
+r	(\b[_$\p{L}\p{Nl}][_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]*\b)\s+
+r	(,)\s*(\b[_$\p{L}\p{Nl}][_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]*\b)?
+r	(?i)\b(then|catch)\b
+r	(<!-)?(--\s*>)
+r	<!--(?!-?>)|--!>
+r	]]>
+r	\[
+r	(?:PUBLIC|SYSTEM)\b
+r	[A-Za-z][^\t\n\f /<>]*
+r	(?=[^[\t\n\f =/>]])
+r	"
+r	'
+r	(?=\S)
+r	/?>
+r	\{
+r	\]
+r	=
+r	(?=[\t\n\f =/>])
+r	["'`<]
+r	(?i)\btype\b
+r	(?i)\blang\b
+r	/>
+r	(?i)(</)(style)(>)
+r	(?i)(?=(?:-->\s*)?</style)
+r	(?=(?i)(?=(?:-->\s*)?</style))
+r	<!--
+r	(?i:(?=(?:-->\s*)?</script))
+r	(?=(?i:(?=(?:-->\s*)?</script)))
+r	(?i)\b(on|bind|class)(:)([A-z0-9_-]+)\b
+r	(?i)\b(in|out|transition|animate|use)(:)([A-z0-9_-]+)\b
+r	(?i)\b(let)(:)([A-z0-9_-]+)\b
+r	\bid\b
+r	\bclass\b
+r	\bstyle\b
+r	(?x)\bon(⏎  abort|autocomplete|autocompleteerror|auxclick|blur|cancel|canplay⏎  |canplaythrough|change|click|close|contextmenu|cuechange|dblclick|drag⏎  |dragend|dragenter|dragexit|dragleave|dragover|dragstart|drop⏎  |durationchange|emptied|ended|error|focus|input|invalid|keydown⏎  |keypress|keyup|load|loadeddata|loadedmetadata|loadstart|mousedown⏎  |mouseenter|mouseleave|mousemove|mouseout|mouseover|mouseup|mousewheel⏎  |pause|play|playing|progress|ratechange|reset|resize|scroll|seeked⏎  |seeking|select|show|sort|stalled|submit|suspend|timeupdate|toggle⏎  |volumechange|waiting⏎)\b
+r	\$\$(restProps|props)
+r	(?=[^\t\n\f =>])
+r	-->
+r	(?i:(</)(script))
+r	(?=[\t\n\f ]|/?>)
+r	(\|)(([A-z0-9_-]+))?
+r	(?i)(?=text/scss(?!{unquoted_attribute_value})|\'text/scss\'|"text/scss")
+r	(?i)(?=text/sass(?!{unquoted_attribute_value})|\'text/sass\'|"text/sass")
+r	(?i)(?=text/less(?!{unquoted_attribute_value})|\'text/less\'|"text/less")
+r	(?i)(?=text/stylus(?!{unquoted_attribute_value})|\'text/stylus\'|"text/stylus")
+r	(?i)(?=text/postcss(?!{unquoted_attribute_value})|\'text/postcss\'|"text/postcss")
+r	(?i)(?=scss(?!{unquoted_attribute_value})|\'scss\'|"scss")
+r	(?i)(?=sass(?!{unquoted_attribute_value})|\'sass\'|"sass")
+r	(?i)(?=less(?!{unquoted_attribute_value})|\'less\'|"less")
+r	(?i)(?=stylus(?!{unquoted_attribute_value})|\'stylus\'|"stylus")
+r	(?i)(?=postcss(?!{unquoted_attribute_value})|\'postcss\'|"postcss")
+r	(?i)(?=text/css(?=[\t\n\f ]|/?>)|'text/css'|"text/css")
+r	(?i)(?=>|''|"")
+r	(?i)(?=text/(?:ts|typescript)(?!{unquoted_attribute_value})|\'text/(?:ts|typescript)\'|"text/(?:ts|typescript)")
+r	(?i)(?=text/coffeescript(?!{unquoted_attribute_value})|\'text/coffeescript\'|"text/coffeescript")
+r	(?i)(?=text/livescript(?!{unquoted_attribute_value})|\'text/livescript\'|"text/livescript")
+r	(?i)(?=text/babel(?!{unquoted_attribute_value})|\'text/babel\'|"text/babel")
+r	(?i)(?=(?:ts|typescript)(?!{unquoted_attribute_value})|\'(?:ts|typescript)\'|"(?:ts|typescript)")
+r	(?i)(?=coffeescript(?!{unquoted_attribute_value})|\'coffeescript\'|"coffeescript")
+r	(?i)(?=livescript(?!{unquoted_attribute_value})|\'livescript\'|"livescript")
+r	(?i)(?=babel(?!{unquoted_attribute_value})|\'babel\'|"babel")
+r	(?i)(?=(?ix:⏎  # https://mimesniff.spec.whatwg.org/#javascript-mime-type⏎  (?:application|text)/(?:x-)?(?:java|ecma)script⏎  | text/javascript1\.[0-5]⏎  | text/jscript⏎  | text/livescript⏎)(?=[\t\n\f ]|/?>)|'(?ix:⏎  # https://mimesniff.spec.whatwg.org/#javascript-mime-type⏎  (?:application|text)/(?:x-)?(?:java|ecma)script⏎  | text/javascript1\.[0-5]⏎  | text/jscript⏎  | text/livescript⏎)'|"(?ix:⏎  # https://mimesniff.spec.whatwg.org/#javascript-mime-type⏎  (?:application|text)/(?:x-)?(?:java|ecma)script⏎  | text/javascript1\.[0-5]⏎  | text/jscript⏎  | text/livescript⏎)")
+r	(?i)(?=module(?=[\t\n\f ]|/?>)|'module'|"module")
+r	(?i)(?=text/html(?=[\t\n\f ]|/?>)|'text/html'|"text/html")
+r	(?=")
+r	(?=')
+r	(?i)(?=(?:-->\s*)?</script)
+r	(?=(?i)(?=(?:-->\s*)?</script))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+m	1		1=1;2=2	+7		
+m	2		0=3;1=1;2=4	+8		
+m	3		0=5;1=1;2=6	+9		
+m	4		1=1;2=7	+10		
+m	5		1=1;2=8	+11		
+m	6		1=1;2=8	+12		
+m	7		1=1;2=9	+13		
+m	8		1=1;2=10	+14		
+m	9		1=1;2=11	+15		
+m	10		1=1;2=12	+16		
+m	11		1=1;2=13	+17		
+m	12	1		+18,19		
+m	13	1		+20,21		
+i	22
+m	14	14				
+c						control
+m	15	15		+23		
+m	16		1=15;2=16	+23	24	
+m	17		1=15;2=16	+23		
+m	18		1=15;2=17	+23		
+m	19		1=15;2=18	+23	25	
+m	20	18	1=15;2=18	+23		
+m	21		1=15;2=19	+23		
+c						comment
+m	22		1=20;2=21	+26		
+c						cdata
+m	23		1=1;2=22;3=1	+27		
+c						doctype
+m	24		1=1;2=23	+28,29,30,31		
+c	24					
+m	25	25		<		
+i	32
+i	33
+i	34
+c		3				style-css
+i	35
+m	26	25		=36		
+c		5				script-javascript
+i	37
+m	26	25		=38		
+c	26					
+i	39
+i	40
+c	27					
+i	39
+i	40
+c	27					
+i	41
+i	40
+c	28					
+i	39
+i	40
+c	29					
+i	41
+i	40
+c	30					
+i	41
+i	40
+c	31					
+i	41
+i	40
+c	32					
+i	41
+i	40
+c	33					tag-custom-body
+i	41
+i	40
+c		34				tag-custom-name
+m	27			<		
+m	28					
+m	29	35				
+c	36					tag-other-body
+i	41
+i	40
+c		37				tag-other-name
+m	27			<		
+c						entities
+i	42
+m	30	40	1=38;2=39			
+m	31	41	1=38;2=39			
+m	32	42	1=38;2=39			
+c	43	44				embed-scope
+m	33	45		<		
+i	37:2
+c						
+m	34	16				
+m	35		1=46			
+m	36		1=47;2=46			
+c						
+m	37	18				
+c	48					
+m	38		1=21;2=49	<		
+m	39	21				
+c	50	51				
+m	40	25		<		
+c	52					doctype-meta
+m	26	25		<		
+c						doctype-content
+m	41	53		=43		
+i	33
+i	34
+i	44
+c						doctype-content-type
+m	42	54		<		
+i	44
+c						doctype-name
+m	43	55		<		
+i	44
+c						tag-generic-attribute
+m	44			+45,46,47		
+c						string-double-quoted
+m	45	56		+48		
+c						string-single-quoted
+m	46	56		+49		
+c						style-common
+i	50
+i	51
+i	40
+i	52
+c						
+i	53
+m	47			+54,10:2	55	
+c						script-common
+i	56
+i	57
+i	40
+i	52
+c						
+i	58
+m	47			+59,133:2	60	
+c						tag-end
+m	26	25		<		
+c						tag-attributes
+i	42
+i	61
+i	62
+i	63
+i	64
+i	65
+i	66
+i	67
+i	32
+c						tag-end-maybe-self-closing
+m	48	25		<		
+c						push-interpolation
+m	49	15		+23	68	
+c	57,58					
+m	50	59		<		
+i	4
+c						else-pop
+m	47			<		
+c	60					tag-generic-attribute-meta
+i	69
+c						tag-generic-attribute-equals
+m	51	61		=70		
+i	44
+c	62					tag-generic-attribute-name
+m	52			<		
+m	53	63				
+c	64					
+m	45	65		<		
+i	22
+c	66					
+m	46	65		<		
+i	22
+c						style-lang-attribute
+m	54	60,62		=71		
+m	55	60,62		=72		
+c						style-type-attribute
+m	54	60,62		=73		
+c						tag-end-self-closing
+m	56	25		<		
+c						style-close-tag
+m	57	67	1=1;2=4;3=25	<		
+c		68				
+m	58			<		
+c						
+m	59			<		
+c						script-lang-attribute
+m	54	60,62		=74		
+m	55	60,62		=75		
+c						script-type-attribute
+m	54	60,62		=76		
+c						script-close-tag
+m	60	48,20				
+m	61			=77		
+c		69				
+m	61			<		
+c						
+m	62			<		
+c						svelte-attributes-string
+m	63	73	1=70;2=71;3=72	+46	78	
+c						svelte-attributes-variable
+m	64	73	1=70;2=71;3=46	+46	79	
+c						svelte-attributes-storage
+m	65	73	1=74;2=71;3=46	+46		
+c						tag-id-attribute
+m	66	75		+80,81		
+c						tag-class-attribute
+m	67	76		+82,83		
+c						tag-style-attribute
+m	68	77		+84,85		
+c						tag-event-attribute
+m	69	78		+86,87		
+c						
+m	70	79				
+c						immediately-pop
+m	0			<		
+c						tag-generic-attribute-value
+i	88
+m	45	56		=89		
+m	46	56		=90		
+m	71			=91		
+i	44
+c		3,60				
+m	51	61		=92		
+m	47			=8		
+c		3,60				
+m	51	61		=93		
+m	47			=8		
+c		3,60				
+m	51	61		=94		
+m	47			=8		
+c		5,60				
+m	51	61		=95		
+m	47			=9		
+c		5,60				
+m	51	61		=96		
+m	47			=9		
+c		5,60				
+m	51	61		=97		
+m	47			=9		
+c						
+m	72	48,49				
+m	73		1=1;2=6	=98		
+c						
+i	99
+c						
+i	99
+c	80					tag-id-attribute-meta
+i	69
+c						tag-id-attribute-equals
+m	51	61		=100		
+i	44
+c	81					tag-class-attribute-meta
+i	69
+c						tag-class-attribute-equals
+m	51	61		=101		
+i	44
+c	82					tag-style-attribute-meta
+i	69
+c						tag-style-attribute-equals
+m	51	61		=102		
+i	44
+c	83					tag-event-attribute-meta
+i	69
+c						tag-event-attribute-equals
+m	51	61		=103		
+i	44
+c						set-interpolation
+m	49	15		=23	104	
+c	64					
+m	45	65		<		
+i	22
+c	66					
+m	46	65		<		
+i	22
+c	84					
+m	74			<		
+m	53	85				
+c		3,60				
+i	105
+c		3,60				
+i	106
+c		3,60				
+i	107
+c		5,60				
+i	108
+c		5,60				
+i	109
+c		5,60				
+i	110
+c	86					
+i	39
+i	40
+c						svelte-attribute-modifiers
+m	75	73	1=71;2=87			
+c						tag-id-attribute-value
+i	88
+m	45	56		=111		
+m	46	56		=112		
+m	71			=113		
+i	44
+c						tag-class-attribute-value
+i	88
+m	45	56		=114		
+m	46	56		=115		
+m	71			=116		
+i	44
+c						tag-style-attribute-value
+i	88
+m	45	88,56		+117,10:76	118	
+m	46	89,56		+119,10:76	120	
+i	44
+c						tag-event-attribute-value
+i	88
+m	45	88,56		+121,133:2	122	
+m	46	89,56,83		+123,133:2	124	
+i	44
+c						
+m	70	79				
+c						style-lang-decider-type
+m	76			=125,45,70		
+m	77			=126,45,70		
+m	78			=127,45,70		
+m	79			=128,45,70		
+m	80			=129,45,70		
+m	47			=8,45,70		
+c						style-lang-decider-lang
+m	81			=130,45,70		
+m	82			=131,45,70		
+m	83			=132,45,70		
+m	84			=133,45,70		
+m	85			=134,45,70		
+m	47			=8,45,70		
+c						style-type-decider
+m	86			=8,45,70		
+m	87			=8,45,70		
+m	47			=135,45,70		
+c						script-lang-decider-type
+m	88			=136,45,70		
+m	89			=137,45,70		
+m	90			=138,45,70		
+m	91			=139,45,70		
+m	47			=9,45,70		
+c						script-lang-decider-lang
+m	92			=140,45,70		
+m	93			=141,45,70		
+m	94			=142,45,70		
+m	95			=143,45,70		
+m	47			=9,45,70		
+c						script-type-decider
+m	96			=9,45,70		
+m	97			=9,45,70		
+m	87			=9,45,70		
+m	98			=144,45,70		
+m	47			=145,45,70		
+c	64	90				
+m	45	65		<		
+i	22
+c	66	90				
+m	46	65		<		
+i	22
+c	84,90					
+m	74			<		
+m	53	85				
+c	64	91				
+m	45	65		<		
+i	22
+c	66	91				
+m	46	65		<		
+i	22
+c	84,91					
+m	74			<		
+m	53	85				
+c		92				
+m	45		0=88,65	<		
+c						
+m	99			<		
+c		92				
+m	46		0=89,65	<		
+c						
+m	100			<		
+c		83				
+m	45		0=88,65	<		
+c						
+m	99			<		
+c		83				
+m	46		0=89,65	<		
+c						
+m	100			<		
+c		3				
+i	35
+m	26	25		=146		
+c		3				
+i	35
+m	26	25		=147		
+c		3				
+i	35
+m	26	25		=148		
+c		3				
+i	35
+m	26	25		=149		
+c		3				
+i	35
+m	26	25		=150		
+c		3				
+i	35
+m	26	25		=151		
+c		3				
+i	35
+m	26	25		=152		
+c		3				
+i	35
+m	26	25		=153		
+c		3				
+i	35
+m	26	25		=154		
+c		3				
+i	35
+m	26	25		=155		
+c		3				style-other
+i	35
+m	26	25		=156		
+c		5				
+i	37
+m	26	25		=157		
+c		5				
+i	37
+m	26	25		=158		
+c		5				
+i	37
+m	26	25		=159		
+c		5				
+i	37
+m	26	25		=160		
+c		5				
+i	37
+m	26	25		=161		
+c		5				
+i	37
+m	26	25		=162		
+c		5				
+i	37
+m	26	25		=163		
+c		5				
+i	37
+m	26	25		=164		
+c		5				script-html
+i	37
+m	26	25		=165		
+c		5				script-other
+i	37
+m	26	25		=166		
+c						
+i	53
+m	0			+167,165:2	168	
+c						
+i	53
+m	0			+169,166:2	170	
+c						
+i	53
+m	0			+171,139:2	172	
+c						
+i	53
+m	0			+173,171:2	174	
+c						
+i	53
+m	0			+175,0:2	176	
+c						
+i	53
+m	0			+177,165:2	178	
+c						
+i	53
+m	0			+179,166:2	180	
+c						
+i	53
+m	0			+181,139:2	182	
+c						
+i	53
+m	0			+183,171:2	184	
+c						
+i	53
+m	0			+185,0:2	186	
+c						
+i	53
+c						
+i	58
+m	0			+187,183:2	188	
+c						
+i	58
+m	0			+189,103:2	190	
+c						
+i	58
+m	0			+191,142:2	192	
+c						
+i	58
+m	0			+193,133:2	194	
+c						
+i	58
+m	0			+195,183:2	196	
+c						
+i	58
+m	0			+197,103:2	198	
+c						
+i	58
+m	0			+199,142:2	200	
+c						
+i	58
+m	0			+201,133:2	202	
+c		93				
+i	4
+i	58
+i	2
+c						
+i	58
+c		94				
+m	58			<		
+c						
+m	59			<		
+c		95				
+m	58			<		
+c						
+m	59			<		
+c		96				
+m	58			<		
+c						
+m	59			<		
+c		97				
+m	58			<		
+c						
+m	59			<		
+c		98				
+m	58			<		
+c						
+m	59			<		
+c		94				
+m	58			<		
+c						
+m	59			<		
+c		95				
+m	58			<		
+c						
+m	59			<		
+c		96				
+m	58			<		
+c						
+m	59			<		
+c		97				
+m	58			<		
+c						
+m	59			<		
+c		98				
+m	58			<		
+c						
+m	59			<		
+c		99				
+m	101			<		
+c						
+m	102			<		
+c		100				
+m	101			<		
+c						
+m	102			<		
+c		101				
+m	101			<		
+c						
+m	102			<		
+c		69				
+m	101			<		
+c						
+m	102			<		
+c		99				
+m	101			<		
+c						
+m	102			<		
+c		100				
+m	101			<		
+c						
+m	102			<		
+c		101				
+m	101			<		
+c						
+m	102			<		
+c		69				
+m	101			<		
+c						
+m	102			<		

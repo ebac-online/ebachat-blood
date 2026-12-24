@@ -1,0 +1,441 @@
+/// Requests, downloads, the websocket and timers. A request carries the message its answer comes
+/// back as: `a.get("/users/me", .Boot(.Me))`; the answer is the `Reply` given to `update`.
+namespace eb
+
+/// What came back.
+pub struct Reply {
+    ok: bool = true
+    status: i64 = 200
+    /// The server's error: its id and words, or the network's words.
+    id: str = ""
+    message: str = ""
+    /// The request got lost on the way.
+    lost: bool = false
+    /// Lost after being asked again: the banner says it, not the error bar.
+    unreached: bool = false
+    doc: std.json.Doc = std.json.Doc.new()
+    headers: str = ""
+    /// "GET /users/me".
+    what: str = ""
+    /// The request's id, for progress and cancelling.
+    ask: i64 = 0
+}
+
+pub fn Reply.root(r: Reply) -> Option<std.json.DocNode> from { r } { js.root(r.doc) }
+/// The error as the bar shows it.
+pub fn Reply.words(r: Reply) -> str {
+    if r.status == 0 { return "${r.what}: ${r.message}" }
+    "${r.what}: ${r.message} [${r.id}] (${r.status})"
+}
+/// The server's own words when it had any, for an error shown where it happened.
+pub fn Reply.reason(r: Reply) -> str { if r.status == 0 { r.words() } else { r.message.clone() } }
+
+struct Ask {
+    id: i64
+    method: str
+    path: str
+    body: str
+    /// Asked again after 1 s and 3 s when it got lost.
+    again: bool
+    /// The answer is delivered even when it is an error.
+    both: bool
+    /// Signs the request in place of the session's token, when set.
+    headers: str = ""
+    tries: u32
+    msg: Msg
+}
+struct Later { due: u64, msg: Msg }
+pub struct Going { id: i64, done: i64, total: i64 }
+
+pub struct Net {
+    base: str = ""
+    token: str = ""
+    next: i64 = 1
+    asks: Vec<Ask> = []
+    laters: Vec<Later> = []
+    going: Vec<Going> = []
+    ws: Ws = Ws {}
+}
+
+struct Ws {
+    /// 0 closed, 1 connecting, 2 open.
+    state: u8 = 0
+    id: i64 = 0
+    wanted: bool = false
+    fails: u64 = 0
+    /// When to connect again, ns.
+    retry: u64 = 0
+    heard: u64 = 0
+    pinged: bool = false
+    seq: i64 = 1
+    expected: i64 = 0
+    checked: u64 = 0
+    last_active: u64 = 0
+    /// Said hello at least once.
+    greeted: bool = false
+}
+
+pub fn normalize_server(s: str) -> str {
+    let t = s.trim()
+    while t.ends_with("/") { t = t[0..t.len() - 1].clone() }
+    if t.starts_with("http://") || t.starts_with("https://") { t } else { "https://$t" }
+}
+/// "chat.example.com" of "https://chat.example.com:8065/x".
+pub fn host_of(url: str) -> str {
+    let from: u64 = (url.find("://") catch { std.NotFound { .. } => { return "" } }) + 3
+    let rest = url[from..url.len()].clone()
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == '/' || b == '?' || b == '#' { end = i; break }
+    }
+    rest = rest[0..end].clone()
+    let at = rest.len()
+    let i: u64 = 0
+    let from2: u64 = 0
+    while i < rest.len() { if rest.byte(i) == '@' { from2 = i + 1 }; i += 1 }
+    rest = rest[from2..at].clone()
+    if rest.starts_with("[") {
+        let k = rest.find("]") catch { std.NotFound { .. } => { return "" } }
+        return rest[1..k].clone()
+    }
+    let c = rest.find(":") catch { std.NotFound { .. } => rest.len() }
+    rest[0..c].clone()
+}
+/// Plain http to a machine that is not this one: the password would travel in the open.
+pub fn insecure_server(s: str) -> bool {
+    let n = normalize_server(s)
+    if !n.starts_with("http://") { return false }
+    let h = lower(host_of(n))
+    !(h == "localhost" || h.starts_with("127.") || h == "::1" || h.is_empty())
+}
+
+/// An address of the server's API, or a full one as it is.
+pub fn Net.url(n: Net, path: str) -> str {
+    if path.starts_with("http://") || path.starts_with("https://") { return path.clone() }
+    if path.starts_with("/static/") || path.starts_with("/plugins/") { return "${n.base}$path" }
+    "${n.base}/api/v4$path"
+}
+pub fn Net.auth(n: Net) -> str { if n.token.is_empty() { "" } else { "Authorization: Bearer ${n.token}\r\n" } }
+/// Is this an address of the server itself?
+pub fn Net.own(n: Net, url: str) -> bool { url.starts_with("${n.base}/") }
+
+priv fn App.request(mut a: App, method: str, path: str, body: str, again: bool, both: bool, move m: Msg) -> i64 needs { Io } {
+    let id = a.net.next
+    a.net.next += 1
+    a.net.asks.push(Ask { id, method: method.clone(), path: path.clone(), body: body.clone(), again, both, tries: 0, msg: move m })
+    a.send_ask(a.net.asks.len() - 1)
+    id
+}
+priv fn App.send_ask(mut a: App, i: u64) needs { Io } {
+    let url = a.net.url(a.net.asks[i].path)
+    let headers = if !a.net.asks[i].headers.is_empty() { a.net.asks[i].headers.clone() } else if a.net.own(url) { a.net.auth() } else { "" }
+    if !a.net.asks[i].body.is_empty() { headers.push("Content-Type: application/json\r\n") }
+    eb.native.Sys.http(a.net.asks[i].id, a.net.asks[i].method, url, headers, a.net.asks[i].body, 60000)
+}
+
+/// Asks for something; an error goes to [[App.fail]] and the message is dropped.
+pub fn App.get(mut a: App, path: str, move m: Msg) needs { Io } { let _ = a.request("GET", path, "", true, false, move m) }
+/// The same, but the message comes back in any case: look at `r.ok`.
+pub fn App.get_or(mut a: App, path: str, move m: Msg) needs { Io } { let _ = a.request("GET", path, "", true, true, move m) }
+pub fn App.post(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("POST", path, body, false, false, move m) }
+pub fn App.post_or(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("POST", path, body, false, true, move m) }
+/// Signed in by `headers` of its own; its answer always comes.
+pub fn App.post_as(mut a: App, headers: str, path: str, body: str, move m: Msg) needs { Io } {
+    let id = a.net.next
+    a.net.next += 1
+    a.net.asks.push(Ask { id, method: "POST", path: path.clone(), body: body.clone(), again: false, both: true, headers: headers.clone(), tries: 0, msg: move m })
+    a.send_ask(a.net.asks.len() - 1)
+}
+/// A POST that may safely be sent twice.
+pub fn App.post_again(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("POST", path, body, true, false, move m) }
+pub fn App.post_again_or(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("POST", path, body, true, true, move m) }
+pub fn App.put(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("PUT", path, body, false, false, move m) }
+pub fn App.put_or(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("PUT", path, body, false, true, move m) }
+pub fn App.put_again(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("PUT", path, body, true, false, move m) }
+pub fn App.put_again_or(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("PUT", path, body, true, true, move m) }
+pub fn App.del(mut a: App, path: str, move m: Msg) needs { Io } { let _ = a.request("DELETE", path, "", false, false, move m) }
+pub fn App.del_or(mut a: App, path: str, move m: Msg) needs { Io } { let _ = a.request("DELETE", path, "", false, true, move m) }
+
+pub fn App.patch_or(mut a: App, path: str, body: str, move m: Msg) needs { Io } { let _ = a.request("PATCH", path, body, false, true, move m) }
+
+const BOUND: str = "----ebachat7d1c0f5a"
+
+/// Sends a file as a form: `fields` are the form's other values, `part` the file's own. Answers an id
+/// for `a.percent(id)` and `a.cancel(id)`. The message always comes back.
+pub fn App.send_file(mut a: App, path: str, fields: [(str, str)], part: str, name: str, file: str, move m: Msg) -> i64 needs { Io } {
+    let id = a.net.next
+    a.net.next += 1
+    a.net.asks.push(Ask { id, method: "POST", path: path.clone(), body: "", again: false, both: true, tries: 0, msg: move m })
+    a.net.going.push(Going { id, done: 0, total: 0 })
+    let head: str = ""
+    for f in fields { head.push("--$BOUND\r\nContent-Disposition: form-data; name=\"${f.0}\"\r\n\r\n${f.1}\r\n") }
+    let clean = name.replace("\"", "").replace("\r", "").replace("\n", "")
+    head.push("--$BOUND\r\nContent-Disposition: form-data; name=\"$part\"; filename=\"$clean\"\r\nContent-Type: application/octet-stream\r\n\r\n")
+    let headers = a.net.auth()
+    headers.push("Content-Type: multipart/form-data; boundary=$BOUND\r\n")
+    eb.native.Sys.upload(id, a.net.url(path), headers, head, file, "\r\n--$BOUND--\r\n")
+    id
+}
+/// Saves an address into a file; the message always comes back.
+pub fn App.fetch_file(mut a: App, path: str, file: str, move m: Msg) -> i64 needs { Io } {
+    let id = a.net.next
+    a.net.next += 1
+    a.net.asks.push(Ask { id, method: "GET", path: path.clone(), body: "", again: false, both: true, tries: 0, msg: move m })
+    a.net.going.push(Going { id, done: 0, total: 0 })
+    let url = a.net.url(path)
+    eb.native.Sys.download(id, url, if a.net.own(url) { a.net.auth() } else { "" }, file)
+    id
+}
+/// The system's "Open" dialog. The message comes back with the chosen paths in `r.headers`, one a line; none when it was closed.
+pub fn App.pick_files(mut a: App, u: gx.Ui, many: bool, move m: Msg) needs { Io } {
+    let id = a.net.next
+    a.net.next += 1
+    a.net.asks.push(Ask { id, method: "GET", path: "", body: "", again: false, both: true, tries: 0, msg: move m })
+    eb.native.Sys.pick_files(id, u.host, if many { 1 } else { 0 })
+}
+/// The system's "Save as" dialog in Downloads, for a file called `name`. The message comes back with the path in `r.headers`; "" when it was closed.
+pub fn App.save_as(mut a: App, u: gx.Ui, name: str, move m: Msg) needs { Io } {
+    let id = a.net.next
+    a.net.next += 1
+    a.net.asks.push(Ask { id, method: "GET", path: "", body: "", again: false, both: true, tries: 0, msg: move m })
+    eb.native.Sys.save_as(id, u.host, folder(2), name)
+}
+/// How far an upload or a download has come, 0..100.
+pub fn App.percent(a: App, id: i64) -> u64 {
+    for g in a.net.going { if g.id == id && g.total > 0 { return (g.done * 100 / g.total).to_u64() } }
+    0
+}
+/// Stops a request; its message still comes back, with `ok` false and status 0.
+pub fn App.cancel(a: App, id: i64) needs { Io } {
+    let _ = a.net.next
+    eb.native.Sys.cancel(id)
+}
+
+/// Sends a message back in `ms`.
+pub fn App.later(mut a: App, ms: u64, move m: Msg) needs { Io } {
+    a.net.laters.push(Later { due: ui.WindowHost.now_ns() + ms * 1000000, msg: move m })
+}
+
+/// The next timer whose time has come.
+pub fn Net.due(mut n: Net, now: u64) -> Option<Msg> {
+    for i in 0..n.laters.len() {
+        if n.laters[i].due <= now {
+            let l = n.laters.remove(i) catch { std.NotFound { .. } => { return .None } }
+            return .Some(l.msg)
+        }
+    }
+    .None
+}
+/// When the nearest timer or websocket check is due, 0 when nothing waits.
+pub fn Net.wake(n: Net) -> u64 {
+    let t: u64 = 0
+    for l in n.laters { if t == 0 || l.due < t { t = l.due } }
+    if n.ws.wanted && n.ws.state == 0 && (t == 0 || n.ws.retry < t) { t = n.ws.retry }
+    if n.ws.state == 2 && (t == 0 || n.ws.checked + 5000000000 < t) { t = n.ws.checked + 5000000000 }
+    t
+}
+
+/// A finished request: fills in its answer and gives its message, or nothing when it is asked again
+/// or was given up. (The answer is not returned: a parsed document in a result would borrow the app.)
+pub fn App.answer(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> Option<Msg> needs { Io } {
+    let id = e.f[1]
+    let at = a.net.asks.len()
+    for i in 0..a.net.asks.len() { if a.net.asks[i].id == id { at = i; break } }
+    if at == a.net.asks.len() { return .None }
+    let cancelled = e.f[3] == 12017
+    let lost = e.f[2] == 0 || (e.f[3] != 0 && !cancelled)
+    if lost && !cancelled && a.net.asks[at].again && a.net.asks[at].tries < 2 {
+        a.net.asks[at].tries += 1
+        a.net.laters.push(Later { due: now + (if a.net.asks[at].tries == 1 { 1000000000 } else { 3000000000 }), msg: .Resend(id) })
+        return .None
+    }
+    let q = a.net.asks.remove(at) catch { std.NotFound { .. } => { return .None } }
+    for i in 0..a.net.going.len() { if a.net.going[i].id == id { let _ = a.net.going.remove(i) catch { std.NotFound { .. } => { return .None } }; break } }
+    let path = q.path
+    let cut = path.find("?") catch { std.NotFound { .. } => path.len() }
+    r.status = e.f[2]
+    r.ask = id
+    r.what = "${q.method} ${path[0..cut]}"
+    let head = std.num.min(e.f[4].to_u64(), e.data.len())
+    r.headers = std.text.from_utf8_lossy(e.data[0..head])
+    if head < e.data.len() { js.parse(mut r.doc, e.data[head..e.data.len()]) }
+    r.ok = r.status >= 200 && r.status < 300 && e.f[3] == 0
+    if !r.ok {
+        r.lost = lost && !cancelled
+        r.unreached = r.lost && q.again
+        if r.lost || cancelled {
+            r.status = 0
+            r.message = if cancelled { "cancelled" } else { "network error ${e.f[3]}" }
+        } else {
+            let id2: str = ""
+            let words: str = "request failed"
+            if js.root(r.doc) is .Some(n) {
+                id2 = js.s(n, "id")
+                let w = js.s(n, "message")
+                if !w.is_empty() { words = w }
+            }
+            r.id = id2
+            r.message = words
+        }
+        if !q.both { return .Some(.Failed) }
+    }
+    .Some(q.msg)
+}
+/// Sends a lost request again.
+pub fn App.resend(mut a: App, id: i64) needs { Io } {
+    for i in 0..a.net.asks.len() { if a.net.asks[i].id == id { a.send_ask(i); return } }
+}
+pub fn Net.moved(mut n: Net, e: eb.native.Event) {
+    for i in 0..n.going.len() { if n.going[i].id == e.f[1] { n.going[i].done = e.f[2]; n.going[i].total = e.f[3] } }
+}
+/// A header's value from an answer, "" when there is none.
+pub fn header_of(r: Reply, name: str) -> str {
+    for l in r.headers.lines() {
+        let c = l.find(":") catch { std.NotFound { .. } => { continue } }
+        if lower(l[0..c].clone()) == lower(name) { return l[c + 1..l.len()].trim() }
+    }
+    ""
+}
+
+// ---- The websocket ------------------------------------------------------------------------------
+
+pub fn App.ws_start(mut a: App, now: u64) needs { Io } {
+    a.net.ws = Ws { wanted: true, id: a.net.ws.id }
+    a.ws_connect(now)
+}
+pub fn App.ws_stop(mut a: App) needs { Io } {
+    a.net.ws = Ws { id: a.net.ws.id }
+    eb.native.Sys.ws_close()
+}
+/// Tries again now instead of waiting (the banner's button).
+pub fn App.ws_wake(mut a: App) { if a.net.ws.wanted && a.net.ws.state == 0 { a.net.ws.retry = 1 } }
+priv fn App.ws_connect(mut a: App, now: u64) needs { Io } {
+    a.net.ws.state = 1
+    a.net.ws.id += 1
+    a.net.ws.checked = now
+    // WinHTTP upgrades an http(s) address; it knows no ws(s).
+    eb.native.Sys.ws_open(a.net.ws.id, "${a.net.base}/api/v4/websocket", "")
+}
+/// It closed: `retry` says when it is tried again.
+priv fn App.ws_lost(mut a: App, now: u64) needs { Io } {
+    a.net.ws.state = 0
+    a.net.ws.fails += 1
+    let f = a.net.ws.fails
+    let ms: u64 = if f > 7 { std.num.min(3000 * f * f, 30000) } else { 3000 }
+    a.net.ws.retry = now + (ms + (now / 1000) % 2000) * 1000000
+}
+/// Keeps the connection going; called every turn of the loop. True: it was just found dead.
+pub fn App.ws_tick(mut a: App, now: u64) -> bool needs { Io } {
+    if !a.net.ws.wanted { return false }
+    if a.net.ws.state == 0 {
+        if now >= a.net.ws.retry { a.ws_connect(now) }
+        return false
+    }
+    if a.net.ws.state != 2 || now < a.net.ws.checked + 5000000000 { return false }
+    a.net.ws.checked = now
+    let quiet = now - std.num.min(a.net.ws.heard, now)
+    if quiet >= 60000000000 {
+        eb.native.Sys.ws_close()
+        a.ws_lost(now)
+        return true
+    }
+    if quiet >= 30000000000 && !a.net.ws.pinged {
+        a.net.ws.pinged = true
+        a.ws_say("ping", "{}")
+    }
+    let idle = eb.native.Sys.idle_ms()
+    if idle > 60000 { a.net.ws.last_active = 0 } else if idle >= 0 && (a.net.ws.last_active == 0 || now - a.net.ws.last_active >= 60000000000) {
+        a.net.ws.last_active = now
+        a.ws_say("user_update_active_status", "{\"user_is_active\":true,\"manual\":false}")
+    }
+    false
+}
+pub fn App.ws_say(mut a: App, action: str, data: str) needs { Io } {
+    a.net.ws.seq += 1
+    let _ = eb.native.Sys.ws_send("{\"seq\":${a.net.ws.seq},\"action\":\"$action\",\"data\":$data}")
+}
+/// Something from the websocket. Fills in the event to handle and answers true; its name is in `what`: the server's own,
+/// "closed" when the connection went away, "hello" again after a reconnect with `status` 1.
+pub fn App.ws_came(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> bool needs { Io } {
+    if e.f[1] != a.net.ws.id || !a.net.ws.wanted { return false }
+    if e.f[0] == eb.native.WS_OPEN {
+        a.net.ws.state = 2
+        a.net.ws.fails = 0
+        a.net.ws.heard = now
+        a.net.ws.pinged = false
+        a.net.ws.checked = now
+        a.net.ws.seq = 1
+        a.net.ws.expected = 0
+        a.net.ws.last_active = 0
+        let w = js.obj()
+        w.str("token", a.net.token)
+        let _ = eb.native.Sys.ws_send("{\"seq\":1,\"action\":\"authentication_challenge\",\"data\":${w.done()}}")
+        return false
+    }
+    if e.f[0] == eb.native.WS_CLOSED {
+        if a.net.ws.state == 0 { return false }
+        a.ws_lost(now)
+        r.what = "closed"
+        r.status = a.net.ws.fails.to_i64()
+        r.ask = ((a.net.ws.retry - now) / 1000000).to_i64()
+        r.message = "error ${e.f[2]}"
+        return true
+    }
+    a.net.ws.heard = now
+    a.net.ws.pinged = false
+    js.parse(mut r.doc, e.data)
+    let name: str = ""
+    let gap = false
+    if js.root(r.doc) is .Some(n) {
+        name = js.s(n, "event")
+        if js.has(n, "seq") && !name.is_empty() {
+            let s = js.i(n, "seq")
+            gap = s != a.net.ws.expected
+            a.net.ws.expected = s + 1
+        }
+    }
+    if name.is_empty() { return false }
+    if name == "hello" {
+        r.status = if a.net.ws.greeted { 1 } else { 0 }
+        a.net.ws.greeted = true
+    }
+    if gap {
+        // Something was missed: connect again, and the hello after it brings everything up to date.
+        eb.native.Sys.ws_close()
+        a.ws_lost(now)
+    }
+    r.what = name
+    true
+}
+/// `data[k]` of an event, which the server may send as JSON inside a string.
+pub fn Reply.inner(r: Reply, k: str) -> std.json.Doc {
+    if r.root() is .Some(n) {
+        if js.get(n, "data") is .Some(d) {
+            if js.get(d, k) is .Some(v) {
+                let t: str = if v.as_str() is .Some(s) { s.clone() } else { v.encode() }
+                let d = std.json.Doc.new()
+                js.parse(mut d, t)
+                return d
+            }
+        }
+    }
+    std.json.Doc.new()
+}
+/// A string of the event's data.
+pub fn Reply.data(r: Reply, k: str) -> str {
+    if r.root() is .Some(n) { if js.get(n, "data") is .Some(d) { return js.s(d, k) } }
+    ""
+}
+/// `channel_id`, `team_id` or `user_id` the event was sent for.
+pub fn Reply.cast(r: Reply, k: str) -> str {
+    if r.root() is .Some(n) { if js.get(n, "broadcast") is .Some(d) { return js.s(d, k) } }
+    ""
+}
+
+test "servers and hosts" {
+    assert normalize_server(" chat.ebac.app/ ") == "https://chat.ebac.app"
+    assert host_of("https://u:p@chat.ebac.app:8065/x?y") == "chat.ebac.app"
+    assert host_of("http://[::1]:80/") == "::1"
+    assert insecure_server("http://chat.ebac.app") && !insecure_server("http://localhost:8065") && !insecure_server("chat.ebac.app")
+}

@@ -1,0 +1,496 @@
+s	source.fsharp
+s	keyword.control.directive.fsharp
+s	comment.block.fsharp
+s	comment.block.markdown.fsharp.end
+s	comment.line.double-slash.fsharp
+s	constant.language.unit.fsharp
+s	constant.numeric.float.fsharp
+s	constant.numeric.integer.nativeint.fsharp
+s	constant.other.fsharp
+s	punctuation.definition.string.begin.fsharp
+s	string.quoted.single.fsharp
+s	char.fsharp
+s	variable.other.binding.fsharp
+s	keyword.fsharp
+s	support.function.attribute.fsharp
+s	storage.modifier.fsharp
+s	variable.fsharp
+s	entity.name.section.fsharp
+s	entity.name.type.namespace.fsharp
+s	punctuation.separator.namespace-definition.fsharp
+s	keyword.symbol.fsharp
+s	storage.modifier
+s	keyword.control
+s	keyword.symbol.new
+s	cexpr.fsharp
+s	text.fsharp
+s	fast-capture.comment.line.double-slash.fsharp
+s	string.quoted.literal.fsharp
+s	punctuation.definition.string.end.fsharp
+s	constant.character.string.escape.fsharp
+s	string.quoted.triple.fsharp
+s	string.quoted.double.fsharp
+s	punctuation.separator.string.ignore-eol.fsharp
+s	invalid.illeagal.character.string.fsharp
+s	binding.fsharp
+s	abstract.definition.fsharp
+s	variable.parameter.fsharp
+s	entity.name.type.fsharp
+s	punctuation.separator.namespace-reference.fsharp
+s	namespace.open.fsharp
+s	namespace.alias.fsharp
+s	function.anonymous
+s	keyword.symbol.arrow.fsharp
+s	du_declaration.fsharp
+s	record.fsharp
+s	keyword.format.specifier.fsharp
+s	entity.name.type.format.specifier.fsharp
+r	
+r	\s?(#if|#elif|#elseif|#else|#endif|#light|#nowarn)
+r	(\(\*(?!\)))
+r	(\*\))
+r	//.*(?m:$)
+r	\(\)
+r	\b-?[0-9][0-9_]*((\.([0-9][0-9_]*([eE][+-]??[0-9][0-9_]*)?)?)|([eE][+-]??[0-9][0-9_]*))
+r	\b(-?((0(x|X)[0-9a-fA-F][0-9a-fA-F_]*)|(0(o|O)[0-7][0-7_]*)|(0(b|B)[01][01_]*)|([0-9][0-9_]*)))
+r	\b(true|false|null|unit|void)\b
+r	(?=[^\\])(@")
+r	(?=[^\\])(""")
+r	(?=[^\\])(")
+r	('\\?.')
+r	(``)([^`]*)(``)
+r	\b(let mutable|static let mutable|static let|let inline|let|member val|static member inline|static member|default|member|override|let!)(\s+rec|mutable)?(\s+\[\<.*\>\])?\s*(private|internal|public)?\s+(\[[^-=]*\]|[_\p{L}]([_\p{L}0-9\._]+)*|``[_\p{L}]([_\p{L}0-9\._`\s]+|(?<=,)\s)*)?
+r	(?<=with|and)\s*\b((get|set)\s*(?=\())(\[[^-=]*\]|[_\p{L}]([_\p{L}0-9\._]+)*|``[_\p{L}]([_\p{L}0-9\._`\s]+|(?<=,)\s)*)?
+r	\b(static val mutable|val mutable|val)(\s+rec|mutable)?(\s+\[\<.*\>\])?\s*(private|internal|public)?\s+(\[[^-=]*\]|[_\p{L}]([_\p{L}0-9,\._]+)*|``[_\p{L}]([_\p{L}0-9,\._`\s]+|(?<=,)\s)*)?
+r	\b(new)\b\s+(\()
+r	\b(abstract)\s+(member)?(\s+\[\<.*\>\])?\s*([_\p{L}0-9,\._`\s]+)(:)
+r	\[\<
+r	\b(namespace global)|\b(namespace|module)\s*(public|internal|private|rec)?\s+([\p{L}][\p{L}0-9'_. ]*)
+r	\b(open)\s+([\p{L}][\p{L}0-9'_]*)(?=(\.[A-Z][\p{L}0-9_]*)*)
+r	^\s*(module)\s+([A-Z][\p{L}0-9'_]*)\s*(=)\s*([A-Z][\p{L}0-9'_]*)
+r	\b(fun)\b
+r	\b(of)\b
+r	(\{)
+r	\b(type)[\s]+(private|internal|public)?\s*
+r	(\()
+r	\b(private|public|internal)\b
+r	\b(private|to|public|internal|function|class|exception|delegate|of|as|begin|end|inherit|let!|interface|abstract|enum|member|and|when|or|use|use\!|struct|mutable|assert|base|done|downcast|downto|extern|fixed|global|lazy|upcast|not)(?!')\b
+r	\b(match|yield|yield!|with|if|then|else|elif|for|in|return!|return|try|finally|while|do)(?!')\b
+r	\b(new)\b
+r	(&&&|\|\|\||\^\^\^|~~~|<<<|>>>|\|>|\->|\<\-|:>|:\?>|:|\[|\]|\;|<>|=|@|\|\||&&|{|}|\||_|\.\.|\,|\+|\-|\*|\/|\^|\!|\>|\>\=|\>\>|\<|\<\=|\(|\)|\<\<)
+r	\b(async|seq|promise|task|maybe|asyncMaybe|controller|scope|application|pipeline)\s*\{
+r	\\
+r	//
+r	(")(?!")
+r	"(")
+r	(""")
+r	(")
+r	\\(?m:$)[ \t]*
+r	\\([\\''ntbr]|x[a-fA-F0-9]{2}|u[a-fA-F0-9]{4}|u[a-fA-F0-9]{8})
+r	\\(?![\\''ntbr]|x[a-fA-F0-9]{2}|u[a-fA-F0-9]{4}|u[a-fA-F0-9]{8}).
+r	\s*(with\b|=|\n+=|(?<=\=))
+r	\s*(=|\n+=|(?<=\=))
+r	\n(?m:$)
+r	(\))
+r	\s*(with)\b|=|(?m:$)
+r	(\?{0,1})([\p{L}0-9'`^._ ]+)\s*(:)((?!with\b)\b([\w0-9'`^._ ]+)){0,1}
+r	(?!with|get|set\b)\b([\w0-9'`^._]+)
+r	\>\]|\]
+r	(\s?=|\s|(?m:$))
+r	(\.)([A-Z][\p{L}0-9'_]*)
+r	(\s|(?m:$))
+r	(\.)([\p{L}][\p{L}0-9'_]*)
+r	(->)
+r	(?m:$)|(\|)
+r	([\p{L}0-9'`<>^._]+|``[\p{L}0-9' <>^._]+``)\s*(:)\s*([\p{L}0-9'`<>^._]+|``[\p{L}0-9' <>^._]+``)
+r	(``([\p{L}0-9'^._ ]+)``|[\p{L}0-9'`^._]+)
+r	(?<=\})
+r	(((mutable)\s[\p{L}]+)|[\p{L}0-9'`<>^._]*)\s*((?<!:):(?!:))\s*
+r	\s*((with)|((as)\s+([\p{L}0-9']+))|(=)|[\n=]|(\(\)))
+r	([\p{L}0-9'^._]+|``[\p{L}0-9'`^:,._ ]+``)
+r	(<)
+r	\s*(private|internal|public)
+r	(%0?-?(\d+)?((a|t)|(\.\d+)?(f|F|e|E|g|G|M)|(b|c|s|d|i|x|X|o|u)|(s|b|O)|(\+?A)))
+r	(:)\s*(\()\s*(static member|member)
+r	(:)\s*(\()
+r	(:)\s*(\^[\p{L}0-9'._]+)\s*(when)
+r	(:)\s*([?\p{L}0-9'`^._ ]+)
+r	(->)\s*(\()?\s*([?\p{L}0-9'`^._ ]+)*
+r	(\*)\s*(\()
+r	(\*)(\s*([?\p{L}0-9'`^._ ]+))*
+r	(<+(?![[:space:]]*\)))
+r	({)
+r	\s*(->)\s*([\p{L}0-9'`^._ ]+)(<)
+r	\s*(->)\s*(?!with|get|set\b)\b([\w0-9'`^._]+)
+r	(\?{0,1})([\p{L}0-9'`^._ ]+)\s*(:)(\s*([?\p{L}0-9'`^._ ]+)(<))
+r	\s*(?=(->))
+r	(\?{0,1})(``[\p{L}0-9'`^:,._ ]+``|(?!private\b)\b[\w\p{L}0-9'`<>^._ ]+)
+r	(\{\|)
+r	(?m:$)|(;|\})
+r	([\p{L}0-9'`^_ ]+)
+r	((?<!:)>)
+r	(('|\^)``[\p{L}0-9`^:,._ ]+``|('|\^)[\p{L}0-9`^:._]+)
+r	\b(interface|with|abstract|and|when|or|not|struct|equality|comparison|unmanaged|delegate|enum)\b
+r	([\w0-9'`^._]+)
+r	\s*(?=(=)|[\n=]|(\(\))|(as))
+r	(\^[\p{L}0-9'._]+)
+r	\b(and|when|or)\b
+r	(static member|member)\s*([\p{L}0-9'`<>^._]+|``[\p{L}0-9' <>^._]+``)\s*(:)
+r	(\))\s*((?=,)|(?=\=))
+r	(\)\s*(([?\p{L}0-9'`^._ ]*)))
+r	(?=:)
+r	([\p{L}0-9'^._]+)
+r	(\(|\))
+r	(\)\s*(([?\p{L}0-9'`^._ ]+))+)
+r	(?==)|(?=\))
+r	((?<!:)>|\))
+r	(})
+r	(>)
+r	([\p{L}0-9'`^._ ]+)
+r	(\?{0,1})([\p{L}0-9'`^._]+|``[\p{L}0-9'`^:,._ ]+``)\s*(:{0,1})(\s*([?\p{L}0-9'`<>._ ]+)){0,1}
+r	(\|\})
+r	[\p{L}0-9'`^_ ]+(:)
+r	(static member|member|new)
+r	(([?\p{L}0-9'`^._ ]+))+
+r	\b(private|to|public|internal|function|yield!|yield|class|exception|match|delegate|of|new|in|as|if|then|else|elif|for|begin|end|inherit|do|let\!|return\!|return|interface|with|abstract|enum|member|try|finally|and|when|or|use|use\!|struct|while|mutable|assert|base|done|downcast|downto|extern|fixed|global|lazy|upcast|not)(?!')\b
+r	:
+r	(('|\^)[\p{L}0-9'._]+)
+r	(?!when|and|or\b)\b([\w0-9'`^._]+)
+r	(\|)
+r	[\p{L}0-9'`^_ ]+(=)([\p{L}0-9'`^_ ]+)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+c						compiler_directives
+m	1	1				
+c						comments
+m	2		1=2	+21		
+m	3	3	1=2			
+m	4	4				
+c						constants
+m	5	5				
+m	6	6				
+m	7	7				
+m	8	8				
+c						strings
+m	9		1=9	+22		
+m	10		1=9	+23		
+m	11		1=9	+24		
+c						chars
+m	12	11	1=10			
+c						double_tick
+m	13	12	1=10;2=12;3=10			
+c						definition
+m	14		1=13;2=13;3=14;4=15;5=16	+25		
+m	15		4=16	+26		
+m	16		1=13;2=13;3=14;4=15;5=16	+27		
+m	17		1=13;2=13	+28		
+c						abstract_definition
+m	18		1=13;2=13;3=14;5=13	+29		
+c						attributes
+m	19			+30		
+c						modules
+m	20		1=13;2=13;3=15;4=17	+31		
+m	21		1=13;2=17	+32		
+m	22		1=13;2=18;3=19;4=17	+33		
+c						anonymous_functions
+m	23		1=13	+34		
+c						du_declaration
+m	24		1=13	+35		
+c						record_declaration
+m	25		1=20	+36		
+c						records
+m	26		1=13;2=15	+37		
+c						strp_inlined
+m	27		1=20	+38		
+c						keywords
+m	28	21				
+m	29	13				
+m	30	22				
+m	31	23				
+m	32	20				
+c						cexprs
+m	33	24	0=13			
+c						text
+m	34	25				
+c	2					
+m	3		1=2	<		
+m	35	26				
+i	4
+c	27					
+m	36		1=28	<		
+m	37	29				
+c	30					
+m	38		1=28	<		
+i	39
+c	31					
+m	39		1=28	<		
+m	40	32				
+m	41	29				
+m	42	33				
+i	39
+c	34					
+m	43		1=13	<		
+i	40
+c	34					
+m	44		1=13	<		
+i	40
+c	34					
+m	45			<		
+i	40
+c	34					
+m	46		1=13	<		
+i	40
+c	35					
+m	47		1=13	<		
+i	4
+i	41
+m	48		1=20;2=36;3=20;4=37			
+m	49		1=37			
+i	18
+c	14					
+m	50			<		
+i	2
+c	17					
+m	51		1=20	<		
+m	52	17	1=38;2=17			
+c	39					
+m	53			<		
+m	54	17	1=38;2=17			
+i	4
+c	40					
+m	53			<		
+m	52	17	1=38;2=17			
+c	41					
+m	55		1=42	<		
+i	4
+m	27		1=42	+42		
+i	43
+c	43					
+m	56		1=20	<		
+i	4
+m	57		1=36;2=20;3=37			
+m	58		1=37			
+i	44
+i	18
+c						
+m	59			<		
+i	4
+m	60		3=13;4=20	+45		
+i	3
+i	5
+i	6
+i	7
+i	8
+i	9
+i	11
+i	13
+i	18
+i	19
+i	20
+c	44					
+m	61		2=13;3=13;4=13;5=36;6=20;7=5	<		
+i	4
+i	11
+m	62		1=37			
+m	63		1=13	+46		
+m	64		1=20			
+m	27		1=20	+47		
+i	18
+c						
+m	46		1=20	<		
+i	48
+c						string_formatter
+m	65	46	1=45			
+c						common_binding_definition
+i	4
+i	11
+m	66		1=20;2=20;3=13	+49		
+m	67		1=20;2=20	+50		
+m	68		1=20;2=37;3=13	+51		
+m	69		1=20;2=37			
+m	70		1=20;2=20;3=37			
+m	71		1=20;2=20	+52		
+m	72		1=20;2=37	+53		
+m	73		1=20	+54		
+i	44
+m	74		1=20	+55		
+i	9
+i	43
+i	18
+c						common_declaration
+m	75		1=20;2=37;3=20	+56		
+m	76		1=20;2=37			
+i	44
+m	77		1=20;2=36;3=20;4=20;5=37	+57		
+c						
+m	78			<		
+i	58
+c						variables
+m	5	5				
+m	79		1=20;2=36			
+c						anonymous_record_declaration
+m	80		1=20	+59		
+c						
+m	81		1=20	<		
+i	4
+m	82		1=37			
+i	18
+c						
+m	83		1=13	<		
+m	84		1=37			
+m	85	13				
+m	27		1=20	+60		
+m	86		1=37			
+i	18
+c						
+m	87			<		
+i	58
+c						strp_inlined_body
+i	4
+i	13
+m	88		1=37			
+m	89	13				
+m	27		1=20	+61		
+m	90		1=13;2=16;3=20			
+i	3
+i	5
+i	6
+i	7
+i	8
+i	18
+i	20
+i	9
+i	11
+i	18
+i	19
+i	20
+c						
+m	91		1=20	<		
+m	88		1=37			
+i	43
+i	18
+c						
+m	92		1=20;2=37	<		
+i	62
+c						
+m	93			<		
+m	89	13				
+m	94		1=37			
+m	95	20				
+c						
+m	96		1=20;2=37	<		
+i	62
+c						
+m	97			<		
+i	62
+c						
+m	98		1=20	<		
+i	63
+c						
+m	99		1=20	<		
+i	64
+c						
+m	100		1=20	<		
+m	101		1=37			
+i	18
+c						
+m	100		1=20	<		
+m	101		1=37			
+i	18
+c						member_declaration
+i	4
+i	41
+m	66		1=20;2=20;3=13	+65		
+m	88		1=37			
+m	89	13				
+m	95	20				
+m	102		1=20;2=36;3=20;4=37			
+i	18
+c						
+m	103		1=20	<		
+m	104		1=20			
+m	82		1=37			
+i	44
+i	18
+c						
+m	46		1=20	<		
+m	105		1=13			
+i	40
+c						
+m	46		1=20	<		
+i	48
+c						tuple_signature
+m	106		1=37			
+m	27		1=20	+66		
+i	18
+c						generic_declaration
+m	66		1=20;2=20;3=13	+67		
+m	107	13				
+m	108	13				
+i	5
+m	109		1=37			
+m	63		1=20	+68		
+m	27		1=20	+69		
+m	110		1=37			
+m	111		1=20			
+i	18
+c						record_signature
+m	112		1=20;2=36			
+m	74		1=20	+70		
+i	18
+c						
+m	91		1=20	<		
+m	27		1=20	+71		
+m	88		1=37			
+i	43
+i	18
+c						
+m	46		1=20	<		
+m	106		1=37			
+i	62
+c						
+m	46		1=20	<		
+m	27		1=20	+72		
+m	109		1=37			
+i	43
+i	18
+c						
+m	100		1=20	<		
+m	109		1=37			
+i	62
+i	63
+c						
+m	46		1=20	<		
+m	106		1=37			
+i	62
+c						
+m	99		1=20	<		
+m	112		1=20;2=36			
+i	64
+c						
+m	46		1=20	<		
+i	58
+c						
+m	46		1=20	<		
+i	58

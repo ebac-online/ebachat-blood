@@ -1,0 +1,736 @@
+/// The Threads view: the followed threads (all, or the unread ones), the open one beside them, and
+/// what the server tells about threads. Ported from `src/chat/threads.rs`.
+namespace eb.threads
+
+pub const PAGE: u64 = 25
+const LIST_MIN: f32 = 280.0
+const PANE_MIN: f32 = 320.0
+const GROUP: u8 = 31
+/// Before every thread, after every thread.
+const NEVER: i64 = 9223372036854775807
+const EVER: i64 = -9223372036854775807
+
+/// How far down a tab's list is loaded.
+@derive(Copy)
+struct Pages {
+    /// The oldest last reply that came.
+    since: i64 = NEVER
+    done: bool = false
+    loading: bool = false
+}
+
+pub struct State {
+    all: Pages = Pages {}
+    unread: Pages = Pages {}
+    /// The list is asked for again in a second, its end looked at in a moment.
+    refresh: bool = false
+    looking: bool = false
+    /// The open thread was marked unread by hand: it stays so until it is opened again.
+    unread_by_hand: str = ""
+}
+pub enum Msg {
+    Loaded(str)
+    /// A further page: team, the Unreads tab's.
+    More(str, bool)
+    Refresh
+    /// The list's end is near; the same once the list is laid out.
+    NearEnd
+    Look
+    Read
+    /// The thread to mark unread came.
+    Newest(str)
+    MarkedUnread
+    Tab(bool)
+    AskReadAll
+    ReadAll
+    AllRead
+    Select(str)
+    Open(str)
+    Menu(str)
+    Permalink(str)
+    Face(str)
+    Channel(str)
+    Follow(str)
+    Back
+    Autoscroll
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Loaded(team) => {
+            if a.threads_team != team { return }
+            a.threads_loading = false
+            if !r.ok { a.fail(mut u, r); return }
+            let .Some(n) = r.root() else { return }
+            a.threads_unread = eb.js.i(n, "total_unread_threads")
+            a.threads_mentions = eb.js.i(n, "total_unread_mentions")
+            a.threads_urgent = eb.js.i(n, "total_unread_urgent_mentions")
+            let page = threads_in(n)
+            page_end(mut a.s.threads.all, page)
+            a.take_threads(mut u, page, true)
+            // One that came unread while it was open.
+            if a.active { a.read_open_thread(mut u) }
+        }
+        .More(team, tab) => {
+            let p = if tab { a.s.threads.unread } else { a.s.threads.all }
+            // The team changed and the list began anew meanwhile.
+            if a.threads_team != team || !p.loading { return }
+            p.loading = false
+            let page: Vec<eb.UserThread> = []
+            if r.ok { if r.root() is .Some(n) { page = threads_in(n) }; page_end(mut p, page) }
+            if tab { a.s.threads.unread = p } else { a.s.threads.all = p }
+            if r.ok { a.take_threads(mut u, page, false) } else { a.fail(mut u, r) }
+        }
+        .Refresh => { a.s.threads.refresh = false; a.load_threads(mut u) }
+        .NearEnd => a.more_threads_soon(mut u)
+        .Look => { a.s.threads.looking = false; if a.view == .Threads { a.more_threads_if_near_end(mut u) } }
+        // The list may still hold a thread unfollowed elsewhere: nothing to read there (404).
+        .Read => if !r.ok && r.status != 404 { a.fail(mut u, r) }
+        .Newest(id) => {
+            let at: i64 = -1
+            let newest = ""
+            if r.root() is .Some(n) { for p in eb.PostList.read(n).posts { if p.create_at > at { at = p.create_at; newest = p.id.clone() } } }
+            if eb.is_id(newest) { a.post("/users/me/teams/${a.team_id}/threads/$id/set_unread/$newest", "{}", .Threads(.MarkedUnread)) }
+        }
+        .MarkedUnread => a.threads_changed(mut u)
+        .Tab(unread) => {
+            a.threads_unread_tab = unread
+            u.scroll_to(eb.Scroller.Threads.key(), 0.0)
+            a.more_threads_soon(mut u)
+        }
+        .AskReadAll => {
+            let body = a.tr("All your threads will be marked as read, with unread and mention badges cleared. Do you want to continue?").to_owned()
+            a.ask(mut u, "Mark all your threads as read", body, "Mark all as read", .Threads(.ReadAll))
+        }
+        .ReadAll => {
+            if a.threads_unread_tab && a.rhs is .Thread(_) { a.rhs = .None }
+            a.put_again("/users/me/teams/${a.team_id}/threads/read", "{}", .Threads(.AllRead))
+        }
+        .AllRead => a.load_threads(mut u)
+        .Select(id) => a.select_thread(mut u, id)
+        .Open(id) => a.open_thread(mut u, id)
+        .Menu(id) => a.menu_here(mut u, .Thread(id))
+        .Permalink(id) => a.open_permalink(mut u, id)
+        .Face(uid) => { let at = (u.mx / u.scale, u.my / u.scale); a.open_profile(mut u, uid, at) }
+        .Channel(id) => a.open_channel(mut u, id)
+        .Follow(root) => a.toggle_follow(mut u, root)
+        .Back => if a.rhs_window { a.back_to_results(mut u) } else { a.rhs = .None }
+        .Autoscroll => { let at = (u.mx / u.scale, u.my / u.scale); a.toggle_autoscroll(mut u, .Threads, at) }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- What is on screen --------------------------------------------------------------------------
+
+/// The channel's messages are on screen: Threads and Drafts keep the open channel behind them.
+pub fn eb.App.shows_channel(a: eb.App, ch: str) -> bool { a.view == .Channel && !a.rhs_window && !ch.is_empty() && a.channel_id == ch }
+/// A post of this channel changes nothing on screen but the channel list.
+pub fn eb.App.post_off_screen(a: eb.App, ch: str) -> bool {
+    a.view == .Channel && !a.rhs_window && !a.shows_channel(ch) && match a.rhs { .None | .Info | .Members => true, _ => false }
+}
+/// Threads has its own open thread: going there or away closes the one on the right.
+pub fn eb.App.set_view(mut a: eb.App, mut u: gx.Ui, view_: eb.View) needs { eb.Io } {
+    if (view_ == .Threads || a.view == .Threads) && a.rhs is .Thread(_) { a.rhs = .None; a.rhs_expanded = false }
+    a.view = view_
+    u.dirty = true
+}
+/// The thread stands beside the Threads list, not on the right.
+pub fn eb.App.thread_pane(a: eb.App) -> bool { a.view == .Threads && a.rhs is .Thread(_) && !a.mobile() }
+pub fn eb.App.threads_list_w(a: eb.App) -> f32 {
+    std.num.min(if a.session.threads_width > 0.0 { a.session.threads_width } else if a.vw > 1200.0 { 400.0 } else { 350.0 }, a.threads_list_max())
+}
+/// Leaves the thread its least width.
+pub fn eb.App.threads_list_max(a: eb.App) -> f32 {
+    let beside = !a.thread_pane() && !(a.rhs is .None) && !a.rhs_over() && !a.rhs_expanded
+    std.num.max(a.vw - a.teambar_w() - a.lhs_w() - (if beside { a.rhs_w() } else { 0.0 }) - PANE_MIN, LIST_MIN)
+}
+
+// ---- Loading ------------------------------------------------------------------------------------
+
+priv fn threads_in(n: std.json.DocNode) -> Vec<eb.UserThread> {
+    let v: Vec<eb.UserThread> = []
+    let .Some(list) = eb.js.get(n, "threads") else { return v }
+    if !list.is_array() { return v }
+    let it = list.elems()
+    while it.next(list) is .Some(e) { let t = eb.UserThread.read(e); if eb.is_id(t.id) { v.push(t) } }
+    v
+}
+fn page_end(mut p: Pages, page: [eb.UserThread]) {
+    for t in page { p.since = std.num.min(p.since, t.last_reply_at) }
+    if page.len < PAGE { p.done = true }
+}
+/// The threads kept from the last start were a first page.
+pub fn eb.App.threads_restored(mut a: eb.App) {
+    a.s.threads.all = Pages {}
+    a.s.threads.unread = Pages {}
+    page_end(mut a.s.threads.all, a.threads)
+}
+/// From when on a tab's list has no holes: older threads came by an event or with the other tab.
+/// The Unreads tab reaches as far as either list does.
+priv fn State.since(s: State, unread: bool) -> i64 {
+    let all = if s.all.done { EVER } else { s.all.since }
+    if unread { std.num.min(all, if s.unread.done { EVER } else { s.unread.since }) } else { all }
+}
+fn unread_one(t: eb.UserThread) -> bool { t.unread_replies > 0 || t.unread_mentions > 0 }
+priv fn eb.App.shows_thread(a: eb.App, t: eb.UserThread, since: i64) -> bool { t.last_reply_at >= since && (!a.threads_unread_tab || unread_one(t)) }
+/// The ids of the list as it shows.
+priv fn eb.App.shown_threads(a: eb.App) -> Vec<str> {
+    let since = a.s.threads.since(a.threads_unread_tab)
+    let v: Vec<str> = []
+    for t in a.threads { if a.shows_thread(t, since) { v.push(t.id.clone()) } }
+    v
+}
+
+pub fn eb.App.load_threads(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let team = a.team_id.clone()
+    if team.is_empty() { return }
+    if a.threads_team != team {
+        a.threads.clear()
+        a.s.threads.all = Pages {}
+        a.s.threads.unread = Pages {}
+        a.threads_unread = 0
+        a.threads_mentions = 0
+        a.threads_urgent = 0
+        a.threads_team = team.clone()
+    }
+    a.threads_loading = true
+    a.get_or("/users/me/teams/$team/threads?extended=true&per_page=$PAGE", .Threads(.Loaded(team)))
+}
+/// Can the open tab go further down now?
+priv fn eb.App.may_load_more(a: eb.App) -> bool {
+    let tab = a.threads_unread_tab
+    let p = if tab { a.s.threads.unread } else { a.s.threads.all }
+    let since = a.s.threads.since(tab)
+    if since == NEVER || since == EVER || p.loading || a.threads_loading { return false }
+    // Every unread thread the server counts is in the list.
+    !tab || a.shown_threads().len().to_i64() < a.threads_unread
+}
+/// The next page of the open tab, after the last thread its list reaches without a hole.
+pub fn eb.App.more_threads(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.may_load_more() { return }
+    let tab = a.threads_unread_tab
+    let since = a.s.threads.since(tab)
+    let before = ""
+    for t in a.threads { if t.last_reply_at >= since { before = t.id.clone() } }
+    if tab { a.s.threads.unread.loading = true } else { a.s.threads.all.loading = true }
+    let team = a.team_id.clone()
+    let from = if before.is_empty() { "" } else { "&threadsOnly=true&before=$before" }
+    a.get_or("/users/me/teams/$team/threads?extended=true&per_page=$PAGE$from${if tab { "&unread=true" } else { "" }}", .Threads(.More(team, tab)))
+}
+/// A page into the list. `fresh`: the first one, which says what is there down to its end.
+fn merge_page(mut threads: Vec<eb.UserThread>, page: [eb.UserThread], fresh: bool) {
+    let reach = EVER
+    if page.len >= PAGE { reach = NEVER; for t in page { reach = std.num.min(reach, t.last_reply_at) } }
+    let ids = Set.new<str>()
+    for t in page { let _ = ids.insert(t.id.clone()) }
+    let all: Vec<eb.UserThread> = []
+    for t in threads { if !ids.contains(t.id) && !(fresh && t.last_reply_at >= reach) { all.push(t.clone()) } }
+    for t in page { all.push(t.clone()) }
+    all.sort_by { x, y => if x.last_reply_at > y.last_reply_at { .Less } else if x.last_reply_at < y.last_reply_at { .Greater } else { .Equal } }
+    threads = all
+}
+priv fn eb.App.take_threads(mut a: eb.App, mut u: gx.Ui, page: [eb.UserThread], fresh: bool) needs { eb.Io } {
+    let people: Vec<str> = []
+    // The original leaves the name of a thread's channel empty when it is archived or left.
+    let chans = Set.new<str>()
+    for t in page {
+        let _ = chans.insert(t.post.channel_id.clone())
+        people.push(t.post.user_id.clone())
+        for x in t.participants { people.push(x.id.clone()) }
+        // The post's footer shows the thread's state.
+        a.touch_post(t.id)
+    }
+    a.ensure_users(people)
+    a.want_channels(chans)
+    merge_page(mut a.threads, page, fresh)
+    a.refresh_lists(mut u)
+    a.save_start_soon()
+    a.more_threads_soon(mut u)
+}
+priv fn near_end(u: gx.Ui) -> bool { let s = u.scroll_at(eb.Scroller.Threads.key()); s.max_y - s.y < 600.0 * u.scale }
+pub fn eb.App.more_threads_if_near_end(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { if near_end(u) { a.more_threads(mut u) } }
+/// The same once the list is laid out: a page that doesn't fill the pane asks for the next.
+pub fn eb.App.more_threads_soon(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.threads.looking { return }
+    a.s.threads.looking = true
+    a.later(100, .Threads(.Look))
+}
+/// Asks for the list again in a second, once for all the changes of that second.
+pub fn eb.App.threads_changed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.threads.refresh { return }
+    a.s.threads.refresh = true
+    a.later(1000, .Threads(.Refresh))
+}
+
+// ---- The server's events ------------------------------------------------------------------------
+
+/// Unread threads and mentions of the team.
+@derive(Copy, Eq)
+struct Totals { threads: i64 = 0, mentions: i64 = 0 }
+
+/// `n` more, never below 0; the server's numbers may be anything.
+fn plus(x: i64, was: i64, now: i64) -> i64 {
+    let far: i64 = 1000000000
+    std.num.max(x + std.num.clamp(now, 0 - far, far) - std.num.clamp(was, 0 - far, far), 0)
+}
+/// One thread went from `was` to `now` (replies, mentions).
+fn Totals.shift(mut t: Totals, was: (i64, i64), now: (i64, i64)) {
+    t.threads = plus(t.threads, if was.0 > 0 { 1 } else { 0 }, if now.0 > 0 { 1 } else { 0 })
+    t.mentions = plus(t.mentions, was.1, now.1)
+}
+fn place_of(threads: [eb.UserThread], id: str) -> Option<u64> {
+    for i in 0..threads.len { if threads[i].id == id { return .Some(i) } }
+    .None
+}
+/// An updated thread goes to its place by its last reply.
+fn put_thread(mut threads: Vec<eb.UserThread>, mut totals: Totals, th: eb.UserThread, was: (i64, i64)) {
+    totals.shift(was, (th.unread_replies, th.unread_mentions))
+    let all: Vec<eb.UserThread> = []
+    let placed = false
+    for t in threads {
+        if t.id == th.id { continue }
+        if !placed && t.last_reply_at < th.last_reply_at { all.push(th.clone()); placed = true }
+        all.push(t.clone())
+    }
+    if !placed { all.push(th.clone()) }
+    threads = all
+}
+/// Read (or unread) to `now`: what the list had before counts, else the server's word.
+fn read_thread(mut threads: Vec<eb.UserThread>, mut totals: Totals, id: str, now: (i64, i64), was: (i64, i64)) {
+    let at = place_of(threads, id)
+    if at is .Some(i) {
+        totals.shift((threads[i].unread_replies, threads[i].unread_mentions), now)
+        threads[i].unread_replies = now.0
+        threads[i].unread_mentions = now.1
+    } else { totals.shift(was, now) }
+}
+fn drop_thread(mut threads: Vec<eb.UserThread>, mut totals: Totals, id: str) -> bool {
+    let .Some(i) = place_of(threads, id) else { return false }
+    totals.shift((threads[i].unread_replies, threads[i].unread_mentions), (0, 0))
+    let _ = threads.remove(i) catch { std.NotFound { .. } => { return false } }
+    true
+}
+
+/// A thread was updated, read or unfollowed, here or in another client. What can't be placed asks for the list again.
+pub fn eb.App.on_thread_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    let team = r.cast("team_id")
+    if !team.is_empty() && team != a.team_id { return }
+    // The answer on its way may be older than this.
+    if a.threads_loading { a.threads_changed(mut u); return }
+    let was = (eb.ws.number(r, "previous_unread_replies", 0), eb.ws.number(r, "previous_unread_mentions", 0))
+    let totals = Totals { threads: a.threads_unread, mentions: a.threads_mentions }
+    let id = ""
+    match r.what {
+        "thread_updated" => {
+            let d = r.inner("thread")
+            let t = if eb.js.root(d) is .Some(n) { eb.UserThread.read(n) } else { eb.UserThread {} }
+            if eb.is_id(t.id) {
+                id = t.id.clone()
+                a.ensure_users([t.post.user_id.clone()])
+                if a.active && a.rhs is .Thread(x) && x == id && a.s.threads.unread_by_hand != id {
+                    // Open before our eyes: read at once, just past the reply when our clock is behind.
+                    t.unread_replies = 0
+                    t.unread_mentions = 0
+                    a.say_read(id, std.num.max(a.now_ms, std.num.min(t.last_reply_at, NEVER - 1) + 1))
+                }
+                if t.is_urgent { a.threads_urgent = plus(a.threads_urgent, was.1, t.unread_mentions) }
+                put_thread(mut a.threads, mut totals, t, was)
+            }
+        }
+        "thread_read_changed" => {
+            id = r.data("thread_id")
+            let now = (eb.ws.number(r, "unread_replies", 0), eb.ws.number(r, "unread_mentions", 0))
+            if place_of(a.threads, id) is .Some(i) { if a.threads[i].is_urgent { a.threads_urgent = plus(a.threads_urgent, a.threads[i].unread_mentions, now.1) } }
+            if !id.is_empty() { read_thread(mut a.threads, mut totals, id, now, was) }
+        }
+        _ => {
+            let off = false
+            if r.root() is .Some(n) { if eb.js.get(n, "data") is .Some(d) { off = eb.js.has(d, "state") && !eb.js.b(d, "state") } }
+            if off {
+                id = r.data("thread_id")
+                if place_of(a.threads, id) is .Some(i) { if a.threads[i].is_urgent { a.threads_urgent = plus(a.threads_urgent, a.threads[i].unread_mentions, 0) } }
+                if !drop_thread(mut a.threads, mut totals, id) { id = "" }
+            }
+        }
+    }
+    if id.is_empty() { a.threads_changed(mut u); return }
+    a.threads_unread = totals.threads
+    a.threads_mentions = totals.mentions
+    a.remeasure_post(mut u, id)
+    a.save_start_soon()
+}
+
+// ---- Read and unread ----------------------------------------------------------------------------
+
+priv fn eb.App.say_read(mut a: eb.App, id: str, at: i64) needs { eb.Io } { a.put_again_or("/users/me/teams/${a.team_id}/threads/$id/read/$at", "{}", .Threads(.Read)) }
+pub fn eb.App.mark_thread_read(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    if place_of(a.threads, id) is .Some(i) { a.threads[i].unread_replies = 0; a.threads[i].unread_mentions = 0 }
+    if a.s.threads.unread_by_hand == id { a.s.threads.unread_by_hand = "" }
+    a.say_read(id, a.now_ms)
+    a.threads_changed(mut u)
+}
+/// The open thread is before the user's eyes.
+pub fn eb.App.read_open_thread(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let id = if a.rhs is .Thread(x) { x.clone() } else { return }
+    if a.active { a.clear_notifications(id) }
+    let new = if place_of(a.threads, id) is .Some(i) { unread_one(a.threads[i]) } else { false }
+    if new && a.s.threads.unread_by_hand != id { a.mark_thread_read(mut u, id) }
+}
+/// Unread from its newest post on.
+pub fn eb.App.mark_thread_unread(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    a.s.threads.unread_by_hand = id.clone()
+    a.get("/posts/$id/thread", .Threads(.Newest(id.clone())))
+}
+
+// ---- The keyboard -------------------------------------------------------------------------------
+
+/// Opens a thread from the list; the keys stay with the list.
+pub fn eb.App.select_thread(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    a.open_thread(mut u, id)
+    a.focus_reply = false
+    u.focus_on(0)
+}
+/// Where an arrow goes from `at` in a list of `len`. `open`: a thread is open, maybe not one of the list.
+fn step_index(at: Option<u64>, open: bool, len: u64, down: bool) -> Option<u64> {
+    if len == 0 { return .None }
+    let .Some(i) = at else { return if down || !open { .Some(0) } else { .None } }
+    if down { if i + 1 < len { .Some(i + 1) } else { .None } } else if i > 0 { .Some(i - 1) } else { .None }
+}
+/// Up and Down in the Threads view, with nothing over it and no input at work, open the thread before or after.
+pub fn eb.App.step_thread(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if code != gx.KEY_DOWN && code != gx.KEY_UP { return false }
+    let over = a.menu.is_some() || a.modal != .None || a.emoji_on || a.switcher_on || a.profile.is_some() || a.search_on || a.lightbox_on
+    if a.view != .Threads || m.cmd || m.ctrl || m.opt || m.shift || over || u.focus != 0 { return false }
+    let ids = a.shown_threads()
+    let at: Option<u64> = .None
+    let open = a.rhs is .Thread(_)
+    if a.rhs is .Thread(x) { for i in 0..ids.len() { if ids[i] == x { at = .Some(i) } } }
+    let .Some(next) = step_index(at, open, ids.len(), code == gx.KEY_DOWN) else { return false }
+    u.reveal(eb.Scroller.Threads.key(), gx.id("th-${ids[next]}"))
+    a.select_thread(mut u, ids[next])
+    a.more_threads_soon(mut u)
+    true
+}
+/// Somebody types in the Threads view and no input has the keyboard: the open thread's reply box takes it.
+pub fn eb.App.type_into_reply(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if a.view != .Threads || !(a.rhs is .Thread(_)) || a.menu.is_some() || a.modal != .None || a.lightbox_on || u.focus != 0 { return false }
+    u.focus_on(eb.Pane.Rhs.box())
+    true
+}
+
+// ---- Drawing ------------------------------------------------------------------------------------
+
+/// The first two lines of a thread's message. Its links do nothing: a click opens the thread.
+pub fn eb.App.thread_preview(a: eb.App, mut u: gx.Ui, th: eb.UserThread) needs { eb.Io } {
+    a.md(mut u, "th-${th.id}", th.post.message, eb.markup.Look { lines: 2, live: false })
+}
+priv fn eb.App.thread_card(a: eb.App, mut u: gx.Ui, th: eb.UserThread) needs { eb.Io } {
+    let t = a.t
+    let muted = t.fg(0.64)
+    let unread = th.unread_replies > 0
+    let open = a.menu_is(.Thread(th.id.clone()))
+    let s = gx.vflex().group(GROUP).relative().shrink0().mx(8.0).rounded(eb.widgets.CARD_R).p(16.0).gap(6.0).pointer().hover_bg(t.fg(0.04))
+    u.el(if a.rhs is .Thread(x) && x == th.id { s.bg(t.button_bg.alpha(0.08)) } else { s })
+    u.set_id(gx.id("th-${th.id}"))
+    u.on_click(.Threads(.Select(th.id.clone())))
+
+    u.el(gx.hflex().gap(8.0))
+    if unread { u.leaf_el(gx.div().size(8.0).shrink0().rounded_full().bg(t.sidebar_active_border)) }
+    let author = a.display_name(th.post)
+    u.label(gx.div().min_w0().truncate().text_size(16.0).semibold().text_color(t.center_text), author)
+    let ch = a.chan_name_of(th.post.channel_id)
+    if ch != author {
+        u.el(gx.div().flex_none().px(4.0).h(20.0).flex().items_center().rounded(4.0).pointer().bg(t.fg(0.08)).hover_bg(t.fg(0.16)).text_size(11.0).semibold().text_color(t.fg(0.75)))
+        u.on_click(.Threads(.Permalink(th.id.clone())))
+        u.text(ch)
+        u.end()
+    }
+    if th.is_urgent {
+        u.el(gx.div().flex_none().size(20.0).rounded_full().flex().items_center().justify_center().bg(t.dnd).text_color(gx.WHITE))
+        u.icon("triangle-alert", 14.0)
+        u.end()
+    }
+    u.leaf_el(gx.div().flex_1())
+    // The menu's button comes in its place under the pointer.
+    let when = gx.hflex().flex_none().gap(8.0)
+    u.el(if open { when.invisible() } else { when.by_group(GROUP).hover_opacity(0.0) })
+    u.label(gx.div().text_size(14.0).text_color(muted), a.relative_time(th.last_reply_at))
+    if th.unread_mentions > 0 { a.badge(mut u, th.unread_mentions) }
+    u.end()
+    u.end()
+
+    u.el(gx.div().text_size(14.0).text_color(t.center_text))
+    a.thread_preview(mut u, th)
+    u.end()
+
+    u.el(gx.hflex().gap(8.0))
+    let people = [th.post.user_id.clone()].to_vec()
+    let i = th.participants.len()
+    while i > 0 { i -= 1; if th.participants[i].id != th.post.user_id { people.push(th.participants[i].id.clone()) } }
+    a.avatar_stack(mut u, "th-${th.id}", people, 24.0, 6.0, if unread { t.sidebar_active_border } else { t.fg(0.75) })
+    let words = if unread { a.fmt("{newReplies, plural, =1 {# new reply} other {# new replies}}", [("newReplies", "${th.unread_replies}")]) }
+        else { a.fmt("{totalReplies, plural, =0 {Reply} =1 {# reply} other {# replies}}", [("totalReplies", "${th.reply_count}")]) }
+    u.label(gx.div().text_size(13.0).semibold().text_color(if unread { t.sidebar_active_border } else { muted }), words)
+    u.end()
+
+    let b = gx.div().absolute().top(12.0).right(14.0).size(32.0).rounded(4.0).flex().items_center().justify_center().pointer()
+    a.menu_button(mut u, if open { b } else { b.invisible().by_group(GROUP).hover_show() }, th.id, open)
+    u.end()
+}
+/// "⋯" of a thread, inside a box of style `s`.
+priv fn eb.App.menu_button(a: eb.App, mut u: gx.Ui, s: gx.Style, id: str, open: bool) needs { eb.Io } {
+    let t = a.t
+    u.el(if s.invis { s } else { s.flex_none() })
+    let b = gx.div().size(32.0).rounded(4.0).flex().items_center().justify_center().pointer()
+    u.el(if open { b.bg(t.button_bg.alpha(0.08)).text_color(t.button_bg) } else { b.text_color(t.fg(0.64)).hover_bg(t.fg(0.08)).hover_text(t.fg(0.75)) })
+    u.on_click(.Threads(.Menu(id.clone())))
+    if !open { u.tip(a.tr("More Actions")) }
+    u.icon("ellipsis-vertical", 18.0)
+    u.end()
+    u.end()
+}
+priv fn eb.App.threads_tab(a: eb.App, mut u: gx.Ui, label: str, unread: bool, dot: bool) needs { eb.Io } {
+    let t = a.t
+    let on = a.threads_unread_tab == unread
+    let s = gx.hflex().flex_none().h(32.0).px(12.0).gap(6.0).rounded(4.0).pointer().text_size(14.0).semibold()
+    u.el(if on { s.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { s.text_color(t.fg(0.64)).hover_bg(t.fg(0.08)).hover_text(t.center_text) })
+    u.on_click(.Threads(.Tab(unread)))
+    u.text(a.tr(label))
+    if dot && !on { u.leaf_el(gx.div().size(6.0).rounded_full().bg(t.button_bg)) }
+    u.end()
+}
+pub fn eb.App.render_threads_view(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    if a.threads.is_empty() && a.s.threads.all.done {
+        a.no_results(mut u, true, "No followed threads yet", "Any threads you are mentioned in or have participated in will show here along with any threads you have followed.")
+        return
+    }
+    let tab = a.threads_unread_tab
+    let alone = a.thread_pane() || a.mobile()
+    if !alone {
+        u.el(gx.div().flex().size_full())
+        u.el(gx.div().w(a.threads_list_w()).shrink0().h_full().flex())
+    }
+    u.el(gx.vflex().flex_1().min_w0().min_h0().h_full())
+
+    let any = a.threads_unread > 0
+    for th in a.threads { any = any || th.unread_replies > 0 }
+    u.el(gx.hflex().h(eb.widgets.PANE_HEADER_H).shrink0().px(16.0).gap(4.0))
+    a.threads_tab(mut u, "Followed threads", false, false)
+    a.threads_tab(mut u, "Unreads", true, any)
+    u.leaf_el(gx.div().flex_1())
+    u.el(gx.div().size(32.0).shrink0().rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.fg(0.64)).hover_bg(t.fg(0.08)).hover_text(t.center_text))
+    u.on_click(.Threads(.AskReadAll))
+    u.tip(a.tr("Mark all threads as read"))
+    u.icon("list-checks", 18.0)
+    u.end()
+    u.end()
+
+    let k = eb.Scroller.Threads.key()
+    let area = gx.id("threads-area")
+    u.el(gx.div().relative().flex_1().min_h0())
+    u.set_id(area)
+    u.on_middle(.Threads(.Autoscroll))
+    u.el(gx.vflex().size_full().scroll_y().gap(2.0).pb(8.0))
+    u.scrolls_kept(k)
+    let n: u64 = 0
+    let since = a.s.threads.since(tab)
+    // ponytail: every loaded card is laid out each frame, 25 a page; a `list` if somebody scrolls through hundreds.
+    for th in a.threads { if a.shows_thread(th, since) { n += 1; a.thread_card(mut u, th) } }
+    let p = if tab { a.s.threads.unread } else { a.s.threads.all }
+    let loading = p.loading || (n == 0 && a.threads_loading)
+    if loading {
+        u.el(gx.div().shrink0().py(16.0).flex().justify_center())
+        a.loading_indicator(mut u)
+        u.end()
+    } else {
+        if !tab && a.s.threads.all.done && n >= PAGE { a.threads_end(mut u) }
+        if n == 0 && tab && a.threads_unread == 0 { a.no_results(mut u, false, "No unread threads", "You're all caught up") }
+    }
+    u.end()
+    a.scroll_bar(mut u, k, u.is_over(area))
+    u.end()
+    u.end()
+    if near_end(u) && !a.s.threads.looking && a.may_load_more() { u.out.push(.Threads(.NearEnd)) }
+    if alone { return }
+    u.end()
+    a.resize_handle(mut u, .Threads)
+    a.thread_placeholder(mut u)
+    u.end()
+}
+/// Beside the list while no thread is open.
+priv fn eb.App.thread_placeholder(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let args = [("numUnread", "${a.threads_unread}")]
+    u.el(gx.vflex().flex_1().min_w0().h_full().items_center().justify_center().border_l(1.0).border_color(t.fg(0.12)))
+    a.illustration(mut u, "threads-pane.svg", 125.0, 97.0)
+    u.label(gx.div().mt(20.0).max_w(356.0).heading().text_size(20.0).semibold(), a.fmt("{numUnread, plural, =0 {Looks like you’re all caught up} other {Catch up on your threads}}", args))
+    let line = a.fmt("You have {numUnread, plural, =0 {no unread threads} =1 {<link>{numUnread} thread</link>} other {<link>{numUnread} threads</link>}} {numUnread, plural, =0 {} other {with unread messages}}", args)
+    let (before, rest) = cut(line, "<link>")
+    let (link, after) = cut(rest, "</link>")
+    u.el(gx.hflex().mt(15.0).max_w(356.0).flex_wrap().justify_center().gap(4.0).text_size(14.0).text_color(t.fg(0.72)))
+    if !before.trim().is_empty() { u.text(before.trim()) }
+    if !link.is_empty() {
+        u.el(gx.div().pointer().text_color(t.link).hover_underline())
+        let first = ""
+        for th in a.threads { if first.is_empty() && unread_one(th) { first = th.id.clone() } }
+        if !first.is_empty() { u.on_click(.Threads(.Open(first))) }
+        u.text(link)
+        u.end()
+    }
+    if !after.trim().is_empty() { u.text(after.trim()) }
+    u.end()
+    u.end()
+}
+/// What stands before and after `by`; all of it before when there is none.
+fn cut(s: str, by: str) -> (str, str) {
+    let i = s.find(by) catch { std.NotFound { .. } => { return (s.clone(), "") } }
+    (s[0..i].clone(), s[i + by.len()..s.len()].clone())
+}
+/// Mattermost's "nothing here": a drawing when wanted, a title and a line under it.
+priv fn eb.App.no_results(a: eb.App, mut u: gx.Ui, art: bool, title: str, sub: str) needs { eb.Io } {
+    u.el(gx.vflex().flex_1().size_full().items_center().justify_center().p(30.0))
+    if art {
+        u.el(gx.div().mb(20.0))
+        a.illustration(mut u, "threads-pane.svg", 125.0, 97.0)
+        u.end()
+    }
+    u.label(gx.div().mb(15.0).text_center().heading().text_size(20.0).line_height(20.0).semibold(), a.tr(title))
+    u.label(gx.div().max_w(378.0).text_center().text_size(14.0).text_color(a.t.fg(0.72)), a.tr(sub))
+    u.end()
+}
+/// Under the last of many threads: older ones are found by searching.
+priv fn eb.App.threads_end(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().shrink0().mx(8.0).mt(6.0).rounded(eb.widgets.CARD_R).pl(24.0).pr(16.0).py(16.0).gap(16.0).bg(t.fg(0.04)))
+    u.el(gx.div().flex_none().size(48.0).rounded_full().bg(t.button_bg.alpha(0.08)).flex().items_center().justify_center().text_color(t.button_bg))
+    u.icon("search", 22.0)
+    u.end()
+    u.el(gx.vflex().min_w0().gap(4.0))
+    u.label(gx.div().text_size(16.0).line_height(24.0).semibold(), a.tr("That’s the end of the list"))
+    u.el(gx.hflex().flex_wrap().gap_x(4.0).gap_y(2.0).text_size(12.0).text_color(t.fg(0.72)))
+    let line = a.fmt("If you’re looking for older conversations, try searching with {searchShortcut}", [("searchShortcut", "\u{1}")])
+    let (before, after) = cut(line, "\u{1}")
+    for w in before.split(" ") { if !w.is_empty() { u.text(w) } }
+    for k in ["Ctrl", "Shift", "F"] { u.label(gx.div().px(5.0).py(2.0).rounded(4.0).bg(t.fg(0.08)).text_color(t.fg(0.75)).text_size(12.0).semibold().line_height(16.0), k) }
+    for w in after.split(" ") { if !w.is_empty() { u.text(w) } }
+    u.end()
+    u.end()
+    u.end()
+}
+/// Faces of the first people one over another, then how many more. `key_` names the row.
+pub fn eb.App.avatar_stack(a: eb.App, mut u: gx.Ui, key_: str, people: [str], size: f32, overlap: f32, plus: gx.Color) needs { eb.Io } {
+    let t = a.t
+    let shown = if people.len > 4 { 3u64 } else { people.len }
+    let ring = gx.div().flex_none().rounded(eb.widgets.avatar_radius(size) + 2.0).border_2().border_color(t.center_bg)
+    u.el(gx.hflex().shrink0())
+    for i in 0..shown {
+        u.el((if i > 0 { ring.ml(0.0 - overlap) } else { ring }).pointer())
+        u.set_id(gx.id("$key_-av-$i"))
+        u.on_click(.Threads(.Face(people[i].clone())))
+        let who = a.user_name_of(people[i])
+        if !who.is_empty() { u.tip(who) }
+        a.avatar(mut u, people[i], size, gx.UNSET)
+        u.end()
+    }
+    let rest = people.len - shown
+    if rest > 0 {
+        let names = ""
+        for x in people[shown..people.len] {
+            let n = a.user_name_of(x)
+            if n.is_empty() { continue }
+            if !names.is_empty() { names.push(", ") }
+            names.push(n)
+        }
+        u.el(ring.ml(0.0 - overlap))
+        u.set_id(gx.id("$key_-av-more"))
+        if !names.is_empty() { u.tip(names) }
+        u.label(gx.div().size(size).rounded(eb.widgets.avatar_radius(size)).flex().items_center().justify_center().bg(t.center_bg.blend(t.fg(0.08))).text_size((size * 0.42 + 0.5).to_i64().to_f32()).semibold().text_color(plus), if rest > 99 { "99+" } else { "+$rest" })
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.user_name_of(a: eb.App, uid: str) -> str { if a.users.get(uid) is .Some(x) { a.user_name(x) } else { "" } }
+
+/// The header of the thread that stands beside the list or in a window of its own.
+pub fn eb.App.thread_pane_header(a: eb.App, mut u: gx.Ui, root: str) needs { eb.Io } {
+    let t = a.t
+    let channel = if a.post_of(root) is .Some(p) { p.channel_id.clone() } else { "" }
+    let following = a.is_following(root)
+    u.el(gx.hflex().h(eb.widgets.PANE_HEADER_H).shrink0().px(16.0).gap(8.0))
+    // In a narrow window the thread covers the list; in a pop-out it may have come from results.
+    if if a.rhs_window { a.s.rhs.back.is_some() } else { a.vw <= 1020.0 } {
+        u.el(gx.div().flex_none().size(32.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(t.fg(0.75)).hover_bg(t.fg(0.08)))
+        u.on_click(.Threads(.Back))
+        u.icon("chevron-left", 18.0)
+        u.end()
+    }
+    u.label(gx.div().flex_none().heading().text_size(16.0).semibold(), a.tr("Thread"))
+    u.leaf_el(gx.div().flex_none().w(1.0).h(24.0).bg(t.fg(0.16)))
+    u.el(gx.div().min_w0().truncate().px(8.0).py(4.0).rounded(4.0).pointer().text_size(12.0).text_color(t.fg(0.75)).hover_bg(t.fg(0.08)))
+    u.on_click(.Threads(.Channel(channel.clone())))
+    u.text(a.chan_name_of(channel))
+    u.end()
+    u.leaf_el(gx.div().flex_1())
+    let s = gx.div().flex_none().h(24.0).px(8.0).flex().items_center().rounded(4.0).pointer().text_size(12.0).semibold().hover_bg(t.fg(0.08))
+    u.el(if following { s.text_color(t.button_bg).bg(t.button_bg.alpha(0.08)) } else { s.text_color(t.fg(0.64)) })
+    u.on_click(.Threads(.Follow(root.clone())))
+    u.text(a.tr(if following { "Following" } else { "Follow" }))
+    u.end()
+    if a.prefs.new_windows() && !a.rhs_window { a.rhs_popout_button(mut u) }
+    a.menu_button(mut u, gx.div(), root, a.menu_is(.Thread(root.clone())))
+    u.end()
+}
+
+fn th(id: str, last: i64, replies: i64, mentions: i64) -> eb.UserThread { eb.UserThread { id: id.clone(), last_reply_at: last, unread_replies: replies, unread_mentions: mentions } }
+fn ids(v: [eb.UserThread]) -> str { let s = ""; for t in v { s.push(t.id); s.push(" ") }; s }
+fn page(prefix: str, top: i64, n: i64) -> Vec<eb.UserThread> { let v: Vec<eb.UserThread> = []; for i in 0i64..n { v.push(th("$prefix$i", top - i, 0, 0)) }; v }
+
+test "an updated thread moves up and shifts the totals" {
+    let v = [th("a", 30, 0, 0), th("b", 20, 2, 1), th("c", 10, 0, 0)].to_vec()
+    let n = Totals { threads: 1, mentions: 1 }
+    put_thread(mut v, mut n, th("c", 40, 1, 1), (0, 0))
+    assert ids(v) == "c a b " && n == Totals { threads: 2, mentions: 2 }
+    put_thread(mut v, mut n, th("b", 50, 3, 1), (2, 1))
+    put_thread(mut v, mut n, th("d", 35, 0, 0), (0, 0))
+    assert ids(v) == "b c d a " && n == Totals { threads: 2, mentions: 2 }
+}
+test "reading and unfollowing take off the totals" {
+    let v = [th("a", 30, 3, 1), th("b", 20, 2, 0)].to_vec()
+    let n = Totals { threads: 2, mentions: 1 }
+    read_thread(mut v, mut n, "a", (0, 0), (3, 1))
+    assert v[0].unread_replies == 0 && n == Totals { threads: 1 }
+    assert drop_thread(mut v, mut n, "b") && ids(v) == "a " && n == Totals {}
+    assert !drop_thread(mut v, mut n, "zz")
+    read_thread(mut v, mut n, "zz", (0, 0), (5, 9223372036854775807))
+    assert n == Totals {}
+}
+test "a first page replaces what it covers, a later one adds" {
+    let v = page("a", 100, 30)
+    let kept = page("b", 99, 25)
+    merge_page(mut v, kept, true)
+    // Down to 75 the page decides; the older 74..71 stay.
+    assert v.len() == 29 && v[0].id == "b0" && v[28].last_reply_at == 71
+    merge_page(mut v, page("c", 70, 3), false)
+    assert v.len() == 32 && v[31].id == "c2"
+    merge_page(mut v, page("d", 5, 1), true)
+    assert ids(v) == "d0 "
+}
+test "a tab reaches as far as its pages do" {
+    let s = State {}
+    assert s.since(false) == NEVER && s.since(true) == NEVER
+    page_end(mut s.all, page("a", 100, 25))
+    page_end(mut s.unread, page("b", 60, 25))
+    assert s.since(false) == 76 && s.since(true) == 36
+    page_end(mut s.all, page("a", 70, 2))
+    assert s.since(false) == EVER && s.since(true) == EVER
+}
+test "arrows step through the threads" {
+    assert step_index(.None, false, 3, false) is .Some(x) && x == 0
+    assert step_index(.None, true, 3, false).is_none() && step_index(.None, true, 3, true).is_some()
+    assert step_index(.Some(2), true, 3, true).is_none() && step_index(.Some(0), true, 3, false).is_none()
+    assert step_index(.Some(1), true, 3, true) is .Some(y) && y == 2
+    assert step_index(.None, false, 0, true).is_none()
+}

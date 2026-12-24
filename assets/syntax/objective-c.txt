@@ -1,0 +1,942 @@
+s	source.objc
+s	meta.preprocessor.objc
+s	keyword.control.import.objc
+s	constant.numeric.integer.decimal.objc
+s	storage.type.objc
+s	punctuation.definition.storage.type.objc
+s	entity.name.type.objc
+s	punctuation.definition.entity.other.inherited-class.objc
+s	entity.other.inherited-class.objc
+s	meta.divider.objc
+s	punctuation.separator.objc
+s	invalid.illegal.stray-bracket-end.objc
+s	punctuation.terminator.objc
+s	keyword.control.import.else.objc
+s	keyword.control.objc
+s	meta.interface-or-protocol.objc
+s	meta.scope.interface.objc
+s	meta.implementation.objc
+s	meta.scope.implementation.objc
+s	keyword.operator.word.objc
+s	meta.group.objc
+s	punctuation.section.group.begin.objc
+s	punctuation.section.block.begin.objc
+s	punctuation.section.scope.begin.objc
+s	punctuation.section.brackets.begin.objc
+s	storage.modifier.objc
+s	keyword.operator.objc
+s	variable.function.objc
+s	punctuation.definition.storage.modifier.objc
+s	punctuation.definition.string.begin.objc
+s	comment.block.preprocessor.else-branch.objc
+s	comment.block.preprocessor.if-branch.objc
+s	meta.preprocessor.macro.objc
+s	keyword.control.import.define.objc
+s	keyword.control.import.error.objc
+s	keyword.control.import.include.objc
+s	keyword.control.import.import.objc
+s	entity.name.type.typedef.objc
+s	punctuation.section.group.end.objc
+s	punctuation.definition.keyword.objc
+s	keyword.other.property.directive.objc
+s	keyword.control.macro.objc
+s	keyword.control.exception.objc
+s	keyword.control.synchronize.objc
+s	keyword.other.objc
+s	meta.block.objc
+s	punctuation.section.block.end.objc
+s	variable.other.selector.objc
+s	variable.language.objc
+s	support.variable.foundation
+s	constant.language.objc
+s	punctuation.whitespace.support.function.cocoa.leopard.objc
+s	support.function.cocoa.leopard.objc
+s	punctuation.whitespace.support.function.leading.cocoa.objc
+s	support.function.cocoa.objc
+s	support.constant.cocoa.objc
+s	support.constant.notification.cocoa.leopard.objc
+s	support.constant.notification.cocoa.objc
+s	support.constant.cocoa.leopard.objc
+s	support.class.cocoa.leopard.objc
+s	support.class.cocoa.objc
+s	support.type.cocoa.leopard.objc
+s	support.type.cocoa.objc
+s	meta.bracketed.objc
+s	punctuation.section.scope.end.objc
+s	support.class.cocoa
+s	support.function.any-method.objc
+s	punctuation.separator.arguments.objc
+s	meta.brackets.objc
+s	punctuation.section.brackets.end.objc
+s	meta.attribute.objc
+s	constant.other.objc
+s	meta.function.objc
+s	entity.name.function.objc
+s	meta.function-call.objc
+s	storage.type.id.objc
+s	support.class.quartz.objc
+s	support.type.quartz.objc
+s	keyword.other.property.objc
+s	meta.property.objc
+s	string.quoted.double.objc
+s	punctuation.definition.string.end.objc
+s	constant.other.placeholder.objc
+s	entity.name.function.preprocessor.objc
+s	entity.name.constant.preprocessor.objc
+s	meta.preprocessor.diagnostic.objc
+s	string.unquoted.objc
+s	meta.preprocessor.include.objc
+s	meta.preprocessor.import.objc
+s	meta.function-call.predicate.objc
+s	support.function.any-method.name-of-parameter.objc
+s	variable.parameter.objc
+s	keyword.operator.assignment.objc
+s	meta.struct.objc
+s	entity.name.struct.forward-decl.objc
+s	entity.name.struct.objc
+s	meta.enum.objc
+s	entity.name.enum.forward-decl.objc
+s	entity.name.enum.objc
+s	meta.union.objc
+s	entity.name.union.forward-decl.objc
+s	entity.name.union.objc
+s	meta.selector.objc
+s	meta.selector.method-name.objc
+s	meta.id-with-protocol.objc
+s	meta.property-with-attributes.objc
+s	keyword.other.property.attribute.objc
+s	meta.protocol-list.objc
+s	support.other.protocol.objc
+s	meta.return-type.objc
+s	punctuation.definition.type.objc
+s	entity.name.function.name-of-parameter.objc
+s	keyword.operator.variadic.objc
+s	invalid.illegal.unknown-method.objc
+s	meta.function.parameters.objc
+s	meta.argument-type.objc
+s	variable.parameter.function.objc
+s	meta.preprocessor.macro.parameters.objc
+s	punctuation.definition.comment.objc
+s	comment.block.objc
+s	invalid.illegal.unexpected-end-of-line.objc
+s	string.quoted.double.include.objc
+s	string.quoted.other.lt-gt.include.objc
+s	keyword.operator.logical.predicate.cocoa.objc
+s	constant.language.predicate.cocoa.objc
+s	keyword.operator.comparison.predicate.cocoa.objc
+s	keyword.other.modifier.predicate.cocoa.objc
+s	keyword.other.predicate.cocoa.objc
+s	constant.character.escape.objc
+s	invalid.illegal.unknown-escape.objc
+s	storage.modifier.protocol.objc
+s	invalid.illegal.unexpected-character.objc
+r	
+r	^\s*(?=\w+)
+r	^\s*((#if)\s+(0*1))\b
+r	^\s*((#if)\s+(0))\b
+r	^\s*(#\s*(?:if|ifdef|ifndef))\b
+r	((@)(interface|protocol))(?!.+;)\s+([\p{L}_][\p{L}\p{N}_]*)\s*((:)(?:\s*)([\p{L}][\p{L}\p{N}]*))?(\s|\n)?
+r	((@)(implementation))\s+([\p{L}_][\p{L}\p{N}_]*)\s*(?::\s*([\p{L}][\p{L}\p{N}]*))?
+r	,
+r	\)|\}
+r	(?=\S)
+r	;
+r	^\s*(#\s*endif)\b
+r	^\s*(#\s*else)\b
+r	\bdefined\b
+r	(?m:$)\n
+r	((@)end)\b
+r	\b(default|case)\b
+r	\btypedef\b
+r	\b(sizeof)\b\s*(\()
+r	\(
+r	\{
+r	(?=\bNS\w+\b)
+r	(\[)\s*(?=\b[\p{L}_][\p{L}\p{N}_]*\b\s+[^\s,])
+r	\[
+r	\b(__attribute__)\s*(\(\()
+r	\b(__declspec)(\()
+r	\*
+r	(?x:⏎  (struct|union|enum)⏎  \s+⏎  (?=⏎    \b[\p{L}_][\p{L}\p{N}_]*\b⏎    (\s+\b[\p{L}_][\p{L}\p{N}_]*\b(?!\s*[{=;])|\s*\*+)⏎  )⏎)
+r	(?=\b(struct|union|enum)\b)
+r	(?=\b(break|case|continue|default|do|else|for|goto|if|_Pragma|return|switch|while)\b)
+r	(?=\s)
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(\()(?=[^\)]+\))
+r	(?=\b[\p{L}_][\p{L}\p{N}_]*\b\s*\()
+r	\b[\p{L}_][\p{L}\p{N}_]*\b
+r	(?=\W)
+r	(@)(synchronized|public|private|protected)\b
+r	@"
+r	(?=^\s*#\s*endif\b)
+r	(?=^\s*#\s*(else|endif)\b)
+r	(?=^\s*#\s*(elif|else)\b)
+r	^\s*(\#\s*define)\b
+r	^\s*(#\s*(?:if|ifdef|ifndef|elif|else|line|pragma|undef))\b
+r	^\s*(#\s*(endif)\b)
+r	^\s*(#\s*(?:error|warning))\b
+r	^\s*(#\s*(?:include|include_next))\b
+r	^\s*(#\s*import)\b
+r	:
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)?\s*(?=;)
+r	\b(struct)\s+(\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	\)
+r	(@)(dynamic|synthesize)\b
+r	\b(NS_DURING|NS_HANDLER|NS_ENDHANDLER)\b
+r	(@)(try|catch|finally|throw)\b
+r	(@)(synchronized)\b
+r	(@)(defs|encode)\b
+r	(?=^\s*#\s*(elif|else|endif)\b)
+r	\}
+r	\b_cmd\b
+r	\b(self|super)\b
+r	\bNSApp\b
+r	\b(YES|NO|Nil|nil)\b
+r	(\s*)\b(NS(Rect(ToCGRect|FromCGRect)|MakeCollectable|S(tringFromProtocol|ize(ToCGSize|FromCGSize))|Draw(NinePartImage|ThreePartImage)|P(oint(ToCGPoint|FromCGPoint)|rotocolFromString)|EventMaskFromType|Value))\b
+r	(\s*)\b(NS(R(ound(DownToMultipleOfPageSize|UpToMultipleOfPageSize)|un(CriticalAlertPanel(RelativeToWindow)?|InformationalAlertPanel(RelativeToWindow)?|AlertPanel(RelativeToWindow)?)|e(set(MapTable|HashTable)|c(ycleZone|t(Clip(List)?|F(ill(UsingOperation|List(UsingOperation|With(Grays|Colors(UsingOperation)?))?)?|romString))|ordAllocationEvent)|turnAddress|leaseAlertPanel|a(dPixel|l(MemoryAvailable|locateCollectable))|gisterServicesProvider)|angeFromString)|Get(SizeAndAlignment|CriticalAlertPanel|InformationalAlertPanel|UncaughtExceptionHandler|FileType(s)?|WindowServerMemory|AlertPanel)|M(i(n(X|Y)|d(X|Y))|ouseInRect|a(p(Remove|Get|Member|Insert(IfAbsent|KnownAbsent)?)|ke(R(ect|ange)|Size|Point)|x(Range|X|Y)))|B(itsPer(SampleFromDepth|PixelFromDepth)|e(stDepth|ep|gin(CriticalAlertSheet|InformationalAlertSheet|AlertSheet)))|S(ho(uldRetainWithZone|w(sServicesMenuItem|AnimationEffect))|tringFrom(R(ect|ange)|MapTable|S(ize|elector)|HashTable|Class|Point)|izeFromString|e(t(ShowsServicesMenuItem|ZoneName|UncaughtExceptionHandler|FocusRingStyle)|lectorFromString|archPathForDirectoriesInDomains)|wap(Big(ShortToHost|IntToHost|DoubleToHost|FloatToHost|Long(ToHost|LongToHost))|Short|Host(ShortTo(Big|Little)|IntTo(Big|Little)|DoubleTo(Big|Little)|FloatTo(Big|Little)|Long(To(Big|Little)|LongTo(Big|Little)))|Int|Double|Float|L(ittle(ShortToHost|IntToHost|DoubleToHost|FloatToHost|Long(ToHost|LongToHost))|ong(Long)?)))|H(ighlightRect|o(stByteOrder|meDirectory(ForUser)?)|eight|ash(Remove|Get|Insert(IfAbsent|KnownAbsent)?)|FSType(CodeFromFileType|OfFile))|N(umberOfColorComponents|ext(MapEnumeratorPair|HashEnumeratorItem))|C(o(n(tainsRect|vert(GlyphsToPackedGlyphs|Swapped(DoubleToHost|FloatToHost)|Host(DoubleToSwapped|FloatToSwapped)))|unt(MapTable|HashTable|Frames|Windows(ForContext)?)|py(M(emoryPages|apTableWithZone)|Bits|HashTableWithZone|Object)|lorSpaceFromDepth|mpare(MapTables|HashTables))|lassFromString|reate(MapTable(WithZone)?|HashTable(WithZone)?|Zone|File(namePboardType|ContentsPboardType)))|TemporaryDirectory|I(s(ControllerMarker|EmptyRect|FreedObject)|n(setRect|crementExtraRefCount|te(r(sect(sRect|ionR(ect|ange))|faceStyleForKey)|gralRect)))|Zone(Realloc|Malloc|Name|Calloc|Fr(omPointer|ee))|O(penStepRootDirectory|ffsetRect)|D(i(sableScreenUpdates|videRect)|ottedFrameRect|e(c(imal(Round|Multiply|S(tring|ubtract)|Normalize|Co(py|mpa(ct|re))|IsNotANumber|Divide|Power|Add)|rementExtraRefCountWasZero)|faultMallocZone|allocate(MemoryPages|Object))|raw(Gr(oove|ayBezel)|B(itmap|utton)|ColorTiledRects|TiledRects|DarkBezel|W(hiteBezel|indowBackground)|LightBezel))|U(serName|n(ionR(ect|ange)|registerServicesProvider)|pdateDynamicServices)|Java(Bundle(Setup|Cleanup)|Setup(VirtualMachine)?|Needs(ToLoadClasses|VirtualMachine)|ClassesF(orBundle|romPath)|ObjectNamedInPath|ProvidesClasses)|P(oint(InRect|FromString)|erformService|lanarFromDepth|ageSize)|E(n(d(MapTableEnumeration|HashTableEnumeration)|umerate(MapTable|HashTable)|ableScreenUpdates)|qual(R(ects|anges)|Sizes|Points)|raseRect|xtraRefCount)|F(ileTypeForHFSTypeCode|ullUserName|r(ee(MapTable|HashTable)|ame(Rect(WithWidth(UsingOperation)?)?|Address)))|Wi(ndowList(ForContext)?|dth)|Lo(cationInRange|g(v|PageSize)?)|A(ccessibility(R(oleDescription(ForUIElement)?|aiseBadArgumentException)|Unignored(Children(ForOnlyChild)?|Descendant|Ancestor)|PostNotification|ActionDescription)|pplication(Main|Load)|vailableWindowDepths|ll(MapTable(Values|Keys)|HashTableObjects|ocate(MemoryPages|Collectable|Object)))))\b
+r	\bNS(NotFound|Ordered(Ascending|Descending|Same))\b
+r	\bNS(MenuDidBeginTracking|ViewDidUpdateTrackingAreas)?Notification\b
+r	\bNS(Menu(Did(RemoveItem|SendAction|ChangeItem|EndTracking|AddItem)|WillSendAction)|S(ystemColorsDidChange|plitView(DidResizeSubviews|WillResizeSubviews))|C(o(nt(extHelpModeDid(Deactivate|Activate)|rolT(intDidChange|extDid(BeginEditing|Change|EndEditing)))|lor(PanelColorDidChange|ListDidChange)|mboBox(Selection(IsChanging|DidChange)|Will(Dismiss|PopUp)))|lassDescriptionNeededForClass)|T(oolbar(DidRemoveItem|WillAddItem)|ext(Storage(DidProcessEditing|WillProcessEditing)|Did(BeginEditing|Change|EndEditing)|View(DidChange(Selection|TypingAttributes)|WillChangeNotifyingTextView))|ableView(Selection(IsChanging|DidChange)|ColumnDid(Resize|Move)))|ImageRepRegistryDidChange|OutlineView(Selection(IsChanging|DidChange)|ColumnDid(Resize|Move)|Item(Did(Collapse|Expand)|Will(Collapse|Expand)))|Drawer(Did(Close|Open)|Will(Close|Open))|PopUpButton(CellWillPopUp|WillPopUp)|View(GlobalFrameDidChange|BoundsDidChange|F(ocusDidChange|rameDidChange))|FontSetChanged|W(indow(Did(Resi(ze|gn(Main|Key))|M(iniaturize|ove)|Become(Main|Key)|ChangeScreen(|Profile)|Deminiaturize|Update|E(ndSheet|xpose))|Will(M(iniaturize|ove)|BeginSheet|Close))|orkspace(SessionDid(ResignActive|BecomeActive)|Did(Mount|TerminateApplication|Unmount|PerformFileOperation|Wake|LaunchApplication)|Will(Sleep|Unmount|PowerOff|LaunchApplication)))|A(ntialiasThresholdChanged|ppl(ication(Did(ResignActive|BecomeActive|Hide|ChangeScreenParameters|U(nhide|pdate)|FinishLaunching)|Will(ResignActive|BecomeActive|Hide|Terminate|U(nhide|pdate)|FinishLaunching))|eEventManagerWillProcessFirstEvent)))Notification\b
+r	\bNS(RuleEditor(RowType(Simple|Compound)|NestingMode(Si(ngle|mple)|Compound|List))|GradientDraws(BeforeStartingLocation|AfterEndingLocation)|M(inusSetExpressionType|a(chPortDeallocate(ReceiveRight|SendRight|None)|pTable(StrongMemory|CopyIn|ZeroingWeakMemory|ObjectPointerPersonality)))|B(oxCustom|undleExecutableArchitecture(X86|I386|PPC(64)?)|etweenPredicateOperatorType|ackgroundStyle(Raised|Dark|L(ight|owered)))|S(tring(DrawingTruncatesLastVisibleLine|EncodingConversion(ExternalRepresentation|AllowLossy))|ubqueryExpressionType|p(e(ech(SentenceBoundary|ImmediateBoundary|WordBoundary)|llingState(GrammarFlag|SpellingFlag))|litViewDividerStyleThi(n|ck))|e(rvice(RequestTimedOutError|M(iscellaneousError|alformedServiceDictionaryError)|InvalidPasteboardDataError|ErrorM(inimum|aximum)|Application(NotFoundError|LaunchFailedError))|gmentStyle(Round(Rect|ed)|SmallSquare|Capsule|Textured(Rounded|Square)|Automatic)))|H(UDWindowMask|ashTable(StrongMemory|CopyIn|ZeroingWeakMemory|ObjectPointerPersonality))|N(oModeColorPanel|etServiceNoAutoRename)|C(hangeRedone|o(ntainsPredicateOperatorType|l(orRenderingIntent(RelativeColorimetric|Saturation|Default|Perceptual|AbsoluteColorimetric)|lectorDisabledOption))|ellHit(None|ContentArea|TrackableArea|EditableTextArea))|T(imeZoneNameStyle(S(hort(Standard|DaylightSaving)|tandard)|DaylightSaving)|extFieldDatePickerStyle|ableViewSelectionHighlightStyle(Regular|SourceList)|racking(Mouse(Moved|EnteredAndExited)|CursorUpdate|InVisibleRect|EnabledDuringMouseDrag|A(ssumeInside|ctive(In(KeyWindow|ActiveApp)|WhenFirstResponder|Always))))|I(n(tersectSetExpressionType|dexedColorSpaceModel)|mageScale(None|Proportionally(Down|UpOrDown)|AxesIndependently))|Ope(nGLPFAAllowOfflineRenderers|rationQueue(DefaultMaxConcurrentOperationCount|Priority(High|Normal|Very(High|Low)|Low)))|D(iacriticInsensitiveSearch|ownloadsDirectory)|U(nionSetExpressionType|TF(16(BigEndianStringEncoding|StringEncoding|LittleEndianStringEncoding)|32(BigEndianStringEncoding|StringEncoding|LittleEndianStringEncoding)))|P(ointerFunctions(Ma(chVirtualMemory|llocMemory)|Str(ongMemory|uctPersonality)|C(StringPersonality|opyIn)|IntegerPersonality|ZeroingWeakMemory|O(paque(Memory|Personality)|bjectP(ointerPersonality|ersonality)))|at(hStyle(Standard|NavigationBar|PopUp)|ternColorSpaceModel)|rintPanelShows(Scaling|Copies|Orientation|P(a(perSize|ge(Range|SetupAccessory))|review)))|Executable(RuntimeMismatchError|NotLoadableError|ErrorM(inimum|aximum)|L(inkError|oadError)|ArchitectureMismatchError)|KeyValueObservingOption(Initial|Prior)|F(i(ndPanelSubstringMatchType(StartsWith|Contains|EndsWith|FullWord)|leRead(TooLargeError|UnknownStringEncodingError))|orcedOrderingSearch)|Wi(ndow(BackingLocation(MainMemory|Default|VideoMemory)|Sharing(Read(Only|Write)|None)|CollectionBehavior(MoveToActiveSpace|CanJoinAllSpaces|Default))|dthInsensitiveSearch)|AggregateExpressionType)\b
+r	\bNS(R(GB(ModeColorPanel|ColorSpaceModel)|ight(Mouse(D(own(Mask)?|ragged(Mask)?)|Up(Mask)?)|T(ext(Movement|Alignment)|ab(sBezelBorder|StopType))|ArrowFunctionKey)|ound(RectBezelStyle|Bankers|ed(BezelStyle|TokenStyle|DisclosureBezelStyle)|Down|Up|Plain|Line(CapStyle|JoinStyle))|un(StoppedResponse|ContinuesResponse|AbortedResponse)|e(s(izableWindowMask|et(CursorRectsRunLoopOrdering|FunctionKey))|ce(ssedBezelStyle|iver(sCantHandleCommandScriptError|EvaluationScriptError))|turnTextMovement|doFunctionKey|quiredArgumentsMissingScriptError|l(evancyLevelIndicatorStyle|ative(Before|After))|gular(SquareBezelStyle|ControlSize)|moveTraitFontAction)|a(n(domSubelement|geDateMode)|tingLevelIndicatorStyle|dio(ModeMatrix|Button)))|G(IFFileType|lyph(Below|Inscribe(B(elow|ase)|Over(strike|Below)|Above)|Layout(WithPrevious|A(tAPoint|gainstAPoint))|A(ttribute(BidiLevel|Soft|Inscribe|Elastic)|bove))|r(ooveBorder|eaterThan(Comparison|OrEqualTo(Comparison|PredicateOperatorType)|PredicateOperatorType)|a(y(ModeColorPanel|ColorSpaceModel)|dient(None|Con(cave(Strong|Weak)|vex(Strong|Weak)))|phiteControlTint)))|XML(N(o(tationDeclarationKind|de(CompactEmptyElement|IsCDATA|OptionsNone|Use(SingleQuotes|DoubleQuotes)|Pre(serve(NamespaceOrder|C(haracterReferences|DATA)|DTD|Prefixes|E(ntities|mptyElements)|Quotes|Whitespace|A(ttributeOrder|ll))|ttyPrint)|ExpandEmptyElement))|amespaceKind)|CommentKind|TextKind|InvalidKind|D(ocument(X(MLKind|HTMLKind|Include)|HTMLKind|T(idy(XML|HTML)|extKind)|IncludeContentTypeDeclaration|Validate|Kind)|TDKind)|P(arser(GTRequiredError|XMLDeclNot(StartedError|FinishedError)|Mi(splaced(XMLDeclarationError|CDATAEndStringError)|xedContentDeclNot(StartedError|FinishedError))|S(t(andaloneValueError|ringNot(StartedError|ClosedError))|paceRequiredError|eparatorRequiredError)|N(MTOKENRequiredError|o(t(ationNot(StartedError|FinishedError)|WellBalancedError)|DTDError)|amespaceDeclarationError|AMERequiredError)|C(haracterRef(In(DTDError|PrologError|EpilogError)|AtEOFError)|o(nditionalSectionNot(StartedError|FinishedError)|mment(NotFinishedError|ContainsDoubleHyphenError))|DATANotFinishedError)|TagNameMismatchError|In(ternalError|valid(HexCharacterRefError|C(haracter(RefError|InEntityError|Error)|onditionalSectionError)|DecimalCharacterRefError|URIError|Encoding(NameError|Error)))|OutOfMemoryError|D(ocumentStartError|elegateAbortedParseError|OCTYPEDeclNotFinishedError)|U(RI(RequiredError|FragmentError)|n(declaredEntityError|parsedEntityError|knownEncodingError|finishedTagError))|P(CDATARequiredError|ublicIdentifierRequiredError|arsedEntityRef(MissingSemiError|NoNameError|In(Internal(SubsetError|Error)|PrologError|EpilogError)|AtEOFError)|r(ocessingInstructionNot(StartedError|FinishedError)|ematureDocumentEndError))|E(n(codingNotSupportedError|tity(Ref(In(DTDError|PrologError|EpilogError)|erence(MissingSemiError|WithoutNameError)|LoopError|AtEOFError)|BoundaryError|Not(StartedError|FinishedError)|Is(ParameterError|ExternalError)|ValueRequiredError))|qualExpectedError|lementContentDeclNot(StartedError|FinishedError)|xt(ernalS(tandaloneEntityError|ubsetNotFinishedError)|raContentError)|mptyDocumentError)|L(iteralNot(StartedError|FinishedError)|T(RequiredError|SlashRequiredError)|essThanSymbolInAttributeError)|Attribute(RedefinedError|HasNoValueError|Not(StartedError|FinishedError)|ListNot(StartedError|FinishedError)))|rocessingInstructionKind)|E(ntity(GeneralKind|DeclarationKind|UnparsedKind|P(ar(sedKind|ameterKind)|redefined))|lement(Declaration(MixedKind|UndefinedKind|E(lementKind|mptyKind)|Kind|AnyKind)|Kind))|Attribute(N(MToken(sKind|Kind)|otationKind)|CDATAKind|ID(Ref(sKind|Kind)|Kind)|DeclarationKind|En(tit(yKind|iesKind)|umerationKind)|Kind))|M(i(n(XEdge|iaturizableWindowMask|YEdge|uteCalendarUnit)|terLineJoinStyle|ddleSubelement|xedState)|o(nthCalendarUnit|deSwitchFunctionKey|use(Moved(Mask)?|E(ntered(Mask)?|ventSubtype|xited(Mask)?))|veToBezierPathElement|mentary(ChangeButton|Push(Button|InButton)|Light(Button)?))|enuFunctionKey|a(c(intoshInterfaceStyle|OSRomanStringEncoding)|tchesPredicateOperatorType|ppedRead|x(XEdge|YEdge))|ACHOperatingSystem)|B(MPFileType|o(ttomTabsBezelBorder|ldFontMask|rderlessWindowMask|x(Se(condary|parator)|OldStyle|Primary))|uttLineCapStyle|e(zelBorder|velLineJoinStyle|low(Bottom|Top)|gin(sWith(Comparison|PredicateOperatorType)|FunctionKey))|lueControlTint|ack(spaceCharacter|tabTextMovement|ingStore(Retained|Buffered|Nonretained)|TabCharacter|wardsSearch|groundTab)|r(owser(NoColumnResizing|UserColumnResizing|AutoColumnResizing)|eakFunctionKey))|S(h(ift(JISStringEncoding|KeyMask)|ow(ControlGlyphs|InvisibleGlyphs)|adowlessSquareBezelStyle)|y(s(ReqFunctionKey|tem(D(omainMask|efined(Mask)?)|FunctionKey))|mbolStringEncoding)|c(a(nnedOption|le(None|ToFit|Proportionally))|r(oll(er(NoPart|Increment(Page|Line|Arrow)|Decrement(Page|Line|Arrow)|Knob(Slot)?|Arrows(M(inEnd|axEnd)|None|DefaultSetting))|Wheel(Mask)?|LockFunctionKey)|eenChangedEventType))|t(opFunctionKey|r(ingDrawing(OneShot|DisableScreenFontSubstitution|Uses(DeviceMetrics|FontLeading|LineFragmentOrigin))|eam(Status(Reading|NotOpen|Closed|Open(ing)?|Error|Writing|AtEnd)|Event(Has(BytesAvailable|SpaceAvailable)|None|OpenCompleted|E(ndEncountered|rrorOccurred)))))|i(ngle(DateMode|UnderlineStyle)|ze(DownFontAction|UpFontAction))|olarisOperatingSystem|unOSOperatingSystem|pecialPageOrder|e(condCalendarUnit|lect(By(Character|Paragraph|Word)|i(ng(Next|Previous)|onAffinity(Downstream|Upstream))|edTab|FunctionKey)|gmentSwitchTracking(Momentary|Select(One|Any)))|quareLineCapStyle|witchButton|ave(ToOperation|Op(tions(Yes|No|Ask)|eration)|AsOperation)|mall(SquareBezelStyle|C(ontrolSize|apsFontMask)|IconButtonBezelStyle))|H(ighlightModeMatrix|SBModeColorPanel|o(ur(Minute(SecondDatePickerElementFlag|DatePickerElementFlag)|CalendarUnit)|rizontalRuler|meFunctionKey)|TTPCookieAcceptPolicy(Never|OnlyFromMainDocumentDomain|Always)|e(lp(ButtonBezelStyle|KeyMask|FunctionKey)|avierFontAction)|PUXOperatingSystem)|Year(MonthDa(yDatePickerElementFlag|tePickerElementFlag)|CalendarUnit)|N(o(n(StandardCharacterSetFontMask|ZeroWindingRule|activatingPanelMask|LossyASCIIStringEncoding)|Border|t(ification(SuspensionBehavior(Hold|Coalesce|D(eliverImmediately|rop))|NoCoalescing|CoalescingOn(Sender|Name)|DeliverImmediately|PostToAllSessions)|PredicateType|EqualToPredicateOperatorType)|S(cr(iptError|ollerParts)|ubelement|pecifierError)|CellMask|T(itle|opLevelContainersSpecifierError|abs(BezelBorder|NoBorder|LineBorder))|I(nterfaceStyle|mage)|UnderlineStyle|FontChangeAction)|u(ll(Glyph|CellType)|m(eric(Search|PadKeyMask)|berFormatter(Round(Half(Down|Up|Even)|Ceiling|Down|Up|Floor)|Behavior(10|Default)|S(cientificStyle|pellOutStyle)|NoStyle|CurrencyStyle|DecimalStyle|P(ercentStyle|ad(Before(Suffix|Prefix)|After(Suffix|Prefix))))))|e(t(Services(BadArgumentError|NotFoundError|C(ollisionError|ancelledError)|TimeoutError|InvalidError|UnknownError|ActivityInProgress)|workDomainMask)|wlineCharacter|xt(StepInterfaceStyle|FunctionKey))|EXTSTEPStringEncoding|a(t(iveShortGlyphPacking|uralTextAlignment)|rrowFontMask))|C(hange(ReadOtherContents|GrayCell(Mask)?|BackgroundCell(Mask)?|Cleared|Done|Undone|Autosaved)|MYK(ModeColorPanel|ColorSpaceModel)|ircular(BezelStyle|Slider)|o(n(stantValueExpressionType|t(inuousCapacityLevelIndicatorStyle|entsCellMask|ain(sComparison|erSpecifierError)|rol(Glyph|KeyMask))|densedFontMask)|lor(Panel(RGBModeMask|GrayModeMask|HSBModeMask|C(MYKModeMask|olorListModeMask|ustomPaletteModeMask|rayonModeMask)|WheelModeMask|AllModesMask)|ListModeColorPanel)|reServiceDirectory|m(p(osite(XOR|Source(In|O(ut|ver)|Atop)|Highlight|C(opy|lear)|Destination(In|O(ut|ver)|Atop)|Plus(Darker|Lighter))|ressedFontMask)|mandKeyMask))|u(stom(SelectorPredicateOperatorType|PaletteModeColorPanel)|r(sor(Update(Mask)?|PointingDevice)|veToBezierPathElement))|e(nterT(extAlignment|abStopType)|ll(State|H(ighlighted|as(Image(Horizontal|OnLeftOrBottom)|OverlappingImage))|ChangesContents|Is(Bordered|InsetButton)|Disabled|Editable|LightsBy(Gray|Background|Contents)|AllowsMixedState))|l(ipPagination|o(s(ePathBezierPathElement|ableWindowMask)|ckAndCalendarDatePickerStyle)|ear(ControlTint|DisplayFunctionKey|LineFunctionKey))|a(seInsensitive(Search|PredicateOption)|n(notCreateScriptCommandError|cel(Button|TextMovement))|chesDirectory|lculation(NoError|Overflow|DivideByZero|Underflow|LossOfPrecision)|rriageReturnCharacter)|r(itical(Request|AlertStyle)|ayonModeColorPanel))|T(hick(SquareBezelStyle|erSquareBezelStyle)|ypesetter(Behavior|HorizontalTabAction|ContainerBreakAction|ZeroAdvancementAction|OriginalBehavior|ParagraphBreakAction|WhitespaceAction|L(ineBreakAction|atestBehavior))|i(ckMark(Right|Below|Left|Above)|tledWindowMask|meZoneDatePickerElementFlag)|o(olbarItemVisibilityPriority(Standard|High|User|Low)|pTabsBezelBorder|ggleButton)|IFF(Compression(N(one|EXT)|CCITTFAX(3|4)|OldJPEG|JPEG|PackBits|LZW)|FileType)|e(rminate(Now|Cancel|Later)|xt(Read(InapplicableDocumentTypeError|WriteErrorM(inimum|aximum))|Block(M(i(nimum(Height|Width)|ddleAlignment)|a(rgin|ximum(Height|Width)))|B(o(ttomAlignment|rder)|aselineAlignment)|Height|TopAlignment|P(ercentageValueType|adding)|Width|AbsoluteValueType)|StorageEdited(Characters|Attributes)|CellType|ured(RoundedBezelStyle|BackgroundWindowMask|SquareBezelStyle)|Table(FixedLayoutAlgorithm|AutomaticLayoutAlgorithm)|Field(RoundedBezel|SquareBezel|AndStepperDatePickerStyle)|WriteInapplicableDocumentTypeError|ListPrependEnclosingMarker))|woByteGlyphPacking|ab(Character|TextMovement|le(tP(oint(Mask|EventSubtype)?|roximity(Mask|EventSubtype)?)|Column(NoResizing|UserResizingMask|AutoresizingMask)|View(ReverseSequentialColumnAutoresizingStyle|GridNone|S(olid(HorizontalGridLineMask|VerticalGridLineMask)|equentialColumnAutoresizingStyle)|NoColumnAutoresizing|UniformColumnAutoresizingStyle|FirstColumnOnlyAutoresizingStyle|LastColumnOnlyAutoresizingStyle)))|rackModeMatrix)|I(n(sert(CharFunctionKey|FunctionKey|LineFunctionKey)|t(Type|ernalS(criptError|pecifierError))|dexSubelement|validIndexSpecifierError|formational(Request|AlertStyle)|PredicateOperatorType)|talicFontMask|SO(2022JPStringEncoding|Latin(1StringEncoding|2StringEncoding))|dentityMappingCharacterCollection|llegalTextMovement|mage(R(ight|ep(MatchesDevice|LoadStatus(ReadingHeader|Completed|InvalidData|Un(expectedEOF|knownType)|WillNeedAllData)))|Below|C(ellType|ache(BySize|Never|Default|Always))|Interpolation(High|None|Default|Low)|O(nly|verlaps)|Frame(Gr(oove|ayBezel)|Button|None|Photo)|L(oadStatus(ReadError|C(ompleted|ancelled)|InvalidData|UnexpectedEOF)|eft)|A(lign(Right|Bottom(Right|Left)?|Center|Top(Right|Left)?|Left)|bove)))|O(n(State|eByteGlyphPacking|OffButton|lyScrollerArrows)|ther(Mouse(D(own(Mask)?|ragged(Mask)?)|Up(Mask)?)|TextMovement)|SF1OperatingSystem|pe(n(GL(GO(Re(setLibrary|tainRenderers)|ClearFormatCache|FormatCacheSize)|PFA(R(obust|endererID)|M(inimumPolicy|ulti(sample|Screen)|PSafe|aximumPolicy)|BackingStore|S(creenMask|te(ncilSize|reo)|ingleRenderer|upersample|ample(s|Buffers|Alpha))|NoRecovery|C(o(lor(Size|Float)|mpliant)|losestPolicy)|OffScreen|D(oubleBuffer|epthSize)|PixelBuffer|VirtualScreenCount|FullScreen|Window|A(cc(umSize|elerated)|ux(Buffers|DepthStencil)|l(phaSize|lRenderers))))|StepUnicodeReservedBase)|rationNotSupportedForKeyS(criptError|pecifierError))|ffState|KButton|rPredicateType|bjC(B(itfield|oolType)|S(hortType|tr(ingType|uctType)|electorType)|NoType|CharType|ObjectType|DoubleType|UnionType|PointerType|VoidType|FloatType|Long(Type|longType)|ArrayType))|D(i(s(c(losureBezelStyle|reteCapacityLevelIndicatorStyle)|playWindowRunLoopOrdering)|acriticInsensitivePredicateOption|rect(Selection|PredicateModifier))|o(c(ModalWindowMask|ument(Directory|ationDirectory))|ubleType|wn(TextMovement|ArrowFunctionKey))|e(s(cendingPageOrder|ktopDirectory)|cimalTabStopType|v(ice(NColorSpaceModel|IndependentModifierFlagsMask)|eloper(Directory|ApplicationDirectory))|fault(ControlTint|TokenStyle)|lete(Char(acter|FunctionKey)|FunctionKey|LineFunctionKey)|moApplicationDirectory)|a(yCalendarUnit|teFormatter(MediumStyle|Behavior(10|Default)|ShortStyle|NoStyle|FullStyle|LongStyle))|ra(wer(Clos(ingState|edState)|Open(ingState|State))|gOperation(Generic|Move|None|Copy|Delete|Private|Every|Link|All)))|U(ser(CancelledError|D(irectory|omainMask)|FunctionKey)|RL(Handle(NotLoaded|Load(Succeeded|InProgress|Failed))|CredentialPersistence(None|Permanent|ForSession))|n(scaledWindowMask|cachedRead|i(codeStringEncoding|talicFontMask|fiedTitleAndToolbarWindowMask)|d(o(CloseGroupingRunLoopOrdering|FunctionKey)|e(finedDateComponent|rline(Style(Single|None|Thick|Double)|Pattern(Solid|D(ot|ash(Dot(Dot)?)?)))))|known(ColorSpaceModel|P(ointingDevice|ageOrder)|KeyS(criptError|pecifierError))|boldFontMask)|tilityWindowMask|TF8StringEncoding|p(dateWindowsRunLoopOrdering|TextMovement|ArrowFunctionKey))|J(ustifiedTextAlignment|PEG(2000FileType|FileType)|apaneseEUC(GlyphPacking|StringEncoding))|P(o(s(t(Now|erFontMask|WhenIdle|ASAP)|iti(on(Replace|Be(fore|ginning)|End|After)|ve(IntType|DoubleType|FloatType)))|pUp(NoArrow|ArrowAt(Bottom|Center))|werOffEventType|rtraitOrientation)|NGFileType|ush(InCell(Mask)?|OnPushOffButton)|e(n(TipMask|UpperSideMask|PointingDevice|LowerSideMask)|riodic(Mask)?)|P(S(caleField|tatus(Title|Field)|aveButton)|N(ote(Title|Field)|ame(Title|Field))|CopiesField|TitleField|ImageButton|OptionsButton|P(a(perFeedButton|ge(Range(To|From)|ChoiceMatrix))|reviewButton)|LayoutButton)|lainTextTokenStyle|a(useFunctionKey|ragraphSeparatorCharacter|ge(DownFunctionKey|UpFunctionKey))|r(int(ing(ReplyLater|Success|Cancelled|Failure)|ScreenFunctionKey|erTable(NotFound|OK|Error)|FunctionKey)|o(p(ertyList(XMLFormat|MutableContainers(AndLeaves)?|BinaryFormat|Immutable|OpenStepFormat)|rietaryStringEncoding)|gressIndicator(BarStyle|SpinningStyle|Preferred(SmallThickness|Thickness|LargeThickness|AquaThickness)))|e(ssedTab|vFunctionKey))|L(HeightForm|CancelButton|TitleField|ImageButton|O(KButton|rientationMatrix)|UnitsButton|PaperNameButton|WidthForm))|E(n(terCharacter|d(sWith(Comparison|PredicateOperatorType)|FunctionKey))|v(e(nOddWindingRule|rySubelement)|aluatedObjectExpressionType)|qualTo(Comparison|PredicateOperatorType)|ra(serPointingDevice|CalendarUnit|DatePickerElementFlag)|x(clude(10|QuickDrawElementsIconCreationOption)|pandedFontMask|ecuteFunctionKey))|V(i(ew(M(in(XMargin|YMargin)|ax(XMargin|YMargin))|HeightSizable|NotSizable|WidthSizable)|aPanelFontAction)|erticalRuler|a(lidationErrorM(inimum|aximum)|riableExpressionType))|Key(SpecifierEvaluationScriptError|Down(Mask)?|Up(Mask)?|PathExpressionType|Value(MinusSetMutation|SetSetMutation|Change(Re(placement|moval)|Setting|Insertion)|IntersectSetMutation|ObservingOption(New|Old)|UnionSetMutation|ValidationError))|QTMovie(NormalPlayback|Looping(BackAndForthPlayback|Playback))|F(1(1FunctionKey|7FunctionKey|2FunctionKey|8FunctionKey|3FunctionKey|9FunctionKey|4FunctionKey|5FunctionKey|FunctionKey|0FunctionKey|6FunctionKey)|7FunctionKey|i(nd(PanelAction(Replace(A(ndFind|ll(InSelection)?))?|S(howFindPanel|e(tFindString|lectAll(InSelection)?))|Next|Previous)|FunctionKey)|tPagination|le(Read(No(SuchFileError|PermissionError)|CorruptFileError|In(validFileNameError|applicableStringEncodingError)|Un(supportedSchemeError|knownError))|HandlingPanel(CancelButton|OKButton)|NoSuchFileError|ErrorM(inimum|aximum)|Write(NoPermissionError|In(validFileNameError|applicableStringEncodingError)|OutOfSpaceError|Un(supportedSchemeError|knownError))|LockingError)|xedPitchFontMask)|2(1FunctionKey|7FunctionKey|2FunctionKey|8FunctionKey|3FunctionKey|9FunctionKey|4FunctionKey|5FunctionKey|FunctionKey|0FunctionKey|6FunctionKey)|o(nt(Mo(noSpaceTrait|dernSerifsClass)|BoldTrait|S(ymbolicClass|criptsClass|labSerifsClass|ansSerifClass)|C(o(ndensedTrait|llectionApplicationOnlyMask)|larendonSerifsClass)|TransitionalSerifsClass|I(ntegerAdvancementsRenderingMode|talicTrait)|O(ldStyleSerifsClass|rnamentalsClass)|DefaultRenderingMode|U(nknownClass|IOptimizedTrait)|Panel(S(hadowEffectModeMask|t(andardModesMask|rikethroughEffectModeMask)|izeModeMask)|CollectionModeMask|TextColorEffectModeMask|DocumentColorEffectModeMask|UnderlineEffectModeMask|FaceModeMask|All(ModesMask|EffectsModeMask))|ExpandedTrait|VerticalTrait|F(amilyClassMask|reeformSerifsClass)|Antialiased(RenderingMode|IntegerAdvancementsRenderingMode))|cusRing(Below|Type(None|Default|Exterior)|Only|Above)|urByteGlyphPacking|rm(attingError(M(inimum|aximum))?|FeedCharacter))|8FunctionKey|unction(ExpressionType|KeyMask)|3(1FunctionKey|2FunctionKey|3FunctionKey|4FunctionKey|5FunctionKey|FunctionKey|0FunctionKey)|9FunctionKey|4FunctionKey|P(RevertButton|S(ize(Title|Field)|etButton)|CurrentField|Preview(Button|Field))|l(oat(ingPointSamplesBitmapFormat|Type)|agsChanged(Mask)?)|axButton|5FunctionKey|6FunctionKey)|W(heelModeColorPanel|indow(s(NTOperatingSystem|CP125(1StringEncoding|2StringEncoding|3StringEncoding|4StringEncoding|0StringEncoding)|95(InterfaceStyle|OperatingSystem))|M(iniaturizeButton|ovedEventType)|Below|CloseButton|ToolbarButton|ZoomButton|Out|DocumentIconButton|ExposedEventType|Above)|orkspaceLaunch(NewInstance|InhibitingBackgroundOnly|Default|PreferringClassic|WithoutA(ctivation|ddingToRecents)|A(sync|nd(Hide(Others)?|Print)|llowingClassicStartup))|eek(day(CalendarUnit|OrdinalCalendarUnit)|CalendarUnit)|a(ntsBidiLevels|rningAlertStyle)|r(itingDirection(RightToLeft|Natural|LeftToRight)|apCalendarComponents))|L(i(stModeMatrix|ne(Moves(Right|Down|Up|Left)|B(order|reakBy(C(harWrapping|lipping)|Truncating(Middle|Head|Tail)|WordWrapping))|S(eparatorCharacter|weep(Right|Down|Up|Left))|ToBezierPathElement|DoesntMove|arSlider)|teralSearch|kePredicateOperatorType|ghterFontAction|braryDirectory)|ocalDomainMask|e(ssThan(Comparison|OrEqualTo(Comparison|PredicateOperatorType)|PredicateOperatorType)|ft(Mouse(D(own(Mask)?|ragged(Mask)?)|Up(Mask)?)|T(ext(Movement|Alignment)|ab(sBezelBorder|StopType))|ArrowFunctionKey))|a(yout(RightToLeft|NotDone|CantFit|OutOfGlyphs|Done|LeftToRight)|ndscapeOrientation)|ABColorSpaceModel)|A(sc(iiWithDoubleByteEUCGlyphPacking|endingPageOrder)|n(y(Type|PredicateModifier|EventMask)|choredSearch|imation(Blocking|Nonblocking(Threaded)?|E(ffect(DisappearingItemDefault|Poof)|ase(In(Out)?|Out))|Linear)|dPredicateType)|t(Bottom|tachmentCharacter|omicWrite|Top)|SCIIStringEncoding|d(obe(GB1CharacterCollection|CNS1CharacterCollection|Japan(1CharacterCollection|2CharacterCollection)|Korea1CharacterCollection)|dTraitFontAction|minApplicationDirectory)|uto(saveOperation|Pagination)|pp(lication(SupportDirectory|D(irectory|e(fined(Mask)?|legateReply(Success|Cancel|Failure)|activatedEventType))|ActivatedEventType)|KitDefined(Mask)?)|l(ternateKeyMask|pha(ShiftKeyMask|NonpremultipliedBitmapFormat|FirstBitmapFormat)|ert(SecondButtonReturn|ThirdButtonReturn|OtherReturn|DefaultReturn|ErrorReturn|FirstButtonReturn|AlternateReturn)|l(ScrollerParts|DomainsMask|PredicateModifier|LibrariesDirectory|ApplicationsDirectory))|rgument(sWrongScriptError|EvaluationScriptError)|bove(Bottom|Top)|WTEventType))\b
+r	\bNS(RuleEditor|G(arbageCollector|radient)|MapTable|HashTable|Co(ndition|llectionView(Item)?)|T(oolbarItemGroup|extInputClient|r(eeNode|ackingArea))|InvocationOperation|Operation(Queue)?|D(ictionaryController|ockTile)|P(ointer(Functions|Array)|athC(o(ntrol(Delegate)?|mponentCell)|ell(Delegate)?)|r(intPanelAccessorizing|edicateEditor(RowTemplate)?))|ViewController|FastEnumeration|Animat(ionContext|ablePropertyContainer))\b
+r	\bNS(R(u(nLoop|ler(Marker|View))|e(sponder|cursiveLock|lativeSpecifier)|an(domSpecifier|geSpecifier))|G(etCommand|lyph(Generator|Storage|Info)|raphicsContext)|XML(Node|D(ocument|TD(Node)?)|Parser|Element)|M(iddleSpecifier|ov(ie(View)?|eCommand)|utable(S(tring|et)|C(haracterSet|opying)|IndexSet|D(ictionary|ata)|URLRequest|ParagraphStyle|A(ttributedString|rray))|e(ssagePort(NameServer)?|nu(Item(Cell)?|View)?|t(hodSignature|adata(Item|Query(ResultGroup|AttributeValueTuple)?)))|a(ch(BootstrapServer|Port)|trix))|B(itmapImageRep|ox|u(ndle|tton(Cell)?)|ezierPath|rowser(Cell)?)|S(hadow|c(anner|r(ipt(SuiteRegistry|C(o(ercionHandler|mmand(Description)?)|lassDescription)|ObjectSpecifier|ExecutionContext|WhoseTest)|oll(er|View)|een))|t(epper(Cell)?|atus(Bar|Item)|r(ing|eam))|imple(HorizontalTypesetter|CString)|o(cketPort(NameServer)?|und|rtDescriptor)|p(e(cifierTest|ech(Recognizer|Synthesizer)|ll(Server|Checker))|litView)|e(cureTextField(Cell)?|t(Command)?|archField(Cell)?|rializer|gmentedC(ontrol|ell))|lider(Cell)?|avePanel)|H(ost|TTP(Cookie(Storage)?|URLResponse)|elpManager)|N(ib(Con(nector|trolConnector)|OutletConnector)?|otification(Center|Queue)?|u(ll|mber(Formatter)?)|etService(Browser)?|ameSpecifier)|C(ha(ngeSpelling|racterSet)|o(n(stantString|nection|trol(ler)?|ditionLock)|d(ing|er)|unt(Command|edSet)|pying|lor(Space|P(ick(ing(Custom|Default)|er)|anel)|Well|List)?|m(p(oundPredicate|arisonPredicate)|boBox(Cell)?))|u(stomImageRep|rsor)|IImageRep|ell|l(ipView|o(seCommand|neCommand)|assDescription)|a(ched(ImageRep|URLResponse)|lendar(Date)?)|reateCommand)|T(hread|ypesetter|ime(Zone|r)|o(olbar(Item(Validations)?)?|kenField(Cell)?)|ext(Block|Storage|Container|Tab(le(Block)?)?|Input|View|Field(Cell)?|List|Attachment(Cell)?)?|a(sk|b(le(Header(Cell|View)|Column|View)|View(Item)?))|reeController)|I(n(dex(S(pecifier|et)|Path)|put(Manager|S(tream|erv(iceProvider|er(MouseTracker)?)))|vocation)|gnoreMisspelledWords|mage(Rep|Cell|View)?)|O(ut(putStream|lineView)|pen(GL(Context|Pixel(Buffer|Format)|View)|Panel)|bj(CTypeSerializationCallBack|ect(Controller)?))|D(i(st(antObject(Request)?|ributed(NotificationCenter|Lock))|ctionary|rectoryEnumerator)|ocument(Controller)?|e(serializer|cimalNumber(Behaviors|Handler)?|leteCommand)|at(e(Components|Picker(Cell)?|Formatter)?|a)|ra(wer|ggingInfo))|U(ser(InterfaceValidations|Defaults(Controller)?)|RL(Re(sponse|quest)|Handle(Client)?|C(onnection|ache|redential(Storage)?)|Download(Delegate)?|Prot(ocol(Client)?|ectionSpace)|AuthenticationChallenge(Sender)?)?|n(iqueIDSpecifier|doManager|archiver))|P(ipe|o(sitionalSpecifier|pUpButton(Cell)?|rt(Message|NameServer|Coder)?)|ICTImageRep|ersistentDocument|DFImageRep|a(steboard|nel|ragraphStyle|geLayout)|r(int(Info|er|Operation|Panel)|o(cessInfo|tocolChecker|perty(Specifier|ListSerialization)|gressIndicator|xy)|edicate))|E(numerator|vent|PSImageRep|rror|x(ception|istsCommand|pression))|V(iew(Animation)?|al(idated(ToobarItem|UserInterfaceItem)|ue(Transformer)?))|Keyed(Unarchiver|Archiver)|Qui(ckDrawView|tCommand)|F(ile(Manager|Handle|Wrapper)|o(nt(Manager|Descriptor|Panel)?|rm(Cell|atter)))|W(hoseSpecifier|indow(Controller)?|orkspace)|L(o(c(k(ing)?|ale)|gicalTest)|evelIndicator(Cell)?|ayoutManager)|A(ssertionHandler|nimation|ctionCell|ttributedString|utoreleasePool|TSTypesetter|ppl(ication|e(Script|Event(Manager|Descriptor)))|ffineTransform|lert|r(chiver|ray(Controller)?)))\b
+r	\bNS(R(oundingMode|ule(Editor(RowType|NestingMode)|rOrientation)|e(questUserAttentionType|lativePosition))|G(lyphInscription|radientDrawingOptions)|XML(NodeKind|D(ocumentContentKind|TDNodeKind)|ParserError)|M(ultibyteGlyphPacking|apTableOptions)|B(itmapFormat|oxType|ezierPathElement|ackgroundStyle|rowserDropOperation)|S(tr(ing(CompareOptions|DrawingOptions|EncodingConversionOptions)|eam(Status|Event))|p(eechBoundary|litViewDividerStyle)|e(archPathD(irectory|omainMask)|gmentS(tyle|witchTracking))|liderType|aveOptions)|H(TTPCookieAcceptPolicy|ashTableOptions)|N(otification(SuspensionBehavior|Coalescing)|umberFormatter(RoundingMode|Behavior|Style|PadPosition)|etService(sError|Options))|C(haracterCollection|o(lor(RenderingIntent|SpaceModel|PanelMode)|mp(oundPredicateType|arisonPredicateModifier))|ellStateValue|al(culationError|endarUnit))|T(ypesetterControlCharacterAction|imeZoneNameStyle|e(stComparisonOperation|xt(Block(Dimension|V(erticalAlignment|alueType)|Layer)|TableLayoutAlgorithm|FieldBezelStyle))|ableView(SelectionHighlightStyle|ColumnAutoresizingStyle)|rackingAreaOptions)|I(n(sertionPosition|te(rfaceStyle|ger))|mage(RepLoadStatus|Scaling|CacheMode|FrameStyle|LoadStatus|Alignment))|Ope(nGLPixelFormatAttribute|rationQueuePriority)|Date(Picker(Mode|Style)|Formatter(Behavior|Style))|U(RL(RequestCachePolicy|HandleStatus|C(acheStoragePolicy|redentialPersistence))|Integer)|P(o(stingStyle|int(ingDeviceType|erFunctionsOptions)|pUpArrowPosition)|athStyle|r(int(ing(Orientation|PaginationMode)|erTableStatus|PanelOptions)|opertyList(MutabilityOptions|Format)|edicateOperatorType))|ExpressionType|KeyValue(SetMutationKind|Change)|QTMovieLoopMode|F(indPanel(SubstringMatchType|Action)|o(nt(RenderingMode|FamilyClass)|cusRingPlacement))|W(hoseSubelementIdentifier|ind(ingRule|ow(B(utton|ackingLocation)|SharingType|CollectionBehavior)))|L(ine(MovementDirection|SweepDirection|CapStyle|JoinStyle)|evelIndicatorStyle)|Animation(BlockingMode|Curve))\b
+r	\bNS(R(ect(Edge)?|ange)|G(lyph(Relation|LayoutMode)?|radientType)|M(odalSession|a(trixMode|p(Table|Enumerator)))|B(itmapImageFileType|orderType|uttonType|ezelStyle|ackingStoreType|rowserColumnResizingType)|S(cr(oll(er(Part|Arrow)|ArrowPosition)|eenAuxiliaryOpaque)|tringEncoding|ize|ocketNativeHandle|election(Granularity|Direction|Affinity)|wapped(Double|Float)|aveOperationType)|Ha(sh(Table|Enumerator)|ndler(2)?)|C(o(ntrol(Size|Tint)|mp(ositingOperation|arisonResult))|ell(State|Type|ImagePosition|Attribute))|T(hreadPrivate|ypesetterGlyphInfo|i(ckMarkPosition|tlePosition|meInterval)|o(ol(TipTag|bar(SizeMode|DisplayMode))|kenStyle)|IFFCompression|ext(TabType|Alignment)|ab(State|leViewDropOperation|ViewType)|rackingRectTag)|ImageInterpolation|Zone|OpenGL(ContextAuxiliary|PixelFormatAuxiliary)|D(ocumentChangeType|atePickerElementFlags|ra(werState|gOperation))|UsableScrollerParts|P(oint|r(intingPageOrder|ogressIndicator(Style|Th(ickness|readInfo))))|EventType|KeyValueObservingOptions|Fo(nt(SymbolicTraits|TraitMask|Action)|cusRingType)|W(indow(OrderingMode|Depth)|orkspace(IconCreationOptions|LaunchOptions)|ritingDirection)|L(ineBreakMode|ayout(Status|Direction))|A(nimation(Progress|Effect)|ppl(ication(TerminateReply|DelegateReply|PrintReply)|eEventManagerSuspensionID)|ffineTransformStruct|lertStyle))\b
+r	\bNS\w+\b
+r	\]
+r	\s*(NSPredicate)\s+(predicateWithFormat(:))
+r	\s+(\w+)(?=\s*\])
+r	\s+(\w+(:))
+r	\)\)
+r	\b(align|allocate|code_seg|deprecated|property|uuid)\b\s*(\()
+r	\b(appdomain|deprecated|dllimport|dllexport|jintrinsic|naked|noalias|noinline|noreturn|nothrow|novtable|process|restrict|safebuffers|selectany|thread)\b
+r	[\p{Lu}\p{Nd}_]+\s*(?m:$)
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?!\s*(\(|(?m:$)))
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?=\s*(\(|(?m:$)))
+r	\b(struct|union|enum)(?=\s+\b[\p{L}_][\p{L}\p{N}_]*\b\s+\b[\p{L}_][\p{L}\p{N}_]*\b\s*[=;\[])
+r	\bstruct\b
+r	\benum\b
+r	\bunion\b
+r	((@)selector)\s*(\()
+r	\b(id)\s*(?=<)
+r	\bid\b(\s|\n)?
+r	\b(IBOutlet|IBAction|BOOL|SEL|id|unichar|IMP|Class)\b
+r	(@)(class|protocol)\b
+r	\bC(I(Sampler|Co(ntext|lor)|Image(Accumulator)?|PlugIn(Registration)?|Vector|Kernel|Filter(Generator|Shape)?)|A(Renderer|MediaTiming(Function)?|BasicAnimation|ScrollLayer|Constraint(LayoutManager)?|T(iledLayer|extLayer|rans(ition|action))|OpenGLLayer|PropertyAnimation|KeyframeAnimation|Layer|A(nimation(Group)?|ction)))\b
+r	\bC(G(Float|Point|Size|Rect)|IFormat|AConstraintAttribute)\b
+r	((@)property)\s*(\()
+r	((@)property)\b
+r	<
+r	"
+r	%@
+r	^(-|\+)\s*
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)(?=\()
+r	\S+
+r	(?=\])
+r	\b\w+(:)
+r	\b(get|put)\b
+r	=
+r	(?=\()
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?=\s*;)
+r	(?=;)
+r	\b(?:[\p{L}_:][\p{L}\p{N}_]*)+
+r	>
+r	\b(getter|setter|readonly|readwrite|assign|retain|copy|nonatomic|strong|weak|class|nonnull|nullable|null_unspecified|null_resettable)\b
+r	\bNS(GlyphStorage|M(utableCopying|enuItem)|C(hangeSpelling|o(ding|pying|lorPicking(Custom|Default)))|T(oolbarItemValidations|ext(Input|AttachmentCell))|I(nputServ(iceProvider|erMouseTracker)|gnoreMisspelledWords)|Obj(CTypeSerializationCallBack|ect)|D(ecimalNumberBehaviors|raggingInfo)|U(serInterfaceValidations|RL(HandleClient|DownloadDelegate|ProtocolClient|AuthenticationChallengeSender))|Validated(ToobarItem|UserInterfaceItem)|Locking)\b
+r	(?=#|@end|;)
+r	\b\w+(?=:)
+r	((:))\s*(\()
+r	(,)\s+(\.\.\.)\s*
+r	\bargument(?:Array|s)(:)
+r	(?=\b(?:struct|union|enum|break|case|continue|default|do|else|for|goto|if|_Pragma|return|switch|while)\b)
+r	\b[\p{Lu}\p{Nd}_]+\b(?!\s*((?m:$)|\{))
+r	(?=>)
+r	(?=@end\b)
+r	(\))\s*(\w+\b)
+r	(\))\s*(\w+\b)?
+r	\.\.\.
+r	(/\*).*(\*/)
+r	\b(?i:AND|OR|NOT|IN)\b
+r	\b(?i:ALL|ANY|SOME|NONE)\b
+r	\b(?i:NULL|NIL|SELF|TRUE|YES|FALSE|NO|FIRST|LAST|SIZE)\b
+r	\b(?i:MATCHES|CONTAINS|BEGINSWITH|ENDSWITH|BETWEEN|LIKE)\b
+r	\b(?i:C(ASEINSENSITIVE|I))\b
+r	\b(?i:ANYKEY|SUBQUERY|CAST|TRUEPREDICATE|FALSEPREDICATE)\b
+r	\\(\\|[abefnrtv'"?]|[0-3]\d{,2}|[4-7]\d?|x[a-zA-Z0-9]+)
+r	\\.
+r	\bvoid\b
+r	\b[\p{L}_][\p{L}\p{N}_]*\b(?=\s*(\[|,|\)))
+r	\b(in|out|inout|oneway|bycopy|byref)\b
+r	(?=\))
+r	\b(const|final|noexcept|override)\b
+r	(?=\{)
+r	(?=struct|union|enum)
+r	(?=(?!if|for|switch|while|decltype|sizeof|__declspec|__attribute__)\b[\p{L}_][\p{L}\p{N}_]*\b\s*\()
+r	(?=(struct|union|enum)([^(;]+(?m:$)|.*\{))
+r	^\s*(#\s*(?:elif|else))\b
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+c						preprocessor-global
+i	5
+i	6
+i	7
+c						global
+i	8
+i	9
+m	1			+10		
+i	11
+c						preprocessor-rule-enabled-global
+m	2		1=1;2=2;3=3	+12		
+c						preprocessor-rule-disabled-global
+m	3		1=1;2=2;3=3	+13		
+c						preprocessor-rule-other-global
+m	4		1=2	+14		
+c						objc-structures
+m	5		1=4;2=5;4=6;6=7;7=8;8=9	+15		
+m	6		1=4;2=5;4=6;5=8	+16		
+c						early-expressions
+i	17
+i	18
+i	19
+i	20
+i	21
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+m	7	10				
+m	8	11				
+i	31
+i	32
+c						global-modifier
+i	18
+i	33
+i	34
+m	9			=35		
+c						late-expressions
+i	33
+i	34
+i	36
+i	37
+m	10	12				
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+40		
+m	0			+41		
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+42		
+m	0			+43		
+c	1					
+i	9:36
+i	9:38
+m	13	14				
+m	14			=44		
+c	15	16				
+m	15		1=4;2=5	<		
+i	45
+i	46
+c	17	18				
+m	15		1=4;2=5	<		
+i	45
+i	46
+c						preprocessor-expressions
+i	9:34
+i	47
+i	9:35
+i	48
+c						comments
+i	9:15
+c						case-default
+m	16	14		+49		
+c						typedef
+m	17	4		+50		
+c						keywords-parens
+m	18		1=19;2=20,21	+51		
+c						keywords
+i	52
+i	9:19
+c						numbers
+i	9:20
+c						operators
+i	9:21
+c						strings
+i	39
+i	9:22
+c						parens
+m	19	21		+53		
+c						block
+m	20	22		+54		
+c						variables
+i	55
+i	9:26
+c						constants
+i	56
+m	21			+57		
+i	9:27
+c						access
+i	9:28
+c						bracketed-content
+m	22		1=23	+58		
+c						brackets
+m	23	24		+59		
+c						modifiers-parens
+m	24		1=25;2=20,21	+60		
+m	25		1=25;2=20,21	+61		
+c						modifiers
+i	38
+i	9:30
+c						global-type
+i	18
+m	26	26				
+m	27		1=4	=62		
+m	28			=63		
+m	29			<		
+m	30			=62		
+m	31		1=27;2=20,21	+64		
+m	32			=65		
+i	36
+m	33					
+m	34			<		
+c						types
+i	66
+m	21			+57		
+i	9:32
+c						function-call
+m	32			+67		
+c						unique-modifiers
+m	35	25	1=28			
+c						unique-strings
+m	36	29		+70		
+c		30				
+m	37			<		
+i	9:70
+c						
+m	38			<		
+i	3
+i	71
+i	4
+c						
+m	37			<		
+i	3
+i	71
+i	4
+c	31					
+m	38			<		
+i	9:70
+c						preprocessor-if-branch-global
+m	11		1=1,2	<		
+m	39			+72		
+m	20	22		=73		
+i	3
+i	71
+i	4
+c						preprocessor-objc-structures
+i	74
+i	75
+c						objc-structure-body
+i	68
+i	69
+i	76
+i	77
+c						preprocessor-macro-define
+m	40		1=32,33	+78		
+c						preprocessor-other
+m	41		1=2	+79		
+m	42		1=1;2=2			
+m	43		1=34	+80		
+m	44		1=35	+81		
+m	45		1=36	+82		
+i	9:79
+c						
+m	46	10		<		
+i	77
+c						
+m	47		1=37	<		
+m	48		1=4			
+i	77
+c		20				
+m	49	20,38		<		
+i	77
+c						unique-keywords
+m	50	40	1=39			
+m	51	41				
+m	52	42	1=39			
+m	53	43	1=39			
+m	54	44	1=39			
+c	20					
+m	49	38		<		
+i	77
+c	45					
+m	55			<		
+m	56	46		<		
+i	83
+c						unique-variables
+m	57	47				
+m	58	48				
+m	59	49				
+c						unique-constants
+m	60	50				
+c						ns-identifiers
+m	61		1=51;2=52			
+m	62		1=53;2=54			
+m	63	55				
+m	64	56				
+m	65	57				
+m	66	58				
+m	67	55				
+m	68	59				
+m	69	60				
+m	70	61				
+m	71	62				
+m	72					
+m	0			<		
+c	63					
+m	73	64		<		
+m	74		1=65;2=66;3=67	+84		
+m	75		1=66			
+m	76		1=66;2=67	+85		
+i	77
+c	68					
+m	73	69		<		
+i	77
+c	70	20				
+i	26
+i	25
+m	77	20,38		<		
+c		20				
+m	49	20,38		<		
+m	78		1=25;2=20,21	+86		
+m	79	71				
+c						global-maybe-function
+i	18
+m	26	26				
+i	36
+i	33
+i	34
+m	80					
+m	81					
+m	82	72,73		=87		
+m	9			<		
+c						data-structures
+m	83	4				
+m	84	4		=88		
+m	85	4		=89		
+m	86	4		=90		
+m	9			<		
+c	74	20				
+m	49	20,38		<		
+i	77
+c						
+i	37
+m	0			<		
+c						unique-types
+m	87		1=4;2=5;3=5	+91		
+m	88		1=4	+92		
+m	89	75				
+m	90	4				
+m	91	4	1=5			
+m	92	76				
+m	93	77				
+c		74				
+i	9:71
+m	33	27				
+m	19	20,21		=93		
+c						properties
+m	94		1=78;2=39;3=23	+94		
+m	95	79	1=78;2=39			
+c						protocol_list
+m	96	23		+95		
+c	80					
+m	97	81		<		
+i	9:83
+m	98	82				
+i	9:84
+c						negated-block
+m	56	46		+96		
+c						preprocessor-elif-else-branch-global
+m	37			<		
+i	3
+i	71
+i	4
+c	45					preprocessor-block-if-branch-global
+m	11		1=1,2	=97		
+m	39			+72		
+m	56	46		=44		
+i	83
+c						preprocessor-rule-enabled-objc-structures
+m	2		1=1;2=2;3=3	+98		
+c						preprocessor-rule-disabled-objc-structures
+m	3		1=1;2=2;3=3	+99		
+c						method
+m	99			+100		
+c						expressions
+i	9
+i	11
+c		32				
+i	9:36
+i	9:37
+i	9:38
+m	100	83		=101		
+m	33	84		=102		
+c	1					
+i	9:36
+i	9:37
+i	9:38
+m	13	14				
+c	85					
+i	9:36
+i	9:37
+i	9:38
+i	25
+m	101	86				
+c	87					
+i	103
+c	88					
+i	103
+c						statements
+i	104
+i	9:102
+i	77
+c	89					
+i	105
+i	77
+c	74					
+m	102			<		
+m	103	90	1=67			
+i	77
+c		20				
+m	49	20,38		<		
+i	23
+i	25
+m	104	91				
+m	7	10				
+m	105	92				
+c		72				function-definition-params
+i	18
+m	106			=106		
+m	9			<		
+c	93					data-structures-struct-definition
+i	107
+i	108
+m	107	94				
+m	33	95		=109		
+i	110
+m	108			<		
+c	96					data-structures-enum-definition
+i	107
+i	108
+m	107	97				
+m	33	98		=111		
+i	112
+m	108			<		
+c	99					data-structures-union-definition
+i	107
+i	108
+m	107	100				
+m	33	101		=113		
+i	114
+m	108			<		
+c	102	103				
+m	49	5		<		
+m	109	90				
+c	104					
+m	110	64		<		
+m	96	23		+115		
+c		74,20				
+m	49	74,20,38		<		
+i	77
+c	105					
+m	49	64		<		
+m	111	106				
+m	7	10				
+c	107					
+m	110	64		<		
+m	112	108				
+c						
+m	20	22		<		
+m	55			<		
+i	83
+c	45					preprocessor-block-finish-global
+m	4		1=1,2	=116		
+m	56	46		<		
+i	83
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+117		
+m	0			+118		
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+119		
+m	0			+120		
+c	72					
+m	20	22		=121		
+m	113			<		
+m	19	109,110		+122		
+m	114	111				
+m	115		1=111;2=67;3=110	+123		
+i	18
+m	116		1=10;2=112	+124		
+c						
+m	19	21		=125		
+c		32				preprocessor-macro-definition
+i	9:36
+i	9:37
+i	9:38
+m	20	22				
+m	56	46				
+i	77
+c						preprocessor-other-include-common
+i	9:36
+i	9:37
+i	9:38
+m	97	29		+126		
+m	96	29		+127		
+c						preprocessor-statements
+i	128
+i	129
+i	130
+c						ns-predicate
+m	102			<		
+m	117	90	1=67			
+m	103	113	1=67			
+m	36	29		+131		
+c						
+m	19	114,20,21		=132		
+c						data-structures-definition-common-begin
+i	18
+m	118			<		
+i	33
+i	34
+c						data-structures-definition-common-macro
+m	119					
+c	93					data-structures-struct-definition-after-name
+i	107
+m	108			<		
+i	110
+c						data-structures-struct-definition-block-start
+m	20	45,22		=133		
+c	96					data-structures-enum-definition-after-name
+i	107
+m	108			<		
+i	112
+c						data-structures-enum-definition-block-start
+m	20	45,22		=134		
+c	99					data-structures-union-definition-after-name
+i	107
+m	108			<		
+i	114
+c						data-structures-union-definition-block-start
+m	20	45,22		=135		
+c	107					
+m	120			<		
+m	112	108				
+c						preprocessor-block-finish-if-branch-global
+m	11		1=1,2	<		
+m	56	46		=44		
+i	83
+c		30				
+m	37			<		
+i	9:70
+c						
+m	38			<		
+i	71
+i	46
+c						
+m	37			<		
+i	71
+i	46
+c	31					
+m	38			<		
+i	9:70
+c	45					
+m	55			<		
+m	121			<		
+m	56	46		<		
+i	83
+c	109					
+m	122		1=110;2=73	<		
+i	69
+i	136
+i	77
+c	115					
+m	123		1=110;2=116	<		
+i	69
+i	136
+i	77
+c						
+i	9:33
+m	9			<		
+c	117,20					preprocessor-macro-params
+m	33	91				
+m	49	38		=102		
+m	7	10		+137		
+i	9:36
+i	9:38
+m	124	112				
+m	125	119	1=118;2=118			
+m	14	120				
+c	121					
+m	97	81		<		
+c	122					
+m	110	81		<		
+c						preprocessor-rule-enabled-statements
+m	2		1=1;2=2;3=3	+138		
+c						preprocessor-rule-disabled-statements
+m	3		1=1;2=2;3=3	+139		
+c						preprocessor-rule-other-statements
+m	4		1=2	+140		
+c	80					
+m	97	81		<		
+m	126	123				
+m	127	124				
+m	128	124				
+m	129	125				
+m	130	126				
+m	131	127				
+m	132	128				
+m	133	129				
+c		114,20				
+m	49	38		=141		
+m	134	4				
+m	135	91				
+i	77
+i	9:36
+c		93,45				
+m	56	93,45,46		<		
+i	142
+c		96,45				
+m	56	96,45,46		<		
+i	142
+c		99,45				
+m	56	99,45,46		<		
+i	142
+c						protocol_type_qualifier
+m	136	130				
+c						
+m	33	91		<		
+i	9:36
+i	9:38
+m	124	112				
+m	137			<		
+m	125	119	1=118;2=118			
+m	101	131				
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+143		
+m	0			+144		
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+145		
+m	0			+146		
+c	1					
+i	9:36
+i	9:38
+m	13	14				
+m	14			=147		
+c		72				function-definition-continue
+i	18
+m	108			<		
+m	138	25				
+m	139			=148		
+m	9			<		
+c						data-structures-body
+i	149
+m	140			+63		
+i	77
+c		30				
+m	37			<		
+i	9:70
+c						
+m	38			<		
+i	71
+i	83
+c						
+m	37			<		
+i	71
+i	83
+c	31					
+m	38			<		
+i	9:70
+c						preprocessor-if-branch-statements
+m	11		1=1,2	<		
+m	39			+150		
+m	20	22		=151		
+m	141			=152		
+i	71
+i	83
+c		72				function-definition-body
+m	20	45,22		=153		
+c						preprocessor-data-structures
+i	154
+i	155
+c						preprocessor-elif-else-branch-statements
+m	37			<		
+i	71
+i	83
+c	45					preprocessor-block-if-branch-statements
+m	11		1=1,2	=156		
+m	39			+150		
+m	56	46		=147		
+i	83
+c		74				preprocessor-if-branch-function-call
+i	9:71
+m	33	27				
+m	19	20,21		=157		
+c		72,45				
+m	56	72,45,46		<		
+m	55			<		
+m	142			+63		
+i	83
+c						preprocessor-rule-enabled-data-structures
+m	2		1=1;2=2;3=3	+158		
+c						preprocessor-rule-disabled-data-structures
+m	3		1=1;2=2;3=3	+159		
+c	45					preprocessor-block-finish-statements
+m	4		1=1,2	=160		
+m	56	46		<		
+i	83
+c		74,20				preprocessor-if-branch-function-call-arguments
+m	49	74,20,38		=147		
+m	143		1=1,2	=147		
+m	11		1=1,2	=161		
+i	77
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+162		
+m	0			+163		
+c						
+m	11		1=1,2	<		
+m	12		1=1,13	+164		
+m	0			+165		
+c						preprocessor-block-finish-if-branch-statements
+m	11		1=1,2	<		
+m	56	46		=147		
+i	83
+c		74,20				preprocessor-if-branch-function-call-arguments-finish
+m	49	74,20,38		<		
+i	77
+c		30				
+m	37			<		
+i	9:70
+c						
+m	38			<		
+i	71
+i	142
+c						
+m	37			<		
+i	71
+i	142
+c	31					
+m	38			<		
+i	9:70

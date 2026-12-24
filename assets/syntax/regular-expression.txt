@@ -1,0 +1,214 @@
+s	source.regexp
+s	invalid.illegal.unexpected-quantifier.regexp
+s	keyword.other.any.regexp
+s	invalid.illegal.unmatched-brace.regexp
+s	meta.literal.regexp
+s	keyword.control.group.regexp
+s	keyword.operator.quantifier.regexp
+s	punctuation.definition.comment.begin.regexp
+s	keyword.control.verb.regexp
+s	meta.group.regexp
+s	constant.other.assertion.regexp
+s	storage.modifier.mode.regexp
+s	punctuation.definition.capture-group-name.begin.regexp
+s	entity.name.capture-group.regexp
+s	punctuation.definition.capture-group-name.end.regexp
+s	keyword.other.named-capture-group.regexp
+s	variable.other.backref-and-recursion.regexp
+s	keyword.other.backref-and-recursion.conditional.regexp
+s	keyword.other.conditional.definition.regexp
+s	keyword.other.conditional.regexp
+s	keyword.control.character-class.regexp
+s	constant.character.escape.regexp
+s	invalid.illegal.character.escape.regexp
+s	keyword.control.anchors.regexp
+s	keyword.control.regexp
+s	keyword.other.backref-and-recursion.regexp
+s	keyword.control.set.regexp
+s	keyword.operator.alternation.regexp
+s	comment.block.group.regexp
+s	punctuation.definition.comment.end.regexp
+s	meta.group.extended.regexp
+s	meta.set.regexp
+s	constant.other.posix-class.regexp
+s	keyword.operator.intersection.regexp
+s	constant.other.range.regexp
+s	punctuation.definition.comment.regexp
+s	meta.ignored-whitespace.regexp
+s	comment.line.number-sign.regexp
+r	
+r	\{\d+(,\d*)?\}[?+]?
+r	[?*+][?+]?
+r	\.
+r	\)
+r	.
+r	\(
+r	\(\?#
+r	\(\*(PRUNE|SKIP|THEN|COMMIT|FAIL|F|ACCEPT)\)
+r	\?(<[=!]|>|=|:|!)
+r	(\?[ims]*x[ixms]*(?:-[ims]+)?)(\))
+r	\?[ims]*x[ixms]*(?:-[ims]+)?:
+r	\?(?:[ixms]*-)?[ixms]+:
+r	\?(?:(<)([^>]+)(>)|(')([^']+)('))
+r	\?\((?:(<)([^>]+)(>)|(')([^']+)(')|(\d+)|R(\d*)|R&(\w+))\)
+r	\?\(DEFINE\)
+r	\?(?=\(\?)
+r	\\(?:[wWsSdDhHvVXR]|[pP](?:\{[a-zA-Z_]+\}|(L&|[A-Z][a-z]?)))
+r	\\(?:[tnrfae]|[0-7]{3}|x\{\h{1,7}\}|x\h\h|c\d+)
+r	\\[xcCM]
+r	\\[bBAZzG><]|[\^$]
+r	\\[QEK]
+r	\\[kg](?:(<)([^>]+)(>)|(')([^']+)(')|(\{)([^}]+)(\})|(-?\d+))
+r	\\([1-9]\d*)
+r	\\.
+r	(\[\^?)]?
+r	\|
+r	(?=\))
+r	(\?(?:[ixms]*-)?[ixms]+)(\))
+r	(\?([+-]?\d+))(\))
+r	(\?&([\w-]+))(\))
+r	:(ascii|alnum|alpha|blank|cntrl|digit|graph|lower|print|punct|space|upper|word|xdigit):
+r	\]
+r	(?=(\\(?:[tnrfae]|[0-7]{3}|x\{\h{1,7}\}|x\h\h|c\d+)|\\.|(?!\\-)[^\]])-(\\(?:[tnrfae]|[0-7]{3}|x\{\h{1,7}\}|x\h\h|c\d+)|\\.|[^\]]))
+r	&&
+r	(?=-)
+r	-
+r	#
+r	\s+
+r	(\?[ims]*-[ims]*x[imxs]*)(\))
+r	\?[ims]*-[ims]*x[imxs]*:
+r	\?(?:[ixms]*-)?[ims]+:
+r	\n
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	0			+4		
+c						unexpected-quantifier
+m	1	1				
+m	2	1				
+c						base-literal
+i	5
+i	6
+c						base
+i	7
+i	8
+c						literal
+i	9
+m	3	2				
+m	4	3				
+m	5	4				
+c						group
+i	10
+i	11
+m	6	5		+12		
+c						base-common
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+c						quantifiers
+m	1	6		+19		
+m	2	6		+19		
+c						group-comment
+m	7	7		+20		
+c						backtracking-control-verb
+m	8	8				
+c	9					group-start
+m	9	10		=21,19		
+m	10		1=11;2=5	=22,19		
+m	11	11		=23,19		
+m	12	11		=21,19		
+m	13	15	1=12;2=13;3=14;4=12;5=13;6=14	=21,19		
+m	14	17	1=12;2=16;3=14;4=12;5=16;6=14;7=16;8=16;9=16	=21,19		
+m	15	18		=21,19		
+m	16	19		=21,24		
+i	25
+m	0			=21,19		
+c						character-class
+m	17	20				
+c						special-escaped-char
+m	18	21				
+m	19	22				
+c						backslashes
+m	20	23		+19		
+m	21	24		+19		
+m	22	25	1=12;2=16;3=14;4=12;5=16;6=14;7=12;8=16;9=14;10=16			
+m	23	25	1=16			
+c						escaped-char
+m	24	21				
+c						charset
+m	25		1=26	+26		
+c						operators
+m	26	27		+19		
+c						unexpected-quantifier-pop
+i	3
+m	0			<		
+c	9,28					
+m	4	29		<		
+c		9				group-body
+m	4	9,5		<		
+i	24
+c						base-group-extended
+m	27			<		
+i	27
+c		30				group-body-extended
+m	4	30,5		<		
+i	22
+c						base-group
+m	27			<		
+i	4
+c						group-start-common
+m	28		1=11;2=5	<		
+m	29		1=25;2=16;3=5	<		
+m	30		1=25;2=16;3=5	<		
+c	31					
+m	31	32				
+m	32	26		<		
+m	33			+28		
+i	13
+i	14
+i	16
+i	17
+m	34	33				
+c						base-literal-extended
+i	29
+i	6
+c		34				
+i	14
+i	16
+m	35			=30		
+c						base-extended
+i	31
+i	32
+i	8
+c	34					
+m	36					
+m	18	21		<		
+m	19	22		<		
+m	24	21		<		
+m	5			<		
+c						group-extended
+i	10
+i	11
+m	6	5		+33		
+c						extended-patterns
+m	37	35		+34		
+m	38	36				
+c	30					group-start-extended
+m	9	10		=23,19		
+m	39		1=11;2=5	=24,19		
+m	40	11		=21,19		
+m	41	11		=23,19		
+m	13	15	1=12;2=13;3=14;4=12;5=13;6=14	=23,19		
+m	14	17	1=12;2=16;3=14;4=12;5=16;6=14;7=16;8=16;9=16	=23,19		
+m	15	18		=23,19		
+m	16	19		=23,22		
+i	25
+m	0			=23,19		
+c	37					
+m	42			<		

@@ -1,0 +1,222 @@
+s	source.openmp
+s	meta.openmp-statement.fortran
+s	support.function.openmp.fortran
+s	punctuation.line-continuation.fortran
+s	comment.line.fortran
+s	support.constant.openmp.fortran
+s	keyword.openmp.fortran
+s	entity.name.function.openmp.fortran
+s	support.function.openmp.reduction-identifier.fortran
+s	support.function.openmp.schedule-kind.fortran
+s	constant.numeric.openmp.fortran
+s	variable.parameter.openmp.fortran
+s	constant.numeric.fortran
+s	variable.parameter.fortran
+s	meta.openmp.variable-list.fortran
+r	
+r	(?i:(?=(\!|^[Cc])\$omp\b))
+r	(?i:(\!|^[Cc])\$omp\b)
+r	\&(?m:$)
+r	(?m:$)
+r	\!.*
+r	(?xi)⏎(?:\b ( omp_set_num_threads⏎      | omp_get_num_threads⏎      | omp_get_max_threads⏎      | omp_get_thread_num⏎      | omp_get_num_procs⏎      | omp_in_parallel⏎      | omp_set_dynamic⏎      | omp_get_dynamic⏎      | omp_get_cancellation⏎      | omp_set_nested⏎      | omp_get_nested⏎      | omp_set_schedule⏎      | omp_get_schedule⏎      | omp_get_thread_limit⏎      | omp_set_max_active_levels⏎      | omp_get_max_active_levels⏎      | omp_get_level⏎      | omp_get_ancestor_thread_num⏎      | omp_get_team_size⏎      | omp_get_active_level⏎      | omp_get_proc_bind⏎      | omp_set_default_device⏎      | omp_get_default_device⏎      | omp_get_num_devices⏎      | omp_get_num_teams⏎      | omp_get_team_num⏎      | omp_is_initial_device⏎      )(?=\s*\()⏎)⏎
+r	(?xi)⏎(?:\b ( omp_init_lock⏎      | omp_init_nest_lock⏎      | omp_destroy_lock⏎      | omp_destroy_nest_lock⏎      | omp_set_lock⏎      | omp_set_nest_lock⏎      | omp_unset_lock⏎      | omp_unset_nest_lock⏎      | omp_test_lock⏎      | omp_test_nest_lock⏎      )(?=\s*\()⏎)⏎
+r	(?xi)⏎(?:\b ( omp_get_wtime⏎      | omp_get_wtick⏎      )(?=\s*\()⏎)⏎
+r	(?x)⏎(?:\b ( OMP_CANCELLATION⏎      | OMP_DEFAULT_DEVICE⏎      | OMP_DISPLAY_ENV⏎      | OMP_DYNAMIC⏎      | OMP_MAX_ACTIVE_LEVELS⏎      | OMP_NESTED⏎      | OMP_NUM_THREADS⏎      | OMP_PLACES⏎      | OMP_PROC_BIND⏎      | OMP_SCHEDULE⏎      | OMP_STACKSIZE⏎      | OMP_THREAD_LIMIT⏎      | OMP_WAIT_POLICY⏎      )⏎)⏎
+r	\b(parallel)\b
+r	(?xi:\b(end)\b \s+ \b(parallel)\b )
+r	\b(do)\b
+r	(?xi:\b(end)\b \s+ \b(do)\b  (\s+ nowait \b)? )
+r	\b(sections)\b
+r	\b(section)\b
+r	(?xi:\b(end)\b \s+ \b(sections)\b  (\s+ nowait \b)? )
+r	\b(single)\b
+r	(?xi:\b(end)\b \s+ \b(single)\b )
+r	\b(workshare)\b
+r	(?xi:\b(end)\b \s+ \b(workshare)\b  (\s+ nowait \b)? )
+r	\b(simd)\b
+r	(?xi:\b(end)\b \s+ \b(simd)\b)
+r	(?xi)(?:⏎  \b(declare \s+ simd)\b⏎  \s*⏎  \( \s* ([A-Za-z_][A-Za-z_0-9]*) \s* \)⏎)⏎
+r	(?xi:\b(do \s+ simd)\b)
+r	(?xi:\b(end)\b \s+ \b(do \s+ simd)\b  (\s+ nowait \b)? )
+r	(?xi:\b(target)\b   (\s+ data \b)? )
+r	(?xi:\b(end)\b \s+ \b(target)\b  (\s+ data \b)? )
+r	(?xi:\b (aligned) \s* \( \b)
+r	\b(if)\b
+r	\b(num_threads)\b
+r	(?x)⏎(?:⏎  \b (default) \b⏎  \(⏎    \s*⏎    (private|firstprivate|shared|none)⏎    \s*⏎  \)⏎)⏎
+r	(?x:\b(private)\b \s* \()
+r	(?x:\b(firstprivate)\b \s* \()
+r	(?x:\b(private|shared|copyin)\b \s* \()
+r	(?x)⏎(?:⏎  \b(reduction)\b⏎  \s*⏎  \(⏎    \s*⏎    ((?xi:(\w+|\+|-|\*|.and.|.or.|.eqv.|.negv.|max|min|iand|ior|ieor)))⏎    \s*⏎    :⏎)⏎
+r	(?x)⏎(?:⏎  \b (proc_bind) \b⏎  \(⏎    \s*⏎    (master|close|spread)⏎    \s*⏎  \)⏎)⏎
+r	(?x:\b(lastprivate)\b \s* \()
+r	(?x)⏎(?:⏎  \b(schedule)\b                # schedule clause⏎  \s*⏎  \(                            # open bracket⏎    \s*⏎    ((?xi:(static|dynamic|guided|auto|runtime)))  # schedule kind⏎    (, \s* \d+)?                # optional chunk size⏎    \s*⏎    :⏎)⏎
+r	(?xi)⏎(?:⏎  \b(collapse)\b  # "collapse"⏎  \s* \( \s*⏎    (\d+)?       # number inside parenthesis⏎    (\w+)?       # word inside parenthesis⏎  \s* \)⏎)⏎
+r	(?xi:\b(ordered)\b)
+r	\b(copyprivate)\b(?=\s*\()
+r	\b(nowait)\b
+r	(?xi:\b (safelen) \s* \( \s* (\d+)?(\w+)? \s*  \) \b)
+r	(?xi:\b (linear) \s* \( \b)
+r	(?xi:\b(simdlen)\b  \s*  \( \s* (\d+)?(\w+)? \s* \) )
+r	(?xi:\b(uniform)\b  \s*  \()
+r	(?xi:\b(inbranch)\b)
+r	(?xi:\b(notinbranch)\b)
+r	((\!|^[Cc])\$omp\b)
+r	\w+
+r	\)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1			+3		
+i	4
+c	1					openmp-main-scope
+m	2	2				
+m	3	3				
+m	4			<		
+m	5	4				
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	4
+c						openmp-intrinsic-functions
+m	6	2				
+m	7	2				
+m	8	2				
+m	9	5				
+c						openmp-parallel
+m	10	6				
+m	11		1=6;2=6			
+i	14
+c						openmp-do
+m	12	6				
+m	13		1=6;2=6;3=6			
+i	15
+c						openmp-sections
+m	14	6				
+m	15	6				
+m	16		1=6;2=6;3=6			
+i	16
+c						openmp-single
+m	17	6				
+m	18		1=6;2=6			
+i	17
+i	18
+c						openmp-workshare
+m	19	6				
+m	20		1=6;2=6;3=6			
+c						openmp-simd
+m	21	6				
+m	22		1=6;2=6			
+i	19
+c						openmp-declare-simd
+m	23		1=6;2=7			
+i	20
+c						openmp-do-simd
+m	24	6				
+m	25		1=6;2=6;3=6			
+i	19
+i	15
+c						openmp-target-data
+m	26		1=6;2=6			
+m	27		1=6;2=6;3=6			
+i	21
+i	22
+c						openmp-clauses-parallel
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+c						openmp-clauses-do
+i	25
+i	26
+i	30
+i	28
+i	31
+i	32
+i	33
+c						openmp-clauses-sections
+i	25
+i	26
+i	30
+c						openmp-clauses-single
+i	25
+i	26
+c						openmp-end-clauses-single
+i	34
+i	35
+c						openmp-clauses-simd
+i	36
+i	37
+i	38
+i	25
+i	30
+i	28
+i	32
+c						openmp-clauses-declare-simd
+i	39
+i	37
+i	38
+i	40
+i	41
+i	42
+c						openmp-clause-device
+m	28		1=6	+43		
+c						openmp-clause-if
+m	29	6				
+c						openmp-clause-numthreads
+m	30	6				
+c						openmp-clause-default
+m	31		1=6;2=6			
+c						openmp-clause-private
+m	32		1=6	+43		
+c						openmp-clause-firstprivate
+m	33		1=6	+43		
+c						openmp-clause-shared-copyin
+m	34		1=6	+43		
+c						openmp-clause-reduction
+m	35		1=6;2=8	+43		
+c						openmp-clause-procbind
+m	36		1=6;2=6			
+c						openmp-clause-lastprivate
+m	37		1=6	+43		
+c						openmp-clause-schedule
+m	38		1=6;2=9	+43		
+c						openmp-clause-collapse
+m	39		1=6;2=10;3=11			
+c						openmp-clause-ordered
+m	40	6				
+c						openmp-end-clause-copyprivate
+m	41	6		+43		
+c						openmp-end-clause-nowait
+m	42	6				
+c						openmp-clause-safelen
+m	43		1=6;2=12;3=13			
+c						openmp-clause-linear
+m	44		1=6	+43		
+c						openmp-clause-aligned
+m	28		1=6	+43		
+c						openmp-clause-simdlen
+m	45		1=6;2=10;3=11			
+c						openmp-clause-uniform
+m	46		1=6	+43		
+c						openmp-clause-inbranch
+m	47	6				
+c						openmp-clause-notinbranch
+m	48	6				
+c	14					openmp-list
+m	49	2				
+m	50	11				
+m	51			<		

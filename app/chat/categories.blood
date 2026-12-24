@@ -1,0 +1,203 @@
+/// Categories of the sidebar: their menu, sorting, muting, making and renaming.
+/// Ported from `src/chat/categories.rs`.
+namespace eb.categories
+
+const NAME_MAX: u64 = 22
+const NAME: str = "category-name"
+
+pub struct State {
+    /// What the dialog renames ("" for a new one), its name then, and the channel a new one starts with.
+    id: str = ""
+    initial: str = ""
+    channel: str = ""
+}
+pub enum Msg { Menu(str), Read(Vec<str>), Done, Cancel, Reload, Categories, Delete(str) }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Menu(id) => a.menu_here(mut u, .Category(id))
+        .Read(ids) => a.read_channels(mut u, ids)
+        .Done => a.confirm_edit_category(mut u)
+        .Cancel => a.close_modal(mut u)
+        .Reload => a.load_sidebar(mut u, false)
+        .Categories => a.load_categories(mut u)
+        .Delete(id) => a.del("/users/me/teams/${a.team_id}/channels/categories/$id", .Categories(.Categories))
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(NAME) { return false }
+    if what == gx.F_CHANGE {
+        let cut = clamp_name(u.field_text(k))
+        if cut.len() < u.field_text(k).len() { u.field_set(k, cut) }
+        u.dirty = true
+    }
+    if what == gx.F_ENTER { a.confirm_edit_category(mut u) }
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Length as JavaScript counts it.
+fn units(s: str) -> u64 {
+    let n: u64 = 0
+    for c in s.chars() { n += if c > 0xffff { 2 } else { 1 } }
+    n
+}
+fn name_ok(name: str, initial: str) -> bool { !name.is_empty() && name != initial && units(name) <= NAME_MAX }
+fn clamp_name(name: str) -> str {
+    let out = name.clone()
+    while units(out) > NAME_MAX { out = eb.take_chars(out, eb.count(out) - 1) }
+    out
+}
+/// Writes the category's own fields back into the JSON it is sent as.
+pub fn eb.Category.seal(mut c: eb.Category) {
+    let w = eb.js.obj()
+    let d = eb.js.doc(c.raw)
+    if eb.js.root(d) is .Some(n) {
+        if n.is_object() {
+            let it = n.fields()
+            while it.next(n) is .Some(e) {
+                let k = e.key_str()
+                match k {
+                    "display_name" | "channel_ids" | "collapsed" | "sorting" | "muted" => {}
+                    _ => w.raw(k, e.value.encode())
+                }
+            }
+        }
+    }
+    w.str("display_name", c.display_name)
+    w.strs("channel_ids", c.channel_ids)
+    w.bool("collapsed", c.collapsed)
+    w.str("sorting", c.sorting)
+    w.bool("muted", c.muted)
+    c.raw = w.done()
+}
+/// The words and the icon of a way of sorting.
+pub fn sorting_label(sorting: str, dm: bool) -> (str, str) {
+    match sorting {
+        "alpha" => ("Alphabetically", "arrow-down-a-z")
+        "recent" => ("Recent activity", "clock-outline")
+        "" if dm => ("Recent activity", "clock-outline")
+        _ => ("Manually", "list")
+    }
+}
+
+pub fn eb.App.category_menu_button(a: eb.App, mut u: gx.Ui, sec: eb.sidebar.Section, group: u8) needs { eb.Io } {
+    let t = a.t
+    let open = a.menu_is(.Category(sec.id.clone()))
+    let box = gx.div().flex_none().size(28.0).mr(if sec.kind == "direct_messages" { 0.0 } else { 4.0 })
+    u.el(if open { box } else { box.invisible().by_group(group).hover_show() })
+    let s = gx.div().size(28.0).flex().items_center().justify_center().rounded(4.0).text_color(t.sidebar_text.alpha(0.64)).hover_bg(gx.WHITE.alpha(0.08)).hover_text(t.sidebar_text)
+    u.el(if open { s.bg(gx.WHITE.alpha(0.08)).text_color(t.sidebar_text) } else { s })
+    u.on_down(.None)
+    u.on_click(.Categories(.Menu(sec.id.clone())))
+    u.tip(a.fmt("{name} category options", [("name", sec.name.clone())]))
+    u.icon("ellipsis-vertical", 16.0)
+    u.end()
+    u.end()
+}
+pub fn eb.App.mark_category_read(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let ids: Vec<str> = []
+    for c in a.categories { if c.id == id { for ch in c.channel_ids { if a.has_unread(ch) { ids.push(ch.clone()) } } } }
+    if ids.is_empty() { return }
+    if ids.len() == 1 { a.read_channels(mut u, ids); return }
+    a.ask(mut u, "Mark as read", a.fmt("Are you sure you want to mark {numChannels} channels as read?", [("numChannels", "${ids.len()}")]), "Mark as read", .Categories(.Read(ids)))
+}
+priv fn eb.App.read_channels(mut a: eb.App, mut u: gx.Ui, ids: [str]) needs { eb.Io } {
+    let rest: Vec<str> = []
+    for x in ids { if x == a.channel_id { a.mark_viewed(mut u) } else { rest.push(x.clone()) } }
+    if !rest.is_empty() { a.post_again("/channels/members/me/mark_read", eb.js.of_strs(rest), .Categories(.Reload)) }
+}
+priv fn eb.App.category_at(a: eb.App, id: str) -> Option<u64> {
+    for i in 0..a.categories.len() { if a.categories[i].id == id { return .Some(i) } }
+    .None
+}
+pub fn eb.App.toggle_category_muted(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let .Some(i) = a.category_at(id) else { return }
+    let on = !a.categories[i].muted
+    a.categories[i].muted = on
+    a.categories[i].seal()
+    for ch in a.categories[i].channel_ids {
+        if a.members.find(ch) is .Some(m) { a.members.list[m].notify_props.insert("mark_unread", if on { "mention" } else { "all" }) }
+    }
+    a.save_categories(mut u, [id.clone()])
+}
+pub fn eb.App.set_category_sorting(mut a: eb.App, mut u: gx.Ui, id: str, sorting: str) needs { eb.Io } {
+    let .Some(i) = a.category_at(id) else { return }
+    let c = a.categories[i].clone()
+    if c.sorting == sorting { return }
+    let ids = c.channel_ids.clone()
+    if sorting == "manual" { a.sort_ids(c.sorting, c.kind, mut ids) }
+    a.categories[i].sorting = sorting.clone()
+    a.categories[i].channel_ids = ids
+    a.categories[i].seal()
+    a.save_categories(mut u, [id.clone()])
+}
+pub fn eb.App.open_edit_category(mut a: eb.App, mut u: gx.Ui, category: Option<str>, channel: Option<str>) needs { eb.Io } {
+    a.s.categories = State {}
+    if category is .Some(x) { a.s.categories.id = x.clone() }
+    if channel is .Some(x) { a.s.categories.channel = x.clone() }
+    if a.category_at(a.s.categories.id) is .Some(i) { a.s.categories.initial = a.categories[i].display_name.clone() }
+    let k = gx.id(NAME)
+    u.field_set(k, a.s.categories.initial)
+    a.menu = .None
+    a.modal = .EditCategory
+    u.focus_on(k)
+    u.dirty = true
+}
+priv fn eb.App.confirm_edit_category(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .EditCategory { return }
+    let name = u.field_text(gx.id(NAME))
+    if !name_ok(name, a.s.categories.initial) { return }
+    a.close_modal(mut u)
+    let id = a.s.categories.id.clone()
+    if id.is_empty() {
+        let w = eb.js.obj()
+        w.str("team_id", a.team_id)
+        w.str("user_id", a.me.id)
+        w.str("display_name", name)
+        w.str("type", "custom")
+        let ids: Vec<str> = []
+        if !a.s.categories.channel.is_empty() { ids.push(a.s.categories.channel.clone()) }
+        w.strs("channel_ids", ids)
+        a.post("/users/me/teams/${a.team_id}/channels/categories", w.done(), .Categories(.Reload))
+        return
+    }
+    let .Some(i) = a.category_at(id) else { return }
+    a.categories[i].display_name = name
+    a.categories[i].seal()
+    a.save_categories(mut u, [id])
+}
+pub fn eb.App.render_edit_category(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let rename = !a.s.categories.id.is_empty()
+    let k = gx.id(NAME)
+    let ready = name_ok(u.field_text(k), a.s.categories.initial)
+    let fg = a.t.center_text
+    a.modal_begin(mut u, if rename { "Rename Category" } else { "Create New Category" }, 600.0, .Categories(.Cancel))
+    u.el(gx.vflex().pt(8.0).mb(-28.0).gap(12.0))
+    u.el(gx.hflex().h(40.0).px(22.0).rounded(4.0).border_1().border_color(fg.alpha(0.16)).text_size(14.0))
+    u.field(gx.div().flex_1().min_w0(), k, a.tr("Name your category"), gx.FieldOpts { hint: a.t.fg(0.64) }, [])
+    a.clear_button(mut u, k)
+    u.end()
+    if !rename { u.label(gx.div().text_size(12.0).line_height(16.0).text_color(fg.alpha(0.75)), a.tr("Drag channels into this category to organize your sidebar.")) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .Categories(.Cancel))
+    a.mm_button(mut u, .Primary, if rename { "Rename" } else { "Create" }, if ready { .Categories(.Done) } else { .None })
+    u.end()
+    a.modal_end(mut u)
+}
+pub fn eb.App.ask_delete_category(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let .Some(i) = a.category_at(id) else { return }
+    let body = a.fmt("Channels in <b>{category_name}</b> will move back to the Channels and Direct messages categories. You're not removed from any channels.", [("category_name", a.categories[i].display_name.clone())])
+    a.confirm(mut u, "Delete this category?", body, "Delete", .Categories(.Delete(id.clone())))
+}
+
+test "a category keeps what it does not know when it is sent back" {
+    let c = eb.Category { id: "x", display_name: "N", channel_ids: ["a"], raw: "{\"id\":\"x\",\"sort_order\":10,\"muted\":false,\"channel_ids\":[]}" }
+    c.muted = true
+    c.seal()
+    assert c.raw.contains("\"sort_order\":10") && c.raw.contains("\"muted\":true") && c.raw.contains("[\"a\"]") && !c.raw.contains("[]")
+    assert clamp_name("1234567890123456789012345").len() == 22
+}

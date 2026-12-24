@@ -1,0 +1,76 @@
+s	source.dockerfile
+s	keyword.control.dockerfile
+s	punctuation.whitespace.comment.leading.dockerfile
+s	comment.dockerfile
+s	punctuation.definition.comment.dockerfile
+s	entity.name.enum.tag-digest
+s	variable.stage-name
+s	keyword.other.special-method.dockerfile
+s	keyword.operator.dockerfile
+s	invalid
+s	punctuation.definition.string.begin.dockerfile
+s	constant.character.escaped.dockerfile
+s	string.quoted.double.dockerfile
+s	punctuation.definition.string.end.dockerfile
+s	string.quoted.single.dockerfile
+r	
+r	^(?i:arg)\s
+r	^(\s*)((#).*(?m:$)\n?)
+r	^(?i:(from))\s+[^\s:@]+(?:[:@](\S+))?(?:\s+(?i:(as))\s+(\S+))?
+r	^\s*(?i:(onbuild)\s+)?(?i:add|arg|env|expose|healthcheck|label|run|shell|stopsignal|user|volume|workdir)\s
+r	^\s*(?i:maintainer)\s
+r	^\s*((?i:(onbuild)\s+)?(?i:copy))(?:\s+--from=(\S+))?\s
+r	^\s*(?i:(onbuild)\s+)?(?i:cmd|entrypoint)\s
+r	^[^A-Z\n](.*)(?m:$)
+r	^\s*(?m:$)
+r	\\\s+(?m:$)
+r	\n
+r	"
+r	'
+r	\\.
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1	1				
+i	4
+c						comments
+m	2		1=2;2=3;3=4			
+c						from
+m	3		1=1;2=5;3=1;4=6	+5		
+c						body
+i	3
+i	6
+i	7
+i	4
+c						directives
+m	4		0=1;1=7	+8		
+m	5	1		+8		
+m	6		1=1;2=7;3=6	+8		
+m	7		0=8;1=7	+8		
+c						invalid
+m	8	9		=5		
+c						args
+i	3
+i	9
+m	9					
+m	10					
+m	11			<		
+m	12	10		+10		
+m	13	10		+11		
+c						escaped-char
+m	14	11				
+c	12					double_quote_string
+i	9
+m	9					
+m	10					
+m	11			=7		
+m	12	13		<		
+c	14					single_quote_string
+i	9
+m	9					
+m	10					
+m	11			=7		
+m	13	13		<		

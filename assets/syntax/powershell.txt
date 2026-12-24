@@ -1,0 +1,338 @@
+s	source.powershell
+s	punctuation.definition.comment.block.begin.powershell
+s	keyword.operator.redirection.powershell
+s	punctuation.definition.string.begin.powershell
+s	keyword.other.array.begin.powershell
+s	punctuation.section.group.begin.powershell
+s	keyword.other.substatement.powershell
+s	punctuation.definition.subexpression.powershell
+s	support.function.powershell
+s	keyword.control.powershell
+s	storage.modifier.powershell
+s	storage.type.powershell
+s	entity.name.function
+s	keyword.operator.comparison.powershell
+s	keyword.operator.unary.powershell
+s	keyword.operator.logical.powershell
+s	keyword.operator.bitwise.powershell
+s	keyword.operator.string-format.powershell
+s	keyword.operator.assignment.powershell
+s	punctuation.terminator.statement.powershell
+s	keyword.operator.other.powershell
+s	keyword.operator.range.powershell
+s	comment.block.powershell
+s	punctuation.definition.comment.block.end.powershell
+s	punctuation.definition.comment.powershell
+s	constant.language.powershell
+s	punctuation.definition.variable.powershell
+s	support.constant.variable.powershell
+s	variable.other.member.powershell
+s	support.variable.automatic.powershell
+s	variable.language.powershell
+s	variable.other.readwrite.powershell
+s	storage.modifier.scope.powershell
+s	punctuation.section.braces.begin.powershell
+s	punctuation.section.braces.end.powershell
+s	support.variable.drive.powershell
+s	meta.function.powershell
+s	entity.name.function.powershell
+s	punctuation.section.bracket.begin.powershell
+s	support.function.attribute.powershell
+s	keyword.control.using.powershell
+s	keyword.other.powershell
+s	variable.parameter.powershell
+s	keyword.other.hashtable.begin.powershell
+s	constant.character.escape.powershell
+s	string.quoted.single.powershell
+s	punctuation.definition.string.end.powershell
+s	string.quoted.double.heredoc.powershell
+s	string.quoted.single.heredoc.powershell
+s	constant.numeric.hex.powershell
+s	constant.numeric.integer.powershell
+s	constant.numeric.octal.powershell
+s	meta.group.array-expression.powershell
+s	punctuation.section.group.end.powershell
+s	meta.group.complex.subexpression.powershell
+s	string.unquoted.powershell
+s	constant.string.documentation.powershell
+s	keyword.operator.documentation.powershell
+s	comment.documentation.embedded.powershell
+s	comment.line.powershell
+s	meta.group.simple.subexpression.powershell
+s	meta.attribute.powershell
+s	punctuation.section.bracket.end.powershell
+s	meta.hashtable.powershell
+s	meta.hashtable.assignment.powershell
+s	string.quoted.double.powershell
+s	meta.scriptblock.powershell
+s	invalid.character.escape.powershell
+s	punctuation.section.braces.begin
+s	punctuation.section.braces.end
+s	punctuation.definition.substatement.powershell
+s	punctuation.section.embedded.substatement.begin.powershell
+s	keyword.control.requires.powershell
+s	variable.parameter.attribute.powershell
+s	meta.embedded.substatement.powershell
+s	interpolated.complex.source.powershell
+s	punctuation.section.embedded.substatement.end.powershell
+s	meta.requires.powershell
+r	
+r	<#
+r	[2-6]>&1|>>|>|<<|<|>|>\||[1-6]>|[1-6]>>
+r	['\x{2018}-\x{201B}]
+r	(@["\x{201C}-\x{201E}])\s*(?m:$)
+r	(@['\x{2018}-\x{201B}])\s*(?m:$)
+r	(@)(\()
+r	((\$))(\()
+r	(\b(([A-Za-z0-9\-_\.]+)\.(?i:exe|com|cmd|bat))\b)
+r	(?<!\w|-|\.)((?i:begin|break|catch|clean|continue|data|default|define|do|dynamicparam|else|elseif|end|exit|finally|for|from|if|in|inlinescript|parallel|param|process|return|sequence|switch|throw|trap|try|until|var|while)|%|\?)(?!\w)
+r	(?<!\w|-|[^\)]\.)((?i:(foreach|where)(?!-object))|%|\?)(?!\w)
+r	(?<!\w)(--%)(?!\w)
+r	(?<!\w)((?i:hidden|static))(?!\w)
+r	(?<!\w|-)((?i:class)|%|\?)(?:\s)+((?:\p{L}|\d|_|-|)+)\b
+r	(?<!\w)-(?i:is(?:not)?|as)\b
+r	(?<!\w)-(?i:[ic]?(?:eq|ne|[gl][te]|(?:not)?(?:like|match|contains|in)|replace))(?!\p{L})
+r	(?<!\w)-(?i:join|split)(?!\p{L})|!
+r	(?<!\w)-(?i:and|or|not|xor)(?!\p{L})|!
+r	(?<!\w)-(?i:band|bor|bnot|bxor|shl|shr)(?!\p{L})
+r	(?<!\w)-(?i:f)(?!\p{L})
+r	[+%*/-]?=|[+/*%-]
+r	\|{2}|&{2}|;
+r	&|(?<!\w)\.(?= )|`|,|\|
+r	(?<!\s|^)\.\.(?=\-?\d|\(|\$)
+r	#>
+r	(?:(\p{L}|\d|_|-|\\|\:)*\\)?\b(?i:Add|Approve|Assert|Backup|Block|Build|Checkpoint|Clear|Close|Compare|Complete|Compress|Confirm|Connect|Convert|ConvertFrom|ConvertTo|Copy|Debug|Deny|Deploy|Disable|Disconnect|Dismount|Edit|Enable|Enter|Exit|Expand|Export|Find|Format|Get|Grant|Group|Hide|Import|Initialize|Install|Invoke|Join|Limit|Lock|Measure|Merge|Mount|Move|New|Open|Optimize|Out|Ping|Pop|Protect|Publish|Push|Read|Receive|Redo|Register|Remove|Rename|Repair|Request|Reset|Resize|Resolve|Restart|Restore|Resume|Revoke|Save|Search|Select|Send|Set|Show|Skip|Split|Start|Step|Stop|Submit|Suspend|Switch|Sync|Test|Trace|Unblock|Undo|Uninstall|Unlock|Unprotect|Unpublish|Unregister|Update|Use|Wait|Watch|Write)\-.+?(?:\.(?i:exe|cmd|bat|ps1))?\b
+r	(?<!\w)(?i:foreach-object)(?!\w)
+r	(?<!\w)(?i:where-object)(?!\w)
+r	(?<!\w)(?i:sort-object)(?!\w)
+r	(?<!\w)(?i:tee-object)(?!\w)
+r	(?<![`\\-])(#)#*
+r	(\$)(?i:(False|Null|True))\b
+r	(\$)(?i:(Error|ExecutionContext|Host|Home|PID|PsHome|PsVersionTable|ShellID))((?:\.(?:\p{L}|\d|_)+)*\b)?\b
+r	(\$)((?:[$^?])|(?i:_|Args|ConsoleFileName|Event|EventArgs|EventSubscriber|ForEach|Input|LastExitCode|Matches|MyInvocation|NestedPromptLevel|Profile|PSBoundParameters|PsCmdlet|PsCulture|PSDebugContext|PSItem|PSCommandPath|PSScriptRoot|PsUICulture|Pwd|Sender|SourceArgs|SourceEventArgs|StackTrace|Switch|This)\b)((?:\.(?:\p{L}|\d|_)+)*\b)?
+r	(\$)(?i:(ConfirmPreference|DebugPreference|ErrorActionPreference|ErrorView|FormatEnumerationLimit|InformationPreference|LogCommandHealthEvent|LogCommandLifecycleEvent|LogEngineHealthEvent|LogEngineLifecycleEvent|LogProviderHealthEvent|LogProviderLifecycleEvent|MaximumAliasCount|MaximumDriveCount|MaximumErrorCount|MaximumFunctionCount|MaximumHistoryCount|MaximumVariableCount|OFS|OutputEncoding|PSCulture|PSDebugContext|PSDefaultParameterValues|PSEmailServer|PSItem|PSModuleAutoLoadingPreference|PSModuleAutoloadingPreference|PSSenderInfo|PSSessionApplicationName|PSSessionConfigurationName|PSSessionOption|ProgressPreference|VerbosePreference|WarningPreference|WhatIfPreference))((?:\.(?:\p{L}|\d|_)+)*\b)?\b
+r	(?i:(\$|@)(global|local|private|script|using|workflow):((?:\p{L}|\d|_)+))((?:\.(?:\p{L}|\d|_)+)*\b)?
+r	(?i:(\$)(\{)(global|local|private|script|using|workflow):([^}]*[^}`])(\}))((?:\.(?:\p{L}|\d|_)+)*\b)?
+r	(?i:(\$|@)((?:\p{L}|\d|_)+:)?((?:\p{L}|\d|_)+))((?:\.(?:\p{L}|\d|_)+)*\b)?
+r	(?i:(\$)(\{)((?:\p{L}|\d|_)+:)?([^}]*[^}`])(\}))((?:\.(?:\p{L}|\d|_)+)*\b)?
+r	\(
+r	^(?:\s*+)(?i)(function|filter|configuration|workflow)\s+(?:(global|local|script|private):)?((?:\p{L}|\d|_|-|\.)+)
+r	(\[)\s*\b(?i)(cmdletbinding|alias|outputtype|parameter|validatenotnull|validatenotnullorempty|validatecount|validateset|allownull|allowemptycollection|allowemptystring|validatescript|validaterange|validatepattern|validatelength|supportswildcards)\b
+r	(?<!\w)(?i:(using))\s+(?i:(namespace|module))\s+(?i:((?:\w+(?:\.)?)+))
+r	\[
+r	(@)(\{)
+r	["\x{201C}-\x{201E}]
+r	\{
+r	`[`0abefnrtv'"\x{2018}-\x{201E}$]
+r	['\x{2018}-\x{201B}]{2}
+r	^["\x{201C}-\x{201E}]@
+r	^['\x{2018}-\x{201B}]@
+r	(?<!\w)([-+]?0(?:x|X)[0-9a-fA-F_]+(?:U|u|L|l|UL|Ul|uL|ul|LU|Lu|lU|lu)?)((?i:[kmgtp]b)?)\b
+r	(?<!\w)([-+]?(?:[0-9_]+)?\.[0-9_]+(?:(?:e|E)[0-9]+)?(?:F|f|D|d|M|m)?)((?i:[kmgtp]b)?)\b
+r	(?<!\w)([-+]?0(?:b|B)[01_]+(?:U|u|L|l|UL|Ul|uL|ul|LU|Lu|lU|lu)?)((?i:[kmgtp]b)?)\b
+r	(?<!\w)([-+]?[0-9_]+(?:e|E)(?:[0-9_])?+(?:F|f|D|d|M|m)?)((?i:[kmgtp]b)?)\b
+r	(?<!\w)([-+]?[0-9_]+\.(?:e|E)(?:[0-9_])?+(?:F|f|D|d|M|m)?)((?i:[kmgtp]b)?)\b
+r	(?<!\w)([-+]?[0-9_]+[\.]?(?:F|f|D|d|M|m))((?i:[kmgtp]b)?)\b
+r	(?<!\w)([-+]?[0-9_]+[\.]?(?:U|u|L|l|UL|Ul|uL|ul|LU|Lu|lU|lu)?)((?i:[kmgtp]b)?)\b
+r	\)
+r	(?m:$)
+r	.+
+r	(?:^|\G)(?i:\s*(\.)(COMPONENT|DESCRIPTION|EXAMPLE|FUNCTIONALITY|INPUTS|LINK|NOTES|OUTPUTS|ROLE|SYNOPSIS))\s*(?m:$)
+r	(?:^|\G)(?i:\s*(\.)(EXTERNALHELP|FORWARDHELP(?:CATEGORY|TARGETNAME)|PARAMETER|REMOTEHELPRUNSPACE))\s+(.+?)\s*(?m:$)
+r	(?m:$)\n?
+r	(?=\{|\()
+r	(\])
+r	\]
+r	(?!\d+|\.)(?:\p{L}|\p{N}|\.)+
+r	(\})
+r	\b((?:\'|\")?)(\w+)((?:\'|\")?)(?:\s+)?(=)(?:\s+)?
+r	(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,64}\b
+r	["\x{201C}-\x{201E}]{2}
+r	`\s*(?m:$)
+r	\}
+r	`u\{(?:(?:10)?([0-9a-fA-F]){1,4}|0?\g<1>{1,5})}
+r	`u(?:\{[0-9a-fA-F]{,6}.)?
+r	(\$)(?i:(Error|ExecutionContext|Host|Home|PID|PsHome|PsVersionTable|ShellID))\b
+r	(\$)((?:[$^?])|(?i:_|Args|ConsoleFileName|Event|EventArgs|EventSubscriber|ForEach|Input|LastExitCode|Matches|MyInvocation|NestedPromptLevel|Profile|PSBoundParameters|PsCmdlet|PsCulture|PSDebugContext|PSItem|PSCommandPath|PSScriptRoot|PsUICulture|Pwd|Sender|SourceArgs|SourceEventArgs|StackTrace|Switch|This)\b)
+r	(\$)(?i:(ConfirmPreference|DebugPreference|ErrorActionPreference|ErrorView|FormatEnumerationLimit|InformationPreference|LogCommandHealthEvent|LogCommandLifecycleEvent|LogEngineHealthEvent|LogEngineLifecycleEvent|LogProviderHealthEvent|LogProviderLifecycleEvent|MaximumAliasCount|MaximumDriveCount|MaximumErrorCount|MaximumFunctionCount|MaximumHistoryCount|MaximumVariableCount|OFS|OutputEncoding|PSCulture|PSDebugContext|PSDefaultParameterValues|PSEmailServer|PSItem|PSModuleAutoLoadingPreference|PSModuleAutoloadingPreference|PSSenderInfo|PSSessionApplicationName|PSSessionConfigurationName|PSSessionOption|ProgressPreference|VerbosePreference|WarningPreference|WhatIfPreference))\b
+r	(?i:(\$)(global|local|private|script|using|workflow):((?:\p{L}|\d|_)+))
+r	(?i:(\$)(\{)(global|local|private|script|using|workflow):([^}]*[^}`])(\}))
+r	(?i:(\$)((?:\p{L}|\d|_)+:)?((?:\p{L}|\d|_)+))
+r	(?i:(\$)(\{)((?:\p{L}|\d|_)+:)?([^}]*[^}`])(\}))
+r	(((\$)))((\())
+r	(?<=#)(?i:(requires))\s
+r	(?i)\b(mandatory|valuefrompipeline|valuefrompipelinebypropertyname|valuefromremainingarguments|position|parametersetname|defaultparametersetname|supportsshouldprocess|supportspaging|positionalbinding|helpuri|confirmimpact|helpmessage)\b(?:\s+)?(=)?
+r	(\))
+r	\-(?i:Modules|PSSnapin|RunAsAdministrator|ShellId|Version|Assembly|PSEdition)
+r	(?<!-)\b\p{L}+|\d+(?:\.\d+)*
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		0=1	+3		
+m	2	2				
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+m	3		0=3	+16		
+m	4		1=3	+17		
+m	5		1=3	+18		
+i	19
+m	6		1=4;2=5	+20		
+m	7		1=6;2=7;3=5	+21		
+m	8	8				
+m	9	9				
+m	10	9				
+m	11		1=9	+22		
+m	12	10				
+m	13		1=11;2=12			
+m	14	13				
+m	15	13				
+m	16	14				
+m	17	15				
+m	18	16				
+m	19	17				
+m	20	18				
+m	21	19				
+m	22	20				
+m	23	21				
+c	22					
+m	24		0=23	<		
+i	23
+c						commands
+m	25	8				
+m	26	8				
+m	27	8				
+m	28	8				
+m	29	8				
+c						commentLine
+m	30		1=24	+24		
+c						variable
+m	31		0=25;1=26			
+m	32		0=27;1=26;3=28			
+m	33		0=29;1=26;3=28			
+m	34		0=30;1=26;3=28			
+m	35		0=31;1=26;2=32;4=28			
+m	36		0=31;1=26;2=33;3=32;5=34;6=28			
+m	37		0=31;1=26;2=35;4=28			
+m	38		0=31;1=26;2=33;3=35;5=34;6=28			
+c						subexpression
+m	39		0=5	+25		
+c						function
+m	40		0=36;1=11;2=32;3=37	+26		
+c						attribute
+m	41		1=38;2=39	+27		
+c						UsingDirective
+m	42		1=40;2=41;3=42			
+c						type
+m	43		0=38	+28		
+c						hashtable
+m	44		1=43;2=33	+29		
+c						doubleQuotedString
+m	45		0=3	+30		
+c						scriptblock
+m	46		0=33	+31		
+c						doubleQuotedStringEscapes
+m	47	44				
+i	32
+c	45					
+m	48	44				
+m	3		0=46	<		
+c	47					
+m	49		0=46	<		
+i	33
+i	15
+i	34
+c	48					
+m	50		0=46	<		
+c						numericConstant
+m	51		1=49;2=41			
+m	52		1=50;2=41			
+m	53		1=51;2=41			
+m	54		1=50;2=41			
+m	55		1=50;2=41			
+m	56		1=50;2=41			
+m	57		1=50;2=41			
+c	52					
+m	58		0=53	<		
+i	2
+c	54					
+m	58		0=53	<		
+i	2
+c						
+m	59			<		
+m	60	55				
+c						commentEmbeddedDocs
+m	61	58	1=56;2=57			
+m	62	58	1=56;2=57;3=57			
+c	59					
+m	63			<		
+i	23
+i	35
+c	60					
+m	58		0=53	<		
+i	2
+c						
+m	64			<		
+i	5
+c	61					
+m	65		1=62	<		
+m	39		0=5	+36		
+c						
+m	66		0=62	<		
+m	67	11				
+i	2
+c	63					
+m	68		1=34	<		
+m	69	64	1=3;2=31;3=46;4=18			
+i	14
+i	2
+c	65					
+m	70					
+i	33
+i	15
+m	71	44				
+i	34
+m	72	41				
+m	45		0=46	<		
+c	66					
+m	73		0=34	<		
+i	2
+c						unicodeEscape
+m	74	44				
+m	75	67				
+c						variableNoProperty
+m	31		0=25;1=26			
+m	76		0=27;1=26			
+m	77		0=29;1=26			
+m	78		0=30;1=26			
+m	79		0=31;1=26;2=32			
+m	80		0=31;1=26;2=32;4=41;5=28			
+m	81		0=31;1=26;2=35			
+m	82		0=31;1=26;2=68;3=35;5=69			
+c						interpolation
+m	83		1=6;2=70;3=71;4=5;5=71	+37		
+c						RequiresDirective
+m	84		0=72	+38		
+c						
+m	58		0=53	<		
+i	2
+m	85		1=73;2=18			
+c	74	75				
+m	86		0=53;1=76	<		
+i	2
+c	77					
+m	59			<		
+m	87	41				
+m	88	42				
+i	12

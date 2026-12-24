@@ -1,0 +1,535 @@
+s	source.nix
+s	string.unquoted.path.nix
+s	string.unquoted.spath.nix
+s	string.unquoted.url.nix
+s	punctuation.section.embedded.begin.nix
+s	keyword.other.nix
+s	punctuation.definition.attrset-or-function.nix
+s	keyword.operator.unary.nix
+s	constant.language.nix
+s	support.function.nix
+s	constant.numeric.nix
+s	invalid.illegal.reserved.nix
+s	variable.parameter.name.nix
+s	punctuation.definition.string.other.start.nix
+s	markup.italic
+s	punctuation.section.embedded.end.nix
+s	variable.parameter.function.maybe.nix
+s	invalid.illegal
+s	punctuation.definition.expression.nix
+s	punctuation.definition.list.nix
+s	string.quoted.other.nix
+s	punctuation.definition.string.other.end.nix
+s	constant.character.escape.nix
+s	punctuation.definition.string.double.start.nix
+s	keyword.operator.nix
+s	comment.block.nix
+s	comment.line.number-sign.nix
+s	string.quoted.double.nix
+s	punctuation.definition.string.double.end.nix
+s	punctuation.definition.attrset.nix
+s	markup.bold.comment.nix
+s	punctuation.definition.function.nix
+s	variable.parameter.function.4.nix
+s	keyword.operator.bind.nix
+s	keyword.other.inherit.nix
+s	punctuation.terminator.bind.nix
+s	punctuation.terminator.inherit.nix
+s	punctuation.section.function.arguments.nix
+s	entity.other.attribute-name.multipart.nix
+s	punctuation.definition.entity.function.nix
+s	entity.other.attribute-name.single.nix
+s	punctuation.definition.entity.function.2.nix
+s	variable.parameter.function.1.nix
+s	variable.parameter.function.3.nix
+r	
+r	(?=\()
+r	(?=\[)
+r	(?=\'\')
+r	(?=\")
+r	(~?[a-zA-Z0-9\.\_\-\+]*(\/[a-zA-Z0-9\.\_\-\+]+)+)
+r	(\<[a-zA-Z0-9\.\_\-\+]+(\/[a-zA-Z0-9\.\_\-\+]+)*\>)
+r	([a-zA-Z][a-zA-Z0-9\+\-\.]*\:[a-zA-Z0-9\%\/\?\:\@\&\=\+\$\,\-\_\.\!\~\*\']+)
+r	\$\{
+r	(?<![\w'-])(with|assert)(?![\w'-])
+r	(?=(\b[a-zA-Z\_][a-zA-Z0-9\_\'\-]*\s*[:@]|\{[^}]*\}\s*:|\{[^#}"'/=]*[,\?]))
+r	(?=\brec\b)
+r	(?=\{\s*(\}|[^,?]*(=|;)))
+r	\{
+r	(?=\blet\b)
+r	(?=\bif\b)
+r	(!|-)
+r	\b(builtins|true|false|null)\b
+r	\b(scopedImport|import|isNull|abort|throw|baseNameOf|dirOf|removeAttrs|map|toString|derivationStrict|derivation)\b
+r	\b[0-9]+\b
+r	(?<![\w'-])(if|then|else|assert|with|let|in|rec|inherit)(?![\w'-])
+r	\b[a-zA-Z\_][a-zA-Z0-9\_\'\-]*
+r	(?=([\])};,]|\b(else|then)\b))
+r	\'\'
+r	\}
+r	\;
+r	\brec\b
+r	(?=([\])};]|\b(else|then)\b))
+r	(?=(\s*\}|\"|\binherit\b|\b[a-zA-Z\_][a-zA-Z0-9\_\'\-]*(\s*\.|\s*=[^=])|\$\{[a-zA-z0-9\_\'\-]+\}(\s*\.|\s*=[^=])))
+r	(?=(\.\.\.|\b[a-zA-Z\_][a-zA-Z0-9\_\'\-]*\s*[,?]))
+r	\blet\b
+r	\bin\b
+r	\bif\b
+r	(?<=th)en\b
+r	(?<=el)se\b
+r	\s+
+r	/\*([^*]|\*[^\/])*
+r	\#
+r	.
+r	\(
+r	(?=.?)
+r	\[
+r	\'\'(?!\$|\'|\\.)
+r	\'\'(\$|\'|\\.)
+r	\"
+r	(?=\{)
+r	(?=\.)
+r	\s*(\,)
+r	(?=\=)
+r	(?=\?)
+r	(?=([\])};,]|\b(in|else|then)\b))
+r	\bth(?=en\b)
+r	\bel(?=se\b)
+r	\*\/
+r	(?m:$)
+r	\)
+r	(\bor\b|\.|==|!=|!|\<\=|\<|\>\=|\>|&&|\|\||-\>|//|\?|\+\+|-|\*|/(?=([^*]|(?m:$)))|\+)
+r	\]
+r	\\.
+r	(\{)
+r	(?<=\})
+r	\,
+r	(^|(?<=\}))
+r	(TODO|FIXME|BUG|\!\!\!):?
+r	(\:)
+r	(?=\:)
+r	(\b[a-zA-Z\_][a-zA-Z0-9\_\'\-]*)
+r	(\})
+r	\=
+r	\?
+r	\binherit\b
+r	\@
+r	(?=[,}])
+r	(?=[a-zA-Z\_])
+r	\.
+r	(?=\})
+r	(?=\;)
+r	(?=@)
+r	(\.\.\.)
+r	(,|(?=\}))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						expression
+i	4
+i	5
+i	6
+i	7
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+c						parens-and-cont
+m	1			+19		
+c						list-and-cont
+m	2			+20		
+c						string
+m	3			+21		
+m	4			+22		
+m	5		0=1	+23		
+m	6		0=2	+24		
+m	7		0=3	+25		
+c						interpolation
+m	8		0=4	+26		
+c						with-assert
+m	9		0=5	+27		
+c						function-for-sure
+m	10			+28		
+c						attrset-for-sure
+m	11			+29		
+m	12			+30		
+c						attrset-or-function
+m	13		0=6	+31		
+c						let
+m	14			+32		
+c						if
+m	15			+33		
+c						operator-unary
+m	16	7				
+c						constants
+m	17		0=8	+34		
+m	18		0=9	+35		
+m	19		0=10	+36		
+c						bad-reserved
+m	20	11				
+c						parameter-name-and-cont
+m	21		0=12	+37		
+c						others
+i	38
+i	39
+i	40
+c						
+m	22			<		
+i	41
+i	42
+c						
+m	22			<		
+i	43
+i	42
+c						
+m	22			<		
+m	23		0=13	+44		
+i	42
+c						
+m	22			<		
+i	45
+i	42
+c						
+m	22			<		
+i	42
+c						
+m	22			<		
+i	42
+c						
+m	22			<		
+i	42
+c	14					
+m	24		0=15	<		
+i	3
+c						
+m	25			<		
+i	3
+c						
+m	22			<		
+i	46
+c						
+m	22			<		
+m	26		0=5	+47		
+i	48
+i	18
+c						
+m	22			<		
+i	48
+i	18
+c						
+m	27			<		
+m	28			+49		
+m	29			+50		
+i	16
+m	21		0=16	+51		
+i	18
+c						
+m	22			<		
+m	30		0=5	+52		
+m	31		0=5	+53		
+c						
+m	22			<		
+m	32		0=5	+54		
+m	33		0=5	+55		
+m	34		0=5	+56		
+c						
+m	22			<		
+i	42
+c						
+m	22			<		
+i	42
+c						
+m	22			<		
+i	42
+c						
+m	22			<		
+i	42
+c						whitespace
+m	35					
+c						comment
+m	36			+57		
+m	37			+58		
+c						illegal
+m	38	17				
+c						parens
+m	39		0=18	+59		
+c						expression-cont
+m	40			+60		
+c						list
+m	41		0=19	+61		
+c	20					
+m	42		0=21	<		
+m	43	22				
+i	7
+c						string-quoted
+m	44		0=23	+62		
+c						function-definition
+m	40			+63		
+c						
+m	45			<		
+i	18
+c						attrset-definition
+m	45			+64		
+c						
+m	22			<		
+i	65
+c						
+m	22			<		
+i	66
+c						
+m	27			<		
+m	46			+67		
+m	47		1=24	+68		
+m	48			+69		
+m	49			+70		
+i	18
+c						
+m	50			<		
+m	45			+71		
+i	72
+i	18
+c						
+m	22			<		
+i	3
+c						
+m	51		0=5	<		
+i	3
+c						
+m	52		0=5	<		
+i	3
+c						
+m	22		0=5	<		
+i	3
+c	25					
+m	53			<		
+i	73
+c	26					
+m	54			<		
+i	73
+c						
+m	55		0=18	<		
+i	3
+c						
+m	22			<		
+i	41
+i	43
+i	6
+i	7
+i	9
+i	10
+i	11
+m	56	24				
+i	15
+i	16
+i	74
+i	18
+c						
+m	57		0=19	<		
+i	3
+c	27					
+m	44		0=28	<		
+m	58	22				
+i	7
+c						
+m	22			<		
+i	75
+m	40			+76		
+i	18
+c						
+m	22			<		
+m	59		0=29	+77		
+m	60			+78		
+c						attrset-definition-brace-opened
+m	60			+79		
+m	40			+80		
+c						function-definition-brace-opened
+m	40			+81		
+c						
+m	22			<		
+i	65
+c						
+m	22			<		
+i	66
+c						
+m	22			<		
+i	82
+i	65
+c						
+m	22			<		
+i	83
+m	61		0=24	+84		
+c						
+m	22			<		
+m	13			+85		
+m	62			+86		
+i	18
+c						attrset-contents
+i	87
+i	16
+i	88
+i	18
+c						comment-remark
+m	63		1=30			
+c						parameter-name
+m	21		0=12			
+c						function-body-from-colon
+m	64		0=31	+89		
+c						
+m	65			<		
+m	66		0=32	+90		
+m	45			+91		
+c						
+m	67		0=29	<		
+i	72
+c						
+m	22			<		
+i	42
+c						
+m	22			<		
+i	42
+c						
+m	24		0=29	<		
+i	72
+c						
+m	22			<		
+i	75
+m	40			+92		
+i	18
+c						attribute-bind-from-equals
+m	68		0=33	+93		
+c						function-parameter-default
+m	69		0=24	+94		
+c						
+m	22			<		
+i	66
+c						
+m	24			<		
+i	72
+c						
+m	22			<		
+i	42
+c						attribute-inherit
+m	70		0=34	+95		
+c						attribute-bind
+i	96
+i	82
+c						
+m	22			<		
+i	3
+c						
+m	65			<		
+m	71			+97		
+i	18
+c						
+m	65			<		
+i	98
+c						
+m	65			<		
+i	99
+m	40			+100		
+c						
+m	25		0=35	<		
+i	3
+c						
+m	72			<		
+i	3
+c						
+m	25		0=36	<		
+m	39		0=37	+101		
+m	73			+102		
+i	18
+c						attribute-name
+m	21	38				
+m	74					
+i	45
+i	7
+c						
+m	65			<		
+i	103
+i	18
+c						function-header-until-colon-with-arg
+m	45			+104		
+c						function-header-close-brace-with-arg
+m	24		0=39	+105		
+c						
+m	75			<		
+i	106
+c						
+m	76			<		
+m	55		0=37	+107		
+i	3
+c						
+m	76			<		
+i	16
+i	108
+i	18
+c						function-header-until-colon-no-arg
+m	45			+109		
+c						
+m	65			<		
+i	110
+i	99
+c						
+m	65			<		
+i	111
+i	18
+c						function-contents
+i	16
+i	112
+i	18
+c						
+m	76			<		
+i	16
+i	108
+i	18
+c						attribute-name-single
+m	21	40				
+c						
+m	65			<		
+i	110
+i	113
+c						function-header-open-brace
+m	13		0=41	+114		
+c						function-header-terminal-arg
+m	77			+115		
+c						function-parameter
+m	78			+116		
+m	21		0=42	+117		
+i	18
+c						function-header-close-brace-no-arg
+m	24		0=39	+118		
+c						
+m	75			<		
+i	106
+c						
+m	65			<		
+m	71			+119		
+i	18
+c	24					
+m	79			<		
+i	18
+c						
+m	79		0=24	<		
+i	38
+i	39
+i	83
+i	3
+c						
+m	65			<		
+i	18
+c						
+m	65			<		
+m	66			+120		
+i	18
+c	43					
+m	65			<		

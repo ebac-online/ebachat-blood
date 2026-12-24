@@ -1,0 +1,67 @@
+/// Colours of names, as Mattermost's "Colorize usernames". Ported from `src/chat/name_color.rs`.
+namespace eb.name_color
+
+pub struct State {}
+
+pub enum Msg { None }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+const STEPS: [f64; 3] = [0.35, 0.5, 0.65]
+
+priv fn hash(s: str) -> u64 {
+    let d = std.crypto.sha256(std.bytes.of_str(s))
+    let n: u64 = 0
+    for i in 0..4 { n = n * 256 + d[i].to_u64() }
+    n
+}
+/// An HSL colour of the hash, 0..1 each.
+priv fn from_hash(x: u64) -> (f64, f64, f64) {
+    let hue = (x % 359).to_f64() / 360.0
+    let h = (x + 359) / 360
+    let s = STEPS[h % 3]
+    h = (h + 2) / 3
+    let l = STEPS[h % 3]
+    let q = if l < 0.5 { l * (1.0 + s) } else { l + s - l * s }
+    let p = 2.0 * l - q
+    (part(p, q, hue + 1.0 / 3.0), part(p, q, hue), part(p, q, hue - 1.0 / 3.0))
+}
+priv fn part(p: f64, q: f64, at: f64) -> f64 {
+    let c = if at < 0.0 { at + 1.0 } else if at > 1.0 { at - 1.0 } else { at }
+    let v = if c < 1.0 / 6.0 { p + (q - p) * 6.0 * c } else if c < 0.5 { q } else if c < 2.0 / 3.0 { p + (q - p) * 6.0 * (2.0 / 3.0 - c) } else { p }
+    std.f64.round(v * 255.0) / 255.0
+}
+priv fn light(v: f64) -> f64 { if v <= 0.03928 { v / 12.92 } else { std.f64.pow((v + 0.055) / 1.055, 2.4) } }
+priv fn luminance(c: (f64, f64, f64)) -> f64 { 0.2126 * light(c.0) + 0.7152 * light(c.1) + 0.0722 * light(c.2) }
+
+/// A colour of the name with a contrast of 4.5 to the background, or the best of ten tries.
+/// ponytail: worked out anew on each call (up to ten SHA-256 of a short name); a table of them if a profile shows it.
+pub fn username_color(username: str, background: gx.Color) -> gx.Color {
+    let back = luminance((background.r.to_f64(), background.g.to_f64(), background.b.to_f64()))
+    let best = background
+    let best_ratio = 1.0
+    let salted = username.clone()
+    for _ in 0..10 {
+        let c = from_hash(hash(salted))
+        let l = luminance(c)
+        let ratio = (std.num.max(l, back) + 0.05) / (std.num.min(l, back) + 0.05)
+        if ratio > best_ratio {
+            best = gx.Color { r: c.0.to_f32(), g: c.1.to_f32(), b: c.2.to_f32(), a: 1.0 }
+            best_ratio = ratio
+        }
+        if ratio >= 4.5 { break }
+        salted.push("salt")
+    }
+    best
+}
+
+priv fn hex(c: gx.Color) -> u32 { (c.r * 255.0 + 0.5).to_u32() * 65536 + (c.g * 255.0 + 0.5).to_u32() * 256 + (c.b * 255.0 + 0.5).to_u32() }
+test "name_color: colours as Mattermost gives them" {
+    let bg = gx.rgb(0xacc8e5)
+    let known: [(str, u32); 8] = [("Ross_Bednar", 0x432dd2), ("Geovany95", 0x2d3086), ("Madisen25", 0x52783a), ("Gerard17", 0x783a54), ("Alia30", 0x392d86), ("Darien.Prosacco97", 0x862d6d), ("Alf48", 0x4053bf), ("Darron_Orn-Walsh49", 0x742d86)]
+    for x in known { assert hex(username_color(x.0, bg)) == x.1 }
+    assert hex(username_color("admin", gx.rgb(0x111827))) == 0x87c5a3
+    assert hex(username_color("admin", gx.rgb(0xffffff))) == 0x2d5086
+}

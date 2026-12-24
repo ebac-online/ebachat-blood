@@ -1,0 +1,374 @@
+/// "Create a new channel", and what other forms of the kind take from it.
+/// Ported from `src/chat/new_channel.rs`.
+namespace eb.new_channel
+
+pub const NAME: str = "nc-name"
+const URL: str = "nc-url"
+const PURPOSE: str = "nc-purpose"
+pub const MAX_NAME: u64 = 64
+pub const MAX_PURPOSE: u64 = 250
+/// The words of `kind_cards` for a channel.
+pub const KINDS: [(str, str); 2] = [("Public Channel", "Anyone can join"), ("Private Channel", "Only invited members")]
+const LONG_PURPOSE: str = "The purpose exceeds the maximum of 250 characters"
+
+/// The form; `convert_gm` shows it for a group message (its `State.channel` is set then).
+pub struct State {
+    url: str = ""
+    url_modified: bool = false
+    url_editing: bool = false
+    /// Errors are ready to show, "" for none.
+    url_error: str = ""
+    touched: bool = false
+    name_error: str = ""
+    purpose_error: str = ""
+    error: str = ""
+    private: bool = false
+    discoverable: bool = false
+    creating: bool = false
+}
+
+pub enum Msg { Cancel, Create, Created, Kind(bool), Discoverable, EditUrl }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Cancel => a.close_modal(mut u)
+        .Create => a.create_channel(mut u)
+        .Created => a.channel_created(mut u, r)
+        .Kind(private) => { a.s.new_channel.private = private; a.s.new_channel.error = "" }
+        .Discoverable => a.s.new_channel.discoverable = !a.s.new_channel.discoverable
+        .EditUrl => {
+            if !a.s.new_channel.url_error.is_empty() { return }
+            a.s.new_channel.url_editing = !a.s.new_channel.url_editing
+            if a.s.new_channel.url_editing {
+                u.field_set(gx.id(URL), a.s.new_channel.url)
+                u.focus_on(gx.id(URL))
+            }
+        }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(NAME) && k != gx.id(URL) && k != gx.id(PURPOSE) { return false }
+    if a.modal != .NewChannel { return true }
+    u.dirty = true
+    if k == gx.id(PURPOSE) {
+        if what == gx.F_ENTER { u.field_newline(k) }
+        if what == gx.F_ENTER || what == gx.F_CHANGE { a.s.new_channel.purpose_error = ""; a.s.new_channel.error = "" }
+        return true
+    }
+    if what == gx.F_ENTER { a.create_channel(mut u); return true }
+    let text = u.field_text(k)
+    if k == gx.id(URL) {
+        if what == gx.F_CHANGE {
+            a.s.new_channel.url = typed_url(text)
+            a.s.new_channel.url_error = a.told(url_problem(a.s.new_channel.url))
+            a.s.new_channel.url_modified = true
+            a.s.new_channel.error = ""
+        }
+        if what == gx.F_BLUR { a.s.new_channel.url_editing = !a.s.new_channel.url_error.is_empty() }
+        return true
+    }
+    if what == gx.F_CHANGE {
+        if a.s.new_channel.touched { a.s.new_channel.name_error = a.told(name_problem(text)) }
+        if !text.trim().is_empty() { a.s.new_channel.touched = true }
+        if !a.s.new_channel.url_modified { a.s.new_channel.url = url_from_name(text); a.s.new_channel.url_error = "" }
+        a.s.new_channel.error = ""
+    }
+    if what == gx.F_BLUR {
+        a.s.new_channel.touched = true
+        a.s.new_channel.name_error = a.told(name_problem(text))
+        if !text.is_empty() && a.s.new_channel.url.is_empty() { a.s.new_channel.url = random_slug() }
+    }
+    true
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// A problem in the user's language, "" for none.
+pub fn eb.App.told(a: eb.App, problem: Option<str>) -> str { if problem is .Some(p) { a.tr(p).to_owned() } else { "" } }
+
+// ---- Names and URLs -----------------------------------------------------------------------------
+
+/// Mattermost's `cleanUpUrlable`.
+pub fn url_from_name(name: str) -> str {
+    let plain = ""
+    for c in name.chars() { latinise(mut plain, c) }
+    let out: Vec<u8> = []
+    for c in plain.trim().chars() {
+        if c == '-' || eb.is_space(c) { out.push('-') } else if c == '_' || (c < 128 && eb.alnum(c)) { out.push(eb.low(c).to_u8()) }
+    }
+    std.text.trim_matches(std.text.from_utf8_lossy(out), "-")
+}
+const LATIN: [(str, str); 36] = [
+    ("ÀÁÂÃÄÅĀĂĄ", "A"), ("àáâãäåāăą", "a"), ("ÇĆĈĊČ", "C"), ("çćĉċč", "c"), ("ĎĐ", "D"), ("ďđ", "d")
+    ("ÈÉÊËĒĔĖĘĚ", "E"), ("èéêëēĕėęě", "e"), ("ĜĞĠĢ", "G"), ("ĝğġģ", "g"), ("ĤĦ", "H"), ("ĥħ", "h")
+    ("ÌÍÎÏĨĪĬĮİ", "I"), ("ìíîïĩīĭįı", "i"), ("Ĵ", "J"), ("ĵ", "j"), ("Ķ", "K"), ("ķ", "k")
+    ("ĹĻĽĿŁ", "L"), ("ĺļľŀł", "l"), ("ÑŃŅŇ", "N"), ("ñńņň", "n"), ("ÒÓÔÕÖØŌŎŐ", "O"), ("òóôõöøōŏő", "o")
+    ("ŔŖŘ", "R"), ("ŕŗř", "r"), ("ŚŜŞŠ", "S"), ("śŝşš", "s"), ("ŢŤŦ", "T"), ("ţťŧ", "t")
+    ("ÙÚÛÜŨŪŬŮŰŲ", "U"), ("ùúûüũūŭůűų", "u"), ("Ŵ", "W"), ("ŵ", "w"), ("ÝŶŸ", "Y"), ("ýÿŷ", "y")
+]
+const LATIN2: [(str, str); 9] = [("ŹŻŽ", "Z"), ("źżž", "z"), ("Æ", "AE"), ("æ", "ae"), ("Œ", "OE"), ("œ", "oe"), ("ß", "ss"), ("Þ", "TH"), ("þ", "th")]
+priv fn latinise(mut out: str, c: u32) {
+    if c >= 128 {
+        for (from, to) in LATIN { for x in from.chars() { if x == c { out.push(to); return } } }
+        for (from, to) in LATIN2 { for x in from.chars() { if x == c { out.push(to); return } } }
+    }
+    out.push(std.text.from_scalar(c))
+}
+/// What is typed as a URL: lower case, dashes for spaces.
+pub fn typed_url(s: str) -> str {
+    let out = ""
+    for c in eb.lower(s).chars() { if eb.is_space(c) { out.push("-") } else { out.push(std.text.from_scalar(c)) } }
+    out
+}
+/// Mattermost's `validateChannelUrl`: the last of its complaints.
+pub fn url_problem(url: str) -> Option<str> {
+    let n = eb.channel_settings.js_len(url)
+    let odd = false
+    let caps = false
+    let len: u64 = 0
+    let middle: u64 = 0
+    for c in url.chars() {
+        if !(c < 128 && eb.alnum(c)) && c != '-' && c != '_' { odd = true }
+        if c >= 'A' && c <= 'Z' { caps = true }
+        if (len == 26 || len == 27) && c == '_' { middle += 1 }
+        len += 1
+    }
+    let user_ids = len == 54 && middle == 2
+    let starts = url.starts_with("-") || url.starts_with("_")
+    let ends = len > 1 && (url.ends_with("-") || url.ends_with("_"))
+    if starts && ends { return .Some("URLs must start and end with a lowercase letter or number.") }
+    if starts { return .Some("URLs must start with a lowercase letter or number.") }
+    if ends { return .Some("URLs must end with a lowercase letter or number.") }
+    if user_ids { return .Some("User IDs are not allowed in channel URLs.") }
+    if odd { return .Some("URLs cannot use special characters.") }
+    if n > MAX_NAME { return .Some("URLs must have maximum 64 characters.") }
+    if n < 1 { return .Some("URLs must have at least 1 character.") }
+    if caps { return .Some("Invalid URL") }
+    .None
+}
+pub fn name_problem(name: str) -> Option<str> {
+    let n = eb.channel_settings.js_len(name.trim())
+    if n == 0 { return .Some("Channel names must have at least 1 character.") }
+    if n > MAX_NAME { return .Some("Channel names must have maximum 64 characters.") }
+    .None
+}
+/// The URL of a name with nothing to make one of.
+pub fn random_slug() -> str needs { eb.Io } {
+    let r = std.rand.seeded(eb.native.Sys.now_ms().to_u64())
+    let x = r.next()
+    let y = r.next()
+    "${std.text.fmt_hex_u64(x, 16)}${std.text.fmt_hex_u64(y, 16)}"
+}
+/// Mattermost's `getShortenedURL`.
+pub fn shorten_url(url: str) -> str {
+    let n = eb.count(url)
+    if n <= 52 { return url.clone() }
+    let head = eb.take_chars(url, 10)
+    let tail = eb.take_chars(url, n - 38).len()
+    "$head...${url[tail..url.len()]}"
+}
+
+// ---- The form -----------------------------------------------------------------------------------
+
+pub fn eb.App.open_new_channel(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.convert_gm.channel = ""
+    a.open_channel_form(mut u)
+    a.open_category_field(mut u, "")
+    u.focus_on(gx.id(NAME))
+}
+/// The empty form; `convert_gm` sets its own state before.
+pub fn eb.App.open_channel_form(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.new_channel = State {}
+    for k in [NAME, URL, PURPOSE] { u.field_set(gx.id(k), "") }
+    u.focus_on(0)
+    a.menu = .None
+    a.modal = .NewChannel
+    u.dirty = true
+}
+priv fn eb.App.may_create(a: eb.App, u: gx.Ui) -> bool {
+    let d = a.s.new_channel
+    !u.field_empty(gx.id(NAME)) && d.url_error.is_empty() && d.name_error.is_empty() && d.purpose_error.is_empty() && d.error.is_empty() && !d.creating
+}
+priv fn eb.App.create_channel(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .NewChannel { return }
+    if !a.s.convert_gm.channel.is_empty() { a.convert_gm(mut u); return }
+    let purpose = u.field_text(gx.id(PURPOSE))
+    if eb.channel_settings.js_len(purpose) > MAX_PURPOSE { a.s.new_channel.purpose_error = a.tr(LONG_PURPOSE).to_owned(); return }
+    if !a.may_create(u) { return }
+    a.s.new_channel.creating = true
+    let w = eb.js.obj()
+    w.str("team_id", a.team_id)
+    w.str("name", a.s.new_channel.url)
+    w.str("display_name", u.field_text(gx.id(NAME)))
+    w.str("purpose", purpose)
+    w.str("header", "")
+    w.str("type", if a.s.new_channel.private { "P" } else { "O" })
+    if a.s.new_channel.private && a.s.new_channel.discoverable { w.bool("discoverable", true) }
+    let category = u.field_text(eb.category_field.key_of()).trim()
+    if a.category_sorting() && !category.is_empty() { w.str("default_category_name", category) }
+    a.post_or("/channels", w.done(), .NewChannel(.Created))
+}
+priv fn eb.App.channel_created(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    if r.ok {
+        let .Some(n) = r.root() else { return }
+        if a.modal == .NewChannel { a.modal = .None }
+        a.session.channel_id = eb.js.s(n, "id")
+        a.load_sidebar(mut u, true)
+        return
+    }
+    if a.modal != .NewChannel { return }
+    a.s.new_channel.creating = false
+    if a.channel_url_refused(mut u, r) { return }
+    if r.id == "model.channel.is_valid.purpose.app_error" { a.s.new_channel.purpose_error = a.tr(LONG_PURPOSE).to_owned() } else { a.s.new_channel.error = r.reason() }
+}
+/// The server's word on the URL: shown at it, with the URL open for editing. False: it was not about that.
+pub fn eb.App.channel_url_refused(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) -> bool {
+    let text = match r.id {
+        "model.channel.is_valid.1_or_more.app_error" => "Channel URL must be 1 or more lowercase alphanumeric characters"
+        "store.sql_channel.save_channel.exists.app_error" | "store.sql_channel.update.exists.app_error" => "A channel with that URL already exists"
+        _ => return false
+    }
+    a.s.new_channel.url_error = a.tr(text).to_owned()
+    a.s.new_channel.url_editing = true
+    u.field_set(gx.id(URL), a.s.new_channel.url)
+    true
+}
+
+// ---- Drawing ------------------------------------------------------------------------------------
+
+/// The line under a field that has an error.
+pub fn eb.App.field_error(a: eb.App, mut u: gx.Ui, text: str, circle: bool) needs { eb.Io } {
+    u.el(gx.hflex().mt(5.0).gap(7.0).items_start().text_size(12.0).line_height(16.0).text_color(a.t.error))
+    u.icon_in(gx.div().flex_none().mt(1.0), if circle { "circle-alert" } else { "triangle-alert" }, 14.0)
+    u.label(gx.div().flex_1().min_w0(), text)
+    u.end()
+}
+/// Public or private: two cards, `off` ones are dead; `pick` holds what a press on each sends.
+pub fn eb.App.kind_cards(a: eb.App, mut u: gx.Ui, private: bool, off: [bool; 2], words: [(str, str); 2], pick: [eb.Msg; 2]) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().gap(8.0))
+    for i in 0..2 {
+        let on = private == (i == 1)
+        let s = gx.hflex().flex_1().min_w0().pl(12.0).pr(22.0).py(12.0).rounded(4.0).border_1().bg(t.center_bg).border_color(if on { t.sidebar_active_border.alpha(0.32) } else { t.fg(0.16) })
+        let s = gx.Style { shadow: gx.LIFT + 1, ..s }
+        u.el(if off[i] { s.opacity(0.4) } else { s.pointer().hover_border(if on { t.sidebar_active_border.alpha(0.4) } else { t.fg(0.16) }).hover_shadow(gx.LIFT + 2) })
+        if !off[i] { u.on_click(pick[i].clone()) }
+        u.icon_in(gx.div().flex_none().text_color(if on { t.button_bg } else { t.fg(0.75) }), if i == 0 { "globe-circle-solid" } else { "lock-circle-solid" }, 40.0)
+        u.el(gx.vflex().flex_1().min_w0().ml(12.0))
+        u.label(gx.div().truncate().semibold(), a.tr(words[i].0))
+        u.label(gx.div().truncate().text_size(12.0).line_height(16.0).text_color(t.fg(0.75)), a.tr(words[i].1))
+        u.end()
+        if on { u.icon_in(gx.div().flex_none().text_color(t.button_bg), "check-circle-solid", 22.0) }
+        u.end()
+    }
+    u.end()
+}
+/// The channel's URL, which "Edit" opens for typing.
+pub fn eb.App.channel_url(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.new_channel
+    let team = if a.s.convert_gm.channel.is_empty() { "" } else { a.convert_team_name() }
+    if team.is_empty() { team = a.team_name() }
+    let bad = !d.url_error.is_empty()
+    let editing = d.url_editing || bad
+    let base = "${a.session.server}/$team/channels/"
+    u.el(gx.vflex())
+    u.el(gx.hflex().flex_wrap().min_h(32.0).mt(4.0).text_size(12.0))
+    u.label(gx.div().mr(4.0).line_height(17.0).text_color(t.fg(0.75)), "${a.tr("URL: ")}${shorten_url(if editing { base } else { "$base${d.url}" })}")
+    if editing { a.url_input(mut u, gx.id(URL), bad, 170.0) }
+    a.url_edit(mut u, d.url_editing, bad, .NewChannel(.EditUrl))
+    u.end()
+    if bad { a.field_error(mut u, d.url_error, false) }
+    u.end()
+}
+/// "Edit" at a URL, "Done" while it is `open`.
+pub fn eb.App.url_edit(a: eb.App, mut u: gx.Ui, open: bool, bad: bool, move m: eb.Msg) needs { eb.Io } {
+    u.el(if bad { gx.div().semibold().text_color(a.t.link.alpha(0.4)) } else { gx.div().semibold().text_color(a.t.link).pointer() })
+    u.on_click(move m)
+    u.text(a.tr(if open { "Done" } else { "Edit" }))
+    u.end()
+}
+/// The small box a URL is typed in.
+pub fn eb.App.url_input(a: eb.App, mut u: gx.Ui, k: u64, bad: bool, w: f32) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().mr(6.0).w(w).h(32.0).px(13.0).rounded(4.0).border_1().border_color(if bad { t.error } else if u.focus == k { t.button_bg } else { t.fg(0.16) }).text_size(12.0).line_height(20.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), k, "", gx.FieldOpts {}, [])
+    u.end()
+}
+pub fn eb.App.render_new_channel(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.s.convert_gm.channel.is_empty() { a.render_convert_gm(mut u); return }
+    let t = a.t
+    let d = a.s.new_channel
+    a.modal_begin(mut u, "Create a new channel", 600.0, .NewChannel(.Cancel))
+    u.el(gx.vflex().pt(8.0).mb(-28.0).text_size(14.0))
+    if !d.error.is_empty() {
+        u.el(gx.hflex().mb(24.0).px(16.0).py(14.0).gap(8.0).rounded(4.0).border_1().border_color(t.dnd.alpha(0.16)).bg(t.dnd.alpha(0.08)))
+        u.icon_in(gx.div().flex_none().text_color(t.error), "triangle-alert", 24.0)
+        u.label(gx.div().flex_1().line_height(24.0).semibold(), d.error)
+        u.end()
+    }
+    a.name_input(mut u, gx.id(NAME), "Enter a name for your new channel", d.name_error)
+    a.channel_url(mut u)
+    u.el(gx.div().mt(24.0))
+    a.kind_cards(mut u, d.private, [false, false], KINDS, [.NewChannel(.Kind(false)), .NewChannel(.Kind(true))])
+    u.end()
+    if d.private && a.discoverable_enabled() && a.team_can("manage_private_channel_discoverability") {
+        u.el(gx.div().mt(24.0))
+        a.discoverable_switch(mut u, d.discoverable, true, .NewChannel(.Discoverable))
+        u.end()
+    }
+    if a.category_sorting() {
+        u.el(gx.div().mt(28.0))
+        a.render_category_field(mut u)
+        u.end()
+    }
+    let p = gx.id(PURPOSE)
+    let writes = u.focus == p
+    u.el(gx.vflex().mt(28.0))
+    a.mm_field_begin(mut u)
+    u.el(gx.div().px(17.0).pt(9.0).pb(10.0).text_size(14.0).line_height(20.0).cursor_text())
+    a.area(mut u, gx.div().w_full().h(80.0), p, a.tr(if writes { "Enter a purpose for this channel (optional)" } else { "Channel Purpose" }), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    u.end()
+    a.mm_field_end(mut u, "Channel Purpose", writes, !u.field_empty(p), "")
+    if d.purpose_error.is_empty() {
+        u.label(gx.div().mt(5.0).text_size(12.0).line_height(16.0).text_color(t.fg(0.75)), a.tr("This will be displayed when browsing for channels."))
+    } else { a.field_error(mut u, d.purpose_error, false) }
+    u.end()
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .NewChannel(.Cancel))
+    a.mm_button(mut u, .Primary, "Create channel", if a.may_create(u) { .NewChannel(.Create) } else { .None })
+    u.end()
+    a.modal_end(mut u)
+}
+/// The input for a channel's name; `words` ask for it while it has the focus.
+pub fn eb.App.name_input(a: eb.App, mut u: gx.Ui, k: u64, words: str, error: str) needs { eb.Io } {
+    let on = u.focus == k
+    a.mm_field_begin(mut u)
+    u.el(gx.hflex().h(38.0).px(18.0).text_size(14.0).line_height(20.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), k, a.tr(if on { words } else { "Channel name" }), gx.FieldOpts { hint: a.t.fg(0.64) }, [])
+    u.end()
+    a.mm_field_end(mut u, "Channel name", on, !u.field_empty(k), error)
+}
+
+priv fn says(url: str, want: str) -> bool { (url_problem(url) ?? "") == want }
+test "a channel's URL from its name, and what is wrong with one" {
+    assert url_from_name(" Тест Ünï-Straße_1! ") == "uni-strasse_1"
+    assert url_from_name("Привет") == "" && url_from_name("a & b") == "a--b"
+    assert typed_url("My URL") == "my-url"
+    assert url_problem("ok-1_a") is .None
+    assert says("", "URLs must have at least 1 character.")
+    assert says("-", "URLs must start with a lowercase letter or number.")
+    assert says("-a_", "URLs must start and end with a lowercase letter or number.")
+    assert says("a-", "URLs must end with a lowercase letter or number.")
+    assert says("a!b", "URLs cannot use special characters.")
+    assert says("aB", "Invalid URL")
+    assert says("a".repeat(65), "URLs must have maximum 64 characters.")
+    assert says("${"a".repeat(26)}__${"b".repeat(26)}", "User IDs are not allowed in channel URLs.")
+    assert name_problem("  ") is .Some(_) && name_problem("x") is .None && name_problem("😀".repeat(33)) is .Some(_)
+    let url = "http://localhost:8065/test/channels/a-very-long-channel-name-indeed"
+    assert shorten_url("short") == "short" && shorten_url(url).starts_with("http://loc...") && eb.count(shorten_url(url)) == 51 && url.ends_with(shorten_url(url)[13..51])
+}

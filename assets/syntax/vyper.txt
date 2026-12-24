@@ -1,0 +1,173 @@
+s	source.vyper
+s	punctuation.definition.comment.begin
+s	punctuation.definition.comment
+s	comment.block.documentation
+s	string.quoted.double
+s	punctuation.definition.comment.end
+s	comment.line.double-slash
+s	keyword
+s	entity.name.class
+s	entity.name.function
+s	storage.modifier
+s	storage.type.function
+s	constant.numeric
+s	keyword.control
+s	keyword.operator.arithmetic
+s	keyword.operator
+s	keyword.operator.logical
+s	punctuation.section.block.begin.sol
+s	constant.language
+s	scope
+s	punctuation.section.block.begin
+s	punctuation.section.block.end
+s	keyword.sol.reserved
+s	support.type
+s	constant.character
+s	support.function
+s	punctuation.section.block.end.sol
+s	string.quoted
+s	variable.parameter.function
+r	
+r	(?=\S)
+r	\"\"\"
+r	\#
+r	\@(?:[A-Za-z_]\w*)
+r	\n
+r	\b((?:contract|interface|library))\s+((?:[A-Za-z_]\w*))\b
+r	\b(struct)\s+((?:[A-Za-z_]\w*))
+r	\b(struct)\s*
+r	\b(def)\s+((?:[A-Za-z_]\w*))
+r	\b((?:[+-]?\d[\d_e]*(?:\.\d+)?))\s+((?:wei|finney|szabo|ether)|(?:seconds|minutes|hours|days|weeks|years))\b
+r	(?:\+|\+\+|\-|\-\-|\-\=|\+\=|\*\=|\/\=|\*|\*\*|\/|\^|\%)
+r	(?:\=)
+r	(?:[A-Za-z_]\w*)
+r	\b(new|this|selfdestruct|delegatecall|selector)\b
+r	\.
+r	(?:\>(?:\=)?|\<(?:\=)?|\=\=|\!\=)
+r	(?:\!|\&\&|\|\|)
+r	(?:\:|\?)
+r	\{
+r	(\-\>)\s*((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))|((?:[A-Za-z_][\w\.]*))
+r	\(
+r	,
+r	\)
+r	\b(?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+)\b
+r	\b(if|for|return|or|pass|not|from|import)\b
+r	\b(self)\b
+r	\b(now|delete|addmod|mulmod|sha256|keccak256|ripemd160|ecrecover)\b
+r	\b(revert|require|assert)\b
+r	\b(True|False|null)\b
+r	\b(alias|apply|auto|copyof|define|immutable|implements|macro|mutable|override|partial|promise|reference|sealed|sizeof|supports|typedef|unchecked)\b
+r	\b(length|timestamp)\b
+r	\b(?:block\.coinbase|block\.difficulty|block\.gaslimit|block\.number|block\.timestamp|msg\.data|msg\.sender|msg\.sig|msg\.value|msg\.gas|tx\.gasprice|tx\.origin)\b
+r	((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))\s*(\()
+r	(\b(?:blockhash|gasleft|abi\.decode|abi\.encode|abi\.encodePacked|abi\.encodeWithSelector|abi\.encodeWithSignature)\b)\s*\(
+r	(\b(revert|require|assert)\b)\s*(\()
+r	(super)\.((?:[A-Za-z_]\w*))\s*(\()
+r	((?:[A-Za-z_]\w*))\.((?:[A-Za-z_]\w*))\s*(\()
+r	((?:[A-Za-z_]\w*))\s*(\()
+r	(?:[+-]?(0[Xx])[0-9a-fA-F_]*)
+r	(?:[+-]?\d[\d_e]*(?:\.\d+)?)
+r	([\"\'].*?[\"\'])
+r	\}
+r	\b((?:[A-Za-z_]\w*)\b)\s*\:\s*(?:((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))|((?:[A-Za-z_][\w\.]*)))(?:\[(\d*)\])?
+r	\;
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1			+4		
+c						prototype
+i	5
+c				3		program
+i	6
+c						comments
+m	2	1		+7		
+m	3	2		+8		
+c				3		statement
+i	9
+i	10
+i	11
+i	12
+i	13
+c	3					
+m	4	4				
+m	2	5		<		
+c	6					
+m	5			<		
+c				3		contract
+m	6		1=7;2=8			
+c				3		struct
+m	7		1=7;2=9	+14		
+m	8		1=7	+14		
+c				3		decorator
+m	4	10				
+c				3		function
+m	9		1=11;2=9	+15,16,17		
+c				3		expression-include
+i	18
+i	19
+m	10		1=12;2=13			
+m	11	14				
+m	12	15				
+i	20
+i	21
+i	22
+m	13					
+m	14	7				
+m	15					
+m	16	16				
+m	17	16				
+m	18	7				
+c				3		struct-body
+m	19	17		=23		
+i	24
+c				3		function-body
+i	24
+c				3		function-return-declaration
+m	20		1=7;2=18;3=19			
+i	24
+c				3		function-arguments
+m	21	20		+25		
+m	22			+26		
+m	23	21		<		
+c				3		expression-keyword
+m	24	18				
+m	25	7				
+m	26	11				
+m	14	7				
+m	27	7				
+m	28	7				
+m	29	18				
+m	30	22				
+m	31	23				
+m	32	24				
+c				3		function-call
+m	33		1=18;2=17	+27		
+m	34		1=25	+27		
+m	35		1=7;2=17	+27		
+m	36		1=7;2=25;3=26	+27		
+m	37		1=19;2=25;3=26	+27		
+m	38		1=25;2=17	+27		
+c				3		hex_number
+m	39	12				
+c				3		number
+m	40	12				
+c				3		string
+m	41	27				
+c				3		struct-body-contents
+m	42	21		<		
+c				3		else-pop
+m	1			<		
+c				3		function-argument
+m	43		1=28;2=18;3=19;4=12	<		
+i	24
+c				3		
+i	25
+i	17
+c				3		function-call-arguments
+i	13
+m	22					
+m	23	26		<		
+m	44			<		

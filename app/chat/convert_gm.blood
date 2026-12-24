@@ -1,0 +1,230 @@
+/// "Convert to Private Channel" for a group message, drawn in the dialog of `eb.new_channel`.
+/// Ported from `src/chat/convert_gm.rs`.
+namespace eb.convert_gm
+
+pub struct State {
+    /// "Create a new channel" converts this group message instead; "" when it does not.
+    channel: str = ""
+    /// The teams all its people are in, once loaded.
+    teams: Option<Vec<eb.Team>> = .None
+    team: str = ""
+    /// The loading mark has shown long enough.
+    waited: bool = false
+    picking: bool = false
+    members: Vec<str> = []
+}
+/// The name (in URLs) of the team chosen for the new channel, "" for none.
+pub fn eb.App.convert_team_name(a: eb.App) -> str {
+    if a.s.convert_gm.teams is .Some(l) { for t in l { if t.id == a.s.convert_gm.team { return t.name.clone() } } }
+    ""
+}
+
+pub enum Msg {
+    None
+    /// The teams of the people of this group message.
+    Teams(str)
+    Waited(str)
+    /// Opens or closes the list of teams.
+    Pick
+    Team(str)
+    Convert
+    Converted
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .None => {}
+        .Teams(ch) => {
+            if !r.ok {
+                if a.converting(a.s.convert_gm.channel) { a.close_modal(mut u) }
+                a.fail(mut u, r)
+                return
+            }
+            if !a.converting(ch) { return }
+            let teams: Vec<eb.Team> = []
+            if r.root() is .Some(n) {
+                if n.is_array() {
+                    let it = n.elems()
+                    while it.next(n) is .Some(e) { let t = eb.Team.read(e); if t.delete_at == 0 { teams.push(t) } }
+                }
+            }
+            teams.sort_by { x, y => eb.lower(x.display_name).cmp(eb.lower(y.display_name)) }
+            if teams.len() == 1 { a.s.convert_gm.team = teams[0].id.clone() }
+            a.s.convert_gm.teams = .Some(teams)
+        }
+        .Waited(ch) => if a.converting(ch) { a.s.convert_gm.waited = true }
+        .Pick => a.s.convert_gm.picking = !a.s.convert_gm.picking
+        .Team(id) => {
+            a.s.new_channel.error = ""
+            a.s.convert_gm.team = id
+            a.s.convert_gm.picking = false
+        }
+        .Convert => a.convert_gm(mut u)
+        .Converted => a.gm_converted(mut u, r)
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The dialog is open for this group message.
+priv fn eb.App.converting(a: eb.App, ch: str) -> bool { a.modal == .NewChannel && !ch.is_empty() && a.s.convert_gm.channel == ch }
+
+pub fn eb.App.open_convert_gm(mut a: eb.App, mut u: gx.Ui, channel: str) needs { eb.Io } {
+    let members: Vec<str> = if a.channels.get(channel) is .Some(c) { a.active_gm_members(c) } else { [] }
+    a.s.convert_gm = State { channel: channel.clone(), members }
+    a.open_channel_form(mut u)
+    a.get_or("/channels/$channel/common_teams", .ConvertGm(.Teams(channel.clone())))
+    // Mattermost shows its loading mark for this long at least.
+    a.later(1200, .ConvertGm(.Waited(channel.clone())))
+}
+/// The names of a group message's other people, without the deactivated ones.
+priv fn eb.App.active_gm_members(a: eb.App, c: eb.Channel) -> Vec<str> {
+    let out: Vec<str> = []
+    for part in c.display_name.split(",") {
+        let name = part.trim()
+        if name.is_empty() || name == a.me.username { continue }
+        let shown: str = name.clone()
+        let gone = false
+        for x in a.users.list { if x.username == name { gone = x.delete_at != 0; shown = a.user_name(x); break } }
+        if !gone { out.push(shown) }
+    }
+    out
+}
+priv fn eb.App.may_convert(a: eb.App, u: gx.Ui) -> bool {
+    let d = a.s.new_channel
+    !a.s.convert_gm.team.is_empty() && !u.field_empty(gx.id(eb.new_channel.NAME)) && d.name_error.is_empty() && d.url_error.is_empty() && !d.creating
+}
+pub fn eb.App.convert_gm(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .NewChannel || !a.may_convert(u) { return }
+    if a.s.new_channel.url.trim().is_empty() { a.s.new_channel.url = eb.new_channel.random_slug() }
+    a.s.new_channel.creating = true
+    a.s.new_channel.error = ""
+    let c = a.s.convert_gm
+    let w = eb.js.obj()
+    w.str("channel_id", c.channel)
+    w.str("team_id", c.team)
+    w.str("display_name", u.field_text(gx.id(eb.new_channel.NAME)).trim())
+    w.str("name", a.s.new_channel.url.trim())
+    a.post_or("/channels/${c.channel}/convert_to_channel?team_id=${c.team}", w.done(), .ConvertGm(.Converted))
+}
+priv fn eb.App.gm_converted(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    if r.ok {
+        let .Some(n) = r.root() else { return }
+        let ch = eb.Channel.read(n)
+        if a.modal == .NewChannel { a.close_modal(mut u) }
+        if !ch.team_id.is_empty() && ch.team_id != a.team_id {
+            a.session.team_channels.insert(ch.team_id.clone(), ch.id.clone())
+            a.switch_team(mut u, ch.team_id)
+        } else {
+            a.session.channel_id = ch.id.clone()
+            a.load_sidebar(mut u, true)
+        }
+        return
+    }
+    if a.modal != .NewChannel { return }
+    a.s.new_channel.creating = false
+    if !a.channel_url_refused(mut u, r) { a.s.new_channel.error = r.reason() }
+}
+
+/// "a, b and c".
+priv fn eb.App.listed(a: eb.App, names: [str]) -> str {
+    let n = names.len()
+    if n == 0 { return a.tr("yourself").to_owned() }
+    if n == 1 { return names[0].clone() }
+    "${std.text.join(names[0..n - 1].to_vec(), ", ")}${a.tr(" and ")}${names[n - 1]}"
+}
+priv fn eb.App.convert_notice(a: eb.App, mut u: gx.Ui, danger: bool, title: str, text: str) needs { eb.Io } {
+    let t = a.t
+    let c = if danger { t.dnd } else { t.sidebar_active_border }
+    u.el(gx.hflex().items_start().p(16.0).gap(10.0).rounded(4.0).border_1().border_color(c.alpha(0.16)).bg(c.alpha(0.08)))
+    u.el(gx.div().w(34.0).shrink0())
+    u.icon_in(gx.div().text_color(c), if danger { "alert-circle-outline" } else { "info" }, 24.0)
+    u.end()
+    u.el(gx.vflex().flex_1().min_w0().gap(8.0).text_size(14.0).text_color(t.center_text))
+    u.label(gx.div().line_height(24.0).semibold(), a.tr(title))
+    u.label(gx.div().line_height(20.0), text)
+    u.end()
+    u.end()
+}
+pub fn eb.App.render_convert_gm(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let c = a.s.convert_gm
+    let d = a.s.new_channel
+    a.modal_begin(mut u, "Convert to Private Channel", 600.0, .Modals(.Close))
+    let .Some(teams) = c.teams else { a.convert_loading(mut u); return }
+    if !c.waited { a.convert_loading(mut u); return }
+    if teams.is_empty() {
+        u.el(gx.div().pt(8.0).mb(-28.0))
+        a.convert_notice(mut u, true, "Unable to convert to a channel because group members are part of different teams", a.tr("Group Message cannot be converted to a channel because members are not a part of the same team. Add all members to a single team to convert this group message to a channel in that team."))
+        u.end()
+        a.modal_foot(mut u)
+        u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+        a.mm_button(mut u, .Primary, "Okay", .Modals(.Close))
+        u.end()
+        a.modal_end(mut u)
+        return
+    }
+    u.el(gx.vflex().pt(8.0).text_size(14.0))
+    a.convert_notice(mut u, false, "Conversation history will be visible to any channel members", a.fmt("You are about to convert the Group Message with {memberNames} to a Channel. This cannot be undone.", [("memberNames", a.listed(c.members))]))
+    if teams.len() > 1 {
+        let shown: str = ""
+        for x in teams { if x.id == c.team { shown = x.display_name.clone() } }
+        u.el(gx.vflex().mt(24.0).relative())
+        a.mm_field_begin(mut u)
+        u.el(gx.hflex().h(38.0).px(16.0).gap(8.0).pointer())
+        u.on_click(.ConvertGm(.Pick))
+        u.label(if shown.is_empty() { gx.div().flex_1().truncate().text_color(t.fg(0.64)) } else { gx.div().flex_1().truncate() }, if shown.is_empty() { a.tr("Select Team").to_owned() } else { shown.clone() })
+        u.icon_in(gx.div().text_color(t.fg(0.64)), "chevron-down", 16.0)
+        u.end()
+        a.mm_field_end(mut u, "Select Team", c.picking, !shown.is_empty(), "")
+        if c.picking {
+            u.layer(gx.Place { at: gx.BL, dy: 4.0, prio: 1 })
+            u.el(gx.vflex().w(536.0).max_h(240.0).scroll_y().py(4.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).shadow_md())
+            u.scrolls(gx.id("cgm-team-list"))
+            u.occlude()
+            for x in teams {
+                let s = gx.div().shrink0().px(16.0).py(8.0).text_size(14.0).pointer().hover_bg(t.fg(0.08))
+                u.el(if x.id == c.team { s.bg(t.button_bg.alpha(0.08)).text_color(t.button_bg) } else { s })
+                u.on_click(.ConvertGm(.Team(x.id.clone())))
+                u.text(x.display_name)
+                u.end()
+            }
+            u.end()
+            u.end()
+        }
+        u.end()
+    }
+    u.el(gx.div().mt(19.0))
+    a.name_input(mut u, gx.id(eb.new_channel.NAME), "Enter a name for the channel", d.name_error)
+    u.end()
+    a.channel_url(mut u)
+    if !d.error.is_empty() { a.field_error(mut u, d.error, false) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Cancel", .Modals(.Close))
+    let ok = a.may_convert(u)
+    // Pale while it can do nothing, but not grey as other dead buttons.
+    if !ok { u.el(gx.div().opacity(0.65)) }
+    a.mm_button(mut u, .Danger, "Convert to private channel", if ok { .ConvertGm(.Convert) } else { .ConvertGm(.None) })
+    if !ok { u.end() }
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.convert_loading(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.div().h(120.0).flex().items_center().justify_center())
+    a.loading_indicator(mut u)
+    u.end()
+    a.modal_end(mut u)
+}
+
+test "the warning names the others as a sentence" {
+    let a = eb.App {}
+    assert a.listed(["bob"]) == "bob"
+    assert a.listed(["admin", "bob"]) == "admin and bob"
+    assert a.listed(["a", "b", "c"]) == "a, b and c"
+    assert a.listed([]) == "yourself"
+}

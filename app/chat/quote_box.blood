@@ -1,0 +1,244 @@
+/// Quotes inside a message box: the box is typing fields with quote cards between them, and one text
+/// for everybody else. Ported from `src/chat/quote_box.rs`.
+namespace eb.quote_box
+
+/// A piece of a post quoted in the box.
+pub struct Quoted {
+    post: str
+    link: str
+    name: str
+    fragment: str
+}
+/// A typing field and the quote under it. The pane's own field stands after the last one.
+struct Head {
+    /// The field's key.
+    k: u64
+    q: Quoted
+}
+
+/// What only this module keeps.
+pub struct State {
+    heads: [Vec<Head>; 2] = [[], []]
+    serial: u64 = 0
+}
+
+pub enum Msg {
+    /// The pane, which quote.
+    Remove(eb.Pane, u64)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Remove(p, i) => a.remove_quote(mut u, p, i)
+    }
+}
+/// A field over a quote spoke: it types, sends and escapes as the box itself.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    for i in 0..2 {
+        for j in 0..a.s.quote_box.heads[i].len() {
+            if a.s.quote_box.heads[i][j].k != k { continue }
+            a.box_field(mut u, if i == 0 { .Center } else { .Rhs }, k, what)
+            return true
+        }
+    }
+    false
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Text and blocks ------------------------------------------------------------------------------
+
+pub fn join_blocks(heads: [(str, Quoted)], last: str) -> str {
+    let out: str = ""
+    for h in heads {
+        out.push(h.0)
+        out.push(eb.reply_ref.quote_lead(out).clone())
+        out.push(eb.reply_ref.quote_block(h.1.fragment, h.1.name, h.1.link))
+    }
+    out.push(last)
+    out
+}
+/// The quotes of a text with what stands over each, and what follows the last.
+fn split_blocks(text: str, base: str) -> (Vec<(str, Quoted)>, str) {
+    let heads: Vec<(str, Quoted)> = []
+    let pending: Vec<str> = []
+    for s in eb.reply_ref.split_quotes(text, base) {
+        if !s.quote { pending.push(s.text.clone()); continue }
+        heads.push((std.text.join(pending, "\n\n"), Quoted { post: s.post.clone(), link: s.link.clone(), name: eb.reply_ref.unescape_name(s.name), fragment: s.text.clone() }))
+        pending = []
+    }
+    if heads.is_empty() { return (heads, text.clone()) }
+    (heads, std.text.join(pending, "\n\n"))
+}
+/// The fields of a pane from the top down; the last one is the box's own.
+priv fn eb.App.blocks(a: eb.App, pane: eb.Pane) -> Vec<u64> {
+    let out: Vec<u64> = []
+    if pane != .Edit { for h in a.s.quote_box.heads[pane.ix()] { out.push(h.k) } }
+    out.push(pane.box())
+    out
+}
+/// Which field of the pane's box has the keyboard.
+pub fn eb.App.focused_block(a: eb.App, u: gx.Ui, pane: eb.Pane) -> Option<u64> {
+    let b = a.blocks(pane)
+    for i in 0..b.len() { if b[i] == u.focus { return .Some(i) } }
+    .None
+}
+/// The pane whose box has the keyboard.
+pub fn eb.App.focused_pane(a: eb.App, u: gx.Ui) -> Option<eb.Pane> {
+    let panes: [eb.Pane; 3] = [.Center, .Rhs, .Edit]
+    for p in panes { if a.focused_block(u, p).is_some() { return .Some(p) } }
+    .None
+}
+/// What the box says, its quotes written out as they are sent.
+pub fn eb.App.box_text(a: eb.App, u: gx.Ui, pane: eb.Pane) -> str {
+    let last = u.field_text(pane.box())
+    if pane == .Edit || a.s.quote_box.heads[pane.ix()].is_empty() { return last }
+    let heads: Vec<(str, Quoted)> = []
+    for h in a.s.quote_box.heads[pane.ix()] { heads.push((u.field_text(h.k), h.q.clone())) }
+    join_blocks(heads, last)
+}
+priv fn eb.App.drop_heads(mut a: eb.App, mut u: gx.Ui, i: u64) {
+    for j in 0..a.s.quote_box.heads[i].len() { u.field_drop(a.s.quote_box.heads[i][j].k) }
+    a.s.quote_box.heads[i] = []
+}
+pub fn eb.App.set_box_text(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, text: str) needs { eb.Io } {
+    let last = text.clone()
+    if pane != .Edit {
+        let i = pane.ix()
+        let inside = a.focused_block(u, pane) is .Some(k) && k < a.s.quote_box.heads[i].len()
+        a.drop_heads(mut u, i)
+        let (blocks, rest) = split_blocks(text, a.net.base)
+        for b in blocks { let h = a.new_head(mut u, b.0, b.1); a.s.quote_box.heads[i].push(h) }
+        last = rest
+        if inside { u.focus_on(pane.box()) }
+    }
+    u.field_set(pane.box(), last)
+    if a.ac_on == .Some(pane) { let _ = a.dismiss_ac(mut u) }
+}
+priv fn eb.App.new_head(mut a: eb.App, mut u: gx.Ui, text: str, q: Quoted) -> Head {
+    a.s.quote_box.serial += 1
+    let k = gx.id2("qhead", a.s.quote_box.serial)
+    u.field_set(k, text)
+    Head { k, q: q.clone() }
+}
+
+/// Puts a quote at the caret: what stood before it stays above, the rest goes under.
+pub fn eb.App.split_for_quote(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, q: Quoted) -> bool needs { eb.Io } {
+    if pane == .Edit { return false }
+    let i = pane.ix()
+    let b = a.blocks(pane)
+    let at = a.focused_block(u, pane) ?? (b.len() - 1)
+    let k = b[at]
+    let text = u.field_text(k)
+    let c = u.field_caret(k)
+    let cut = text.floor_char_boundary(std.num.min(std.num.max(c.0, c.1), text.len()))
+    let from = cut
+    while from < text.len() && (text.byte(from) == '\r' || text.byte(from) == '\n') { from += 1 }
+    let head = a.new_head(mut u, text[0..cut].trim_end(), q)
+    a.s.quote_box.heads[i].insert(std.num.min(at, a.s.quote_box.heads[i].len()), head) catch { std.NotFound { .. } => {} }
+    u.field_set(k, text[from..text.len()])
+    u.field_select(k, 0, 0)
+    u.focus_on(k)
+    a.box_changed(mut u, pane)
+    true
+}
+/// Takes a quote out; the texts above and under it join.
+pub fn eb.App.remove_quote(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, i: u64) needs { eb.Io } {
+    if pane == .Edit { return }
+    let p = pane.ix()
+    let head = a.s.quote_box.heads[p].remove(i) catch { std.NotFound { .. } => { return } }
+    let next = if i < a.s.quote_box.heads[p].len() { a.s.quote_box.heads[p][i].k } else { pane.box() }
+    let before = u.field_text(head.k)
+    let after = u.field_text(next)
+    let sep: str = if before.is_empty() || after.is_empty() { "" } else { "\n" }
+    u.field_drop(head.k)
+    u.field_set(next, "$before$sep$after")
+    u.field_select(next, before.len(), before.len())
+    u.focus_on(next)
+    a.box_changed(mut u, pane)
+}
+
+// ---- Keys -----------------------------------------------------------------------------------------
+
+/// Up on the first line goes to the field over the quote.
+pub fn eb.App.quote_box_up(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
+    let b = a.blocks(pane)
+    let k = a.focused_block(u, pane) ?? 0
+    if k == 0 { return false }
+    let c = u.field_caret(b[k])
+    let text = u.field_text(b[k])
+    if c.0 != c.1 || text[0..text.floor_char_boundary(c.0)].contains("\n") { return false }
+    let end = u.field_text(b[k - 1]).len()
+    u.field_select(b[k - 1], end, end)
+    u.focus_on(b[k - 1])
+    true
+}
+/// Down on the last line goes under it.
+pub fn eb.App.quote_box_down(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
+    let b = a.blocks(pane)
+    let .Some(k) = a.focused_block(u, pane) else { return false }
+    if k + 1 >= b.len() { return false }
+    let c = u.field_caret(b[k])
+    let text = u.field_text(b[k])
+    if c.0 != c.1 || text[text.floor_char_boundary(c.0)..text.len()].contains("\n") { return false }
+    u.field_select(b[k + 1], 0, 0)
+    u.focus_on(b[k + 1])
+    true
+}
+/// Backspace at the very start takes the quote over it out.
+pub fn eb.App.quote_box_back(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
+    let k = a.focused_block(u, pane) ?? 0
+    if k == 0 || u.field_caret(u.focus) != (0, 0) { return false }
+    a.remove_quote(mut u, pane, k - 1)
+    true
+}
+
+const QUOTE: u8 = 60
+
+// ---- Drawing --------------------------------------------------------------------------------------
+
+/// The quotes of the box with the texts typed over them. An empty text between two quotes shows only
+/// while the caret is in it.
+pub fn eb.App.render_quote_heads(a: eb.App, mut u: gx.Ui, pane: eb.Pane, eye: bool) needs { eb.Io } {
+    if pane == .Edit { return }
+    let n = a.s.quote_box.heads[pane.ix()].len()
+    for i in 0..n {
+        let k = a.s.quote_box.heads[pane.ix()][i].k
+        let bare = u.field_empty(k) && u.focus != k
+        if !bare {
+            u.el(gx.div().pl(6.0).pr(if eye && i == 0 { 40.0 } else { 6.0 }).pt(12.0).text_size(14.0).line_height(20.0))
+            a.message_field(mut u, k, "", 8.0, [])
+            u.end()
+        }
+        a.render_quote_card(mut u, pane, i, if bare && i == 0 { 12.0 } else { 8.0 }, eye && bare && i == 0)
+    }
+}
+priv fn eb.App.render_quote_card(a: eb.App, mut u: gx.Ui, pane: eb.Pane, i: u64, top: f32, eye: bool) needs { eb.Io } {
+    let t = a.t
+    let q = a.s.quote_box.heads[pane.ix()][i].q.clone()
+    u.el(gx.div().relative().ml(12.0).mr(if eye { 42.0 } else { 12.0 }).mt(top).py(8.0).pl(10.0).pr(32.0).rounded(eb.widgets.CARD_R).border_1().border_color(t.fg(0.16)).hover_bg(t.fg(0.04)).pointer().group(QUOTE))
+    let place = "box-quote-${pane.ix()}-$i"
+    u.set_id(gx.id(place))
+    u.on_click(.ReplyRef(.Jump(q.post.clone(), pane)))
+    let frag = gx.hash_bytes(gx.id("box-quote"), q.fragment)
+    if !u.md_has(frag) { a.md_put(mut u, frag, a.quoted_md(q.fragment)) }
+    a.quote_content(mut u, q.post, .None, 4, frag, q.name, place, gx.id(place))
+    u.el(gx.div().absolute().top(4.0).right(4.0).invisible().by_group(QUOTE).hover_show())
+    u.icon_btn("x", 24.0, t.fg(0.64), t.fg(0.08))
+    u.tip("Remove quote")
+    u.on_click(.QuoteBox(.Remove(pane, i)))
+    u.end()
+    u.end()
+    u.end()
+}
+
+test "a box's text and its blocks" {
+    let base = "https://mm.test"
+    let link = "https://mm.test/team/pl/abcdefghijklmnopqrstuvwxy1"
+    let text = "over\n\n> one\n> — [A \\[b\\]]($link)\n\nunder"
+    let (heads, last) = split_blocks(text, base)
+    assert heads.len() == 1 && heads[0].0 == "over" && heads[0].1.fragment == "one" && heads[0].1.name == "A [b]" && last == "under"
+    assert join_blocks(heads, last) == text
+    let (none, all) = split_blocks("plain\n\n> quote", base)
+    assert none.is_empty() && all == "plain\n\n> quote"
+}

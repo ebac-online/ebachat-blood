@@ -1,0 +1,502 @@
+s	source.asp
+s	invalid.illegal.unexpected-token.asp
+s	keyword.asp
+s	storage.type.asp
+s	keyword.other.call.asp
+s	keyword.other.set.asp
+s	keyword.control.flow.asp
+s	meta.method.asp
+s	meta.method.identifier.asp
+s	storage.modifier.asp
+s	storage.type.function.asp
+s	variable.other.asp
+s	meta.do.block.asp
+s	invalid.illegal.stray-close-bracket.asp
+s	punctuation.definition.numeric.hexadecimal.asp
+s	constant.numeric.integer.hexadecimal.asp
+s	constant.numeric.float.decimal.asp
+s	support.type.vb.asp
+s	support.function.vb.asp
+s	keyword.other.new.asp
+s	invalid.illegal.unexpected-token.literal.asp
+s	punctuation.definition.string.begin.asp
+s	support.class.asp
+s	punctuation.accessor.dot.asp
+s	support.function.asp
+s	support.class.collection.asp
+s	support.property.asp
+s	punctuation.section.parens.begin.asp
+s	meta.class.asp
+s	meta.class.identifier.asp
+s	entity.name.class.asp
+s	entity.name.constant.asp
+s	punctuation.separator.continuation.line.asp
+s	punctuation.definition.comment.asp
+s	invalid.illegal.unexpected-end-of-statement.asp
+s	invalid.illegal.missing-token.asp
+s	meta.between-if-and-then.asp
+s	meta.with.block.asp
+s	meta.select.block.asp
+s	meta.while.block.asp
+s	meta.for.block.asp
+s	keyword.operator.asp
+s	keyword.operator.logical.asp
+s	punctuation.terminator.statement.asp
+s	string.quoted.double.asp
+s	invalid.illegal.unclosed-string.asp
+s	constant.character.escape.apostrophe.asp
+s	punctuation.definition.string.end.asp
+s	punctuation.section.parens.end.asp
+s	invalid.illegal.missing-close-bracket.asp
+s	invalid.illegal.name.asp
+s	meta.class.body.asp
+s	meta.method.body.asp
+s	storage.type.function.end.asp
+s	entity.name.function.asp
+s	support.function.magic.event.asp
+s	keyword.operator.assignment.asp
+s	punctuation.section.array.begin.asp
+s	punctuation.separator.variable-declaration.asp
+s	invalid.illegal.expected-end-of-line.asp
+s	comment.line.apostrophe.asp
+s	comment.line.rem.asp
+s	punctuation.section.embedded.end.inside-block.asp
+s	variable.other.member.asp
+s	storage.type.class.end.asp
+s	constant.language.asp
+s	meta.array.definition.asp
+s	punctuation.section.array.end.asp
+s	punctuation.separator.array.asp
+s	meta.if.block.asp
+s	meta.if.line.asp
+s	text.html.asp
+s	punctuation.section.embedded.begin.inside-block.asp
+s	string.quoted.double.html
+s	punctuation.definition.string.end.html
+s	meta.tag.after-embedded-asp.any.html
+s	punctuation.definition.tag.end.html
+s	storage.modifier.reference.asp
+s	variable.parameter.function.asp
+s	punctuation.separator.parameter-declaration.asp
+r	
+r	\b(?i:End)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	(?i:Option\s+Explicit)
+r	\b(?i:On\s+Error\s+)
+r	\b(?i:Randomize\s+Timer)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:(Call)|(Set))(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Exit\s+(?:Sub|Function|Property|For|Do))(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Class)[ \t]+
+r	\b((?i:Public(?:\s+Default)?|Private)\s+)?((?i:Sub|Function))(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:(?:(?:Public|Private)\s+)?Const)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Dim|ReDim(?:\s+Preserve)?)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Private|Public(?!\s+Default))\s+(?!(?i:Function|Sub|Property))
+r	[\t ]+
+r	\b(?i:Resume\s+Next)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Goto\s+0)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\s*([a-zA-Z]\w*|\[(?:(?!%>|\]).)*(?:\]|(\n|(?=%>))))
+r	\b(?i:If)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:With)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Select\s+Case)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Do)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:While)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:For\s+Each)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:For)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\)
+r	(&[hH])\h+(&)?(?=(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)|[=><]|(?:[+*^&/\\-]|\b(?i:Mod)\b)|\b(?i:And|Not|Or|Xor|Is)\b|[,)_])
+r	(?:(?:\d+\.\d*|\.?\d+)(?i:e[+-]?\d+)?)(?=(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)|[=><]|(?:[+*^&/\\-]|\b(?i:Mod)\b)|\b(?i:And|Not|Or|Xor|Is)\b|[,)_])
+r	\b(?i:vbTrue|vbFalse|vbCr|vbCrLf|vbFormFeed|vbLf|vbNewLine|vbNullChar|vbNullString|vbTab|vbVerticalTab|vbBinaryCompare|vbTextCompare|vbSunday|vbMonday|vbTuesday|vbWednesday|vbThursday|vbFriday|vbSaturday|vbUseSystemDayOfWeek|vbFirstJan1|vbFirstFourDays|vbFirstFullWeek|vbGeneralDate|vbLongDate|vbShortDate|vbLongTime|vbShortTime|vbObjectError|vbEmpty|vbNull|vbInteger|vbLong|vbSingle|vbDouble|vbCurrency|vbDate|vbString|vbObject|vbError|vbBoolean|vbVariant|vbDataObject|vbDecimal|vbByte|vbArray|vbOkCancel|vbOkOnly|vbYesNo|vbYesNoCancel|vbAbortRetryIgnore|vbRetryCancel|vbYes|vbNo|vbAbort|vbCancel|vbIgnore|vbRetry|vbCritical|vbExclamation|vbInformation|vbQuestion|vbDefaultButton[123])\b
+r	\b(?i:Abs|Array|Add|Asc|Atn|CBool|CByte|CCur|CDate|CDbl|Chr|CInt|CLng|Conversions|Cos|CreateObject|CSng|CStr|Date|DateAdd|DateDiff|DatePart|DateSerial|DateValue|Day|Derived|Math|Escape|Eval|Exists|Exp|Filter|FormatCurrency|FormatDateTime|FormatNumber|FormatPercent|GetLocale|GetObject|GetRef|Hex|Hour|InputBox|InStr|InStrRev|Int|Fix|IsArray|IsDate|IsEmpty|IsNull|IsNumeric|IsObject|Item|Items|Join|Keys|LBound|LCase|Left|Len|LoadPicture|Log|LTrim|RTrim|Trim|Maths|Mid|Minute|Month|MonthName|MsgBox|Now|Oct|Remove|RemoveAll|Replace|RGB|Right|Rnd|Round|ScriptEngine|ScriptEngineBuildVersion|ScriptEngineMajorVersion|ScriptEngineMinorVersion|Second|SetLocale|Sgn|Sin|Space|Split|Sqr|StrComp|String|StrReverse|Tan|Time|TimeSerial|TimeValue|TypeName|UBound|UCase|Unescape|VarType|Weekday|WeekdayName|Year)\b
+r	\b(?i:Empty|False|Nothing|Null|True)\b
+r	\b(?i:New)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Class|Sub|Function|Const|Dim|ReDim|Public|Private|End|Preserve|Select|Case|If|Else|ElseIf|Then|For|Each|Next|ByRef|ByVal|Set|Call|New|Option|With|To|In|While|Wend|Until|Loop|On|GoTo|Resume|Let|Get|Exit|Do)\b
+r	"
+r	\b((?i:Request))\b(?:(?i:(\.)\s*(?:(BinaryRead)|(ClientCertificate|Cookies|Form|QueryString|ServerVariables)|(TotalBytes)))\b)?
+r	\b((?i:Response))\b(?:(?i:(\.)\s*(?:(AddHeader|AppendToLog|BinaryWrite|Clear|End|Flush|Redirect|Write)|(Buffer|CacheControl|Charset|CodePage|ContentType|Expires|ExpiresAbsolute|IsClientConnected|LCID|PICS|Status)|(Cookies)))\b)?
+r	\b((?i:Server))\b(?:(?i:(\.)\s*(?:(CreateObject|Execute|GetLastError|HTMLEncode|MapPath|Transfer|URLEncode)|(ScriptTimeout)))\b)?
+r	\b((?i:Server))\b(?:(?i:(\.)\s*(?:(Abandon)|(CodePage|LCID|SessionID|Timeout)|(Contents|StaticObjects)))\b)?
+r	\b((?i:ObjectContext))\b(?:(?i:(\.)\s*(SetAbort|SetComplete))\b)?
+r	\b((?i:Application))\b(?:(?i:(\.)\s*(?:(Lock|Unlock)|(Contents|StaticObjects)))\b)?
+r	[a-zA-Z]\w*|\[(?:(?!%>|\]).)*(?:\]|(\n|(?=%>)))
+r	\(
+r	\b_
+r	'
+r	\b(?i:REM)\b
+r	:
+r	\n
+r	\b(?i:REM)\b|'
+r	\S+
+r	\b(?i:Then)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	(?m:$)
+r	\s*(?=\S)
+r	\b(?i:Case\s+Else)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Case)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\s+(?i:While|Until)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Wend)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:In)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:To)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	(?i:Is\s+Not\b)
+r	(?:[+*^&/\\-]|\b(?i:Mod)\b)\s*=
+r	><
+r	((?:[+*^&/\\-]|\b(?i:Mod)\b)|[=><])|(\b(?i:And|Not|Or|Xor|Is)\b)
+r	(\.)(\.)?
+r	""
+r	\s+(?=\.)
+r	\s+
+r	(?m:$)\n
+r	\b(?i:Empty|False|Nothing|Null|True)\b|\b(?i:vbTrue|vbFalse|vbCr|vbCrLf|vbFormFeed|vbLf|vbNewLine|vbNullChar|vbNullString|vbTab|vbVerticalTab|vbBinaryCompare|vbTextCompare|vbSunday|vbMonday|vbTuesday|vbWednesday|vbThursday|vbFriday|vbSaturday|vbUseSystemDayOfWeek|vbFirstJan1|vbFirstFourDays|vbFirstFullWeek|vbGeneralDate|vbLongDate|vbShortDate|vbLongTime|vbShortTime|vbObjectError|vbEmpty|vbNull|vbInteger|vbLong|vbSingle|vbDouble|vbCurrency|vbDate|vbString|vbObject|vbError|vbBoolean|vbVariant|vbDataObject|vbDecimal|vbByte|vbArray|vbOkCancel|vbOkOnly|vbYesNo|vbYesNoCancel|vbAbortRetryIgnore|vbRetryCancel|vbYes|vbNo|vbAbort|vbCancel|vbIgnore|vbRetry|vbCritical|vbExclamation|vbInformation|vbQuestion|vbDefaultButton[123])\b|\b(?i:Class|Sub|Function|Const|Dim|ReDim|Public|Private|End|Preserve|Select|Case|If|Else|ElseIf|Then|For|Each|Next|ByRef|ByVal|Set|Call|New|Option|With|To|In|While|Wend|Until|Loop|On|GoTo|Resume|Let|Get|Exit|Do)\b|\b(?i:Abs|Array|Add|Asc|Atn|CBool|CByte|CCur|CDate|CDbl|Chr|CInt|CLng|Conversions|Cos|CreateObject|CSng|CStr|Date|DateAdd|DateDiff|DatePart|DateSerial|DateValue|Day|Derived|Math|Escape|Eval|Exists|Exp|Filter|FormatCurrency|FormatDateTime|FormatNumber|FormatPercent|GetLocale|GetObject|GetRef|Hex|Hour|InputBox|InStr|InStrRev|Int|Fix|IsArray|IsDate|IsEmpty|IsNull|IsNumeric|IsObject|Item|Items|Join|Keys|LBound|LCase|Left|Len|LoadPicture|Log|LTrim|RTrim|Trim|Maths|Mid|Minute|Month|MonthName|MsgBox|Now|Oct|Remove|RemoveAll|Replace|RGB|Right|Rnd|Round|ScriptEngine|ScriptEngineBuildVersion|ScriptEngineMajorVersion|ScriptEngineMinorVersion|Second|SetLocale|Sgn|Sin|Space|Split|Sqr|StrComp|String|StrReverse|Tan|Time|TimeSerial|TimeValue|TypeName|UBound|UCase|Unescape|VarType|Weekday|WeekdayName|Year)\b|\b(?i:Application|ObjectContext|Request|Response|Server|Session)\b
+r	\b((?i:Public(?:\s+Default)?|Private)\s+)?((?i:Property))(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\S
+r	\b(?i:Application_OnEnd|Application_OnStart|OnTransactionAbort|OnTransactionCommit|Session_OnEnd|Session_OnStart)\b|\b(?i:Class_Initialize|Class_Terminate)\b
+r	\s*(=)\s*
+r	\s*(,)\s*
+r	\S.*
+r	\s*(?=(?m:$)|'|\b(?i:REM)\b|%>)
+r	%>
+r	(?=%>)
+r	\b(?i:Select)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Loop)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Next)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Step)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Class)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Get|Let|Set)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Function|Sub|Property)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	,
+r	(?=\S)
+r	\b(?i:ElseIf)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	<%=?
+r	\s+(?m:$)
+r	(\s*")?(?=[^<>]*>|\s+\w+=\s*")
+r	\b(?i:While|Until)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	\b(?i:Else)(?=\s|(?m:$)|:|'|\b(?i:REM)\b|%>)
+r	^
+r	>
+r	(?=<%)
+r	(?=\)|(?m:$))
+r	((?i:ByRef|ByVal)\s+)?([a-zA-Z]\w*|\[(?:(?!%>|\]).)*(?:\]|(\n|(?=%>))))
+r	(?:(?![,)])\S)+
+r	\s*(\()(\))\s*
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+i	3
+i	4
+c						definitions
+i	5
+i	6
+i	7
+c						statements
+i	7
+i	8
+m	3	3		+9		
+m	4	3				
+m	5		1=4;2=5	+10		
+m	6	6				
+i	11
+i	12
+c						class_definitions
+m	7	3		+13		
+c						method_definitions
+m	8		0=7,8;1=9;2=10	+14,15		
+c						variable_definitions
+m	9	9		+16		
+m	10	9		+17		
+m	11	9		+17		
+c						allow_line_continuation
+m	12					
+i	18
+i	19
+c						
+i	20
+m	13	3		<		
+m	14	3		<		
+i	21
+c						expect_identifier_reference
+m	15		1=11	<		
+m	0			<		
+i	21
+c						control_flow
+m	16	6		+22		
+m	17	6		+23,24,25		
+m	18	6		+26,24,25		
+m	19	12,6		+27		
+m	20	6		+28,24,25		
+m	21	6		+29,10		
+m	22	6		+30,10		
+c						expression
+m	23	13				
+m	24	15	1=14;2=14			
+m	25	16				
+m	26	17				
+m	27	18				
+m	28	3				
+i	31
+m	29	19		+10		
+m	30	20				
+m	31	21		+32		
+m	32		1=22;2=23;3=24;4=25;5=26			
+m	33		1=22;2=23;3=24;4=26;5=25			
+m	34		1=22;2=23;3=24;4=26			
+m	35		1=22;2=23;3=24;4=26;5=25			
+m	36		1=22;2=23;3=24			
+m	37		1=22;2=23;3=24;4=25			
+m	38		0=11	+33		
+m	39	27		+34		
+i	8
+c	28,29					class_name
+i	8
+i	35
+m	38	30		=36		
+i	21
+c						inside_method_without_meta
+m	0			=37		
+c						method_name_without_meta
+m	0			=38		
+c						constant_body
+i	20
+i	35
+m	38	31		=39		
+i	21
+c						dim_body
+i	20
+i	35
+m	38	11		=40		
+i	21
+c						line_continuation_char
+m	40	32		+41		
+c						comments
+m	41	33		+42		
+m	42	33		+43		
+c						not_end_of_statement
+m	43	34		<		
+m	44	34		<		
+m	45			=44		
+i	8
+c						unexpected_token
+m	44	35		<		
+m	46	1		<		
+c		36				then_could_be_block_or_single_line
+m	12					
+m	47	6		=45		
+m	48			<		
+i	12
+c	37					inside_control_flow_with
+i	46
+m	1			=47		
+i	4
+c						expression_until_end_of_statement
+i	48
+i	49
+m	49			<		
+i	12
+c						expect_not_end_of_statement
+m	0			<		
+i	20
+m	50			<		
+c	38					inside_control_flow_select
+i	46
+m	1			=50		
+m	51	6				
+m	52	6		+24,25		
+i	4
+c						
+m	53	6		=51,24,25		
+m	0			=51		
+c	39					inside_control_flow_while
+i	46
+m	54	6		<		
+i	4
+c	40					control_flow_foreach_in
+m	55	6		=52,24		
+c	40					control_flow_forto
+m	56	6		=52,53,25		
+i	20
+i	12
+c						operators
+m	57	1				
+m	58	1				
+m	59	1				
+m	60		1=41;2=42	+25		
+m	43	43				
+m	61		1=23;2=1	+54		
+c	44					inside_string
+i	49
+m	44	45		<		
+m	62	46				
+m	31	47		<		
+c						
+m	63	1		<		
+m	0			<		
+c						inside_parens
+m	23	48		<		
+m	64					
+m	48			<		
+m	65	49		<		
+i	12
+c						illegal_names
+m	66	50		<		
+c		28,51				inside_class
+m	1			=55		
+i	6
+m	67		1=9;2=10	+56		
+i	7
+i	8
+m	68	1				
+c		7,52				inside_method
+i	46
+m	1	53		=57		
+i	4
+c		7,8				method_name
+i	8
+i	35
+m	69	54,55		=58		
+m	38	54		=58		
+m	49			=37		
+c						
+i	20
+m	70		1=56	=59,60		
+c						
+i	8
+m	39	57		+61		
+m	71		1=58	=17		
+m	0			<		
+c						
+m	72	59				
+m	49			=62		
+c	60					
+i	49
+m	44			<		
+c	61					
+i	49
+m	44			<		
+c	34					
+m	44			<		
+c						
+m	73			=63		
+m	0			=64		
+c						inside_block
+m	74	62		+65		
+c	6					
+i	8
+m	17			<		
+i	21
+c						allow_statement_separator
+m	43	43		<		
+c						root_asp
+m	75			<		
+c	6					
+i	8
+m	76			<		
+i	21
+c	12					inside_control_flow_do
+i	46
+m	77			=66		
+i	4
+c	40					inside_control_flow_for
+i	46
+m	78	6		<		
+i	4
+c						for_after_to
+m	79	6		=24,25		
+i	24
+c						expect_identifier_member_reference
+m	15		1=63	<		
+m	0			<		
+i	21
+c	28,51,64					
+i	8
+m	80			<		
+i	21
+c	7,8	10				
+i	20
+m	81			=14,15		
+i	21
+c		7,53				
+i	8
+m	82	7,53		<		
+i	21
+c		7,8				after_method_name
+m	39	27		=67		
+m	64					
+m	43	7,43		<		
+i	8
+m	49			<		
+i	21
+c						constant_separator
+m	71		1=58	=16		
+i	48
+m	0			<		
+c						constant_value
+i	8
+m	48			<		
+m	24	15	1=14;2=14	<		
+m	25	16		<		
+m	26	65		<		
+m	28	17		<		
+m	31	21		=32		
+i	21
+c	66					
+i	20
+m	23	67		<		
+i	12
+m	83	68				
+c						
+m	84			<		
+c	69					inside_control_flow_if_block
+m	85	6		=68		
+m	1			=69		
+i	70
+c	70					inside_control_flow_if_single_line
+m	49			<		
+i	70
+c	71		*			
+m	86	72		<		
+m	87			+71		
+m	88	73,74		+72	73	
+m	0			+2:3	74	
+c	6					
+i	8
+m	89			=24		
+m	0			<		
+c						
+m	23	7,8,48		<		
+m	49			=20		
+m	84			+75		
+c		36				elseif_then_block
+m	47	6		=63		
+i	12
+i	20
+c	6					
+i	8
+m	16			<		
+i	21
+c						inside_control_flow_if_common
+i	46
+m	90	6				
+i	4
+c						
+m	91			<		
+c	75					
+m	92	76		=2:3		
+i	29:36
+c						
+m	93			<		
+c						
+m	93			<		
+c	7,8					
+m	94			<		
+i	20
+m	95		1=77;2=78	+76		
+m	96	1				
+c						
+m	97		1=57;2=67	=77		
+i	77
+c						after_method_param_name
+m	94			<		
+i	20
+m	71		1=79	<		
+m	96	1		<		

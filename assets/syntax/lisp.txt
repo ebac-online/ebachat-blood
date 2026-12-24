@@ -1,0 +1,653 @@
+s	source.lisp
+s	invalid.illegal.stray-bracket-end.lisp
+s	punctuation.section.parens.begin.lisp
+s	meta.parens.lisp
+s	invalid.illegal.stray-comment-end.lisp
+s	keyword.operator.arithmetic.lisp
+s	constant.numeric.value.lisp
+s	punctuation.separator.decimal.lisp
+s	meta.number.float.decimal.lisp
+s	meta.number.rational.decimal.lisp
+s	meta.number.integer.decimal.lisp
+s	punctuation.definition.string.begin.lisp
+s	punctuation.definition.annotation.lisp
+s	punctuation.definition.symbol.begin.lisp
+s	punctuation.definition.symbol.end.lisp
+s	variable.annotation.lisp
+s	punctuation.accessor.lisp
+s	keyword.other.symbol.lisp
+s	keyword.control.lisp
+s	punctuation.definition.quoted.lisp
+s	punctuation.definition.variable.lisp
+s	punctuation.section.parens.end.lisp
+s	meta.class.lisp
+s	keyword.declaration.class.lisp
+s	meta.function.lisp
+s	keyword.declaration.function.inline.lisp
+s	keyword.declaration.function.lisp
+s	meta.macro.lisp
+s	keyword.declaration.macro.lisp
+s	meta.struct.lisp
+s	keyword.declaration.struct.lisp
+s	meta.type.lisp
+s	keyword.declaration.type.lisp
+s	keyword.declaration.variable.lisp
+s	meta.declaration.lisp
+s	keyword.declaration.constant.lisp
+s	keyword.declaration.lisp
+s	keyword.declaration.declare.lisp
+s	keyword.control.conditional.lisp
+s	keyword.control.flow.return.lisp
+s	keyword.control.loop.lisp
+s	keyword.operator.comparison.lisp
+s	keyword.operator.assignment.lisp
+s	keyword.operator.logical.lisp
+s	keyword.operator.bitwise.lisp
+s	meta.function-call.lisp
+s	support.function.lisp
+s	variable.namespace.lisp
+s	variable.function.constructor.lisp
+s	variable.function.mutating.lisp
+s	variable.function.predicate.lisp
+s	variable.function.lisp
+s	punctuation.definition.comment.lisp
+s	punctuation.definition.comment.begin.lisp
+s	meta.string.lisp
+s	string.quoted.double.lisp
+s	punctuation.definition.string.end.lisp
+s	constant.character.escape.lisp
+s	constant.other.symbol.lisp
+s	punctuation.definition.array.lisp
+s	variable.other.lisp
+s	punctuation.definition.constant.lisp
+s	storage.modifier.attributes.lisp
+s	constant.character.standard.lisp
+s	constant.character.semi-standard.lisp
+s	constant.character.non-standard.lisp
+s	constant.other.feature.lisp
+s	punctuation.definition.function.lisp
+s	constant.numeric.base.lisp
+s	meta.number.rational.binary.lisp
+s	meta.number.integer.binary.lisp
+s	meta.number.rational.octal.lisp
+s	meta.number.integer.octal.lisp
+s	meta.number.rational.hexadecimal.lisp
+s	meta.number.integer.hexadecimal.lisp
+s	meta.number.rational.other.lisp
+s	meta.number.integer.other.lisp
+s	punctuation.definition.complex.lisp
+s	punctuation.definition.pathname.lisp
+s	punctuation.definition.struct.lisp
+s	keyword.control.exception.throw.lisp
+s	variable.other.local.lisp
+s	punctuation.definition.variable.begin.lisp
+s	punctuation.definition.variable.end.lisp
+s	punctuation.definition.vector.lisp
+s	meta.number.integer.binary
+s	meta.vector.lisp
+s	storage.type.lisp
+s	constant.language.boolean.lisp
+s	constant.language.null.lisp
+s	constant.language.lisp
+s	constant.other.lisp
+s	variable.language.lisp
+s	entity.name.class.lisp
+s	punctuation.section.parameters.begin.lisp
+s	entity.name.function.lisp
+s	entity.name.macro.lisp
+s	entity.name.type.lisp
+s	meta.loop.lisp
+s	keyword.declaration.name.lisp
+s	keyword.control.flow.lisp
+s	keyword.operator.lisp
+s	keyword.other.loop.lisp
+s	comment.line.semicolon.lisp
+s	comment.block.lisp
+s	punctuation.definition.comment.end.lisp
+s	punctuation.definition.placeholder.lisp
+s	constant.other.placeholder.lisp
+s	punctuation.definition.numeric.base.lisp
+s	punctuation.separator.sequence.lisp
+s	meta.array.lisp
+s	meta.number.complex.lisp
+s	meta.path.lisp
+s	entity.name.struct.lisp
+s	entity.other.inherited-class.lisp
+s	meta.function.parameters.lisp
+s	punctuation.section.parameters.end.lisp
+s	meta.macro.parameters.lisp
+s	meta.type.parameters.lisp
+s	storage.modifier.lisp
+s	entity.name.loop.lisp
+s	variable.parameter.lisp
+r	
+r	\)
+r	\(
+r	\|#
+r	(?x)⏎( [-+]? )⏎( \d* (?: (\.) \d+ )  (?:[esfdlESFDL][-+]?\d+)?⏎| \d+ (?: (\.) \d* )? (?:[esfdlESFDL][-+]?\d+))⏎(?=[\s()"',:;|]|(?m:$))
+r	(?x)⏎( [-+]? )⏎( \d+ (/) \d+ )⏎(?=[\s()"',:;|]|(?m:$))
+r	(?x)⏎( [-+]? )⏎( \d+ (?: (\.)(?!\d) | (?=[\s()"',:;|]|(?m:$)) ) )
+r	\"
+r	(&)(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|))
+r	(::?)((?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|)))
+r	\.(?=[\s()"',:;|]|(?m:$))
+r	\'
+r	[`']
+r	,@?
+r	(?=(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|)))
+r	(?i:defclass|define-class)(?=[\s()"',:;|]|(?m:$))
+r	(?i:lambda)(?=[\s()"',:;|]|(?m:$))
+r	(?i:def(?:[a-z]+f)?un|defgeneric|define-(?:command(?:-global)?|parenscript))(?=[\s()"',:;|]|(?m:$))
+r	(?i:defmethod)(?=[\s()"',:;|]|(?m:$))
+r	(?i:flet|labels)(?=[\s()"',:;|]|(?m:$))
+r	(?i:defmacro)(?=[\s()"',:;|]|(?m:$))
+r	(?i:macrolet)(?=[\s()"',:;|]|(?m:$))
+r	(?i:defstruct|define-struct)(?=[\s()"',:;|]|(?m:$))
+r	(?i:deftype|define-type)(?=[\s()"',:;|]|(?m:$))
+r	(?i:let\*?)(?=[\s()"',:;|]|(?m:$))
+r	(?i:defconstant)(?=[\s()"',:;|]|(?m:$))
+r	(?i:defparameter|defvar)(?=[\s()"',:;|]|(?m:$))
+r	(?xi:⏎  declaim⏎| define-(?: compiler-macro | condition | declaration | method-combination | modify-macro | setf-method )⏎| def(?: class | constant | generic | macro | method | package | parameter | setf | struct | type | un | var )⏎| generic-(?: flet | function | labels )⏎| flet⏎| labels⏎| let\*?⏎| locally⏎| macrolet⏎| multiple-value-bind⏎| proclaim⏎| prog\*?⏎| with-(?: accessors | added-methods | condition-restarts | input-from-string | open-file | open-stream | output-to-string | standard-io-syntax )⏎)(?=[\s()"',:;|]|(?m:$))
+r	(?i:declare)(?=[\s()"',:;|]|(?m:$))
+r	(?i:if|case|cond|otherwise|unless|when|[ce]?typecase)(?=[\s()"',:;|]|(?m:$))
+r	(?i:return(?:-from)?)(?=[\s()"',:;|]|(?m:$))
+r	(?i:dolist|dotimes)(?=[\s()"',:;|]|(?m:$))
+r	(?i:do\*?|do-(?:all-|external-)?symbols|iterate)(?=[\s()"',:;|]|(?m:$))
+r	(?xi:block|map(?:can|car|con|c|list|l))(?=[\s()"',:;|]|(?m:$))
+r	(?i:loop)(?=[\s()"',:;|]|(?m:$))
+r	(?:(?:/=|>=|<=|=|>|<)|(?i:max|min|eq|neq|eql|equalp|equal))(?=[\s()"',:;|]|(?m:$))
+r	=(?=[\s()"',:;|]|(?m:$))
+r	(?:[-+*/]|(?i:mod|rem|incf|decf))(?=[\s()"',:;|]|(?m:$))
+r	(?i:and|or|not|satisfies)(?=[\s()"',:;|]|(?m:$))
+r	(?i:logand|logior|logxor|lognor|logeqv)(?=[\s()"',:;|]|(?m:$))
+r	(?i:quote)(?=[\s()"',:;|]|(?m:$))
+r	(\|?)keyword(\|?)(?=:)
+r	((?!#\\?)(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|)))(::?)
+r	(?xi:⏎  abort⏎| abs⏎| acons⏎| acos⏎| acosh⏎| add-method⏎| adjoin⏎| adjust-array⏎| adjustable-array-p⏎| alpha-char-p⏎| alphanumericp⏎| alter⏎| append⏎| appending⏎| apply⏎| applyhook⏎| apropos⏎| apropos-list⏎| aref⏎| arithmetic-error-operands⏎| arithmetic-error-operation⏎| array-dimension⏎| array-dimensions⏎| array-element-type⏎| array-has-fill-pointer-p⏎| array-in-bounds-p⏎| array-rank⏎| array-row-major-index⏎| array-total-size⏎| arrayp⏎| ash⏎| asin⏎| asinh⏎| assert⏎| assoc⏎| assoc-if⏎| assoc-if-not⏎| atan⏎| atanh⏎| atom⏎| augment-environment⏎| bit⏎| bit-and⏎| bit-andc1⏎| bit-andc2⏎| bit-eqv⏎| bit-ior⏎| bit-nand⏎| bit-nor⏎| bit-not⏎| bit-orc1⏎| bit-orc2⏎| bit-vector-p⏎| bit-xor⏎| boole⏎| both-case-p⏎| boundp⏎| break⏎| broadcast-stream-streams⏎| butlast⏎| byte⏎| byte-position⏎| byte-size⏎| caaaar⏎| caaadr⏎| caaar⏎| caadar⏎| caaddr⏎| caadr⏎| caar⏎| cadaar⏎| cadadr⏎| cadar⏎| caddar⏎| cadddr⏎| caddr⏎| cadr⏎| call-method⏎| call-next-method⏎| car⏎| catenate⏎| ccase⏎| cdaaar⏎| cdaadr⏎| cdaar⏎| cdadar⏎| cdaddr⏎| cdadr⏎| cdar⏎| cddaar⏎| cddadr⏎| cddar⏎| cdddar⏎| cddddr⏎| cdddr⏎| cddr⏎| cdr⏎| ceiling⏎| cell-error-name⏎| cerror⏎| change-class⏎| char⏎| char-bit⏎| char-bits⏎| char-code⏎| char-downcase⏎| char-equal⏎| char-font⏎| char-greaterp⏎| char-int⏎| char-lessp⏎| char-name⏎| char-not-equal⏎| char-not-greaterp⏎| char-not-lessp⏎| char-upcase⏎| char/=⏎| char<⏎| char<=⏎| char=⏎| char>⏎| char>=⏎| character⏎| characterp⏎| check-type⏎| choose⏎| choose-if⏎| chunk⏎| cis⏎| class-name⏎| class-of⏎| clear-input⏎| close⏎| clrhash⏎| code-char⏎| coerce⏎| collect⏎| collect-alist⏎| collect-and⏎| collect-append⏎| collect-file⏎| collect-first⏎| collect-fn⏎| collect-hash⏎| collect-last⏎| collect-length⏎| collect-max⏎| collect-min⏎| collect-nconc⏎| collect-nth⏎| collect-or⏎| collect-plist⏎| collect-sum⏎| collecting⏎| collecting-fn⏎| commonp⏎| compile⏎| compile-file⏎| compile-file-pathname⏎| compiled-function-p⏎| compiler-let⏎| compiler-macro-function⏎| compiler-macroexpand⏎| compiler-macroexpand-1⏎| complement⏎| complex⏎| complexp⏎| compute-applicable-methods⏎| compute-restarts⏎| concatenate⏎| concatenated-stream-streams⏎| conjugate⏎| cons⏎| consp⏎| constantp⏎| continue⏎| copy-alist⏎| copy-list⏎| copy-pprint-dispatch⏎| copy-readtable⏎| copy-seq⏎| copy-symbol⏎| copy-tree⏎| cos⏎| cosh⏎| cotruncate⏎| count⏎| count-if⏎| count-if-not⏎| counting⏎| declaim⏎| declaration-information⏎| decode-float⏎| decode-universal-time⏎| delete⏎| delete-duplicates⏎| delete-file⏎| delete-if⏎| delete-if-not⏎| delete-package⏎| denominator⏎| deposit-field⏎| describe⏎| describe-object⏎| destructuring-bind⏎| digit-char⏎| digit-char-p⏎| directory⏎| directory-namestring⏎| disassemble⏎| do-all-keyword-symbols⏎| do-external-keyword-symbols⏎| do-keyword-symbols⏎| documentation⏎| dolist⏎| dpb⏎| dribble⏎| ecase⏎| echo-stream-input-stream⏎| echo-stream-output-stream⏎| ed⏎| eighth⏎| elt⏎| encapsulated⏎| enclose⏎| encode-universal-time⏎| endp⏎| enough-namestring⏎| ensure-generic-function⏎| error⏎| eval⏎| evalhook⏎| evenp⏎| every⏎| exp⏎| expand⏎| export⏎| expt⏎| f⏎| fboundp⏎| fdefinition⏎| ffloor⏎| fifth⏎| file-author⏎| file-error-pathname⏎| file-length⏎| file-namestring⏎| file-position⏎| file-string-length⏎| file-write-date⏎| fill⏎| fill-pointer⏎| find⏎| find-all-keyword-symbols⏎| find-class⏎| find-if⏎| find-if-not⏎| find-method⏎| find-package⏎| find-restart⏎| find-symbol⏎| finish-output⏎| first⏎| float⏎| float-digits⏎| float-precision⏎| float-radix⏎| float-sign⏎| floatp⏎| floor⏎| format⏎| formatter⏎| fourth⏎| funcall⏎| function-information⏎| function-keywords⏎| function-lambda-expression⏎| functionp⏎| gatherer⏎| gathering⏎| gcd⏎| generator⏎| generic-function⏎| gensym⏎| gentemp⏎| get⏎| get-decoded-time⏎| get-internal-real-time⏎| get-internal-run-time⏎| get-output-stream-string⏎| get-properties⏎| get-setf-method⏎| get-setf-method-multiple-value⏎| get-universal-time⏎| getf⏎| gethash⏎| graphic-char-p⏎| handler-bind⏎| handler-case⏎| hash-table-count⏎| hash-table-p⏎| hash-table-rehash-size⏎| hash-table-rehash-threshold⏎| hash-table-size⏎| hash-table-test⏎| host-namestring⏎| identity⏎| ignore-errors⏎| imagpart⏎| import⏎| in-package⏎| initialize-instance⏎| input-stream-p⏎| inspect⏎| int-char⏎| integer-decode-float⏎| integer-length⏎| integerp⏎| interactive-stream-p⏎| intern⏎| intersection⏎| invalid-method-error⏎| invoke-debugger⏎| invoke-restart⏎| isqrt⏎| iterate⏎| keywordp⏎| last⏎| latch⏎| lcm⏎| ldb⏎| ldb-test⏎| ldiff⏎| length⏎| lisp-implementation-type⏎| lisp-implementation-version⏎| list⏎| list-all-packages⏎| list-length⏎| list\*⏎| listen⏎| listp⏎| load⏎| load-logical-pathname-translations⏎| locally⏎| log⏎| logandc1⏎| logandc2⏎| logbitp⏎| logcount⏎| logical-pathname⏎| logical-pathname-translations⏎| lognand⏎| lognot⏎| logorc1⏎| logorc2⏎| logtest⏎| long-site-name⏎| loop-finish⏎| lower-case-p⏎| machine-instance⏎| machine-type⏎| machine-version⏎| macro-function⏎| macroexpand⏎| macroexpand-1⏎| make-array⏎| make-broadcast-stream⏎| make-char⏎| make-concatenated-stream⏎| make-condition⏎| make-dispatch-macro-character⏎| make-echo-stream⏎| make-hash-table⏎| make-instance⏎| make-instances-obsolete⏎| make-list⏎| make-load-form⏎| make-load-form-saving-slots⏎| make-package⏎| make-pathname⏎| make-random-state⏎| make-sequence⏎| make-string⏎| make-string-input-stream⏎| make-string-output-stream⏎| make-symbol⏎| make-synonym-stream⏎| make-two-way-stream⏎| makunbound⏎| map⏎| map-fn⏎| map-into⏎| maphash⏎| mapping⏎| mask⏎| mask-field⏎| maximize⏎| maximizing⏎| member⏎| member-if⏎| member-if-not⏎| memberp⏎| merge⏎| merge-pathnames⏎| method-combination-error⏎| method-qualifiers⏎| mingle⏎| minimize⏎| minimizing⏎| minusp⏎| mismatch⏎| muffle-warning⏎| multiple-value-bind⏎| multiple-value-list⏎| multiple-value-setq⏎| name-char⏎| namestring⏎| nbutlast⏎| nconc⏎| nconcing⏎| next-in⏎| next-method-p⏎| next-out⏎| nintersection⏎| ninth⏎| no-applicable-method⏎| no-next-method⏎| notany⏎| notevery⏎| nreconc⏎| nreverse⏎| nset-difference⏎| nset-exclusive-or⏎| nstring-capitalize⏎| nstring-downcase⏎| nstring-upcase⏎| nsublis⏎| nsubst⏎| nsubst-if⏎| nsubst-if-not⏎| nsubstitute⏎| nsubstitute-if⏎| nsubstitute-if-not⏎| nth⏎| nth-value⏎| nthcdr⏎| numberp⏎| numerator⏎| nunion⏎| oddp⏎| open⏎| open-stream-p⏎| output-stream-p⏎| package-error-package⏎| package-name⏎| package-nicknames⏎| package-shadowing-keyword-symbols⏎| package-use-list⏎| package-used-by-list⏎| packagep⏎| pairlis⏎| parse-integer⏎| parse-macro⏎| parse-namestring⏎| pathname⏎| pathname-device⏎| pathname-directory⏎| pathname-host⏎| pathname-match-p⏎| pathname-name⏎| pathname-type⏎| pathname-version⏎| pathnamep⏎| peek-char⏎| phase⏎| plusp⏎| pop⏎| position⏎| position-if⏎| position-if-not⏎| positions⏎| pprint-dispatch⏎| pprint-exit-if-list-exhausted⏎| pprint-fill⏎| pprint-indent⏎| pprint-linear⏎| pprint-logical-block⏎| pprint-newline⏎| pprint-pop⏎| pprint-tab⏎| pprint-tabular⏎| previous⏎| prin1⏎| print⏎| print-object⏎| print-unreadable-object⏎| probe-file⏎| producing⏎| prog1⏎| prog2⏎| progn⏎| provide⏎| psetf⏎| psetq⏎| push⏎| pushnew⏎| quote⏎| random⏎| random-state-p⏎| rassoc⏎| rassoc-if⏎| rassoc-if-not⏎| rational⏎| rationalize⏎| rationalp⏎| read⏎| read-byte⏎| read-char⏎| read-char-no-hang⏎| read-delimited-list⏎| read-from-string⏎| read-line⏎| read-preserving-whitespace⏎| readtable-case⏎| readtablep⏎| realp⏎| realpart⏎| reduce⏎| reinitialize-instance⏎| remf⏎| remhash⏎| remove⏎| remove-duplicates⏎| remove-method⏎| remprop⏎| rename-file⏎| rename-package⏎| replace⏎| require⏎| rest⏎| restart-bind⏎| restart-case⏎| restart-name⏎| result-of⏎| revappend⏎| reverse⏎| room⏎| rotatef⏎| round⏎| row-major-aref⏎| rplaca⏎| rplacd⏎| sbit⏎| scale-float⏎| scan⏎| scan-alist⏎| scan-file⏎| scan-fn⏎| scan-fn-inclusive⏎| scan-hash⏎| scan-lists-of-lists⏎| scan-lists-of-lists-fringe⏎| scan-multiple⏎| scan-plist⏎| scan-range⏎| scan-sublists⏎| scan-symbols⏎| schar⏎| search⏎| second⏎| series⏎| set⏎| set-char-bit⏎| set-difference⏎| set-dispatch-macro-character⏎| set-exclusive-or⏎| set-macro-character⏎| set-pprint-dispatch⏎| set-syntax-from-char⏎| setf⏎| setq⏎| seventh⏎| shadow⏎| shadowing-import⏎| shared-initialize⏎| shiftf⏎| short-site-name⏎| signal⏎| signum⏎| simple-bit-vector-p⏎| simple-condition-format-arguments⏎| simple-condition-format-string⏎| simple-string-p⏎| simple-vector-p⏎| sin⏎| sinh⏎| sixth⏎| sleep⏎| slot-boundp⏎| slot-exists-p⏎| slot-makunbound⏎| slot-missing⏎| slot-unbound⏎| slot-value⏎| software-type⏎| software-version⏎| some⏎| sort⏎| special-form-p⏎| split⏎| split-if⏎| sqrt⏎| stable-sort⏎| standard-char-p⏎| step⏎| store-value⏎| stream-element-type⏎| stream-error-stream⏎| stream-external-format⏎| streamp⏎| string⏎| string-capitalize⏎| string-downcase⏎| string-equal⏎| string-greaterp⏎| string-left-trim⏎| string-lessp⏎| string-not-equal⏎| string-not-greaterp⏎| string-not-lessp⏎| string-right-trim⏎| string-trim⏎| string-upcase⏎| string/=⏎| string<⏎| string<=⏎| string=⏎| string>⏎| string>=⏎| stringp⏎| sublis⏎| subseq⏎| subseries⏎| subsetp⏎| subst⏎| subst-if⏎| subst-if-not⏎| substitute⏎| substitute-if⏎| substitute-if-not⏎| subtypep⏎| sum⏎| summing⏎| svref⏎| sxhash⏎| symbol-function⏎| symbol-name⏎| symbol-package⏎| symbol-plist⏎| symbol-value⏎| symbolp⏎| synonym-stream-symbol⏎| tailp⏎| tan⏎| tanh⏎| tenth⏎| terminate-producing⏎| terpri⏎| third⏎| time⏎| to-alter⏎| trace⏎| translate-logical-pathname⏎| translate-pathname⏎| tree-equal⏎| truename⏎| truncate⏎| two-way-stream-input-stream⏎| two-way-stream-output-stream⏎| type-error-datum⏎| type-error-expected-type⏎| type-of⏎| typep⏎| unexport⏎| unintern⏎| union⏎| unread-char⏎| untrace⏎| unuse-package⏎| update-instance-for-different-class⏎| update-instance-for-redefined-class⏎| upgraded-array-element-type⏎| upgraded-complex-part-type⏎| upper-case-p⏎| use-package⏎| use-value⏎| user-homedir-pathname⏎| values⏎| values-list⏎| variable-information⏎| vector⏎| vector-pop⏎| vector-push⏎| vector-push-extend⏎| vectorp⏎| warn⏎| wild-pathname-p⏎| with-compilation-unit⏎| with-hash-table-iterator⏎| with-package-iterator⏎| with-simple-restart⏎| with-standard-io-syntax⏎| write⏎| write-byte⏎| write-char⏎| write-string⏎| write-to-string⏎| y-or-n-p⏎| yes-or-no-p⏎| zerop⏎)(?=[\s()"',:;|]|(?m:$))
+r	make-(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|))
+r	(?![+*#`'&]\S)(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|))\!(?=[\s()"',:;|]|(?m:$))
+r	(?![+*#`'&]\S)(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|))(?:\?|-p)(?=[\s()"',:;|]|(?m:$))
+r	(?![+*#`'&]\S|(?xi:⏎  t | true | false | null | nil | pi⏎| array-(?: rank | dimension | total-size )-limit⏎| call-arguments-limit⏎| char-(?: (?: super | hyper | meta | control )-bit | (?: font | code | bits )-limit )⏎| internal-time-units-per-second⏎| lambda-(?: parameters-limit | list-keywords )⏎| least-(?: positive | negative )-normalized-(?: single | short | long | double )-float⏎| most-(?: positive | negative )-fixnum⏎| (?: most | least )-(?: positive | negative )-(?: single | short | long | double )-float⏎| multiple-values-limit⏎| (?: single | short | long | double )-float-(?: negative- )?epsilon⏎)(?=[\s()"',:;|]|(?m:$))|(?xi:⏎  arithmetic-error⏎| array⏎| atom⏎| base-char⏎| base-string⏎| bignum⏎| bit⏎| bit-vector⏎| broadcast-stream⏎| built-in-class⏎| cell-error⏎| character⏎| class⏎| compiled-function⏎| complex⏎| concatenated-stream⏎| condition⏎| cons⏎| control-error⏎| division-by-zero⏎| double-float⏎| echo-stream⏎| end-of-file⏎| error⏎| extended-char⏎| file-error⏎| file-stream⏎| fixnum⏎| float⏎| floating-point-inexact⏎| floating-point-invalid-operation⏎| floating-point-overflow⏎| floating-point-underflow⏎| function⏎| generic-function⏎| hash-table⏎| integer⏎| keyword⏎| list⏎| logical-pathname⏎| long-float⏎| method⏎| method-combination⏎| number⏎| package⏎| package-error⏎| parse-error⏎| pathname⏎| print-not-readable⏎| program-error⏎| random-state⏎| ratio⏎| rational⏎| reader-error⏎| readtable⏎| real⏎| restart⏎| sequence⏎| serious-condition⏎| short-float⏎| signed-byte⏎| simple-array⏎| simple-base-string⏎| simple-bit-vector⏎| simple-condition⏎| simple-error⏎| simple-string⏎| simple-type-error⏎| simple-vector⏎| simple-warning⏎| single-float⏎| standard-char⏎| standard-class⏎| standard-generic-function⏎| standard-method⏎| standard-object⏎| storage-condition⏎| stream⏎| stream-error⏎| string⏎| string-stream⏎| structure-class⏎| structure-object⏎| style-warning⏎| symbol⏎| synonym-stream⏎| two-way-stream⏎| type-error⏎| unbound-slot⏎| unbound-variable⏎| undefined-function⏎| unsigned-byte⏎| vector⏎| warning⏎)(?=[\s()"',:;|]|(?m:$)))(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|))
+r	(?=\S)
+r	;+
+r	#\|
+r	\\.
+r	(?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|))
+r	(#\d*[aA])(\()
+r	(#\d*[aA])((?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|)))
+r	(#(\d*)\\)(?:(?:[\p{L}\p{N}_]+-)+\\?)?(?i:Space|NewLine)(?=[\s()"',:;|]|(?m:$))
+r	(#(\d*)\\)(?:(?:[\p{L}\p{N}_]+-)+\\?)?(?i:Backspace|Tab|Linefeed|Page|Return|RubOut)(?=[\s()"',:;|]|(?m:$))
+r	(#(\d*)\\)(?:(?:[\p{L}\p{N}_]+-)+\\?)?[0-9A-Za-z!"#$%&'()*+,\-./:;<=>?@\\\[\]^_`{|}~](?=[\s()"',:;|]|(?m:$))
+r	(#(\d*)\\)(?:(?:[\p{L}\p{N}_]+-)+\\?)?(?:\\.|[^[\s()"',:;|]])+(?=[\s()"',:;|]|(?m:$))
+r	(#[-+])((?:(?:\\.|[^[\s()"',:;|]])*(?:\\.|[^\d.[\s()"',:;|]])(?:\\.|[^[\s()"',:;|]])*|(\|)(?:\\.|[^|])*(\|)))?
+r	\#[Mm']
+r	(?xi)⏎( \#(?: b | 2r ) )⏎( [-+]? )⏎( [01]+ (/) [01]+ )⏎(?=[\s()"',:;|]|(?m:$))
+r	(?xi)⏎( \#(?: b | 2r ) )⏎( [-+]? )⏎( [01]+ (?: (\.)(?![01]) | (?=[\s()"',:;|]|(?m:$)) ) )
+r	(?xi)⏎( \#(?: o | 8r ) )⏎( [-+]? )⏎( [0-7]+ (/) [0-7]+ )⏎(?=[\s()"',:;|]|(?m:$))
+r	(?xi)⏎( \#(?: o | 8r ) )⏎( [-+]? )⏎( [0-7]+ (?: (\.)(?![0-7]) | (?=[\s()"',:;|]|(?m:$)) ) )
+r	(?xi)⏎( \#(?: x | 16r ) )⏎( [-+]? )⏎( \h+ (/) \h+ )⏎(?=[\s()"',:;|]|(?m:$))
+r	(?xi)⏎( \#(?: x | 16r ) )⏎( [-+]? )⏎( \h+ (?: (\.)(?!\h) | (?=[\s()"',:;|]|(?m:$)) ) )
+r	(?xi)⏎( \#\d+r )⏎( [-+]? )⏎( [\p{L}\p{N}]+ (/) [\p{L}\p{N}]+ )⏎(?=[\s()"',:;|]|(?m:$))
+r	(?xi)⏎( \#\d+r )⏎( [-+]? )⏎( [\p{L}\p{N}]+ (?: (\.)(?![\p{L}\p{N}]) | (?=[\s()"',:;|]|(?m:$)) ) )
+r	(#[cC])(\()
+r	(#\d*[pP])(\")
+r	(#\d*[sS])(\()
+r	#[ \t\n\r)<]
+r	\#[.,:]
+r	((#)\d+)\s*(=)
+r	(#)(\d+)(#)
+r	(#\d*)(\()
+r	(#\d*\*)([01]*)(?=[\s()"',:;|]|(?m:$))
+r	(?xi:⏎  arithmetic-error⏎| array⏎| atom⏎| base-char⏎| base-string⏎| bignum⏎| bit⏎| bit-vector⏎| broadcast-stream⏎| built-in-class⏎| cell-error⏎| character⏎| class⏎| compiled-function⏎| complex⏎| concatenated-stream⏎| condition⏎| cons⏎| control-error⏎| division-by-zero⏎| double-float⏎| echo-stream⏎| end-of-file⏎| error⏎| extended-char⏎| file-error⏎| file-stream⏎| fixnum⏎| float⏎| floating-point-inexact⏎| floating-point-invalid-operation⏎| floating-point-overflow⏎| floating-point-underflow⏎| function⏎| generic-function⏎| hash-table⏎| integer⏎| keyword⏎| list⏎| logical-pathname⏎| long-float⏎| method⏎| method-combination⏎| number⏎| package⏎| package-error⏎| parse-error⏎| pathname⏎| print-not-readable⏎| program-error⏎| random-state⏎| ratio⏎| rational⏎| reader-error⏎| readtable⏎| real⏎| restart⏎| sequence⏎| serious-condition⏎| short-float⏎| signed-byte⏎| simple-array⏎| simple-base-string⏎| simple-bit-vector⏎| simple-condition⏎| simple-error⏎| simple-string⏎| simple-type-error⏎| simple-vector⏎| simple-warning⏎| single-float⏎| standard-char⏎| standard-class⏎| standard-generic-function⏎| standard-method⏎| standard-object⏎| storage-condition⏎| stream⏎| stream-error⏎| string⏎| string-stream⏎| structure-class⏎| structure-object⏎| style-warning⏎| symbol⏎| synonym-stream⏎| two-way-stream⏎| type-error⏎| unbound-slot⏎| unbound-variable⏎| undefined-function⏎| unsigned-byte⏎| vector⏎| warning⏎)(?=[\s()"',:;|]|(?m:$))
+r	(?i:true|false)(?=[\s()"',:;|]|(?m:$))
+r	(?i:nil|null)(?=[\s()"',:;|]|(?m:$))
+r	(?xi:⏎  t | true | false | null | nil | pi⏎| array-(?: rank | dimension | total-size )-limit⏎| call-arguments-limit⏎| char-(?: (?: super | hyper | meta | control )-bit | (?: font | code | bits )-limit )⏎| internal-time-units-per-second⏎| lambda-(?: parameters-limit | list-keywords )⏎| least-(?: positive | negative )-normalized-(?: single | short | long | double )-float⏎| most-(?: positive | negative )-fixnum⏎| (?: most | least )-(?: positive | negative )-(?: single | short | long | double )-float⏎| multiple-values-limit⏎| (?: single | short | long | double )-float-(?: negative- )?epsilon⏎)(?=[\s()"',:;|]|(?m:$))
+r	\+\S+\+(?=[\s()"',:;|]|(?m:$))
+r	\*(?xi:⏎  applyhook⏎| break-on-signals⏎| break-on-warnings⏎| compile-file-pathname⏎| compile-file-truename⏎| compile-print⏎| compile-verbose⏎| debug-io⏎| debugger-hook⏎| default-pathname-defaults⏎| error-output⏎| evalhook⏎| features⏎| gensym-counter⏎| load-pathname⏎| load-print⏎| load-truename⏎| load-verbose⏎| macroexpand-hook⏎| modules⏎| package⏎| print-array⏎| print-base⏎| print-case⏎| print-circle⏎| print-escape⏎| print-gensym⏎| print-length⏎| print-level⏎| print-lines⏎| print-miser-width⏎| print-pprint-dispatch⏎| print-pretty⏎| print-radix⏎| print-readably⏎| print-right-margin⏎| query-io⏎| random-state⏎| read-base⏎| read-default-float-format⏎| read-eval⏎| read-suppress⏎| readtable⏎| standard-input⏎| standard-output⏎| suppress-series-warnings⏎| terminal-io⏎| trace-output⏎)\*(?=[\s()"',:;|]|(?m:$))
+r	(?i:named)(?=[\s()"',:;|]|(?m:$))
+r	(?i:with)(?=[\s()"',:;|]|(?m:$))
+r	(?i:always|as|do|doing|for|never|repeat|thereis|until|while)(?=[\s()"',:;|]|(?m:$))
+r	(?i:end|else|if|then|unless|when)(?=[\s()"',:;|]|(?m:$))
+r	(?i:finally|initially)(?=[\s()"',:;|]|(?m:$))
+r	(?i:into)(?=[\s()"',:;|]|(?m:$))
+r	(?i:and)(?=[\s()"',:;|]|(?m:$))
+r	(?xi: across | above | being | below | by | each | in | of | on | the⏎| (?:down|up)?to | (?:up)?from | using )(?=[\s()"',:;|]|(?m:$))
+r	(?m:$)\n?
+r	(~)(\d*)[%&|~]
+r	(~):?@?[CR]
+r	(?x:⏎  (~)⏎  (?:(\d*)             # Radix⏎    (?:(,)\d*          # mincol⏎      (?:(,)(?:'.)?    # padchar⏎        (?:(,)(?:'.)?  # comma-char⏎          (?:(,)\d*)?  # comma-interval⏎  )?)?)?)⏎):?@?[rR]
+r	(?x:⏎  (~)⏎  (?:\d*             # mincol⏎    (?:(,)(?:'.)?    # padchar⏎      (?:(,)(?:'.)?  # comma-char⏎        (?:(,)\d*)?  # comma-interval⏎  )?)?)?⏎):?@?[bBoOdDxX]
+r	(?x:⏎  (~)⏎  (?:\d*                 # width⏎    (?:(,)\d*            # decimals⏎      (?:(,)\d*          # scale⏎        (?:(,)(?:'.)?    # overflowchar⏎          (?:(,)(?:'.)?  # padchar⏎  )?)?)?)?)?⏎)@?[fF]
+r	(?x:⏎  (~)⏎  (?:\d*                     # width⏎    (?:(,)\d*                # decimals⏎      (?:(,)\d*              # exponent-width⏎        (?:(,)\d*            # scale⏎          (?:(,)(?:'.)?      # overflowchar⏎            (?:(,)(?:'.)?    # padchar⏎              (?:(,)(?:'.)?  # exponentchar⏎  )?)?)?)?)?)?)?⏎)@?[eEgG]
+r	(?x:⏎  (~)⏎  (?:\d*               # decimals⏎    (?:(,)\d*          # min-units⏎      (?:(,)\d*        # min-width⏎        (?:(,)(?:'.)?  # padchar⏎  )?)?)?)?⏎):?@?\$
+r	(?x:⏎  (~)⏎  (?:\d*               # min-col⏎    (?:(,)\d*          # col-inc⏎      (?:(,)\d*        # min-pad⏎        (?:(,)(?:'.)?  # padchar⏎  )?)?)?)?⏎):?@?[aAsS]
+r	(?=\))
+r	(?xi:⏎  dynamic-extent⏎| ftype⏎| ignorable⏎| ignore⏎| inline⏎| notinline⏎| optimize⏎| special⏎| type⏎)(?=[\s()"',:;|]|(?m:$))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						statements
+i	4
+i	5
+m	1	1				
+c						parens
+m	2	2		+6,7		
+c						expressions
+i	8
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+c	3					paren-body
+i	17
+i	4
+i	5
+c						paren-begin
+i	18
+i	19
+i	20
+i	21
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	8
+i	33
+c						comments
+i	34
+i	35
+m	3	4				
+c						numbers
+m	4	8	1=5;2=6;3=7;4=7			
+m	5	9	1=5;2=6;3=5			
+m	6	10	1=5;2=6;3=7			
+c						strings
+m	7	11		+36		
+c						annotations
+m	8	15	1=12;2=13;3=14			
+c						keywords
+m	9		1=16;2=17;3=13;4=14			
+m	10	18				
+c						quotes
+m	11	19		+37		
+c						macros
+i	38
+i	39
+i	40
+i	41
+i	42
+i	43
+i	44
+i	45
+i	46
+i	47
+c						modifiers
+m	12	19				
+m	13	20				
+c						identifiers
+m	14			+48		
+c	3					paren-end
+m	1	21		<		
+c						class-declaration
+m	15	22,23		=49,50,51		
+c						function-declaration
+m	16	24,25		=52,53		
+m	17	24,26		=52,53,54		
+m	18	24,26		=52,53,55,54		
+m	19	26		=56		
+c						macro-declaration
+m	20	27,28		=57,58,59		
+m	21	28		=60		
+c						struct-declaration
+m	22	29,30		=61,62		
+c						type-declaration
+m	23	31,32		=63,64,65		
+c						variable-declaration
+m	24	33		=66		
+m	25	34,35		=67		
+m	26	34,33		=68		
+c						other-declaration
+m	27	36		<		
+c						declare
+m	28	37		=69		
+c						control
+m	29	38		<		
+m	30	39		<		
+m	31	40		=70		
+m	32	40		=71		
+m	33	18		<		
+c						loop
+m	34	40		=72		
+c						operator
+m	35	41		<		
+m	36	42		<		
+m	37	5		<		
+m	38	43		<		
+m	39	44		<		
+c						quote
+m	40	45,46		=73		
+c						namespaces
+m	41	47	1=13;2=14			
+m	42		1=47;2=13;3=14;4=16			
+c						builtin-function
+m	43	45,46		<		
+c						other-function
+m	44	45,48	1=13;2=14	<		
+m	45	45,49	1=13;2=14	<		
+m	46	45,50	1=13;2=14	<		
+m	47	45,51	1=13;2=14	<		
+c						else-pop
+m	48			<		
+c						line-comments
+m	49	52		+74		
+c						block-comments
+m	50	53		+75		
+c	54,55					string-body
+m	7	56		<		
+m	51	57				
+i	76
+c						quoted-content
+m	2	2		=77		
+m	52	58	1=13;2=14	<		
+i	78
+c						macro-arrays
+m	53		1=59;2=3,2	+79		
+m	54		1=59;2=60;3=13;4=14			
+c						macro-characters
+m	55	63	1=61;2=62			
+m	56	64	1=61;2=62			
+m	57	63	1=61;2=62			
+m	58	65	1=61;2=62			
+c						macro-conditionals
+m	59		1=38;2=66;3=13;4=14			
+c						macro-functions
+m	60	67		+80		
+c						macro-numbers
+m	61	69	1=68;2=5;3=6;4=5			
+m	62	70	1=68;2=5;3=6;4=7			
+m	63	71	1=68;2=5;3=6;4=5			
+m	64	72	1=68;2=5;3=6;4=7			
+m	65	73	1=68;2=5;3=6;4=5			
+m	66	74	1=68;2=5;3=6;4=7			
+m	67	75	1=68;2=5;3=6;4=5			
+m	68	76	1=68;2=5;3=6;4=7			
+m	69		1=77;2=3,2	+81		
+c						macro-pathnames
+m	70		1=78;2=55,11	+82		
+c						macro-structures
+m	71		1=79;2=3,2	+83,84		
+c						macro-throw-exceptions
+m	72	80				
+c						macro-variables
+m	73	20				
+m	74		1=81;2=20;3=42			
+m	75	60	1=82;2=81;3=83			
+c						macro-vectors
+m	76		1=84;2=3,2	+85		
+m	77	86	1=84;2=85,6			
+c						identifier
+i	30
+m	78	87		<		
+m	79	88		<		
+m	80	89		<		
+m	81	90		<		
+m	82	91		<		
+m	83	92		<		
+m	52	60	1=13;2=14	<		
+i	78
+c		22				class-declaration-slots
+i	86
+i	87
+i	5
+c						class-declaration-parent-list
+m	2	2		=88		
+i	8
+i	33
+c						class-declaration-name
+m	52	93	1=13;2=14	<		
+i	8
+i	33
+c		24				function-body
+i	86
+i	4
+i	5
+c						function-parameter-list
+m	2	94		=89		
+i	8
+i	33
+c						function-declaration-name
+i	30
+m	52	95	1=13;2=14	<		
+i	8
+i	33
+c						method-qualifier
+i	5
+i	33
+c						function-declaration-list
+m	2	2		=90		
+i	8
+i	33
+c		27				macro-body
+i	86
+i	4
+i	5
+c						macro-parameter-list
+m	2	94		=91		
+i	8
+i	33
+c						macro-declaration-name
+i	30
+m	52	96	1=13;2=14	<		
+i	8
+i	33
+c						macro-declaration-list
+m	2	2		=92		
+i	8
+i	33
+c		29				struct-declaration-body
+i	86
+i	87
+i	5
+c						struct-declaration-name
+m	2	2		=6,93		
+i	93
+c		31				type-body
+i	86
+i	4
+i	5
+c						type-parameter-list
+m	2	94		=94		
+i	8
+i	33
+c						type-declaration-name
+i	30
+m	52	97	1=13;2=14	<		
+i	8
+i	33
+c						variable-declaration-list
+m	2	2		=95		
+i	8
+i	33
+c		34				constant-declaration-name
+m	52	34,91	1=13;2=14	<		
+i	8
+i	33
+c		34				variable-declaration-name
+m	52	34,60	1=13;2=14	<		
+i	8
+i	33
+c						declare-specifier-list
+m	2	2		+6,96		
+i	8
+i	33
+c						expect-list
+m	2	2		=6		
+i	8
+i	33
+c						expect-lists-list
+m	2	2		=97		
+i	8
+i	33
+c	98					loop-body
+i	86
+m	84	99		+98		
+m	85	33				
+m	86	40				
+m	87	38				
+m	88	100				
+m	30	39				
+m	36	101				
+m	89	42				
+m	90	43				
+m	91	102				
+i	8
+i	4
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+m	14			+99		
+c						quote-args
+i	86
+i	100
+i	5
+c	103					line-comment-body
+m	92			<		
+c	104					block-comment-body
+m	3	105		<		
+i	35
+c						string-format-mini-language
+m	93	57	1=106			
+m	94	107	1=106			
+m	95	107	1=106;2=108;3=109;4=109;5=109;6=109			
+m	96	107	1=106;2=109;3=109;4=109			
+m	97	107	1=106;2=109;3=109;4=109;5=109			
+m	98	107	1=106;2=109;3=109;4=109;5=109;6=109;7=109			
+m	99	107	1=106;2=109;3=109;4=109			
+m	100	107	1=106;2=109;3=109;4=109			
+c	3					quoted-paren-body
+i	17
+i	100
+i	5
+c						immediately-pop
+m	0			<		
+c	110	3				macro-array-body
+m	1	3,21		<		
+i	4
+i	5
+c						macro-function-name
+i	30
+i	28
+i	31
+i	32
+i	78
+c	111	3				macro-numbers-complex-body
+m	1	3,21		<		
+i	4
+i	5
+c	112	55				macro-pathname-body
+m	7	55,56		<		
+m	51	57				
+c	29	3				macro-struct-body
+m	1	3,21		<		
+i	87
+i	5
+c						macro-struct-name
+m	52	113	1=13;2=14	<		
+i	33
+c	86	3				macro-vector-body
+m	1	3,21		<		
+i	4
+i	5
+c						paren-pop
+m	101			<		
+c						lists
+m	2	2		+6		
+c	3					class-declaration-parent-list-body
+i	30
+m	52	114	1=13;2=14			
+i	8
+i	17
+c	115		1			function-parameter-list-body
+m	1	116		<		
+i	8
+i	11
+i	12
+i	15
+i	101
+c	3					function-declaration-list-body
+m	2	2		+17,52,53,54		
+i	8
+i	17
+c	117		1			macro-parameter-list-body
+m	1	116		<		
+i	8
+i	11
+i	12
+i	15
+i	101
+c	3					macro-declaration-list-body
+m	2	2		+17,57,58,59		
+i	8
+i	17
+c						struct-declaration-qualified-name
+i	30
+m	52	113	1=13;2=14	<		
+i	8
+i	33
+c	118		1			type-parameter-list-body
+m	1	116		<		
+i	8
+i	11
+i	12
+i	15
+i	101
+c	3					variable-declaration-list-body
+m	2	2		+6,68		
+m	52	34,60	1=13;2=14			
+i	8
+i	17
+c						declare-identifier
+m	102	119		<		
+i	8
+i	33
+c	3					lists-list-body
+i	17
+i	87
+i	5
+c						loop-name
+m	52	120	1=13;2=14	<		
+i	8
+i	33
+c						loop-identifier
+i	31
+i	48
+c						quoted-parens
+m	2	2		+77		
+c						parameters
+m	2	2		+6,102		
+m	52	121	1=13;2=14			
+c						parameter-name
+i	11
+i	12
+i	15
+m	52	121	1=13;2=14	<		
+i	8
+i	33

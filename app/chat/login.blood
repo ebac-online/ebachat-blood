@@ -1,0 +1,793 @@
+/// Signing in, signing up, a forgotten password. Ported from `src/login.rs`.
+namespace eb.login
+
+const INK: gx.Color = gx.rgb(0x1c1228)
+const BRAND_FROM: gx.Color = gx.rgb(0xb254f5)
+const BRAND_TO: gx.Color = gx.rgb(0xd42cb7)
+const ACCENT: gx.Color = gx.rgb(0x7a2fd6)
+const ACCENT_HOVER: gx.Color = gx.rgb(0x6624ba)
+const TEXT: gx.Color = gx.rgb(0x1d1726)
+const MUTED: gx.Color = gx.rgb(0x6e6879)
+const LINE: gx.Color = gx.rgb(0xe2dde9)
+const ERROR: gx.Color = gx.rgb(0xc93b3e)
+const WARNING: gx.Color = gx.rgb(0xb26a00)
+const SUCCESS: gx.Color = gx.rgb(0x2a8556)
+const PANEL_FROM: f32 = 880.0
+const PASSWORD_MAX: u64 = 72
+
+// The inputs.
+const SERVER: str = "login-server"
+const USER: str = "login-user"
+const PASS: str = "login-pass"
+const TOKEN: str = "login-token"
+const MFA: str = "login-mfa"
+const EMAIL: str = "login-email"
+const USERNAME: str = "login-username"
+const NEW_PASS: str = "login-new-pass"
+
+@derive(Copy)
+struct Rules { min: u64 = 8, lower: bool = false, upper: bool = false, number: bool = false, symbol: bool = false }
+
+struct Site {
+    base: str = ""
+    name: str = ""
+    description: str = ""
+    version: str = ""
+    brand_text: str = ""
+    brand: bool = false
+    email: bool = true
+    username: bool = true
+    open_signup: bool = false
+    creation: bool = false
+    forgot: bool = true
+    forgot_link: str = ""
+    rules: Rules = Rules {}
+}
+
+@derive(Copy, Eq)
+pub enum Step { Server, Login, Mfa, Token, Forgot, ForgotSent, Signup, Verify, BadInvite }
+
+pub struct State {
+    step: Step = .Server
+    /// Known once the server has answered.
+    known: bool = false
+    site: Site = Site {}
+    /// The address of the last "Continue", and the id its invite link had.
+    base: str = ""
+    invite: str = ""
+    invite_team: str = ""
+    invite_name: str = ""
+    busy: bool = false
+    notice: str = ""
+    bad_login: bool = false
+    /// Under the inputs.
+    err_email: str = ""
+    err_username: str = ""
+    err_password: str = ""
+    /// Where a mail went.
+    mailed: str = ""
+    resent: Option<bool> = .None
+    /// The session ran out: say so over the form.
+    expired: bool = false
+    show_pass: bool = false
+    token: str = ""
+}
+
+pub enum Msg {
+    Submit
+    Go(Step)
+    ChangeServer
+    CloseExpired
+    TogglePass
+    ForgotLink
+    CreateAccount
+    Resend
+    LeaveInvite
+    // Answers.
+    Config(bool)
+    InviteInfo
+    LoggedIn
+    TokenOk
+    Joined
+    ResetSent
+    Created
+    ResendDone
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Submit => a.login_submit(mut u)
+        .Go(step) => a.login_go(mut u, step)
+        .ChangeServer => {
+            a.s.login.known = false
+            a.s.login.invite = ""
+            a.s.login.expired = false
+            a.login_go(mut u, .Server)
+        }
+        .CloseExpired => {
+            a.s.login.expired = false
+            let _ = ui.WindowHost.set_title(u.host, eb.desktop.APP_NAME)
+        }
+        .TogglePass => a.s.login.show_pass = !a.s.login.show_pass
+        .ForgotLink => {
+            if a.s.login.known && !a.s.login.site.forgot_link.is_empty() { let _ = eb.native.Sys.open(a.s.login.site.forgot_link, 0); return }
+            let typed = u.field_text(gx.id(USER)).trim()
+            if is_email(typed) { u.field_set(gx.id(EMAIL), typed) }
+            a.login_go(mut u, .Forgot)
+        }
+        .CreateAccount => {
+            a.s.login.invite = ""
+            a.login_go(mut u, .Signup)
+        }
+        .LeaveInvite => {
+            a.s.login.invite = ""
+            a.login_go(mut u, if a.s.login.known { .Login } else { .Server })
+        }
+        .Resend => {
+            if a.s.login.busy { return }
+            a.s.login.busy = true
+            a.s.login.resent = .None
+            let w = eb.js.obj()
+            w.str("email", a.s.login.mailed)
+            a.post_or("/users/email/verify/send", w.done(), .Login(.ResendDone))
+        }
+        .ResendDone => {
+            a.s.login.busy = false
+            a.s.login.resent = .Some(r.ok)
+        }
+        .Config(asked) => {
+            if !asked {
+                if is_server(r) { a.login_site(r) }
+                return
+            }
+            a.s.login.busy = false
+            if !is_server(r) {
+                a.s.login.notice = a.tr(if r.status != 0 { "This doesn’t look like a chat server." } else { "Couldn't reach the server. Check your internet connection and try again." }).to_owned()
+                return
+            }
+            a.login_site(r)
+            if a.s.login.invite.is_empty() { a.login_go(mut u, .Login) } else {
+                a.s.login.busy = true
+                a.get_or("/teams/invite/${eb.url_encode(a.s.login.invite)}", .Login(.InviteInfo))
+            }
+        }
+        .InviteInfo => {
+            a.s.login.busy = false
+            if !r.ok { a.login_go(mut u, .BadInvite); return }
+            if r.root() is .Some(n) {
+                a.s.login.invite_team = eb.js.s(n, "id")
+                a.s.login.invite_name = eb.js.s(n, "display_name")
+            }
+            a.login_go(mut u, if a.s.login.site.creation { .Signup } else { .Login })
+        }
+        .LoggedIn => {
+            a.s.login.busy = false
+            let mfa = a.s.login.step == .Mfa
+            if r.ok {
+                a.s.login.token = eb.header_of(r, "Token")
+                if a.s.login.token.is_empty() { a.s.login.notice = a.failure(eb.Reply { ok: false, status: 0 }); return }
+                a.net.token = a.s.login.token.clone()
+                if !a.s.login.invite.is_empty() {
+                    a.s.login.busy = true
+                    if r.root() is .Some(n) { a.me = eb.User.read(n) }
+                    a.post_or("/teams/members/invite?invite_id=${eb.url_encode(a.s.login.invite)}", "{}", .Login(.Joined))
+                    return
+                }
+                if r.root() is .Some(n) { a.login_done(mut u, eb.User.read(n), "") }
+                return
+            }
+            if r.id == "mfa.validate_token.authenticate.app_error" && !mfa && a.s.login.step == .Login { a.login_go(mut u, .Mfa); return }
+            if r.id == "api.user.login.not_verified.app_error" {
+                a.s.login.mailed = if a.s.login.step == .Signup { u.field_text(gx.id(EMAIL)).trim() } else { eb.lower(u.field_text(gx.id(USER)).trim()) }
+                a.login_go(mut u, .Verify)
+                return
+            }
+            a.s.login.bad_login = a.s.login.step == .Login
+            a.s.login.notice = a.failure(r)
+        }
+        .Joined => {
+            a.s.login.busy = false
+            a.login_done(mut u, a.me.clone(), a.s.login.invite_team.clone())
+        }
+        .TokenOk => {
+            a.s.login.busy = false
+            if r.ok { if r.root() is .Some(n) { a.login_done(mut u, eb.User.read(n), "") } } else {
+                a.net.token = ""
+                a.s.login.notice = a.failure(r)
+            }
+        }
+        .ResetSent => {
+            a.s.login.busy = false
+            if r.ok { a.login_go(mut u, .ForgotSent) } else { a.s.login.notice = a.failure(r) }
+        }
+        .Created => {
+            if r.ok {
+                let id = if a.s.login.known && !a.s.login.site.username { u.field_text(gx.id(EMAIL)).trim() } else { eb.lower(u.field_text(gx.id(USERNAME)).trim()) }
+                a.ask_login(id, u.field_text(gx.id(NEW_PASS)), "")
+                return
+            }
+            a.s.login.busy = false
+            if r.id == "app.user.save.username_exists.app_error" { a.s.login.err_username = r.message.clone() } else { a.s.login.notice = a.failure(r) }
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    let mine = false
+    for n in [SERVER, USER, PASS, TOKEN, MFA, EMAIL, USERNAME, NEW_PASS] { if gx.id(n) == k { mine = true } }
+    if !mine { return false }
+    if what == gx.F_ENTER { a.login_submit(mut u) }
+    if what == gx.F_CHANGE { a.login_clean() }
+    u.dirty = true
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if code != gx.KEY_TAB || m.cmd || m.opt { return false }
+    let list: Vec<str> = match a.s.login.step {
+        .Server => [SERVER]
+        .Login => [USER, PASS]
+        .Mfa => [MFA]
+        .Token => [TOKEN]
+        .Forgot => [EMAIL]
+        .Signup => [EMAIL, USERNAME, NEW_PASS]
+        _ => []
+    }
+    if list.is_empty() { return true }
+    let n = list.len()
+    let at = n
+    for i in 0..n { if gx.id(list[i]) == u.focus { at = i } }
+    u.focus_on(gx.id(list[if at == n { 0 } else if m.shift { (at + n - 1) % n } else { (at + 1) % n }]))
+    true
+}
+
+// ---- What it does -------------------------------------------------------------------------------
+
+pub fn eb.App.open_login(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let saved = a.session.server.clone()
+    let expired = a.s.login.expired
+    a.s.login = State { expired }
+    a.t = eb.Palette.preset("Denim")
+    u.field_set(gx.id(SERVER), saved)
+    for n in [USER, PASS, TOKEN, MFA, EMAIL, USERNAME, NEW_PASS] { u.field_set(gx.id(n), "") }
+    let _ = ui.WindowHost.set_title(u.host, if expired { a.fmt("* Session Expired - {siteName}", [("siteName", eb.desktop.APP_NAME.clone())]) } else { eb.desktop.APP_NAME.clone() })
+    a.window_title = ""
+    if saved.trim().is_empty() { a.login_go(mut u, .Server); return }
+    a.login_go(mut u, .Login)
+    a.net.base = eb.normalize_server(saved)
+    a.net.token = ""
+    a.get_or("/config/client?format=old", .Login(.Config(false)))
+}
+priv fn eb.App.login_clean(mut a: eb.App) {
+    a.s.login.bad_login = false
+    a.s.login.err_email = ""
+    a.s.login.err_username = ""
+    a.s.login.err_password = ""
+}
+priv fn eb.App.login_go(mut a: eb.App, mut u: gx.Ui, step: Step) {
+    a.s.login.step = step
+    a.s.login.notice = ""
+    a.s.login.resent = .None
+    a.login_clean()
+    u.focus_on(match step { .Server => gx.id(SERVER), .Login => gx.id(USER), .Mfa => gx.id(MFA), .Token => gx.id(TOKEN), .Forgot | .Signup => gx.id(EMAIL), _ => 0 })
+    u.dirty = true
+}
+priv fn eb.App.login_site(mut a: eb.App, r: eb.Reply) needs { eb.Io } {
+    let .Some(n) = r.root() else { return }
+    let creation = eb.js.s(n, "EnableUserCreation") == "true" && eb.js.s(n, "EnableSignUpWithEmail") == "true"
+    let brand = eb.js.s(n, "EnableCustomBrand") == "true"
+    let min = std.num.parse_u64(eb.js.s(n, "PasswordMinimumLength")) catch { std.Malformed { .. } => 8, std.Overflow { .. } => 8 }
+    let name = eb.js.s(n, "SiteName")
+    a.s.login.site = Site {
+        base: a.net.base.clone()
+        name: eb.desktop.site_or_app(name)
+        description: eb.js.s(n, "CustomDescriptionText")
+        version: eb.js.s(n, "Version")
+        brand_text: if brand { eb.markup.strip_markdown(eb.js.s(n, "CustomBrandText")) } else { "" }
+        brand
+        email: eb.js.s(n, "EnableSignInWithEmail") != "false"
+        username: eb.js.s(n, "EnableSignInWithUsername") != "false"
+        open_signup: eb.js.s(n, "EnableOpenServer") == "true" && creation
+        creation
+        forgot: eb.js.s(n, "PasswordEnableForgotLink") != "false"
+        forgot_link: eb.js.s(n, "ForgotPasswordLink")
+        rules: Rules {
+            min
+            lower: eb.js.s(n, "PasswordRequireLowercase") == "true"
+            upper: eb.js.s(n, "PasswordRequireUppercase") == "true"
+            number: eb.js.s(n, "PasswordRequireNumber") == "true"
+            symbol: eb.js.s(n, "PasswordRequireSymbol") == "true"
+        }
+    }
+    a.s.login.known = true
+    eb.native.Sys.home(eb.host_of(a.net.base))
+    let lang = eb.js.s(n, "DefaultClientLocale")
+    if a.session.locale.is_empty() && a.lang.code == "en" && !lang.is_empty() && lang != "en" { a.lang = eb.Lang.load(lang) }
+}
+priv fn eb.App.login_submit(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.login.busy { return }
+    let wrong: str = ""
+    match a.s.login.step {
+        .Server => {
+            let typed = u.field_text(gx.id(SERVER)).trim()
+            if typed.is_empty() { a.s.login.notice = a.tr("Enter your server’s address").to_owned(); return }
+            let (base, invite) = parse_invite(typed)
+            a.s.login.notice = ""
+            a.s.login.busy = true
+            a.s.login.invite = invite
+            a.net.base = base
+            a.net.token = ""
+            a.get_or("/config/client?format=old", .Login(.Config(true)))
+        }
+        .Login | .Mfa => {
+            let id = eb.lower(u.field_text(gx.id(USER)).trim())
+            let pass = u.field_text(gx.id(PASS))
+            let (email, name) = if a.s.login.known { (a.s.login.site.email, a.s.login.site.username) } else { (true, true) }
+            if id.is_empty() { wrong = if email && name { "Please enter your email or username" } else if email { "Please enter your email" } else { "Please enter your username" } }
+            else if pass.is_empty() { wrong = "Please enter your password" }
+            if !wrong.is_empty() {
+                a.s.login.notice = a.tr(wrong).to_owned()
+                a.s.login.bad_login = true
+                return
+            }
+            let mfa: str = ""
+            if a.s.login.step == .Mfa {
+                for w in u.field_text(gx.id(MFA)).split(" ") { mfa.push(w.trim()) }
+                if mfa.is_empty() { return }
+            }
+            a.s.login.notice = ""
+            a.net.base = a.login_base(u)
+            a.ask_login(id, pass, mfa)
+        }
+        .Token => {
+            let token = u.field_text(gx.id(TOKEN)).trim()
+            if token.is_empty() { return }
+            a.s.login.notice = ""
+            a.s.login.busy = true
+            a.s.login.token = token.clone()
+            a.net.base = a.login_base(u)
+            a.net.token = token
+            a.get_or("/users/me", .Login(.TokenOk))
+        }
+        .Forgot => {
+            let email = u.field_text(gx.id(EMAIL)).trim()
+            if !is_email(email) { a.s.login.err_email = a.tr("Please enter a valid email address.").to_owned(); return }
+            a.s.login.busy = true
+            a.s.login.mailed = email.clone()
+            a.net.base = a.login_base(u)
+            let w = eb.js.obj()
+            w.str("email", email)
+            a.post_or("/users/password/reset/send", w.done(), .Login(.ResetSent))
+        }
+        .Signup => a.sign_up(mut u)
+        _ => {}
+    }
+}
+priv fn eb.App.login_base(a: eb.App, u: gx.Ui) -> str { if a.s.login.known { a.s.login.site.base.clone() } else { eb.normalize_server(u.field_text(gx.id(SERVER))) } }
+priv fn eb.App.ask_login(mut a: eb.App, id: str, pass: str, mfa: str) needs { eb.Io } {
+    a.s.login.busy = true
+    a.net.token = ""
+    let w = eb.js.obj()
+    w.str("login_id", id)
+    w.str("password", pass)
+    w.str("token", mfa)
+    a.post_or("/users/login", w.done(), .Login(.LoggedIn))
+}
+priv fn eb.App.sign_up(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let email = u.field_text(gx.id(EMAIL)).trim()
+    let name = eb.lower(u.field_text(gx.id(USERNAME)).trim())
+    let pass = u.field_text(gx.id(NEW_PASS))
+    let rules = if a.s.login.known { a.s.login.site.rules } else { Rules {} }
+    a.login_clean()
+    if email.is_empty() { a.s.login.err_email = a.tr("This field is required").to_owned() } else if !is_email(email) { a.s.login.err_email = a.tr("Please enter a valid email address").to_owned() }
+    if name.is_empty() { a.s.login.err_username = a.tr("This field is required").to_owned() } else {
+        match username_problem(name) {
+            1 => a.s.login.err_username = a.fmt("Usernames have to begin with a lowercase letter and be {min}-{max} characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.", [("min", "3"), ("max", "22")])
+            2 => a.s.login.err_username = a.tr("This username is reserved, please choose a new one.").to_owned()
+            _ => {}
+        }
+    }
+    if !password_ok(pass, rules) { a.s.login.err_password = a.fmt(rules_text(rules), [("min", "${rules.min}"), ("max", "$PASSWORD_MAX")]) }
+    if !(a.s.login.err_email.is_empty() && a.s.login.err_username.is_empty() && a.s.login.err_password.is_empty()) { return }
+    a.s.login.notice = ""
+    a.s.login.busy = true
+    a.net.base = a.login_base(u)
+    a.net.token = ""
+    let w = eb.js.obj()
+    w.str("email", email)
+    w.str("username", name)
+    w.str("password", pass)
+    let q = if a.s.login.invite.is_empty() { "" } else { "?iid=${eb.url_encode(a.s.login.invite)}" }
+    a.post_or("/users$q", w.done(), .Login(.Created))
+}
+/// Keeps what the last session of the same person on the same server had chosen.
+priv fn eb.App.login_done(mut a: eb.App, mut u: gx.Ui, me: eb.User, team: str) needs { eb.Io } {
+    let base = a.net.base.clone()
+    let same = a.session.server == base && a.session.user_id == me.id
+    if !same {
+        let old = a.session.clone()
+        a.session = eb.Session { server: base, user_id: me.id.clone(), win: old.win, maximized: old.maximized, zoom: old.zoom, close_to_tray: old.close_to_tray }
+    }
+    a.session.token = a.net.token.clone()
+    a.session.locale = me.locale.clone()
+    if !team.is_empty() {
+        a.session.team_id = team.clone()
+        a.session.channel_id = ""
+    }
+    a.me = me.clone()
+    a.s.login.expired = false
+    for n in [PASS, TOKEN, MFA, NEW_PASS] { u.field_drop(gx.id(n)) }
+    a.save_session()
+    a.start(mut u)
+}
+
+/// What went wrong, in words.
+priv fn eb.App.failure(a: eb.App, r: eb.Reply) -> str {
+    if r.status == 0 { return a.tr("Couldn't reach the server. Check your internet connection and try again.").to_owned() }
+    let said = match r.id {
+        "store.sql_user.get_for_login.app_error" | "ent.ldap.do_login.user_not_registered.app_error" => "We couldn't find an account matching your login credentials."
+        "api.user.check_user_password.invalid.app_error" | "ent.ldap.do_login.invalid_password.app_error" => "Your password is incorrect."
+        "api.user.login.invalid_credentials_email_username" => "The email/username or password is invalid."
+        "api.user.login.inactive.app_error" => "Your account has been deactivated."
+        _ => ""
+    }
+    if !said.is_empty() { return a.tr(said).to_owned() }
+    if r.message.is_empty() || r.message == "request failed" { return a.tr("We were unable to log you in. Please enter your details and try again.").to_owned() }
+    r.message.clone()
+}
+
+// ---- Checks -------------------------------------------------------------------------------------
+
+/// Any site may answer 200; a chat server's settings name it or its version.
+priv fn is_server(r: eb.Reply) -> bool {
+    if !r.ok { return false }
+    let .Some(n) = r.root() else { return false }
+    n.is_object() && (eb.js.has(n, "Version") || eb.js.has(n, "SiteName"))
+}
+priv fn is_email(s: str) -> bool {
+    let p = s.split("@")
+    if p.len() != 2 { return false }
+    for x in p { if x.is_empty() || x.contains(" ") || x.contains(",") { return false } }
+    true
+}
+/// (server, invite id) of an address or of an invite link; the id is "" for a plain address.
+priv fn parse_invite(s: str) -> (str, str) {
+    let u = eb.normalize_server(s)
+    let at = u.find("/signup_user_complete") catch { std.NotFound { .. } => { return (u, "") } }
+    let q = u.find("?") catch { std.NotFound { .. } => { return (u, "") } }
+    for pair in u[q + 1..u.len()].clone().split("&") {
+        if !pair.starts_with("id=") { continue }
+        let id = pair[3..pair.len()].clone()
+        let good = id.len() == 26
+        for i in 0..id.len() { let b = id.byte(i); if !(eb.digit(b) || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')) { good = false } }
+        if good { return (u[0..at].clone(), id) }
+    }
+    (u, "")
+}
+priv fn password_ok(s: str, r: Rules) -> bool {
+    let n: u64 = 0
+    let (lower, upper, number, symbol) = (false, false, false, false)
+    for c in s.chars() {
+        n += if c > 0xffff { 2 } else { 1 }
+        if c >= 97 && c <= 122 { lower = true } else if c >= 65 && c <= 90 { upper = true } else if c >= 48 && c <= 57 { number = true } else if c >= 32 && c < 127 && c != 123 && c != 125 { symbol = true }
+    }
+    n >= r.min && n <= PASSWORD_MAX && (lower || !r.lower) && (upper || !r.upper) && (number || !r.number) && (symbol || !r.symbol)
+}
+/// 0 fine, 1 of the wrong shape, 2 reserved.
+priv fn username_problem(s: str) -> u8 {
+    let n = eb.count(s)
+    if n < 3 || n > 22 || s.byte(0) < 'a' || s.byte(0) > 'z' { return 1 }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if !((b >= 'a' && b <= 'z') || eb.digit(b) || b == '.' || b == '-' || b == '_') { return 1 }
+    }
+    match s { "valet" | "all" | "channel" | "here" | "matterbot" | "system" => 2, _ => 0 }
+}
+priv const RULES: [str; 16] = [
+    "Your password must be {min}-{max} characters long."
+    "Your password must be {min}-{max} characters long and include lowercase letters."
+    "Your password must be {min}-{max} characters long and include uppercase letters."
+    "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters."
+    "Your password must be {min}-{max} characters long and include numbers."
+    "Your password must be {min}-{max} characters long and include lowercase letters and numbers."
+    "Your password must be {min}-{max} characters long and include uppercase letters, and numbers."
+    "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters, and numbers."
+    "Your password must be {min}-{max} characters long and include special characters."
+    "Your password must be {min}-{max} characters long and include lowercase letters and special characters."
+    "Your password must be {min}-{max} characters long and include uppercase letters, and special characters."
+    "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters, and special characters."
+    "Your password must be {min}-{max} characters long and include numbers and special characters."
+    "Your password must be {min}-{max} characters long and include lowercase letters, numbers, and special characters."
+    "Your password must be {min}-{max} characters long and include uppercase letters, numbers, and special characters."
+    "Your password must be {min}-{max} characters long and include both lowercase and uppercase letters, numbers, and special characters."
+]
+priv fn rules_text(r: Rules) -> str {
+    let i: u64 = (if r.lower { 1 } else { 0 }) + (if r.upper { 2 } else { 0 }) + (if r.number { 4 } else { 0 }) + (if r.symbol { 8 } else { 0 })
+    RULES[i].clone()
+}
+
+test "what a sign-up accepts" {
+    assert is_email("a@b") && !is_email("a@b@c") && !is_email("a b@c") && !is_email("@c")
+    let (b, i) = parse_invite("mm.example.com/signup_user_complete/?id=abcdefghijklmnopqrstuvwxyz&sbr=x")
+    assert b == "https://mm.example.com" && i == "abcdefghijklmnopqrstuvwxyz"
+    let (c, j) = parse_invite(" http://h:8065/ ")
+    assert c == "http://h:8065" && j.is_empty()
+    assert username_problem("bob") == 0 && username_problem("1bob") == 1 && username_problem("all") == 2 && username_problem("ab") == 1
+    assert password_ok("abcdefgh", Rules {}) && !password_ok("abcdefg", Rules {}) && !password_ok("abcdefgh", Rules { number: true }) && password_ok("abcdefg 1", Rules { number: true, symbol: true })
+}
+
+// ---- How it looks -------------------------------------------------------------------------------
+
+priv fn brand_tile(mut u: gx.Ui, size: f32) needs { eb.Io } {
+    u.el(gx.div().size(size).shrink0().rounded(size * 0.26).gradient(BRAND_FROM, BRAND_TO, 1.0, 1.0).flex().items_center().justify_center())
+    u.icon_in(gx.div().text_color(gx.WHITE), "ebac-e", size)
+    u.end()
+}
+priv fn bar(mut u: gx.Ui, w: f32, k: f32) { u.leaf_el(gx.div().w(w).h(10.0).rounded_full().bg(gx.WHITE.alpha(k))) }
+priv fn face(mut u: gx.Ui, c: gx.Color) { u.leaf_el(gx.div().size(32.0).shrink0().rounded(9.0).bg(c)) }
+priv fn said(mut u: gx.Ui, c: gx.Color, name: f32, lines: [f32]) {
+    u.el(gx.hflex().items_start().gap(14.0))
+    face(mut u, c)
+    u.el(gx.vflex().pt(3.0).gap(9.0))
+    bar(mut u, name, 0.34)
+    for w in lines { bar(mut u, w, 0.13) }
+    u.end()
+    u.end()
+}
+/// A conversation, drawn.
+priv fn conversation(mut u: gx.Ui) {
+    u.el(gx.vflex().w(320.0).gap(28.0))
+    said(mut u, BRAND_FROM.alpha(0.55), 72.0, [214.0, 156.0])
+    said(mut u, gx.WHITE.alpha(0.16), 54.0, [176.0])
+    u.el(gx.vflex().items_end().gap(9.0))
+    for w in [188.0f32, 112.0] { u.leaf_el(gx.div().w(w).h(10.0).rounded_full().gradient(BRAND_FROM, BRAND_TO, 1.0, 0.0)) }
+    u.end()
+    u.el(gx.hflex().gap(14.0))
+    face(mut u, BRAND_TO.alpha(0.5))
+    u.el(gx.hflex().gap(5.0))
+    for _ in 0..3 { u.leaf_el(gx.div().size(6.0).rounded_full().bg(gx.WHITE.alpha(0.38))) }
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn eb.App.login_panel(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.login.site
+    let known = a.s.login.known
+    u.el(gx.vflex().w(420.0).h_full().shrink0().bg(INK).text_color(gx.WHITE).px(48.0).pt(44.0).pb(44.0).justify_between())
+    u.el(gx.hflex().gap(12.0))
+    brand_tile(mut u, 34.0)
+    u.label(gx.div().heading().text_size(19.0).semibold(), eb.desktop.APP_NAME)
+    u.end()
+
+    let pic = known && s.brand && u.has_pic("brand:image")
+    if pic || (known && !s.brand_text.is_empty()) {
+        u.el(gx.vflex().gap(20.0).max_w(320.0))
+        if pic {
+            if u.pic_size("brand:image") is .Some(z) {
+                let k = std.num.min(std.num.min(320.0 / z.0, 160.0 / z.1), 1.0)
+                let _ = u.pic(gx.div().w(z.0 * k).h(z.1 * k), "brand:image", 1)
+            }
+        }
+        if !s.brand_text.is_empty() { u.label(gx.div().text_size(15.0).line_height(22.0).text_color(gx.WHITE.alpha(0.78)), s.brand_text) }
+        u.end()
+    } else { conversation(mut u) }
+
+    let about = if !known { a.tr("A native, lightweight desktop client.").to_owned() } else if s.description.is_empty() { a.tr("Collaborate with your team in real-time").to_owned() } else { s.description.clone() }
+    let named = known && s.name != eb.desktop.APP_NAME
+    u.el(gx.vflex().gap(10.0))
+    if known {
+        let host = host_port(s.base)
+        u.label(gx.div().text_size(12.0).text_color(gx.WHITE.alpha(0.48)), if s.version.is_empty() { host } else { "$host · v${s.version}" })
+    }
+    u.label(gx.div().heading().text_size(30.0).line_height(36.0).semibold(), if named { s.name.clone() } else { about })
+    if named { u.label(gx.div().max_w(320.0).text_size(15.0).line_height(22.0).text_color(gx.WHITE.alpha(0.7)), about) }
+    u.end()
+    u.end()
+}
+/// "localhost:8065" of "http://localhost:8065/x".
+priv fn host_port(base: str) -> str {
+    let from: u64 = (base.find("://") catch { std.NotFound { .. } => { return base.clone() } }) + 3
+    let rest = base[from..base.len()].clone()
+    let end = rest.find("/") catch { std.NotFound { .. } => rest.len() }
+    rest[0..end].clone()
+}
+
+/// One input with its label. `error` "" means none, " " a red edge without words.
+priv fn eb.App.login_field(a: eb.App, mut u: gx.Ui, name: str, label: str, hint: str, error: str, help: str, mask: bool, forgot: bool) needs { eb.Io } {
+    let k = gx.id(name)
+    let bad = !error.is_empty()
+    let on = u.focus == k
+    u.el(gx.vflex().gap(7.0))
+    u.el(gx.hflex().justify_between().text_size(13.0))
+    u.label(gx.div().semibold().text_color(TEXT), label)
+    if forgot { link(mut u, gx.div(), a.tr("Forgot your password?"), .Login(.ForgotLink)) }
+    u.end()
+    u.el(gx.div().relative())
+    if on || bad { u.leaf_el(gx.div().absolute().top(-3.0).left(-3.0).right(-3.0).bottom(-3.0).rounded(11.0).bg((if bad { ERROR } else { ACCENT }).alpha(0.16))) }
+    u.el(gx.hflex().h(44.0).pl(13.6).pr(16.0).rounded(8.0).border_1().border_color(if bad { ERROR } else if on { ACCENT } else { LINE }).bg(gx.WHITE).text_size(14.0).line_height(20.0).text_color(TEXT).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), k, hint, gx.FieldOpts { mask: mask && !a.s.login.show_pass, hint: a.t.fg(0.64) }, [])
+    if mask {
+        u.el(gx.div().size(20.0).ml(8.0).mr(-6.0).rounded(4.0).flex().items_center().justify_center().pointer())
+        u.on_click(.Login(.TogglePass))
+        u.icon_in(gx.div().text_color(a.t.fg(1.0)), if a.s.login.show_pass { "eye-off" } else { "eye" }, 14.0)
+        u.end()
+    }
+    u.end()
+    u.end()
+    if bad { if error != " " { u.label(gx.div().text_size(12.5).line_height(18.0).text_color(ERROR), error) } } else if !help.is_empty() { u.label(gx.div().text_size(12.5).line_height(18.0).text_color(MUTED), help) }
+    u.end()
+}
+priv fn eb.App.login_primary(a: eb.App, mut u: gx.Ui, label: str, busy: str, enabled: bool) needs { eb.Io } {
+    let on = enabled && !a.s.login.busy
+    let s = gx.div().h(46.0).w_full().flex().items_center().justify_center().rounded(8.0).text_size(15.0).semibold().text_color(gx.WHITE)
+    u.el(if on { s.bg(ACCENT).pointer().hover_bg(ACCENT_HOVER) } else { s.bg(ACCENT.alpha(0.45)) })
+    u.on_click(.Login(.Submit))
+    u.text(a.tr(if a.s.login.busy { busy } else { label }))
+    u.end()
+}
+priv fn eb.App.login_secondary(a: eb.App, mut u: gx.Ui, label: str, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.div().h(46.0).w_full().flex().items_center().justify_center().rounded(8.0).border_1().border_color(LINE).text_size(15.0).semibold().text_color(TEXT).pointer().hover_bg(TEXT.alpha(0.04)))
+    u.on_click(move m)
+    u.text(a.tr(label))
+    u.end()
+}
+priv fn link(mut u: gx.Ui, s: gx.Style, label: str, move m: eb.Msg) needs { eb.Io } {
+    let color = if s.color.is_set() { s.color } else { ACCENT }
+    let w: u16 = if s.weight == 0 { 600 } else { s.weight }
+    u.el(gx.Style { color, weight: w, ..s }.pointer().hover_text(ACCENT_HOVER).hover_underline())
+    u.on_click(move m)
+    u.text(label)
+    u.end()
+}
+priv fn eb.App.login_footer(a: eb.App, mut u: gx.Ui, question: str, label: str, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.hflex().justify_center().gap(6.0).text_size(14.0))
+    if !question.is_empty() { u.label(gx.div().text_color(MUTED), a.tr(question)) }
+    link(mut u, gx.div(), a.tr(label), move m)
+    u.end()
+}
+priv fn eb.App.login_banner(a: eb.App, mut u: gx.Ui, color: gx.Color, glyph: str, text: str, close: bool) needs { eb.Io } {
+    u.el(gx.hflex().items_start().gap(10.0).p(12.0).rounded(8.0).bg(color.alpha(0.07)).border_1().border_color(color.alpha(0.22)))
+    u.icon_in(gx.div().text_color(color), glyph, 18.0)
+    u.label(gx.div().flex_1().min_w0().text_size(13.5).line_height(19.0).text_color(TEXT), text)
+    if close {
+        u.el(gx.div().size(20.0).shrink0().flex().items_center().justify_center().rounded(4.0).pointer().text_color(TEXT.alpha(0.6)).hover_bg(TEXT.alpha(0.08)))
+        u.on_click(.Login(.CloseExpired))
+        u.icon("x", 14.0)
+        u.end()
+    }
+    u.end()
+}
+priv fn eb.App.login_title(a: eb.App, mut u: gx.Ui, text: str, sub: str) needs { eb.Io } {
+    u.el(gx.vflex().gap(8.0))
+    u.label(gx.div().heading().text_size(28.0).line_height(34.0).semibold().text_color(TEXT), a.tr(text))
+    if !sub.is_empty() { u.label(gx.div().text_size(14.5).line_height(21.0).text_color(MUTED), a.tr(sub)) }
+    u.end()
+}
+
+priv fn eb.App.login_form(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.login
+    let notice = s.notice.clone()
+    match s.step {
+        .Server => {
+            a.login_title(mut u, "Connect to a server", "Enter your server’s address, or paste an invite link.")
+            if !notice.is_empty() { a.login_banner(mut u, ERROR, "circle-alert", notice, false) }
+            a.login_field(mut u, SERVER, a.tr("Server address"), "chat.example.com", "", "", false, false)
+            if eb.insecure_server(u.field_text(gx.id(SERVER))) {
+                u.label(gx.div().text_size(13.0).line_height(19.0).text_color(WARNING), a.tr("This address is not secure (http): your password and messages would go unencrypted. Use https:// if the server has it."))
+            }
+            a.login_primary(mut u, "Continue", "Connecting…", true)
+        }
+        .Login => {
+            let (email, name) = if s.known { (s.site.email, s.site.username) } else { (true, true) }
+            a.login_title(mut u, "Log in to your account", "")
+            if s.expired { a.login_banner(mut u, WARNING, "triangle-alert", a.tr("Your session has expired. Please log in again."), true) }
+            if !notice.is_empty() { a.login_banner(mut u, ERROR, "circle-alert", notice, false) }
+            let label = if email && name { "${a.tr("Email")}${a.tr(" or ")}${a.tr("Username")}" } else if email { a.tr("Email").to_owned() } else { a.tr("Username").to_owned() }
+            let bad = if s.bad_login { " " } else { "" }
+            a.login_field(mut u, USER, label, "", bad, "", false, false)
+            a.login_field(mut u, PASS, a.tr("Password"), "", bad, "", true, !s.known || (s.site.forgot && (email || name)))
+            a.login_primary(mut u, "Log in", "Logging in…", true)
+            if s.known && s.site.open_signup { a.login_footer(mut u, "Don't have an account?", "Create account", .Login(.CreateAccount)) }
+            u.el(gx.hflex().justify_center().text_size(13.0))
+            link(mut u, gx.div().normal().text_color(MUTED), a.tr("Log in with an access token"), .Login(.Go(.Token)))
+            u.end()
+        }
+        .Mfa => {
+            a.login_title(mut u, "Enter MFA Token", "To complete the sign in process, please enter a token from your smartphone's authenticator")
+            if !notice.is_empty() { a.login_banner(mut u, ERROR, "circle-alert", notice, false) }
+            a.login_field(mut u, MFA, a.tr("MFA Token"), a.tr("MFA Token"), "", "", false, false)
+            a.login_primary(mut u, "Submit", "Logging in…", !u.field_text(gx.id(MFA)).trim().is_empty())
+            a.login_footer(mut u, "", "Back", .Login(.Go(.Login)))
+        }
+        .Token => {
+            a.login_title(mut u, "Log in with an access token", "For accounts that sign in through SSO: make a personal access token in Profile > Security and paste it here.")
+            if !notice.is_empty() { a.login_banner(mut u, ERROR, "circle-alert", notice, false) }
+            a.login_field(mut u, TOKEN, a.tr("Access token"), "", "", "", true, false)
+            a.login_primary(mut u, "Log in", "Logging in…", !u.field_text(gx.id(TOKEN)).trim().is_empty())
+            a.login_footer(mut u, "", "Back", .Login(.Go(.Login)))
+        }
+        .Forgot => {
+            a.login_title(mut u, "Password Reset", "To reset your password, enter the email address you used to sign up")
+            if !notice.is_empty() { a.login_banner(mut u, ERROR, "circle-alert", notice, false) }
+            a.login_field(mut u, EMAIL, a.tr("Email"), "", s.err_email, "", false, false)
+            a.login_primary(mut u, "Reset my password", "Sending email…", true)
+            a.login_footer(mut u, "", "Back", .Login(.Go(.Login)))
+        }
+        .ForgotSent => {
+            a.login_title(mut u, "Password Reset", "")
+            u.el(gx.vflex().gap(6.0).p(16.0).rounded(8.0).bg(SUCCESS.alpha(0.07)).border_1().border_color(SUCCESS.alpha(0.22)).text_size(14.0).line_height(20.0).text_color(TEXT))
+            u.text(a.tr("If the account exists, a password reset email will be sent to:"))
+            u.label(gx.div().semibold(), s.mailed)
+            u.label(gx.div().text_color(MUTED), a.tr("Please check your inbox."))
+            u.end()
+            a.login_secondary(mut u, "Return to log in", .Login(.Go(.Login)))
+        }
+        .Signup => {
+            let about = if s.known && !s.site.description.is_empty() { s.site.description.clone() } else { "Collaborate with your team in real-time" }
+            a.login_title(mut u, "Let’s get started", about)
+            if !s.invite.is_empty() {
+                u.el(gx.hflex().gap(8.0).px(12.0).py(10.0).rounded(8.0).bg(ACCENT.alpha(0.07)).text_size(14.0).text_color(TEXT))
+                u.icon_in(gx.div().text_color(ACCENT), "users", 16.0)
+                u.text(a.fmt("You’ll join {team}", [("team", s.invite_name.clone())]))
+                u.end()
+            }
+            if !notice.is_empty() { a.login_banner(mut u, ERROR, "circle-alert", notice, false) }
+            let name = if s.known { s.site.name.clone() } else { eb.desktop.APP_NAME.clone() }
+            let rules = if s.known { s.site.rules } else { Rules {} }
+            a.login_field(mut u, EMAIL, a.tr("Email address"), "", s.err_email, a.fmt("You'll use this address to sign in to {siteName}.", [("siteName", name)]), false, false)
+            a.login_field(mut u, USERNAME, a.tr("Choose a Username"), "", s.err_username, a.tr("You can use lowercase letters, numbers, periods, dashes, and underscores."), false, false)
+            a.login_field(mut u, NEW_PASS, a.tr("Password"), "", s.err_password, a.fmt(rules_text(rules), [("min", "${rules.min}"), ("max", "$PASSWORD_MAX")]), true, false)
+            a.login_primary(mut u, "Create account", "Creating account…", true)
+            a.login_footer(mut u, "Already have an account?", "Log in", .Login(.Go(.Login)))
+        }
+        .Verify => {
+            a.login_title(mut u, "You’re almost done!", "Please verify your email address. Check your inbox for an email.")
+            if s.resent is .Some(ok) { if ok { a.login_banner(mut u, SUCCESS, "circle-check", a.tr("Verification email sent"), false) } else { a.login_banner(mut u, ERROR, "circle-alert", a.tr("Failed to send verification email"), false) } }
+            a.login_secondary(mut u, if s.busy { "Sending email…" } else { "Resend Email" }, .Login(.Resend))
+            a.login_footer(mut u, "", "Return to log in", .Login(.Go(.Login)))
+        }
+        .BadInvite => {
+            a.login_title(mut u, "This invite link is invalid", "Please speak with your Administrator to receive an invitation.")
+            a.login_secondary(mut u, "Return to log in", .Login(.LeaveInvite))
+        }
+    }
+}
+
+pub fn eb.App.render_login(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let wide = u.width >= PANEL_FROM
+    let s = a.s.login
+    u.el(gx.div().size_full().relative().bg(gx.WHITE).text_size(16.0).leading(1.618034))
+    // A press beside the boxes leaves the caret where it is.
+    u.stop_press()
+    u.el(gx.div().flex().size_full())
+    if wide { a.login_panel(mut u) }
+    u.el(gx.div().flex_1().h_full().scroll_y())
+    u.scrolls(gx.id("login-form"))
+    u.el(gx.Style { min_h: gx.pct(1.0), ..gx.vflex().items_center().justify_center().px(28.0).py(56.0) })
+    u.el(gx.vflex().w(368.0).max_w_full().gap(22.0))
+    if !wide {
+        u.el(gx.hflex().gap(10.0).mb(6.0))
+        brand_tile(mut u, 30.0)
+        u.label(gx.div().heading().text_size(17.0).semibold().text_color(TEXT), eb.desktop.APP_NAME)
+        u.end()
+    }
+    let typed = u.field_text(gx.id(SERVER))
+    if s.step != .Server && (s.known || !typed.trim().is_empty()) {
+        u.el(gx.hflex().gap(8.0).text_size(13.0))
+        u.el(gx.hflex().gap(6.0).px(10.0).py(5.0).rounded_full().bg(TEXT.alpha(0.05)).text_color(TEXT))
+        u.icon_in(gx.div().text_color(MUTED), "globe", 13.0)
+        u.text(if s.known { host_port(s.site.base) } else { eb.normalize_server(typed) })
+        u.end()
+        if !s.busy { link(mut u, gx.div(), a.tr("Change"), .Login(.ChangeServer)) }
+        u.end()
+    }
+    a.login_form(mut u)
+    u.end()
+    u.end()
+    u.end()
+    u.end()
+    u.el(gx.hflex().absolute().top(0.0).left(0.0).right(0.0).h(36.0).justify_end())
+    u.on_down(.Widgets(.Caption))
+    a.window_buttons(mut u, TEXT.alpha(0.72), TEXT.alpha(0.06), .Widgets(.Close))
+    u.end()
+    u.end()
+}

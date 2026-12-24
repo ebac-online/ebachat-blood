@@ -1,0 +1,167 @@
+/// The system's own services, over `native/*.c`: network, pictures, windows, clipboard, files.
+/// Work runs on the C side's threads; its results are read with [[next]] on the UI thread.
+namespace eb.native
+
+pub extern service Sys {
+    fn init() = "eb_init"
+    fn window(host: u64, main: i32) = "eb_window"
+    fn next(mut out: [i64]) -> i32 = "eb_next"
+    fn data(from: u64, mut out: [u8]) -> u64 = "eb_data"
+    fn http(id: i64, method: [u8], url: [u8], headers: [u8], body: [u8], timeout_ms: i32) = "eb_http"
+    fn upload(id: i64, url: [u8], headers: [u8], prefix: [u8], path: [u8], suffix: [u8]) = "eb_upload"
+    fn download(id: i64, url: [u8], headers: [u8], path: [u8]) = "eb_download"
+    fn cancel(id: i64) = "eb_cancel"
+    /// The server's host name.
+    fn home(host: [u8]) = "eb_home"
+    fn ws_open(id: i64, url: [u8], headers: [u8]) = "eb_ws_open"
+    fn ws_send(text: [u8]) -> i32 = "eb_ws_send"
+    fn ws_close() = "eb_ws_close"
+    fn pic(id: i64, url: [u8], headers: [u8], cache: [u8], box_w: u32, box_h: u32, flags: i32) = "eb_pic"
+    /// A frame of a video as a picture; its length comes before it (`FRAME`, ms).
+    fn poster(id: i64, url: [u8], headers: [u8], cache: [u8], w: u32, h: u32) = "eb_poster"
+    fn pdf_open(id: i64, path: [u8]) = "eb_pdf_open"
+    fn pdf_page(id: i64, page: u32, w: u32, h: u32) = "eb_pdf_page"
+    fn pdf_close(id: i64) = "eb_pdf_close"
+    /// With a url: `page` plays that file as `/media`. Without: `page` is HTML to show, `headers` a script run in it.
+    fn web_open(id: i64, host: u64, page: [u8], url: [u8], headers: [u8], mime: [u8], data_dir: [u8], bg: u32) = "eb_web_open"
+    fn web_place(id: i64, x: i32, y: i32, w: i32, h: i32) = "eb_web_place"
+    fn web_script(id: i64, js: [u8]) = "eb_web_script"
+    /// A page of the server in a window of its own; an open one (`id`) goes to it. `cookies`: the host, the folder, 1 for https, then name=value, a line each.
+    fn web_window(id: i64, host: u64, url: [u8], base: [u8], title: [u8], cookies: [u8], script: [u8], data_dir: [u8]) = "eb_web_window"
+    fn web_close(id: i64) = "eb_web_close"
+    fn pic_mem(id: i64, bytes: [u8], box_w: u32, box_h: u32, flags: i32) = "eb_pic_mem"
+    /// An animation's file, played as picture `id` w×h big, none to let it go; then its frames in turn: 0 when one can't be read.
+    fn film(id: i64, file: [u8], w: u32, h: u32) = "eb_film"
+    fn film_frame(id: i64, frame: u32, mut out: [u8]) -> i32 = "eb_film_frame"
+    /// Draws an SVG into w×h straight RGBA; 1 when it could be drawn.
+    fn svg(bytes: [u8], w: u32, h: u32, mut out: [u8]) -> i32 = "eb_svg"
+    fn png_write(path: [u8], rgba: [u8], w: u32, h: u32) -> i32 = "eb_png_write"
+    fn max_button(x: i32, y: i32, w: i32, h: i32) = "eb_max_button"
+    fn win(host: u64, cmd: i32, a: i64) -> i64 = "eb_win"
+    fn win_place(host: u64, mut out: [f32]) -> i32 = "eb_win_place"
+    fn win_put(host: u64, x: f32, y: f32, w: f32, h: f32, maximized: i32) = "eb_win_put"
+    fn clip_html(mut out: [u8]) -> i64 = "eb_clip_html"
+    fn clip_files(mut out: [u8]) -> i64 = "eb_clip_files"
+    fn clip_picture(path: [u8]) -> i32 = "eb_clip_picture"
+    /// The picture file there onto the clipboard, then deletes the file.
+    fn clip_put_file(path: [u8]) = "eb_clip_put_file"
+    fn clip_put_picture(rgba: [u8], w: u32, h: u32, png: [u8]) -> i32 = "eb_clip_put_picture"
+    fn utc_offset(ms: i64) -> i32 = "eb_utc_offset"
+    fn zone_offset(zone: [u8], ms: i64) -> i32 = "eb_zone_offset"
+    fn zone_name(mut out: [u8]) -> i64 = "eb_zone_name"
+    fn now_ms() -> i64 = "eb_now_ms"
+    fn idle_ms() -> i64 = "eb_idle_ms"
+    fn animations() -> i32 = "eb_animations"
+    fn key_of(ch: i64) -> i64 = "eb_key_of"
+    fn dark_system() -> i32 = "eb_dark_system"
+    fn env(name: [u8], mut out: [u8]) -> i64 = "eb_env"
+    fn cred_get(account: [u8], mut out: [u8]) -> i64 = "eb_cred_get"
+    fn cred_put(account: [u8], secret: [u8]) -> i32 = "eb_cred_put"
+    fn spell_ok(word: [u8]) -> i32 = "eb_spell_ok"
+    fn spell_suggest(word: [u8], mut out: [u8]) -> i64 = "eb_spell_suggest"
+    fn spell_add(word: [u8]) = "eb_spell_add"
+    fn pick_files(id: i64, host: u64, many: i32) = "eb_pick_files"
+    fn save_as(id: i64, host: u64, dir: [u8], name: [u8]) = "eb_save_as"
+    /// The size of a file in bytes, -1 when there is none or it is a folder.
+    fn file_size(path: [u8]) -> i64 = "eb_file_size"
+    fn sound(path: [u8]) = "eb_sound"
+    fn open(what: [u8], reveal: i32) -> i32 = "eb_open"
+    fn mark_downloaded(path: [u8]) = "eb_mark_downloaded"
+    fn folder(which: i32, mut out: [u8]) -> i64 = "eb_folder"
+    fn asset(name: [u8], mut out: [u8]) -> i64 = "eb_asset"
+    fn file_read(path: [u8], mut out: [u8]) -> i64 = "eb_file_read"
+    fn file_write(path: [u8], bytes: [u8], later: i32) -> i32 = "eb_file_write"
+    fn file_remove(path: [u8]) = "eb_file_remove"
+    /// Before the first window: 0 when another copy runs, which has been called to the front.
+    fn shell_identity(popout: i32) -> i32 = "eb_shell_identity"
+    fn shell_start(icon: [u8]) = "eb_shell_start"
+    fn shell_stop() = "eb_shell_stop"
+    fn is_main_copy() -> i32 = "eb_is_main_copy"
+    fn is_teller() -> i32 = "eb_is_teller"
+    fn shortcut(on: i32) -> i32 = "eb_shortcut"
+    /// -1 asks, 0 and 1 set; answers 0, 1 or minus the system's error.
+    fn autostart(set: i32) -> i32 = "eb_autostart"
+    fn error_text(code: i32, mut out: [u8]) -> i64 = "eb_error_text"
+    fn tray_up() -> i32 = "eb_tray_up"
+    fn badge(label: [u8], tip: [u8], state: i32, pop: i32) = "eb_badge"
+    fn toast(id: [u8], group: [u8], title: [u8], body: [u8]) = "eb_toast"
+    fn toast_clear(group: [u8]) = "eb_toast_clear"
+    fn toasts_blocked() -> i32 = "eb_toasts_blocked"
+    /// The ink of a character of Segoe UI Emoji at `em` device pixels: left, top from the baseline, width, height; 0 without one.
+    fn emoji_box(cp: u32, em: f32, mut out: [f32]) -> i32 = "eb_emoji_box"
+    /// An emoji by the system's font, in colour, its baseline at `base` of w×h straight RGBA.
+    fn emoji_draw(s: [u8], em: f32, w: u32, h: u32, base: f32, ink: u32, mut out: [u8]) -> i32 = "eb_emoji_draw"
+    /// Another copy of this program; answers its process.
+    fn spawn(args: [u8]) -> i64 = "eb_spawn"
+    /// Closes this window once that process is gone.
+    fn close_after(pid: i64) -> i32 = "eb_close_after"
+    /// Says something to the app's window in another process; 0 when it has none.
+    fn tell(pid: i64, text: [u8]) -> i32 = "eb_tell"
+    fn pid() -> i32 = "eb_pid"
+    fn crash_file(dir: [u8]) = "eb_crash_file"
+    fn exists(path: [u8]) -> i32 = "eb_exists"
+    /// When a file was last written, milliseconds since 1970.
+    fn file_time(path: [u8]) -> i64 = "eb_file_time"
+    fn win_move(host: u64, x: i32, y: i32) = "eb_win_move"
+    fn os_name(mut out: [u8]) -> i64 = "eb_os_name"
+    fn win_center(host: u64, w: f32, h: f32) = "eb_win_center"
+    /// Pictures for later: lines of an address, a tab, the file it goes to.
+    fn fetch_files(list: [u8]) = "eb_fetch_files"
+    fn cache_tidy(dir: [u8], days: i32, max_bytes: i64) -> i64 = "eb_cache_tidy"
+    /// On another thread; what is left comes as a CACHE result, `days` as its id.
+    fn cache_tidy_later(dir: [u8], days: i32, max_bytes: i64) = "eb_cache_tidy_later"
+}
+
+/// What a result is about (`native/ebwin.h`).
+pub const HTTP: i64 = 1
+pub const PROGRESS: i64 = 2
+pub const WS_OPEN: i64 = 3
+pub const WS_TEXT: i64 = 4
+pub const WS_CLOSED: i64 = 5
+pub const PIC: i64 = 6
+pub const PIC_FAILED: i64 = 7
+pub const SVG: i64 = 8
+pub const DROP: i64 = 9
+pub const ACTIVE: i64 = 10
+pub const PLACED: i64 = 11
+pub const CLOCK: i64 = 12
+pub const TRAY: i64 = 13
+pub const TOAST: i64 = 14
+pub const WEB: i64 = 15
+pub const PDF: i64 = 16
+pub const FRAME: i64 = 17
+pub const FILES: i64 = 18
+pub const CACHE: i64 = 19
+
+/// Window commands for `Sys.win`.
+pub const W_MINIMIZE: i32 = 1
+pub const W_TOGGLE_MAX: i32 = 2
+pub const W_CLOSE: i32 = 3
+pub const W_DRAG: i32 = 4
+pub const W_SHOW: i32 = 5
+pub const W_IS_MAX: i32 = 6
+pub const W_IS_FRONT: i32 = 7
+pub const W_IS_VISIBLE: i32 = 8
+pub const W_FLASH: i32 = 9
+pub const W_DPI: i32 = 10
+pub const W_HWND: i32 = 11
+pub const W_HOVERED: i32 = 12
+pub const W_IS_FULL: i32 = 13
+
+/// One result: `f` holds the kind, its id, three numbers and the payload's length.
+pub struct Event {
+    pub f: [i64; 6]
+    pub data: Vec<u8>
+}
+
+/// The next result, if any.
+pub fn next() -> Option<Event> needs { Sys } {
+    let f: [i64; 6] = [0; 6]
+    if Sys.next(mut f) == 0 { return .None }
+    let data = std.Vec.filled<u8>(f[5].to_u64(), 0)
+    if data.len() > 0 { let _ = Sys.data(0, mut data) }
+    .Some(Event { f, data: move data })
+}
+
+/// A payload that may hold bad UTF-8, as text.
+pub fn text(b: [u8]) -> str { std.text.from_utf8_lossy(b) }

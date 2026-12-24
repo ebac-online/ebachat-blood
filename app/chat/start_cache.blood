@@ -1,0 +1,152 @@
+/// What the window shows before the server answers: the last run's team, channels, people.
+/// Ported from `src/chat/start_cache.rs`.
+namespace eb.start_cache
+
+const VERSION: i64 = 1
+const MAX_USERS: u64 = 2000
+
+pub struct State { pending: bool = false }
+
+pub enum Msg { Save }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Save => {
+            a.s.start_cache.pending = false
+            a.save_start()
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn eb.App.save_start_soon(mut a: eb.App) needs { eb.Io } {
+    if a.s.start_cache.pending || a.popout { return }
+    a.s.start_cache.pending = true
+    a.later(60000, .StartCache(.Save))
+}
+
+pub fn eb.App.restore_start(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let d = eb.js.doc(eb.read_file(a.posts_file("start")))
+    let .Some(n) = eb.js.root(d) else { return }
+    if eb.js.i(n, "version") != VERSION || eb.js.s(n, "team_id") != a.session.team_id { return }
+    if eb.js.get(n, "me") is .Some(v) {
+        let me = eb.User.read(v)
+        if me.id != a.session.user_id { return }
+        if a.me.id.is_empty() { a.me = me.clone() }
+        a.put_user(mut u, me)
+    }
+    if list(n, "users") is .Some(v) { let it = v.elems(); while it.next(v) is .Some(e) { a.put_user(mut u, eb.User.read(e)) } }
+    if list(n, "teams") is .Some(v) { a.teams.clear(); let it = v.elems(); while it.next(v) is .Some(e) { a.teams.push(eb.Team.read(e)) } }
+    if list(n, "team_unread") is .Some(v) {
+        let it = v.elems()
+        while it.next(v) is .Some(e) { a.team_unread.insert(eb.js.s(e, "team"), (eb.js.i(e, "n"), eb.js.i(e, "m"))) }
+    }
+    a.prefs.server = eb.js.map(n, "config")
+    if eb.js.get(n, "prefs") is .Some(v) { a.apply_prefs(mut u, eb.boot.prefs_in(v)) }
+    a.custom_emoji = eb.js.map(n, "custom_emoji")
+    if list(n, "channels") is .Some(v) { let it = v.elems(); while it.next(v) is .Some(e) { let c = eb.Channel.read(e); a.channels.put(c.id, c.clone()) } }
+    if list(n, "members") is .Some(v) { let it = v.elems(); while it.next(v) is .Some(e) { let m = eb.Member.read(e); a.members.put(m.channel_id, m.clone()) } }
+    if list(n, "categories") is .Some(v) {
+        a.categories.clear()
+        let it = v.elems()
+        while it.next(v) is .Some(e) {
+            let c = eb.Category.read(e)
+            if c.collapsed { let _ = a.collapsed.insert(c.id.clone()) }
+            a.categories.push(c)
+        }
+    }
+    if list(n, "threads") is .Some(v) {
+        a.threads.clear()
+        let it = v.elems()
+        while it.next(v) is .Some(e) { a.threads.push(eb.UserThread.read(e)) }
+        a.threads_team = a.session.team_id.clone()
+        a.threads_restored()
+        a.threads_unread = eb.js.i(n, "threads_unread")
+        a.threads_mentions = eb.js.i(n, "threads_mentions")
+        a.threads_urgent = eb.js.i(n, "threads_urgent")
+    }
+    a.apply_channel_names(mut u)
+    a.sidebar_loaded = a.channels.len() > 0
+}
+priv fn list(n: std.json.DocNode, k: str) -> Option<std.json.DocNode> from { n } {
+    if eb.js.get(n, k) is .Some(v) { if v.is_array() { return .Some(v) } }
+    .None
+}
+
+priv fn eb.App.save_start(a: eb.App) needs { eb.Io } {
+    if a.me.id.is_empty() || a.team_id.is_empty() || !a.sidebar_loaded || a.popout { return }
+    let w = eb.js.obj()
+    w.int("version", VERSION)
+    w.str("team_id", a.team_id)
+    w.key("me")
+    a.me.write(mut w)
+    w.key("teams")
+    w.open_list()
+    for t in a.teams { if !t.id.starts_with("fake") { t.write(mut w) } }
+    w.close_list()
+    w.key("team_unread")
+    w.open_list()
+    for t in a.teams {
+        if a.team_unread.lookup(t.id) is .Some(x) { w.open(); w.str("team", t.id); w.int("n", x.0); w.int("m", x.1); w.close() }
+    }
+    w.close_list()
+    w.key("channels")
+    w.open_list()
+    for c in a.channels.list { if c.delete_at == 0 { c.write(mut w) } }
+    w.close_list()
+    w.key("members")
+    w.open_list()
+    for m in a.members.list { m.write(mut w) }
+    w.close_list()
+    w.key("categories")
+    w.open_list()
+    for c in a.categories { w.piece(c.raw) }
+    w.close_list()
+    // The people we talk to first, then others while there is room.
+    let done = Set.new<str>()
+    w.key("users")
+    w.open_list()
+    for c in a.channels.list {
+        if a.dm_user(c) is .Some(id) {
+            if done.insert(id.clone()) { if a.users.get(id) is .Some(x) { x.write(mut w) } }
+        }
+    }
+    for x in a.users.list {
+        if done.len() >= MAX_USERS { break }
+        if done.insert(x.id.clone()) { x.write(mut w) }
+    }
+    w.close_list()
+    w.key("prefs")
+    w.open_list()
+    a.prefs.map.for_each { k, v => put_pref(mut w, k, v) }
+    w.close_list()
+    w.key("config")
+    w.open()
+    a.prefs.server.for_each { k, v => w.str(k, v) }
+    w.close()
+    w.key("custom_emoji")
+    w.open()
+    a.custom_emoji.for_each { k, v => w.str(k, v) }
+    w.close()
+    // The first page of Threads and its totals, for the row in the sidebar and the view.
+    if a.threads_team == a.team_id {
+        w.key("threads")
+        w.open_list()
+        for i in 0..std.num.min(a.threads.len(), eb.threads.PAGE) { a.threads[i].write(mut w) }
+        w.close_list()
+        w.int("threads_unread", a.threads_unread)
+        w.int("threads_mentions", a.threads_mentions)
+        w.int("threads_urgent", a.threads_urgent)
+    }
+    let _ = eb.native.Sys.file_write(a.posts_file("start"), w.done(), 1)
+}
+priv fn put_pref(mut w: eb.js.W, k: str, v: str) {
+    let p = k.split("\n")
+    if p.len() < 2 { return }
+    w.open()
+    w.str("category", p[0])
+    w.str("name", p[1])
+    w.str("value", v)
+    w.close()
+}

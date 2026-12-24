@@ -1,0 +1,51 @@
+s	source.dockerfile.bash
+s	keyword.control.dockerfile
+s	punctuation.whitespace.comment.leading.dockerfile
+s	comment.dockerfile
+s	punctuation.definition.comment.dockerfile
+s	entity.name.enum.tag-digest
+s	variable.stage-name
+s	keyword.other.special-method.dockerfile
+s	invalid.illegal.dockerfile
+r	
+r	^(?i:arg)\s
+r	^(\s*)((#).*(?m:$)\n?)
+r	^(?i:(from))\s+[^\s:@]+(?:[:@](\S+))?(?:\s+(?i:(as))\s+(\S+))?
+r	^\s*((?i:(onbuild)\s+)?(?i:run|cmd|entrypoint))\b
+r	^\s*(?i:(onbuild)\s+)?(?i:add|arg|env|copy|expose|healthcheck|label|shell|stopsignal|user|volume|workdir)\s
+r	^\s*(?i:maintainer)\s
+r	^[^A-Z\n](.*)(?m:$)
+r	(?=\s*\[)
+r	\n
+r	\n|^(?=\S)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+m	1	1				
+i	4
+c						comments
+m	2		1=2;2=3;3=4			
+c						from
+m	3		1=1;2=5;3=1;4=6	+5		
+c						body
+i	3
+i	6
+i	4
+i	7
+c						directives
+m	4		1=1	+8		
+m	5		0=1;1=7	+78:16		
+m	6	1		+78:16		
+c						invalid
+m	7	8				
+c						
+m	8			=32:9	9	
+m	0			=78:2	10	
+c						
+m	9			<		
+c						
+i	78:3
+m	10			<		

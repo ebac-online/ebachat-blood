@@ -1,0 +1,77 @@
+s	text.html.jsp
+s	punctuation.definition.comment.jsp
+s	punctuation.section.directive.jsp
+s	punctuation.section.embedded.begin.jsp
+s	meta.tag.block.jsp
+s	comment.block.jsp
+s	meta.directive.jsp
+s	keyword.other.directive.jsp
+s	punctuation.section.embedded.end.jsp
+s	constant.other.directive.attribute.jsp
+s	keyword.operator.assignment.jsp
+s	punctuation.definition.string.begin.jsp
+s	source.java.embedded.html
+s	string.quoted.double.jsp
+s	punctuation.definition.string.end.jsp
+s	constant.character.escape.jsp
+s	string.quoted.single.jsp
+r	
+r	<%--
+r	<%@
+r	(<%[!=]?)|(<jsp:scriptlet>|<jsp:expression>|<jsp:declaration>)
+r	--%>
+r	%>
+r	\w+
+r	(</jsp:scriptlet>|</jsp:expression>|</jsp:declaration>)|(%>)
+r	(?<!\n)(?!</jsp:scriptlet>|</jsp:expression>|</jsp:declaration>|%>|\{|\})
+r	{
+r	}
+r	=
+r	"
+r	'
+r	(?=\S)
+r	(?=</jsp:scriptlet>|</jsp:expression>|</jsp:declaration>|%>|\{|\})|\n
+r	\\.
+r	(<jsp:scriptlet>|<jsp:expression>|<jsp:declaration>)|(<%(?!--)[!=]?)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1		+3		
+m	2	2		+4		
+m	3		1=3;2=4	+5		
+i	29:2
+c	5					
+m	4	1		<		
+c	6					
+m	5	2		<		
+m	6	7		+6		
+c						
+m	7		1=4;2=8	<		
+m	8			+7		
+m	9			+8		
+m	10					
+i	34:2
+c						
+m	6	9				
+m	11	10				
+m	12	11		+9		
+m	13	11		+10		
+m	14			<		
+c	12					
+m	15			<		
+i	34:2
+c						
+m	10			<		
+m	7		1=4;2=8	+11		
+i	34:2
+c	13					
+m	12	14		<		
+m	16	15				
+c	16					
+m	13	14		<		
+m	16	15				
+c						
+m	17		1=4;2=3	<		
+i	2

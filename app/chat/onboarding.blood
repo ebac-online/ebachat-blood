@@ -1,0 +1,436 @@
+/// The checklist for new people (the round button at the bottom left) and the tour's tips. Ported from `src/chat/onboarding.rs`.
+namespace eb.onboarding
+
+pub struct State {}
+
+@derive(Copy, Eq)
+pub enum Task { Tour, Invite, Profile, Console }
+@derive(Copy, Eq)
+pub enum Step { Channels, CreateJoin, Invite, Send, Customize }
+/// Where a tip stands beside its place.
+@derive(Copy, Eq)
+enum Side { Right, Above, Below }
+
+pub enum Msg {
+    Open(bool)
+    Dismiss
+    Run(Task)
+    TourGo(u64)
+    TourDismiss
+    TourSkip
+    TourDone
+    /// A ready message goes to the box.
+    Ready(str)
+}
+
+const LIST: str = "onboarding_task_list"
+const SHOW: str = "onboarding_task_list_show"
+const OPEN: str = "onboarding_task_list_open"
+const TOUR: str = "tutorial_step"
+const AUTO: str = "tutorial_step_auto_tour_status"
+const STARTED: str = "1"
+const FINISHED: str = "999"
+/// Mattermost's older "next steps".
+const LEGACY: str = "recommended_next_steps"
+const LEGACY_STEPS: [str; 6] = ["complete_profile", "team_setup", "invite_members", "preferences_setup", "notification_setup", "download_apps"]
+
+fn Task.name(t: Task) -> str { match t { .Tour => "channels_tour", .Invite => "invite_people", .Profile => "complete_your_profile", .Console => "visit_system_console" } }
+fn Task.label(t: Task) -> str {
+    match t {
+        .Tour => "Take a tour of Channels."
+        .Invite => "Invite team members to the workspace."
+        .Profile => "Complete your profile."
+        .Console => "Visit the System Console to configure your workspace."
+    }
+}
+fn Task.art(t: Task) -> str { match t { .Tour => "onboarding/channels-tour.svg", .Invite => "onboarding/invite-people.svg", .Profile => "onboarding/complete-profile.svg", .Console => "onboarding/system-console.svg" } }
+fn tasks(guest: bool, admin: bool) -> Vec<Task> {
+    let out: Vec<Task> = [.Tour]
+    if !guest { out.push(.Invite) }
+    out.push(.Profile)
+    if admin { out.push(.Console) }
+    out
+}
+fn steps(guest: bool) -> Vec<Step> { if guest { [.Send, .Customize] } else { [.Channels, .CreateJoin, .Invite, .Send, .Customize] } }
+
+/// Is the checklist shown, and must the preferences be written because this is its first time?
+fn checklist_state(p: eb.Prefs) -> (bool, bool) {
+    if p.get(LIST, SHOW).is_some() || p.get(LIST, OPEN).is_some() { return (p.is_(LIST, SHOW, "true"), false) }
+    let fresh = p.get(LEGACY, "skip").is_none() && p.is_(LEGACY, "hide", "false")
+    for s in LEGACY_STEPS { if p.get(LEGACY, s).is_some() { fresh = false } }
+    let shown = fresh || !(p.is_(LEGACY, "skip", "true") || p.is_(LEGACY, "hide", "true"))
+    (shown, shown)
+}
+/// The tour's step, its number and whether its tip is out (else a green dot stands there).
+fn tour_at(task: str, step: str, auto: str, guest: bool) -> Option<(Step, u64, bool)> {
+    if task != STARTED { return .None }
+    let i = std.num.parse_u64(step) catch { std.Malformed { .. } => { return .None }, std.Overflow { .. } => { return .None } }
+    let all = steps(guest)
+    if i >= all.len() { return .None }
+    .Some((all[i], i, auto == "1"))
+}
+/// The side of the tip, its left, its top (for `Above` its bottom), and how far along it the arrow is.
+fn tip_place(step: Step, target: (f32, f32, f32, f32), w: f32, ww: f32, wh: f32) -> (Side, f32, f32, f32) {
+    let (l, t, tw, th) = target
+    let r = l + tw
+    let b = t + th
+    let most = ww - w - 8.0
+    match step {
+        .Channels => (.Right, keep(r - 2.0, most), std.num.max(t, 8.0), 18.0)
+        .CreateJoin => (.Right, keep(r + 12.0, most), std.num.max(t, 8.0), 18.0)
+        .Invite => (.Right, keep(r + 12.0, most), std.num.max(b - 64.0, 8.0), 18.0)
+        .Send => (.Above, keep(l + 9.0, most), wh - t + 4.0, 17.0)
+        .Customize => {
+            let x = keep(l + 17.0, most)
+            (.Below, x, b + 13.0, std.num.max(std.num.min((l + r) / 2.0 - 6.0 - x, w - 24.0), 12.0))
+        }
+    }
+}
+priv fn keep(x: f32, most: f32) -> f32 { std.num.max(std.num.min(x, most), 8.0) }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    let me = a.me.id.clone()
+    match m {
+        .Open(on) => a.set_pref(mut u, LIST, OPEN, if on { "true" } else { "false" })
+        .Dismiss => a.save(mut u, [(LIST, SHOW, "false"), (LIST, OPEN, "false")])
+        .Run(task) => {
+            a.save(mut u, [(LIST, OPEN, "false"), (LIST, task.name(), if task == .Tour { STARTED } else { FINISHED })])
+            match task {
+                .Tour => a.tour_go(mut u, 0)
+                .Invite => a.open_invite(mut u)
+                .Profile => a.open_profile_settings(mut u)
+                .Console => a.open_system_console(mut u, "")
+            }
+        }
+        .TourGo(i) => a.tour_go(mut u, i)
+        .TourDismiss => {
+            a.set_pref(mut u, TOUR, AUTO, "0")
+            a.tour_went_to(mut u, .None)
+        }
+        .TourSkip => {
+            a.save(mut u, [(TOUR, me, FINISHED), (TOUR, AUTO, "0")])
+            a.tour_went_to(mut u, .None)
+        }
+        .TourDone => {
+            a.save(mut u, [(TOUR, me, FINISHED), (TOUR, AUTO, "1"), (LIST, Task.Tour.name(), FINISHED), (LIST, OPEN, "true")])
+            a.tour_went_to(mut u, .None)
+        }
+        .Ready(text) => {
+            a.set_box_text(mut u, .Center, text)
+            u.focus_on(eb.Pane.Center.box())
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+priv fn eb.App.save(mut a: eb.App, mut u: gx.Ui, list: [(str, str, str)]) needs { eb.Io } {
+    let out: Vec<eb.Pref> = []
+    for x in list { out.push(eb.Pref { category: x.0.clone(), name: x.1.clone(), value: x.2.clone() }) }
+    a.set_prefs(mut u, out)
+}
+priv fn eb.App.tour_go(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
+    a.save(mut u, [(TOUR, a.me.id.clone(), "$i"), (TOUR, AUTO, "1")])
+    let all = steps(a.is_guest())
+    a.tour_went_to(mut u, if i < all.len() { .Some(all[i]) } else { .None })
+}
+/// Two steps point into the "+" menu, one at the message box: they are brought on the screen.
+priv fn eb.App.tour_went_to(mut a: eb.App, mut u: gx.Ui, step: Option<Step>) needs { eb.Io } {
+    let menu = false
+    let send = false
+    if step is .Some(s) { menu = s == .CreateJoin || s == .Invite; send = s == .Send }
+    if menu {
+        if u.rect_of(gx.id("tour:plus")) is .Some(b) { a.open_menu(mut u, b.0, b.1 + b.3 + 4.0, .Plus) }
+    } else if a.menu_is(.Plus) { a.menu = .None }
+    if send && a.view != .Channel && !a.channel_id.is_empty() { a.open_channel(mut u, a.channel_id.clone()) }
+    u.dirty = true
+}
+
+/// Marks the open element as the place a tour tip points at.
+pub fn eb.App.tour_anchor(a: eb.App, mut u: gx.Ui, which: str) {
+    u.el(gx.div().absolute().inset0())
+    u.set_id(gx.id("tour:$which"))
+    u.end()
+}
+/// The checklist's first showing is written down, as Mattermost does.
+pub fn eb.App.init_onboarding(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.me.id.is_empty() || !a.config_is("EnableOnboardingFlow") { return }
+    let (shown, first) = checklist_state(a.prefs)
+    if shown && first { a.save(mut u, [(LIST, SHOW, "true"), (LIST, OPEN, "true"), (LEGACY, "hide", "true")]) }
+}
+
+priv fn eb.App.task_done(a: eb.App, t: Task) -> bool { a.prefs.is_(LIST, t.name(), FINISHED) }
+pub fn eb.App.render_checklist(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.config_is("EnableOnboardingFlow") || a.mobile() { return }
+    let (shown, _) = checklist_state(a.prefs)
+    if !shown { return }
+    let t = a.t
+    let open = a.prefs.is_(LIST, OPEN, "true")
+    let list = tasks(a.is_guest(), a.is_admin())
+    let left: u64 = 0
+    for x in list { if !a.task_done(x) { left += 1 } }
+    if open {
+        u.el(gx.div().absolute().inset0().bg(gx.BLACK.alpha(0.5)))
+        u.occlude()
+        u.on_down(.Onboarding(.Open(false)))
+        u.end()
+        u.el(gx.Style { shadow: gx.LIFT + 6, ..gx.div().absolute().left(15.0).bottom(56.0).w(352.0).py(24.0).rounded(8.0).bg(t.center_bg).text_color(t.center_text).text_size(14.0).line_height(20.0).border_1().border_color(t.fg(0.16)) })
+        u.occlude()
+        if left == 0 { a.checklist_done(mut u) } else { a.checklist_tasks(mut u, list) }
+        u.end()
+    }
+    u.el(gx.Style { shadow: gx.LIFT + 3, ..gx.div().absolute().left(15.0).bottom(15.0).size(36.0).rounded_full().flex().items_center().justify_center().pointer().bg(t.center_bg).border_1().border_color(t.fg(0.16)).text_color(t.fg(0.75)).hover_border(t.fg(0.24)).hover_shadow(gx.LIFT + 4) })
+    u.occlude()
+    u.on_click(.Onboarding(.Open(!open)))
+    u.icon(if open { "x" } else { "playlist-check" }, 20.0)
+    if !open && left > 0 { u.label(gx.div().absolute().left(22.0).bottom(22.0).w(20.0).h(16.0).rounded(12.0).bg(t.button_bg).text_color(t.button_text).text_size(11.0).line_height(16.0).bold().text_center(), "$left") }
+    u.end()
+}
+priv fn eb.App.checklist_tasks(a: eb.App, mut u: gx.Ui, list: [Task]) needs { eb.Io } {
+    let t = a.t
+    u.label(gx.div().px(24.0).heading().text_size(20.0).line_height(22.0).semibold().mb(14.0), a.tr("Let's get up and running."))
+    for x in list {
+        let done = a.task_done(x)
+        let k = gx.id(x.name())
+        let s = gx.hflex().items_start().px(20.0).py(8.0).gap(10.0).pointer().hover_bg(if u.press_id == k { t.button_bg.alpha(0.08) } else { t.fg(0.08) })
+        u.el(if done { s.text_color(t.online) } else { s })
+        u.set_id(k)
+        u.on_click(.Onboarding(.Run(x)))
+        u.art_sharp(gx.div(), x.art(), 24.0, 24.0, [])
+        let words = gx.div().flex_1().min_w0()
+        u.label(if done { words.line_through() } else { words }, a.tr(x.label()))
+        u.end()
+    }
+    u.el(gx.div().pt(12.0).px(24.0))
+    u.el(gx.div().pointer().text_size(12.0).bold().text_color(t.link).hover_underline())
+    u.on_click(.Onboarding(.Dismiss))
+    u.text(a.tr("No thanks, I’ll figure it out myself"))
+    u.end()
+    u.end()
+}
+priv fn eb.App.checklist_done(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex().items_center().pt(26.0).px(24.0).text_center())
+    u.art_sharp(gx.div(), "onboarding/checklist-done.svg", 218.0, 121.0, [])
+    u.label(gx.div().mb(10.0).heading().text_size(20.0).line_height(22.0).semibold(), a.tr("Well done. You’ve completed all of the tasks!"))
+    u.el(gx.div().mt(15.0).px(20.0).py(13.0).rounded(4.0).pointer().bg(t.button_bg).text_color(t.button_text).bold().hover_bg(eb.darker(t.button_bg, 0.1)))
+    u.on_click(.Onboarding(.Dismiss))
+    u.text(a.tr("Got it"))
+    u.end()
+    u.end()
+}
+
+/// What a step points at, as it stood in the last frame.
+priv fn eb.App.tour_target(a: eb.App, u: gx.Ui, step: Step) -> Option<(f32, f32, f32, f32)> {
+    match step {
+        .Channels => u.rect_of(gx.id("tour:channels"))
+        .CreateJoin | .Invite => {
+            if a.menu_is(.Plus) { if a.menu is .Some(m) { if u.rect_of(eb.overlay.menu_id(m)) is .Some(b) { if b.2 > 0.0 { return .Some(b) } } } }
+            u.rect_of(gx.id("tour:plus"))
+        }
+        .Send => { if u.rect_of(gx.id("tour:composer")) is .Some(b) { .Some((b.0, b.1 - 11.0, b.2, b.3 + 11.0)) } else { .None } }
+        .Customize => { if u.rect_of(gx.id("tour:account")) is .Some(b) { .Some((b.0 - 4.0, b.1 - 4.0, b.2 + 8.0, b.3 + 8.0)) } else { .None } }
+    }
+}
+/// Over everything, menus too: the tour points into one.
+pub fn eb.App.render_tour(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.config_is("EnableOnboardingFlow") || a.mobile() { return }
+    let .Some(now) = tour_at(a.prefs.get(LIST, Task.Tour.name()) ?? "", a.prefs.get(TOUR, a.me.id) ?? "", a.prefs.get(TOUR, AUTO) ?? "", a.is_guest()) else { return }
+    let (step, i, out) = now
+    let .Some(target) = a.tour_target(u, step) else {
+        // Its place is drawn in this very frame for the first time.
+        u.wake_in(100)
+        return
+    }
+    let (l, top, w0, h0) = target
+    if w0 <= 0.0 { return }
+    let r = l + w0
+    let b = top + h0
+    let t = a.t
+    u.layer(gx.Place { fixed: true, prio: 4 })
+    if !out {
+        let (x, y) = match step {
+            .Channels => (r - 24.0, top + 10.0)
+            .CreateJoin | .Invite => (r - 6.0, top - 6.0)
+            .Send => (l + 6.0, top + 17.0)
+            .Customize => (l - 6.0, b - 14.0)
+        }
+        u.el(gx.div().absolute().left(x - 4.0).top(y - 4.0).size(20.0).rounded_full().flex().items_center().justify_center().pointer().bg(t.online.alpha(0.32)))
+        u.occlude()
+        u.on_down(.Modals(.Held))
+        u.on_click(.Onboarding(.TourGo(i)))
+        u.leaf_el(gx.div().size(12.0).rounded_full().bg(t.online))
+        u.end()
+        u.end()
+        return
+    }
+    let w: f32 = if step == .Send { 384.0 } else { 352.0 }
+    let (side, x, y, arrow) = tip_place(step, target, w, u.width, u.height)
+    u.el(gx.div().relative().w(u.width).h(u.height))
+    u.occlude()
+    u.on_down(.Onboarding(.TourDismiss))
+    let dim = gx.div().absolute().bg(gx.BLACK.alpha(0.5))
+    u.leaf_el(dim.left(0.0).top(0.0).w(u.width).h(std.num.max(top, 0.0)))
+    u.leaf_el(dim.left(0.0).top(b).w(u.width).h(std.num.max(u.height - b, 0.0)))
+    u.leaf_el(dim.left(0.0).top(top).w(std.num.max(l, 0.0)).h(h0))
+    u.leaf_el(dim.left(r).top(top).w(std.num.max(u.width - r, 0.0)).h(h0))
+    let s = gx.div().absolute().left(x).w(w)
+    u.el(if side == .Above { s.bottom(y) } else { s.top(y) })
+    a.tour_tip(mut u, step, i, w)
+    let fill = eb.color_hex(t.button_bg)
+    match side {
+        .Right => u.art_sharp(gx.div().absolute().left(-11.0).top(arrow), "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 12 14\"><path d=\"M12 0 0 7l12 7z\" fill=\"$fill\"/></svg>", 12.0, 14.0, [])
+        .Above => u.art_sharp(gx.div().absolute().left(arrow).bottom(-11.0), "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 14 12\"><path d=\"M0 0h14L7 12z\" fill=\"$fill\"/></svg>", 14.0, 12.0, [])
+        .Below => u.art_sharp(gx.div().absolute().left(arrow).top(-11.0), "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 14 12\"><path d=\"M0 12h14L7 0z\" fill=\"$fill\"/></svg>", 14.0, 12.0, [])
+    }
+    u.end()
+    u.end()
+    u.end()
+}
+priv fn eb.App.channel_called(a: eb.App, name: str, or: str) -> str {
+    for c in a.channels.list { if c.name == name && c.team_id == a.team_id { return c.display_name.clone() } }
+    a.tr(or).to_owned()
+}
+priv fn eb.App.tour_tip(a: eb.App, mut u: gx.Ui, step: Step, i: u64, w: f32) needs { eb.Io } {
+    let t = a.t
+    let bg = t.button_bg
+    let fg = t.button_text
+    let count = steps(a.is_guest()).len()
+    u.el(gx.Style { shadow: gx.LIFT + 5, ..gx.vflex().w(w).pt(18.0).px(24.0).pb(24.0).rounded(4.0).bg(bg).text_color(fg).text_size(14.0).line_height(20.0).border_1().border_color(t.fg(0.16)) })
+    u.occlude()
+    u.on_down(.Modals(.Held))
+    u.el(gx.hflex())
+    u.label(gx.div().flex_1().semibold(), a.tr(match step {
+        .Channels => "Channels and direct messages"
+        .CreateJoin => "Create and join channels"
+        .Invite => "Invite people to the team"
+        .Send => "Send messages"
+        .Customize => "Customize your experience"
+    }))
+    u.icon_btn_in(gx.div().rounded(4.0).ml(12.0).mr(-8.0), "x", 32.0, fg.alpha(0.64), fg.alpha(0.08))
+    u.on_click(.Onboarding(.TourDismiss))
+    u.tip("Close")
+    u.end()
+    u.end()
+    let words: Vec<str> = match step {
+        .Channels => [
+            a.tr("Channels are where you can communicate with your team about a topic or project.").to_owned(),
+            a.fmt("We’ve also added the <b>{townSquare}</b> and <b>{offTopic}</b> channels for everyone on your team.", [("townSquare", a.channel_called("town-square", "Town Square")), ("offTopic", a.channel_called("off-topic", "Off-Topic"))]),
+            a.tr("<b>Direct messages</b> are for private conversations between individuals or small groups.").to_owned()
+        ]
+        .CreateJoin => [a.tr("Create new channels or browse available channels to see what your team is discussing. As you join channels, organize them into categories based on how you work.").to_owned()]
+        .Invite => [a.tr("Invite members of your organization or external guests to the team and start collaborating with them.").to_owned()]
+        .Send => [a.tr("Start collaborating with others by typing or selecting one of the messages below. You can also drag and drop attachments into the text field or upload them using the paperclip icon.").to_owned()]
+        .Customize => [a.tr("Set your availability, add a custom status, and access Settings and your Profile to configure your experience, including notification preferences and custom theme colors.").to_owned()]
+    }
+    u.el(gx.vflex().mt(6.0).gap(8.0))
+    for p in words {
+        u.el(gx.div())
+        u.bold_runs(p, 600)
+        u.end()
+    }
+    if step == .Send { a.ready_messages(mut u) }
+    u.end()
+    if step == .Channels || step == .Customize {
+        u.el(gx.div().mt(24.0).h(136.0))
+        if step == .Channels { u.art_sharp(gx.div().rounded(4.0), "onboarding/tour-channels.svg", w - 48.0, 136.0, []) } else { let _ = u.pic(gx.div().w(w - 48.0).h(136.0).rounded(4.0), "a:onboarding/tour-customize.png", 2) }
+        u.end()
+    }
+    u.el(gx.hflex().mt(24.0))
+    u.el(gx.hflex().gap(4.0))
+    for k in 0..count {
+        let dot = gx.div().size(12.0).rounded_full().flex().items_center().justify_center().pointer()
+        u.el(if k == i { dot.bg(fg.alpha(0.16)) } else { dot })
+        u.on_click(.Onboarding(.TourGo(k)))
+        u.leaf_el(gx.div().size(6.0).rounded_full().bg(if k == i { fg } else { fg.alpha(0.32) }))
+        u.end()
+    }
+    u.end()
+    u.el(gx.hflex().flex_1().justify_end().gap(8.0))
+    let button = gx.hflex().h(32.0).px(16.0).gap(4.0).rounded(4.0).pointer().text_size(12.0).line_height(18.0).semibold()
+    if i > 0 {
+        u.el(button.bg(fg.alpha(0.08)).text_color(fg).hover_bg(fg.alpha(0.12)))
+        u.on_click(.Onboarding(.TourGo(i - 1)))
+        u.icon("chevron-left", 14.0)
+        u.text(a.tr("Previous"))
+        u.end()
+    }
+    u.el(button.bg(fg).text_color(bg).hover_bg(fg.blend(bg.alpha(0.08))))
+    if i + 1 == count {
+        u.on_click(.Onboarding(.TourDone))
+        u.text(a.tr("Done"))
+    } else {
+        u.on_click(.Onboarding(.TourGo(i + 1)))
+        u.text(a.tr("Next"))
+        u.icon("chevron-right", 14.0)
+    }
+    u.end()
+    u.end()
+    u.end()
+    u.el(gx.hflex().mt(12.0).justify_end().flex_wrap().text_size(12.0).text_color(fg.alpha(0.9)))
+    u.text(a.tr("Seen this before? "))
+    u.el(gx.div().ml(3.0).pointer().semibold().text_color(fg).hover_underline())
+    u.on_click(.Onboarding(.TourSkip))
+    u.text(a.tr("Opt out of these tips."))
+    u.end()
+    u.end()
+    u.end()
+}
+/// Ready words for the message box: the emoji before them, the label, what goes to the box.
+priv fn eb.App.ready_messages(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let fg = a.t.button_text
+    let mate: Option<str> = .None
+    if a.channels.get(a.channel_id) is .Some(c) { mate = a.dm_user(c) }
+    let chips: Vec<(str, str, str)> = []
+    if mate is .Some(id) {
+        if id == a.me.id {
+            for s in ["Note to self...", "Tomorrow I should..."] { chips.push(("", a.tr(s).to_owned(), a.tr(s).to_owned())) }
+        } else {
+            let name = if a.users.get(id) is .Some(x) { x.username.clone() } else { "" }
+            chips.push(("wave", "${a.tr("Hey")} @$name", a.fmt(":wave: Hey @{username}", [("username", name)])))
+            chips.push(("v", a.tr("Oh hello").to_owned(), a.tr(":v: Oh hello").to_owned()))
+        }
+    } else {
+        chips.push(("wave", a.tr("Hi team!").to_owned(), a.tr(":wave: Hi team!").to_owned()))
+        chips.push(("raised_hands", a.tr("Excited to be here!").to_owned(), a.tr(":raised_hands: Excited to be here!").to_owned()))
+        chips.push(("smile", a.tr("Hey everyone!").to_owned(), a.tr(":smile: Hey everyone!").to_owned()))
+    }
+    chips.push(("", a.tr("Custom message...").to_owned(), ""))
+    u.el(gx.hflex().flex_wrap())
+    for c in chips {
+        u.el(gx.hflex().mr(8.0).mb(8.0).h(32.0).px(12.0).gap(11.0).rounded(16.0).pointer().bg(fg.alpha(0.08)).hover_bg(fg.alpha(0.16)).bold())
+        u.on_click(.Onboarding(.Ready(c.2.clone())))
+        if !c.0.is_empty() { a.emoji_el(mut u, c.0, 16.0) }
+        u.text(c.1)
+        u.end()
+    }
+    u.end()
+}
+
+fn prefs_of(list: [(str, str, str)]) -> eb.Prefs {
+    let p = eb.Prefs {}
+    for x in list { p.map.insert(eb.pref_key(x.0, x.1), x.2.clone()) }
+    p
+}
+test "the checklist shows as Mattermost decides it" {
+    assert checklist_state(prefs_of([])) == (true, true)
+    assert checklist_state(prefs_of([(LIST, SHOW, "true"), (LIST, OPEN, "false")])) == (true, false)
+    assert checklist_state(prefs_of([(LIST, SHOW, "false")])) == (false, false)
+    assert checklist_state(prefs_of([(LEGACY, "hide", "true")])) == (false, false)
+    assert checklist_state(prefs_of([(LEGACY, "hide", "false")])) == (true, true)
+    assert checklist_state(prefs_of([(LEGACY, "skip", "true"), (LEGACY, "hide", "false")])) == (false, false)
+}
+test "the tour's step" {
+    assert tour_at("999", "0", "1", false).is_none() && tour_at("1", "999", "1", false).is_none() && tour_at("1", "x", "1", false).is_none()
+    let .Some(x) = tour_at("1", "3", "1", false) else { assert false; return }
+    assert x.0 == .Send && x.1 == 3 && x.2
+    let .Some(y) = tour_at("1", "0", "0", true) else { assert false; return }
+    assert y.0 == .Send && !y.2
+}
+test "a tip stays in the window" {
+    let (side, x, _, at) = tip_place(.Customize, (1180.0, 4.0, 28.0, 28.0), 352.0, 1280.0, 800.0)
+    assert side == .Below && x == 920.0 && at == 268.0
+    let (_, x2, y2, _) = tip_place(.Send, (320.0, 700.0, 900.0, 90.0), 384.0, 1280.0, 800.0)
+    assert x2 == 329.0 && y2 == 104.0
+}

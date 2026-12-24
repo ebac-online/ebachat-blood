@@ -1,0 +1,344 @@
+/// Starting up: the saved session, what the server knows about us, the first team.
+/// Ported from `bootstrap` in `src/chat.rs`.
+namespace eb.boot
+
+pub struct State {
+    /// How many of the first answers are still on their way.
+    left: u64 = 0
+    teams: Vec<eb.Team> = []
+    unread: Vec<(str, i64, i64)> = []
+    prefs: Vec<eb.Pref> = []
+    config: Map<str, str> = Map.new<str, str>()
+    emoji_page: u64 = 0
+    emoji_new: bool = false
+}
+
+pub enum Msg {
+    Me
+    Teams
+    Unreads
+    Prefs
+    Config
+    License
+    Emoji
+    SaveSession
+    Saved
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Me => {
+            if !r.ok { a.fail(mut u, r); return }
+            if r.root() is .Some(n) { a.me = eb.User.read(n) }
+            a.arrived(mut u)
+        }
+        .Teams => {
+            if !r.ok { a.fail(mut u, r); return }
+            a.s.boot.teams = read_teams(r)
+            a.arrived(mut u)
+        }
+        .Unreads => {
+            a.s.boot.unread = read_unreads(r)
+            a.arrived(mut u)
+        }
+        .Prefs => {
+            a.s.boot.prefs = read_prefs(r)
+            a.arrived(mut u)
+        }
+        .Config => {
+            if r.root() is .Some(n) { a.s.boot.config = read_config(n) }
+            a.arrived(mut u)
+        }
+        .License => {
+            if r.root() is .Some(n) { a.prefs.server.insert("IsLicensed", eb.js.s(n, "IsLicensed")) }
+        }
+        .Emoji => {
+            let got: u64 = 0
+            if r.root() is .Some(n) {
+                if n.is_array() {
+                    let it = n.elems()
+                    while it.next(n) is .Some(e) {
+                        got += 1
+                        let name = eb.js.s(e, "name")
+                        let id = eb.js.s(e, "id")
+                        if name.is_empty() || id.is_empty() { continue }
+                        if (a.custom_emoji.get_cloned_str(name) ?? "") != id { a.s.boot.emoji_new = true }
+                        a.custom_emoji.insert(name, id)
+                    }
+                }
+            }
+            if got == 200 {
+                a.s.boot.emoji_page += 1
+                a.ask_emoji()
+            } else if a.s.boot.emoji_new {
+                a.invalidate_posts(mut u)
+                a.save_start_soon()
+            }
+        }
+        .SaveSession => {
+            if a.save_session_at != 0 { a.save_session_at = 0; a.save_session() }
+        }
+        .Saved => {}
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn read_teams(r: eb.Reply) -> Vec<eb.Team> {
+    let out: Vec<eb.Team> = []
+    if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { out.push(eb.Team.read(e)) } } }
+    out
+}
+/// (team, unread, mentions), threads counted in.
+pub fn read_unreads(r: eb.Reply) -> Vec<(str, i64, i64)> {
+    let out: Vec<(str, i64, i64)> = []
+    if r.root() is .Some(n) {
+        if n.is_array() {
+            let it = n.elems()
+            while it.next(n) is .Some(e) {
+                out.push((eb.js.s(e, "team_id"), eb.js.i(e, "msg_count_root") + eb.js.i(e, "thread_count"),
+                    eb.js.i(e, "mention_count_root") + eb.js.i(e, "thread_mention_count")))
+            }
+        }
+    }
+    out
+}
+pub fn read_prefs(r: eb.Reply) -> Vec<eb.Pref> { if r.root() is .Some(n) { prefs_in(n) } else { [] } }
+pub fn prefs_in(n: std.json.DocNode) -> Vec<eb.Pref> {
+    let out: Vec<eb.Pref> = []
+    if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { out.push(eb.Pref.read(e)) } }
+    out
+}
+priv fn read_config(n: std.json.DocNode) -> Map<str, str> {
+    let out = Map.new<str, str>()
+    if n.is_object() {
+        let it = n.fields()
+        while it.next(n) is .Some(e) { if e.value.as_str() is .Some(s) { out.insert(e.key_str(), s) } }
+    }
+    out
+}
+
+priv fn eb.App.ask_emoji(mut a: eb.App) needs { eb.Io } { a.get_or("/emoji?page=${a.s.boot.emoji_page}&per_page=200&sort=name", .Boot(.Emoji)) }
+
+/// Signs in with the session at hand: shows what the last run left on disk, then asks the server.
+pub fn eb.App.start(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.net.base = a.session.server.clone()
+    a.net.token = a.session.token.clone()
+    a.signed_in = true
+    a.ready = false
+    eb.native.Sys.home(eb.host_of(a.session.server))
+    a.t = if a.session.theme.is_empty() { eb.Palette.preset("Denim") } else { eb.Palette.from_json(a.session.theme) }
+    if a.session.locale != a.lang.code && !a.session.locale.is_empty() { a.lang = eb.Lang.load(a.session.locale) }
+    let (h, p) = eb.posts.capped_history(a.session.history, a.session.hist_pos)
+    a.history = h
+    a.hist_pos = p
+    if !a.session.team_id.is_empty() {
+        a.team_id = a.session.team_id.clone()
+        a.restore_start(mut u)
+        let ch = a.session.channel_id.clone()
+        if a.channels.has(ch) { a.open_channel(mut u, ch) } else if !ch.is_empty() { a.load_posts(mut u, ch, false) }
+        let none = a.channel_id.is_empty()
+        a.load_sidebar(mut u, none)
+        a.load_threads(mut u)
+    }
+    a.s.boot.left = 5
+    a.get_or("/users/me", .Boot(.Me))
+    a.get_or("/users/me/teams", .Boot(.Teams))
+    a.get_or("/users/me/teams/unread?include_collapsed_threads=true", .Boot(.Unreads))
+    a.get_or("/users/me/preferences", .Boot(.Prefs))
+    a.get_or("/config/client?format=old", .Boot(.Config))
+    u.dirty = true
+}
+
+/// One of the first five answers has come; with the last of them the app is up.
+priv fn eb.App.arrived(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.s.boot.left > 0 { a.s.boot.left -= 1 }
+    if a.s.boot.left > 0 { return }
+    a.put_user(mut u, a.me.clone())
+    if a.session.user_id != a.me.id {
+        a.session.user_id = a.me.id.clone()
+        a.save_session()
+    }
+    a.apply_locale(mut u)
+    a.apply_mention_keys(mut u)
+    a.apply_user_timezone()
+    a.sync_automatic_timezone(mut u)
+    a.teams = std.mem.take(mut a.s.boot.teams)
+    a.sort_teams(mut u)
+    a.team_unread.clear()
+    for x in a.s.boot.unread { a.team_unread.insert(x.0.clone(), (x.1, x.2)) }
+    a.add_fake_teams(mut u)
+    a.teams_changed(mut u)
+    let looks = false
+    for k in ["TeammateNameDisplay", "EnableJoinLeaveMessageByDefault", "HideGuestTags", "HasImageProxy"] {
+        if (a.s.boot.config.get_cloned_str(k) ?? "") != a.prefs.cfg(k) { looks = true }
+    }
+    a.prefs.server = std.mem.take(mut a.s.boot.config)
+    a.push_enabled = a.prefs.cfg("SendPushNotifications") == "true"
+    a.get_or("/license/client?format=old", .Boot(.License))
+    let p = std.mem.take(mut a.s.boot.prefs)
+    a.apply_prefs(mut u, p)
+    a.init_onboarding(mut u)
+    if looks { a.invalidate_posts(mut u) }
+    a.ensure_users([a.me.id.clone()])
+    // Asked before we knew who we are, our status came as anybody's: "Your status is set to…" waits for it.
+    if !a.s.users.status_prompted { a.ask_statuses([a.me.id.clone()]) }
+    a.save_start_soon()
+    a.s.boot.emoji_page = 0
+    a.ask_emoji()
+    let team = ""
+    for t in a.teams { if t.id == a.session.team_id { team = t.id.clone() } }
+    if team.is_empty() && !a.teams.is_empty() { team = a.teams[0].id.clone() }
+    if team.is_empty() {
+        a.ready = true
+        a.open_no_team(mut u)
+    } else if team == a.team_id {
+        a.load_team_unreads(mut u)
+        if a.drafts_wanted { a.load_drafts(mut u) }
+    } else { a.switch_team(mut u, team) }
+    a.ws_start(a.now)
+    a.later(60000, .Users(.Poll))
+    u.dirty = true
+}
+
+/// The window is going away for good.
+pub fn eb.App.close_window(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.signed_in && a.hides_to_tray() {
+        a.hide_window(u)
+        return
+    }
+    if a.signed_in { a.commit_drafts_on_exit(mut u) }
+    a.save_session()
+    a.quit = true
+}
+/// "Exit" of the tray's menu: every window goes, whatever closing does.
+pub fn eb.App.exit_app(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.signed_in { a.commit_drafts_on_exit(mut u) }
+    a.save_session()
+    a.tell_popouts("quit")
+    a.quit = true
+}
+
+// ---- Preferences --------------------------------------------------------------------------------
+
+pub fn eb.App.apply_prefs(mut a: eb.App, mut u: gx.Ui, list: [eb.Pref]) needs { eb.Io } {
+    let look = false
+    let saved: Vec<str> = []
+    for p in list {
+        let k = eb.pref_key(p.category, p.name)
+        if a.prefs.map.get_view_str(k) is .Some(old) { if old == p.value { continue } }
+        if p.category == "display_settings" || p.category == "advanced_settings" { look = true }
+        if p.category == "flagged_post" { saved.push(p.name.clone()) }
+        a.prefs.map.insert(k, p.value.clone())
+    }
+    for id in saved {
+        let on = a.prefs.saved(id)
+        a.results_follow(mut u, "\u{0}saved", id, on)
+    }
+    a.apply_theme(mut u)
+    a.sort_teams(mut u)
+    if look { a.invalidate_posts(mut u) } else { a.remeasure_posts(mut u, saved) }
+    u.dirty = true
+}
+pub fn eb.App.apply_theme(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let json = a.prefs.theme(a.team_id) ?? eb.theme_json(a.prefs.default_theme())
+    if json != a.session.theme {
+        a.session.theme = json.clone()
+        a.save_session()
+    }
+    let t = eb.Palette.from_json(json)
+    if t != a.t {
+        a.t = t
+        a.invalidate_posts(mut u)
+    }
+}
+/// Everything shown is worked out again.
+pub fn eb.App.invalidate_posts(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    for i in 0..a.posts.list.len() { a.posts.list[i].rev += 1 }
+    u.md_forget()
+    a.refresh_lists(mut u)
+    u.dirty = true
+}
+/// Sets a preference here and on the server.
+pub fn eb.App.set_pref(mut a: eb.App, mut u: gx.Ui, cat: str, name: str, value: str) needs { eb.Io } {
+    a.set_prefs(mut u, [eb.Pref { category: cat.clone(), name: name.clone(), value: value.clone() }])
+}
+pub fn eb.App.set_prefs(mut a: eb.App, mut u: gx.Ui, list: [eb.Pref]) needs { eb.Io } {
+    a.apply_prefs(mut u, list)
+    a.put_again("/users/me/preferences", prefs_json(a.me.id, list), .None)
+}
+pub fn eb.App.delete_pref(mut a: eb.App, cat: str, name: str) needs { eb.Io } {
+    let _ = a.prefs.map.remove(eb.pref_key(cat, name))
+    a.post("/users/me/preferences/delete", prefs_json(a.me.id, [eb.Pref { category: cat.clone(), name: name.clone() }]), .None)
+}
+priv fn prefs_json(me: str, list: [eb.Pref]) -> str {
+    let w = eb.js.W.new()
+    w.open_list()
+    for p in list {
+        w.open()
+        w.str("user_id", me)
+        w.str("category", p.category)
+        w.str("name", p.name)
+        w.str("value", p.value)
+        w.close()
+    }
+    w.close_list()
+    std.text.from_utf8_lossy(w.b.view_of())
+}
+pub fn eb.App.apply_locale(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let code = if a.me.locale.is_empty() { "en" } else { a.me.locale.clone() }
+    if a.lang.code != code {
+        a.lang = eb.Lang.load(code)
+        a.invalidate_posts(mut u)
+    }
+    if a.me.locale.is_empty() { return }
+    if a.session.locale != a.me.locale {
+        a.session.locale = a.me.locale.clone()
+        a.save_session()
+    }
+}
+/// The words a search for our mentions looks for.
+pub fn eb.App.mention_search_keys(a: eb.App) -> Vec<str> {
+    let keys: Vec<str> = []
+    for k in a.me.np("mention_keys").split(",") {
+        let w = k.trim()
+        if !w.is_empty() && w != "@channel" && w != "@all" && w != "@here" { keys.push(w) }
+    }
+    if a.me.np("first_name") == "true" && !a.me.first_name.is_empty() { keys.push(a.me.first_name.clone()) }
+    let me = "@${a.me.username}"
+    if !keys.contains(me) { keys.push(me) }
+    keys
+}
+/// The words that light up in messages.
+pub fn eb.App.apply_mention_keys(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let words: Vec<(str, bool)> = []
+    let at: Vec<str> = []
+    for k in a.me.np("mention_keys").split(",") {
+        let w = k.trim()
+        if w.is_empty() { continue }
+        if w.starts_with("@") { at.push(eb.lower(w[1..w.len()].clone())) } else { words.push((w, false)) }
+    }
+    if a.me.np("first_name") == "true" && !a.me.first_name.is_empty() { words.push((a.me.first_name.clone(), true)) }
+    if a.me.np("channel") == "true" { for w in ["channel", "all", "here"] { at.push(w.clone()) } }
+    words.sort_by { x, y => eb.count(y.0).cmp(eb.count(x.0)) }
+    if a.mention_words == words && a.at_keys == at { return }
+    a.mention_words = words
+    a.at_keys = at
+    a.invalidate_posts(mut u)
+}
+pub fn eb.App.apply_channel_names(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let names = Map.new<str, str>()
+    let same = true
+    for c in a.channels.list {
+        if c.kind != "O" && c.kind != "P" { continue }
+        let k = eb.lower(c.name)
+        if (a.channel_names.get_cloned_str(k) ?? "") != c.display_name { same = false }
+        names.insert(k, c.display_name.clone())
+    }
+    if same && names.len() == a.channel_names.len() { return }
+    a.channel_names = names
+    a.invalidate_posts(mut u)
+}
+pub fn eb.App.apply_user_timezone(mut a: eb.App) {
+    a.zone = if (a.me.timezone.get_cloned_str("useAutomaticTimezone") ?? "") == "false" { a.me.timezone.get_cloned_str("manualTimezone") ?? "" } else { "" }
+}

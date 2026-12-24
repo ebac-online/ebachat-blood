@@ -1,0 +1,350 @@
+/// A channel's own notification settings. Ported from `src/chat/channel_notify.rs`.
+namespace eb.channel_notify
+
+const SOUNDS: [str; 6] = ["Bing", "Crackle", "Down", "Hello", "Ripple", "Upstairs"]
+
+/// What only this module keeps.
+pub struct State {
+    channel: str = ""
+    form: Form = Form {}
+    sounds_open: bool = false
+    error: str = ""
+}
+
+pub enum Msg {
+    None
+    /// A property of the form and its new value.
+    Set(str, str)
+    /// "Use the same notification settings as desktop".
+    Same(bool)
+    Sounds
+    Sound(str)
+    /// "Reset to default": the desktop's part, or (true) the mobile's.
+    Reset(bool)
+    Save
+    /// The server's answer for a channel and what was sent for it.
+    Saved(str, Vec<(str, str)>)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    let user = a.me.notify_props.clone()
+    match m {
+        .None => {}
+        .Set(k, v) => a.s.channel_notify.form.set(k, v)
+        .Same(same) => a.s.channel_notify.form.same_as_desktop(same)
+        .Sounds => if a.s.channel_notify.form.get("desktop_sound") == "on" { a.s.channel_notify.sounds_open = !a.s.channel_notify.sounds_open }
+        .Sound(s) => {
+            a.play_sound(s)
+            a.s.channel_notify.form.set("desktop_notification_sound", s)
+            a.s.channel_notify.sounds_open = false
+        }
+        .Reset(mobile) => if mobile { a.s.channel_notify.form.reset_mobile(user) } else { a.s.channel_notify.form.reset_desktop(user) }
+        .Save => {
+            let ch = a.s.channel_notify.channel.clone()
+            let props = a.s.channel_notify.form.to_save(user)
+            let w = eb.js.obj()
+            for p in props { w.str(p.0, p.1) }
+            a.put_or("/channels/$ch/members/me/notify_props", w.done(), .ChannelNotify(.Saved(ch.clone(), props)))
+        }
+        .Saved(ch, props) => {
+            if r.status == 401 { a.fail(mut u, r); return }
+            if !r.ok { a.s.channel_notify.error = r.words(); return }
+            if a.members.find(ch) is .Some(i) { for p in props { a.members.list[i].notify_props.insert(p.0.clone(), p.1.clone()) } }
+            a.close_modal(mut u)
+            a.load_sidebar(mut u, false)
+        }
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- The form -----------------------------------------------------------------------------------
+
+/// What the dialog shows: the channel's own settings, where it has none the account's.
+struct Form {
+    p: Map<str, str> = Map.new<str, str>()
+    own_mobile: bool = false
+}
+/// A property that says something.
+priv fn said(p: Map<str, str>, k: str) -> Option<str> {
+    let v = p.get_cloned_str(k) ?? ""
+    if v.is_empty() { .None } else { .Some(v) }
+}
+priv fn or_user(fallback: str, own: Option<str>, user: Option<str>) -> str {
+    if own is .Some(c) { if c != "default" || user.is_none() { return c.clone() } }
+    if user is .Some(v) { v.clone() } else { fallback.clone() }
+}
+priv fn sound_switch(user: Map<str, str>) -> str { if (said(user, "desktop_sound") ?? "") == "false" { "off" } else { "on" } }
+
+priv fn Form.get(f: Form, k: str) -> str { f.p.get_cloned_str(k) ?? "" }
+priv fn Form.set(mut f: Form, k: str, v: str) { f.p.insert(k.clone(), v.clone()) }
+priv fn Form.open(user: Map<str, str>, member: Map<str, str>) -> Form {
+    let f = Form {}
+    for k in ["desktop", "desktop_threads", "push", "push_threads"] { f.set(k, or_user("all", said(member, k), said(user, k))) }
+    let muted = said(member, "mark_unread") ?? "all"
+    f.set("mark_unread", muted)
+    let ignore = said(member, "ignore_channel_mentions") ?? "default"
+    f.set("ignore_channel_mentions", if ignore != "default" { ignore } else if muted == "mention" || (said(user, "channel") ?? "") == "false" { "on" } else { "off" })
+    f.set("desktop_sound", or_user("on", said(member, "desktop_sound"), .Some(sound_switch(user))))
+    f.set("desktop_notification_sound", or_user("Bing", said(member, "desktop_notification_sound"), said(user, "desktop_notification_sound")))
+    f.set("channel_auto_follow_threads", said(member, "channel_auto_follow_threads") ?? "off")
+    f.own_mobile = f.mobile_differs()
+    f
+}
+priv fn Form.mobile_differs(f: Form) -> bool {
+    let push = f.get("push")
+    (push != "default" && push != f.get("desktop")) || f.get("desktop_threads") != f.get("push_threads")
+}
+priv fn Form.same_as_desktop(mut f: Form, same: bool) {
+    if same {
+        f.set("push", f.get("desktop"))
+        f.set("push_threads", f.get("desktop_threads"))
+    }
+    f.own_mobile = !same
+}
+priv fn Form.reset_desktop(mut f: Form, user: Map<str, str>) {
+    f.set("desktop", said(user, "desktop") ?? "")
+    f.set("desktop_threads", said(user, "desktop_threads") ?? "all")
+    f.set("desktop_sound", sound_switch(user))
+    f.set("desktop_notification_sound", said(user, "desktop_notification_sound") ?? "Bing")
+    f.own_mobile = f.mobile_differs()
+}
+priv fn Form.reset_mobile(mut f: Form, user: Map<str, str>) {
+    f.set("push", said(user, "push") ?? "")
+    f.set("push_threads", said(user, "push_threads") ?? "all")
+    f.own_mobile = f.mobile_differs()
+}
+priv fn Form.desktop_is_default(f: Form, user: Map<str, str>) -> bool {
+    said(user, "desktop") is .Some(d) && d == f.get("desktop") && (said(user, "desktop_threads") ?? "all") == f.get("desktop_threads")
+        && sound_switch(user) == f.get("desktop_sound") && (said(user, "desktop_notification_sound") ?? "Bing") == f.get("desktop_notification_sound")
+}
+priv fn Form.mobile_is_default(f: Form, user: Map<str, str>) -> bool {
+    said(user, "push") is .Some(p) && p == f.get("push") && (said(user, "push_threads") ?? "all") == f.get("push_threads")
+}
+/// `mine` as the server keeps it: "default" where it is what the account has (`unset`: what an
+/// account that never chose has).
+priv fn as_default(mine: str, user: Option<str>, unset: str) -> str {
+    if mine == (user ?? unset.clone()) || (user.is_none() && mine == "default") { "default" } else { mine.clone() }
+}
+priv fn Form.to_save(f: Form, user: Map<str, str>) -> Vec<(str, str)> {
+    let desktop = as_default(f.get("desktop"), said(user, "desktop"), "default")
+    let threads = as_default(f.get("desktop_threads"), said(user, "desktop_threads"), "mention")
+    let out: Vec<(str, str)> = []
+    for k in ["mark_unread", "ignore_channel_mentions", "channel_auto_follow_threads"] { out.push((k.clone(), f.get(k))) }
+    out.push(("desktop", desktop.clone()))
+    out.push(("desktop_threads", threads.clone()))
+    out.push(("desktop_sound", as_default(f.get("desktop_sound"), .Some(sound_switch(user)), "")))
+    out.push(("desktop_notification_sound", as_default(f.get("desktop_notification_sound"), said(user, "desktop_notification_sound"), "Bing")))
+    let push: Option<str> = .Some(as_default(f.get("push"), said(user, "push"), "default"))
+    let push_threads: Option<str> = .Some(as_default(f.get("push_threads"), said(user, "push_threads"), "mention"))
+    if !f.own_mobile {
+        // Mobile follows desktop: where that is the account's own, the account's level itself.
+        push = if desktop == "default" { said(user, "desktop") } else { .Some(desktop) }
+        push_threads = if threads == "default" { said(user, "desktop_threads") } else { .Some(threads) }
+    }
+    if push is .Some(v) { out.push(("push", v)) }
+    if push_threads is .Some(v) { out.push(("push_threads", v)) }
+    out
+}
+
+pub fn eb.App.open_channel_notify(mut a: eb.App, mut u: gx.Ui, channel: str) needs { eb.Io } {
+    let own = if a.members.get(channel) is .Some(m) { m.notify_props.clone() } else { Map.new<str, str>() }
+    a.s.channel_notify = State { channel: channel.clone(), form: Form.open(a.me.notify_props, own) }
+    a.menu = .None
+    a.modal = .ChannelNotify
+    u.dirty = true
+}
+
+// ---- The dialog ---------------------------------------------------------------------------------
+
+pub fn eb.App.render_channel_notify(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let f = a.s.channel_notify.form
+    let user = a.me.notify_props
+    a.modal_head(mut u, 600.0)
+    u.el(gx.hflex().gap(8.0))
+    u.label(gx.div(), a.tr("Notification Preferences"))
+    u.leaf_el(gx.div().w(1.0).h(16.0).bg(t.fg(0.16)))
+    let name = if a.channels.get(a.s.channel_notify.channel) is .Some(c) { a.chan_name(c) } else { "" }
+    u.label(gx.div().min_w0().truncate().font_weight(400).text_size(12.0).text_color(t.fg(0.56)), name)
+    u.end()
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().pt(12.0))
+
+    a.notify_section(mut u, "Mute or ignore", "", .None)
+    let muted = f.get("mark_unread") == "mention"
+    a.notify_check(mut u, muted, "Mute channel", "Turns off notifications for this channel. You’ll still see badges if you’re mentioned.", .Set("mark_unread", if muted { "all" } else { "mention" }))
+    a.notify_switch_check(mut u, "ignore_channel_mentions", "Ignore mentions for @channel, @here and @all", "When enabled, @channel, @here and @all will not trigger mentions or mention notifications in this channel")
+    u.end()
+    u.end()
+
+    if muted {
+        u.el(gx.hflex().mt(24.0).items_start().gap(12.0).p(14.0).rounded(4.0).bg(t.button_bg.alpha(0.08)).border_1().border_color(t.button_bg.alpha(0.24)))
+        u.icon_in(gx.div().text_color(t.button_bg), "bell-off", 24.0)
+        u.el(gx.vflex().gap(4.0).text_size(14.0))
+        u.label(gx.div().semibold(), a.tr("This channel is muted"))
+        u.label(gx.div(), a.tr("All other notification preferences for this channel are disabled"))
+        u.end()
+        u.end()
+    } else {
+        a.notify_divider(mut u)
+        a.notify_section(mut u, "Desktop Notifications", "", if f.desktop_is_default(user) { .None } else { .Reset(false) })
+        a.notify_levels(mut u, "desktop")
+        if f.get("desktop") != "none" { a.notify_sounds(mut u) }
+        u.end()
+        u.end()
+        a.notify_divider(mut u)
+        a.notify_section(mut u, "Mobile Notifications", "", if f.mobile_is_default(user) { .None } else { .Reset(true) })
+        a.notify_check(mut u, !f.own_mobile, "Use the same notification settings as desktop", "", .Same(f.own_mobile))
+        if f.own_mobile { a.notify_levels(mut u, "push") }
+        u.end()
+        u.end()
+    }
+    a.notify_divider(mut u)
+    a.notify_section(mut u, "Follow all threads in this channel", "When enabled, all new replies in this channel will be automatically followed and will appear in your Threads view.", .None)
+    a.notify_switch_check(mut u, "channel_auto_follow_threads", "Automatically follow threads in this channel", "")
+    u.end()
+    u.end()
+    u.end()
+
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).border_t(1.0).border_color(t.fg(0.12)))
+    u.label(gx.div().flex_1().text_size(14.0).text_color(t.error), a.s.channel_notify.error)
+    a.button(mut u, .Plain, a.tr("Cancel"), .Modals(.Close))
+    a.button(mut u, .Primary, a.tr("Save"), .ChannelNotify(.Save))
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.notify_divider(a: eb.App, mut u: gx.Ui) { u.leaf_el(gx.div().my(24.0).h(1.0).bg(a.t.fg(0.12))) }
+/// Opens a part of the dialog: its name, what it is about, "Reset to default" and then its fields.
+/// The caller ends it twice.
+priv fn eb.App.notify_section(a: eb.App, mut u: gx.Ui, title: str, about: str, move reset: Msg) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex())
+    u.el(gx.hflex().items_start().gap(8.0))
+    u.el(gx.vflex().flex_1().min_w0().gap(8.0))
+    u.label(gx.div().heading().text_size(16.0).semibold().line_height(24.0), a.tr(title))
+    if !about.is_empty() { u.label(gx.div().text_size(12.0).line_height(16.0).text_color(t.fg(0.64)), a.tr(about)) }
+    u.end()
+    if !(reset is .None) {
+        u.el(gx.hflex().shrink0().gap(4.0).px(8.0).py(5.0).rounded(4.0).pointer().text_size(12.0).semibold().text_color(t.button_bg).hover_bg(t.button_bg.alpha(0.08)))
+        u.on_click(.ChannelNotify(move reset))
+        u.icon("refresh-cw", 12.0)
+        u.label(gx.div(), a.tr("Reset to default"))
+        u.end()
+    }
+    u.end()
+    u.el(gx.vflex().mt(24.0).gap(24.0))
+}
+priv fn eb.App.notify_check(a: eb.App, mut u: gx.Ui, on: bool, label: str, about: str, move m: Msg) needs { eb.Io } {
+    u.el(gx.vflex().gap(12.0))
+    u.el(gx.hflex().gap(8.0).pointer())
+    u.on_click(.ChannelNotify(move m))
+    u.control(false, on)
+    u.label(gx.div().text_size(14.0).line_height(20.0), a.tr(label))
+    u.end()
+    if !about.is_empty() { u.label(gx.div().text_size(12.0).line_height(16.0).text_color(a.t.fg(0.64)), a.tr(about)) }
+    u.end()
+}
+/// A check box of a property that is "on" or "off".
+priv fn eb.App.notify_switch_check(a: eb.App, mut u: gx.Ui, k: str, label: str, about: str) needs { eb.Io } {
+    let on = a.s.channel_notify.form.get(k) == "on"
+    a.notify_check(mut u, on, label, about, .Set(k.clone(), if on { "off" } else { "on" }))
+}
+priv fn eb.App.notify_caption(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } { u.label(gx.div().mb(8.0).text_size(14.0).semibold().line_height(20.0), a.tr(s)) }
+/// What to tell about on the "desktop" or by "push", the account's own choice marked.
+priv fn eb.App.notify_levels(a: eb.App, mut u: gx.Ui, k: str) needs { eb.Io } {
+    let f = a.s.channel_notify.form
+    let level = f.get(k)
+    let account = a.me.np(k)
+    u.el(gx.vflex().w_full())
+    a.notify_caption(mut u, "Notify me about…")
+    u.el(gx.vflex().gap(16.0))
+    for (v, text) in [("all", "All new messages {optionalDefault}"), ("mention", "Mentions, direct messages, and keywords only {optionalDefault}"), ("none", "Nothing {optionalDefault}")] {
+        u.el(gx.hflex().gap(8.0).pointer())
+        u.on_click(.ChannelNotify(.Set(k.clone(), v.clone())))
+        u.control(true, level == v)
+        let mark = if v == account { a.tr("(default)").to_owned() } else { "" }
+        u.label(gx.div().text_size(14.0).line_height(20.0), a.fmt(text, [("optionalDefault", mark)]).trim())
+        u.end()
+    }
+    u.end()
+    u.end()
+    if level != "mention" { return }
+    let on = f.get("${k}_threads") == "all"
+    u.el(gx.vflex())
+    a.notify_caption(mut u, "Thread reply notifications")
+    a.notify_check(mut u, on, "Notify me about replies to threads I’m following", "", .Set("${k}_threads", if on { "mention" } else { "all" }))
+    u.end()
+}
+priv fn eb.App.notify_sounds(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let f = a.s.channel_notify.form
+    let on = f.get("desktop_sound") == "on"
+    let current = f.get("desktop_notification_sound")
+    let known = false
+    for s in SOUNDS { known = known || s == current }
+    u.el(gx.vflex())
+    a.notify_caption(mut u, "Sounds")
+    u.el(gx.hflex().gap(16.0))
+    a.notify_switch_check(mut u, "desktop_sound", "Message notification sounds", "")
+    u.el(gx.div().relative())
+    let s = gx.hflex().w(240.0).h(36.0).px(12.0).rounded(4.0).border_1().border_color(t.fg(0.2)).text_size(14.0)
+    u.el(if on { s.pointer() } else { s.opacity(0.5) })
+    u.on_click(.ChannelNotify(.Sounds))
+    if known { u.label(gx.div().flex_1(), a.tr(current)) } else { u.label(gx.div().flex_1().text_color(t.fg(0.64)), a.tr("Select a sound")) }
+    u.icon_in(gx.div().text_color(t.fg(0.64)), "chevron-down", 16.0)
+    u.end()
+    if a.s.channel_notify.sounds_open {
+        u.layer(gx.Place { dy: 40.0, prio: 1 })
+        u.el(gx.vflex().w(240.0).py(4.0).rounded(4.0).bg(t.center_bg).border_1().border_color(t.fg(0.16)).shadow_lg())
+        u.occlude()
+        for s in SOUNDS {
+            let row = gx.hflex().h(32.0).px(12.0).pointer().text_size(14.0).hover_bg(t.fg(0.08))
+            u.el(if s == current { row.bg(t.button_bg.alpha(0.08)) } else { row })
+            u.on_click(.ChannelNotify(.Sound(s.clone())))
+            u.text(a.tr(s))
+            u.end()
+        }
+        u.end()
+        u.end()
+    }
+    u.end()
+    u.end()
+    u.end()
+}
+
+priv fn props(list: [(str, str)]) -> Map<str, str> {
+    let m = Map.new<str, str>()
+    for x in list { m.insert(x.0.clone(), x.1.clone()) }
+    m
+}
+priv fn sent(l: [(str, str)], k: str) -> str {
+    for x in l { if x.0 == k { return x.1.clone() } }
+    ""
+}
+test "a new channel shows the account and saves defaults" {
+    let user = props([("desktop", "mention"), ("desktop_threads", "all"), ("push", "mention"), ("channel", "true")])
+    let f = Form.open(user, props([("desktop", "default"), ("push", "default"), ("mark_unread", "all")]))
+    assert f.get("desktop") == "mention" && f.get("push") == "mention"
+    assert f.get("desktop_sound") == "on" && f.get("desktop_notification_sound") == "Bing"
+    assert f.get("ignore_channel_mentions") == "off" && !f.own_mobile
+    let s = f.to_save(user)
+    assert sent(s, "desktop") == "default" && sent(s, "desktop_sound") == "default" && sent(s, "desktop_notification_sound") == "default"
+    // Mobile follows desktop: the account's own level, as Mattermost sends it.
+    assert sent(s, "push") == "mention"
+}
+test "changes are kept and mobile can differ" {
+    let user = props([("desktop", "mention"), ("push", "mention"), ("desktop_sound", "true")])
+    let f = Form.open(user, props([("desktop", "all"), ("push", "none"), ("desktop_sound", "off"), ("mark_unread", "mention")]))
+    assert f.own_mobile
+    // A muted channel ignores channel-wide mentions.
+    assert f.get("ignore_channel_mentions") == "on"
+    let s = f.to_save(user)
+    assert sent(s, "desktop") == "all" && sent(s, "push") == "none" && sent(s, "desktop_sound") == "off"
+    f.reset_desktop(user)
+    assert f.get("desktop") == "mention" && f.get("desktop_sound") == "on"
+}

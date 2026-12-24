@@ -1,0 +1,33 @@
+/// "Add Channels" and "Invite Members" under the sidebar's lists. Ported from `src/chat/sidebar_cta.rs`.
+namespace eb.sidebar_cta
+
+pub struct State {}
+pub enum Msg { AddChannels, Invite }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .AddChannels => {
+            a.menu_here(mut u, .AddChannels)
+            if !a.prefs.is_("touched", "add_channels_cta", "true") { a.set_pref(mut u, "touched", "add_channels_cta", "true") }
+        }
+        .Invite => a.open_invite(mut u)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn eb.App.add_channels_cta(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.cta_row(mut u, "Add Channels", !a.prefs.is_("touched", "add_channels_cta", "true"), a.menu_is(.AddChannels), 0.0, .SidebarCta(.AddChannels))
+}
+pub fn eb.App.invite_members_cta(a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.cta_row(mut u, "Invite Members", false, false, 14.0, .SidebarCta(.Invite)) }
+priv fn eb.App.cta_row(a: eb.App, mut u: gx.Ui, label: str, strong: bool, open: bool, below: f32, move m: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().h(32.0).pl(15.0).mb(below).pointer().text_size(14.0).line_height(20.0).hover_bg(t.sidebar_hover_bg)
+    s = if strong { s.text_color(t.sidebar_unread_text).semibold() } else { s.text_color(t.sidebar_text.alpha(0.64)) }
+    u.el(if open { s.bg(t.sidebar_hover_bg) } else { s })
+    u.on_click(move m)
+    u.el(gx.div().w(28.0).flex().justify_center())
+    u.icon("plus-box", 20.0)
+    u.end()
+    u.label(gx.div().ml(5.0), a.tr(label))
+    u.end()
+}

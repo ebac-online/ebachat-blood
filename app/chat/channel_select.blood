@@ -1,0 +1,83 @@
+/// Several channels picked in the sidebar with Ctrl and Shift, to be dragged together.
+/// Ported from `src/chat/channel_select.rs`.
+namespace eb.channel_select
+
+pub struct State { last: str = "" }
+pub enum Msg { None }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Where `x` stands in `list`; its length when it does not.
+pub fn at(list: [str], x: str) -> u64 {
+    for i in 0..list.len { if list[i] == x { return i } }
+    list.len
+}
+pub fn has(list: [str], x: str) -> bool { at(list, x) < list.len }
+/// `order` with `ids` moved, in their order, before `before` ("" for the end).
+pub fn place_all(order: [str], ids: [str], before: str) -> Vec<str> {
+    // `before` may be moving too: the next one that stays takes its place.
+    let stop = ""
+    for i in at(order, before)..order.len { if !has(ids, order[i]) { stop = order[i].clone(); break } }
+    let out: Vec<str> = []
+    let done = false
+    for x in order {
+        if has(ids, x) { continue }
+        if !stop.is_empty() && x == stop { for y in ids { out.push(y.clone()) }; done = true }
+        out.push(x.clone())
+    }
+    if !done { for y in ids { out.push(y.clone()) } }
+    out
+}
+/// The channels that go with `id` when it is dragged: the selection it is in, or itself.
+pub fn eb.App.moving(a: eb.App, id: str, kind: str) -> Vec<str> {
+    if !a.selection.contains(id) { return [id.clone()] }
+    let out: Vec<str> = []
+    let fits: Vec<str> = []
+    for x in a.selection { if a.channels.get(x) is .Some(c) { if eb.sidebar_dnd.accepts(kind, c.is_private_talk()) { fits.push(x.clone()) } } }
+    for x in a.sidebar_order() { if fits.contains(x) { out.push(x.clone()) } }
+    for x in fits { if !out.contains(x) { out.push(x.clone()) } }
+    out
+}
+pub fn eb.App.drop_moved(mut a: eb.App, moved: [str]) {
+    let left: Vec<str> = []
+    for x in a.selection { if !has(moved, x) { left.push(x.clone()) } }
+    a.selection = left
+    if a.selection.is_empty() { a.s.channel_select.last = "" }
+}
+/// A click with Ctrl or Shift: true when it picked rather than opened.
+pub fn eb.App.pick_sidebar_channel(mut a: eb.App, mut u: gx.Ui, id: str, m: ui.Mods) -> bool needs { eb.Io } {
+    let current = if a.view == .Channel { a.channel_id.clone() } else { "" }
+    if m.cmd {
+        if a.selection.is_empty() && !current.is_empty() { a.selection.push(current) }
+        let i = at(a.selection, id)
+        if i < a.selection.len() { let _ = a.selection.remove(i) catch { std.NotFound { .. } => "" } } else { a.selection.push(id.clone()) }
+        a.s.channel_select.last = id.clone()
+    } else if m.shift {
+        if a.selection.is_empty() {
+            let from = if current.is_empty() { id.clone() } else { current }
+            a.s.channel_select.last = from.clone()
+            a.selection = [from]
+        }
+        let shown = a.sidebar_order()
+        let x = at(shown, a.s.channel_select.last)
+        let y = at(shown, id)
+        if x < shown.len() && y < shown.len() && x != y {
+            a.selection = shown[std.num.min(x, y)..std.num.max(x, y) + 1].to_vec()
+        }
+    } else { return false }
+    u.dirty = true
+    true
+}
+pub fn eb.App.clear_channel_selection(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    a.s.channel_select.last = ""
+    if a.selection.is_empty() { return false }
+    a.selection.clear()
+    u.dirty = true
+    true
+}
+
+test "moved channels land together before the next one that stays" {
+    assert std.text.join(place_all(["a", "b", "c", "d"], ["d", "b"], "b"), "") == "adbc"
+    assert std.text.join(place_all(["a", "b"], ["x"], ""), "") == "abx"
+}

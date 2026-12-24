@@ -1,0 +1,193 @@
+/// The saved session: `~/.ebachat-blood.json`, or the file `EBACHAT_SESSION` names. The token itself
+/// sits in Windows' credential store and never in the file.
+namespace eb
+
+pub struct Session {
+    server: str = ""
+    token: str = ""
+    team_id: str = ""
+    channel_id: str = ""
+    /// The channel last open in each team.
+    team_channels: Map<str, str> = Map.new<str, str>()
+    user_id: str = ""
+    theme: str = ""
+    locale: str = ""
+    no_status_prompt: bool = false
+    /// x, y, w, h; w 0 when never saved.
+    win: [f32; 4] = [0.0; 4]
+    maximized: bool = false
+    lhs_width: f32 = 0.0
+    rhs_width: f32 = 0.0
+    threads_width: f32 = 0.0
+    view: str = ""
+    rhs: str = ""
+    rhs_expanded: bool = false
+    threads_unread_tab: bool = false
+    zoom: u32 = 100
+    recent_searches: Vec<str> = []
+    /// -1 not chosen yet, else 0 or 1.
+    close_to_tray: i8 = -1
+    history: Vec<str> = []
+    hist_pos: u64 = 0
+    browse_hide_joined: bool = false
+    browse_show_archived: bool = false
+    /// Drawings a second while the window is in the background, 0 for no limit; `bg_hover`: none of it under the pointer.
+    bg_fps: u32 = 10
+    bg_hover: bool = true
+}
+
+/// The word after `name` on the command line, "" without one.
+pub fn arg(name: str) -> str needs { std.sys.Env } {
+    let args = std.os.args()
+    for i in 0..args.len() { if args[i] == name && i + 1 < args.len() { return args[i + 1].clone() } }
+    ""
+}
+pub fn has_arg(name: str) -> bool needs { std.sys.Env } {
+    for x in std.os.args() { if x == name { return true } }
+    false
+}
+
+pub fn env(name: str) -> str needs { Io } {
+    let b = std.Vec.filled<u8>(4096, 0)
+    let n = eb.native.Sys.env(name, mut b)
+    if n <= 0 { return "" }
+    std.text.from_utf8_lossy(b[0..n.to_u64()])
+}
+/// The app's own variable `EBACHAT_<name>`, or under the app's name before, `EBAC_MESSENGER_<name>`.
+pub fn app_env(name: str) -> str needs { Io } {
+    let own = env("EBACHAT_$name")
+    if own.is_empty() { env("EBAC_MESSENGER_$name") } else { own }
+}
+/// 0 the home folder, 1 local application data, 2 downloads, 3 this program.
+pub fn folder(which: i32) -> str needs { Io } {
+    // The variable first, as the original does: test copies are given a folder of their own by it.
+    if which == 1 {
+        let own = env("LOCALAPPDATA")
+        if !own.is_empty() { return own }
+    }
+    let b = std.Vec.filled<u8>(2048, 0)
+    let n = eb.native.Sys.folder(which, mut b)
+    if n <= 0 { return "" }
+    std.text.from_utf8_lossy(b[0..n.to_u64()])
+}
+pub fn read_file(path: str) -> Vec<u8> needs { Io } {
+    let none: Vec<u8> = []
+    let n = eb.native.Sys.file_read(path, mut none)
+    if n <= 0 { return none }
+    let b = std.Vec.filled<u8>(n.to_u64(), 0)
+    if eb.native.Sys.file_read(path, mut b) != n { return none }
+    b
+}
+/// A file of the app's own `assets` folder.
+pub fn asset(name: str) -> Vec<u8> needs { Io } {
+    let none: Vec<u8> = []
+    let n = eb.native.Sys.asset(name, mut none)
+    if n <= 0 { return none }
+    let b = std.Vec.filled<u8>(n.to_u64(), 0)
+    if eb.native.Sys.asset(name, mut b) != n { return none }
+    b
+}
+/// Pictures, messages and drafts kept between runs.
+pub fn cache_root() -> str needs { Io } { "${folder(1)}\\ebachat-blood" }
+
+pub fn session_path() -> str needs { Io } {
+    let own = app_env("SESSION")
+    if own.is_empty() { "${folder(0)}\\.ebachat-blood.json" } else { own }
+}
+
+pub fn Session.load() -> Session needs { Io } {
+    let path = session_path()
+    let d = js.doc(read_file(path))
+    let s = Session {}
+    if js.root(d) is .Some(r) {
+        s.server = js.s(r, "server")
+        s.token = js.s(r, "token")
+        s.team_id = js.s(r, "team_id")
+        s.channel_id = js.s(r, "channel_id")
+        s.team_channels = js.map(r, "team_channels")
+        s.user_id = js.s(r, "user_id")
+        s.theme = js.s(r, "theme")
+        s.locale = js.s(r, "locale")
+        s.no_status_prompt = js.b(r, "no_status_prompt")
+        if js.get(r, "window") is .Some(w) {
+            s.win = [js.f(w, "x").to_f32(), js.f(w, "y").to_f32(), js.f(w, "w").to_f32(), js.f(w, "h").to_f32()]
+            s.maximized = js.b(w, "maximized")
+        }
+        s.lhs_width = js.f(r, "lhs_width").to_f32()
+        s.rhs_width = js.f(r, "rhs_width").to_f32()
+        s.threads_width = js.f(r, "threads_width").to_f32()
+        s.view = js.s(r, "view")
+        s.rhs = js.s(r, "rhs")
+        s.rhs_expanded = js.b(r, "rhs_expanded")
+        s.threads_unread_tab = js.b(r, "threads_unread_tab")
+        let z = js.i(r, "zoom")
+        if z >= 50 && z <= 200 { s.zoom = z.to_u32() }
+        s.recent_searches = js.strs(r, "recent_searches")
+        if js.has(r, "close_to_tray") { s.close_to_tray = if js.b(r, "close_to_tray") { 1 } else { 0 } }
+        s.history = js.strs(r, "history")
+        let at = js.i(r, "hist_pos")
+        s.hist_pos = if at > 0 { at.to_u64() } else { 0 }
+        s.browse_hide_joined = js.b(r, "browse_hide_joined")
+        s.browse_show_archived = js.b(r, "browse_show_archived")
+        if js.has(r, "bg_fps") { let f = js.i(r, "bg_fps"); if f >= 0 && f <= 1000 { s.bg_fps = f.to_u32() } }
+        if js.has(r, "bg_hover") { s.bg_hover = js.b(r, "bg_hover") }
+    }
+    if s.token.is_empty() {
+        let b = std.Vec.filled<u8>(1024, 0)
+        let n = eb.native.Sys.cred_get(path, mut b)
+        if n > 0 { s.token = std.text.from_utf8_lossy(b[0..n.to_u64()]) }
+    } else { s.save() } // a file that still holds its token: this moves it to the store
+    s
+}
+
+pub fn Session.save(s: Session) needs { Io } {
+    let path = session_path()
+    // The file gets the token only when the credential store refuses it.
+    let kept = eb.native.Sys.cred_put(path, s.token) != 0
+    let w = js.obj()
+    w.str("server", s.server)
+    w.str("token", if kept { "" } else { s.token })
+    w.str("team_id", s.team_id)
+    w.str("channel_id", s.channel_id)
+    w.key("team_channels")
+    w.open()
+    s.team_channels.for_each { a, b => w.str(a, b) }
+    w.close()
+    w.str("user_id", s.user_id)
+    w.str("theme", s.theme)
+    w.str("locale", s.locale)
+    w.bool("no_status_prompt", s.no_status_prompt)
+    if s.win[2] > 0.0 {
+        w.key("window")
+        w.open()
+        w.num("x", s.win[0].to_f64())
+        w.num("y", s.win[1].to_f64())
+        w.num("w", s.win[2].to_f64())
+        w.num("h", s.win[3].to_f64())
+        w.bool("maximized", s.maximized)
+        w.close()
+    }
+    w.num("lhs_width", s.lhs_width.to_f64())
+    w.num("rhs_width", s.rhs_width.to_f64())
+    w.num("threads_width", s.threads_width.to_f64())
+    w.str("view", s.view)
+    w.str("rhs", s.rhs)
+    w.bool("rhs_expanded", s.rhs_expanded)
+    w.bool("threads_unread_tab", s.threads_unread_tab)
+    w.int("zoom", s.zoom.to_i64())
+    w.strs("recent_searches", s.recent_searches)
+    if s.close_to_tray >= 0 { w.bool("close_to_tray", s.close_to_tray == 1) }
+    w.strs("history", s.history)
+    w.int("hist_pos", s.hist_pos.to_i64())
+    w.bool("browse_hide_joined", s.browse_hide_joined)
+    w.bool("browse_show_archived", s.browse_show_archived)
+    w.int("bg_fps", s.bg_fps.to_i64())
+    w.bool("bg_hover", s.bg_hover)
+    let _ = eb.native.Sys.file_write(path, w.done(), 0)
+}
+
+/// The next zoom, 50 to 200 percent by 10.
+pub fn zoom_step(pct: u32, more: bool) -> u32 {
+    let next = if more { (pct / 10 + 1) * 10 } else if pct == 0 { 0 } else { (pct - 1) / 10 * 10 }
+    std.num.clamp(next, 50, 200)
+}

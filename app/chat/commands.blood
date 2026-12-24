@@ -1,0 +1,188 @@
+/// Slash commands and what went wrong with a message. Ported from `src/chat/commands.rs`.
+namespace eb.commands
+
+pub enum SubmitError {
+    None
+    /// No such command: it can go as a message.
+    NotFound(str)
+    Words(str)
+}
+
+/// What only this module keeps.
+pub struct State {
+    /// What went wrong with the last message of each pane, shown under its box.
+    errors: [SubmitError; 3] = [.None, .None, .None]
+}
+
+/// A command on its way, to put it back when it fails.
+pub struct Sent { pane: eb.Pane, key: str, cmd: str, text: str, files: Vec<eb.FileInfo>, priority: Option<str> }
+
+pub enum Msg {
+    Done(Sent)
+    /// "Click here to send as a message."
+    AsMessage(eb.Pane)
+    /// People still to add to a channel: the channel, the thread, their ids, the note that offered it.
+    Add(str, str, Vec<str>, str)
+}
+
+const NOT_FOUND: str = "api.command.execute_command.not_found.app_error"
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Done(s) => {
+            if !r.ok {
+                a.s.commands.errors[s.pane.ix()] = if r.id == NOT_FOUND { .NotFound(s.cmd.clone()) } else { .Words(r.reason()) }
+                a.restore_unsent(mut u, s.pane, s.key, s.text, s.files, s.priority)
+            } else if s.text.trim() == "/logout" { a.logout(mut u) } else if r.root() is .Some(n) {
+                let id = eb.js.s(n, "trigger_id")
+                if !id.is_empty() { a.dialog_trigger = id }
+                let url = eb.js.s(n, "goto_location")
+                if !url.is_empty() { a.goto_location(mut u, url) }
+            }
+        }
+        .AsMessage(p) => a.submit(mut u, p, false)
+        .Add(ch, root, ids, note) => {
+            if r.status != 0 && !r.ok { a.fail(mut u, r); return }
+            a.add_next(mut u, ch, root, ids, note)
+        }
+    }
+    u.dirty = true
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// "/Leave now " is ("/leave", "now").
+pub fn split_command(text: str) -> (str, str) {
+    let (_, end) = eb.paste.word_around(text, 0)
+    let (cmd, rest) = (text[0..end].clone(), text[end..text.len()].clone())
+    (eb.lower(cmd).clone(), rest.trim().clone())
+}
+pub fn eb.App.run_command(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, ch: str, root: str, text: str, infos: Vec<eb.FileInfo>, priority: Option<str>) needs { eb.Io } {
+    let i = pane.ix()
+    let (cmd, rest) = split_command(text)
+    match cmd {
+        "/search" => {
+            if rest.is_empty() { a.open_search_panel(mut u) } else { let title = a.results_title(rest); a.search(mut u, title, rest) }
+            return
+        }
+        "/shortcuts" => { a.open_shortcuts(mut u); return }
+        "/settings" => { a.open_settings(mut u); return }
+        "/leave" => {
+            if !root.is_empty() {
+                a.local_ephemeral(mut u, ch, root, a.tr("/leave is not supported in reply threads. Use it in the center channel instead.").to_owned())
+                return
+            }
+            if a.channels.get(ch) is .Some(x) {
+                let c = x.to_owned()
+                if c.kind == "P" || c.policy_enforced { a.ask_leave_channel(mut u, ch); return }
+                if c.kind == "D" || c.kind == "G" { a.hide_dm(mut u, c); return }
+            }
+        }
+        "/marketplace" => {
+            if a.is_admin() && a.config_is("EnableMarketplace") { a.open_system_console(mut u, "/plugins/plugin_management"); return }
+            a.s.commands.errors[i] = .Words(a.tr(if a.is_admin() { "The marketplace is disabled. Please contact your System Administrator for details." } else { "You do not have the appropriate permissions to access the marketplace." }).to_owned())
+            return
+        }
+        "/collapse" | "/expand" => { a.toggled_previews = Set.new<str>(); a.invalidate_posts(mut u) }
+        _ => {}
+    }
+    let w = eb.js.obj()
+    w.str("channel_id", ch)
+    w.str("team_id", a.team_id)
+    w.str("root_id", root)
+    w.str("parent_id", root)
+    w.str("command", text)
+    a.post_or("/commands/execute", w.done(), .Commands(.Done(Sent { pane, key: eb.draft_key(ch, root), cmd, text: text.clone(), files: infos.clone(), priority: priority.clone() })))
+}
+/// Where a command sends us: an address, or a path on our server.
+pub fn eb.App.goto_location(mut a: eb.App, mut u: gx.Ui, url: str) needs { eb.Io } {
+    let to = if url.starts_with("/") { "${a.net.base}$url" } else { url.clone() }
+    if to.starts_with("https://") || to.starts_with("http://") { a.handle_link(mut u, to, (0.0, 0.0)) }
+}
+/// A note only we see, as the server's own.
+pub fn eb.App.local_ephemeral(mut a: eb.App, mut u: gx.Ui, ch: str, root: str, message: str) needs { eb.Io } {
+    a.apply_post(mut u, eb.Post { id: "ephemeral-${a.now_ms}", channel_id: ch.clone(), root_id: root.clone(), user_id: a.me.id.clone(), kind: "system_ephemeral", message: message.clone(), create_at: a.now_ms }, true)
+    a.refresh_lists(mut u)
+}
+pub fn eb.App.has_submit_error(a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } { !(a.s.commands.errors[pane.ix()] is .None) || a.length_error(mut u, pane).is_some() }
+pub fn eb.App.submit_error_el(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
+    u.el(gx.hflex().min_w0().text_color(a.t.error))
+    if a.length_error(mut u, pane) is .Some(e) { u.label(gx.div().truncate(), e) } else {
+        match a.s.commands.errors[pane.ix()] {
+            .None => {}
+            .NotFound(cmd) => {
+                // The sentence doubles its quotes for the formatter of the web app.
+                u.text(a.fmt("Command with a trigger of ''{command}'' not found. ", [("command", cmd.clone())]).replace("''", "'"))
+                u.el(gx.div().pointer().text_color(a.t.link).hover_underline())
+                u.on_click(.Commands(.AsMessage(pane)))
+                u.text(a.tr("Click here to send as a message."))
+                u.end()
+            }
+            .Words(w) => u.label(gx.div().truncate(), w)
+        }
+    }
+    u.end()
+}
+
+// ---- "They did not get notified" --------------------------------------------------------------------
+
+/// The strings of a list in the post's `add_channel_member`.
+fn mentioned(p: eb.Post, k: str) -> Vec<str> {
+    if !p.props.contains("add_channel_member") { return [] }
+    let d = eb.js.doc(std.bytes.of_str(p.props))
+    if eb.js.root(d) is .Some(n) { if eb.js.get(n, "add_channel_member") is .Some(x) { return eb.js.strs(x, k) } }
+    []
+}
+/// The offer to add the people mentioned to the channel, as markdown with a link of ours.
+pub fn eb.App.add_to_channel_markdown(a: eb.App, p: eb.Post) -> Option<str> {
+    let kind: str = ""
+    if a.channels.get(p.channel_id) is .Some(c) { kind = c.kind.clone() }
+    if !is_ephemeral(p) || (kind != "O" && kind != "P") || !p.props.contains("not_in_channel_user_ids") { return .None }
+    let out = mentioned(p, "not_in_groups_usernames")
+    let names: Vec<str> = []
+    for n in mentioned(p, "not_in_channel_usernames") { if !eb.channel_select.has(out, n) { names.push("@$n") } }
+    if names.is_empty() { return .None }
+    let last = names.pop() catch { std.NotFound { .. } => "" }
+    let who = if names.is_empty() { last } else { "${std.text.join(names, ", ")}${a.tr(" and ")}$last" }
+    let ask = a.tr("did not get notified by this mention because they are not in the channel. Would you like to ")
+    let link = a.tr(if kind == "P" { "add them to this private channel" } else { "add them to the channel" })
+    .Some("$who $ask[$link](mm:addmembers/${p.id})${a.tr("? They will have access to all message history.")}")
+}
+pub fn eb.App.add_mentioned(mut a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
+    let p = eb.Post {}
+    if a.post_of(post) is .Some(x) { p = x.to_owned() }
+    a.add_next(mut u, p.channel_id, p.root_id, mentioned(p, "not_in_channel_user_ids"), post)
+}
+/// One after the other, as each may be refused; then the note goes.
+priv fn eb.App.add_next(mut a: eb.App, mut u: gx.Ui, ch: str, root: str, ids: Vec<str>, note: str) needs { eb.Io } {
+    let rest = ids.clone()
+    let id = rest.pop() catch { std.NotFound { .. } => { a.dismiss_ephemeral(mut u, note); return } }
+    let w = eb.js.obj()
+    w.str("user_id", id)
+    if !root.is_empty() { w.str("post_root_id", root) }
+    a.post_or("/channels/$ch/members", w.done(), .Commands(.Add(ch.clone(), root.clone(), rest, note.clone())))
+}
+pub fn eb.App.dismiss_ephemeral(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let ch: str = ""
+    if a.post_of(id) is .Some(p) { ch = p.channel_id.clone() }
+    let _ = a.posts.drop(id)
+    if a.chan.find(ch) is .Some(i) {
+        let keep: Vec<str> = []
+        for x in a.chan.list[i].ids { if x != id { keep.push(x.clone()) } }
+        a.chan.list[i].ids = keep
+    }
+    a.refresh_lists(mut u)
+}
+pub fn is_ephemeral(p: eb.Post) -> bool { p.kind.starts_with("system_ephemeral") }
+
+test "commands and the offer to add people" {
+    assert split_command("/Leave") == ("/leave", "")
+    assert split_command("/search  from:a b ") == ("/search", "from:a b")
+    let a = eb.App {}
+    a.channels.put("c", eb.Channel { id: "c", kind: "P" })
+    let p = eb.Post { id: "p", channel_id: "c", kind: "system_ephemeral_add_to_channel", props: "{\"add_channel_member\":{\"not_in_channel_user_ids\":[\"1\",\"2\"],\"not_in_channel_usernames\":[\"ann\",\"bob\",\"cy\"],\"not_in_groups_usernames\":[\"cy\"]}}" }
+    let s = a.add_to_channel_markdown(p) ?? ""
+    assert s.starts_with("@ann and @bob did not") && s.contains("[add them to this private channel](mm:addmembers/p)")
+}

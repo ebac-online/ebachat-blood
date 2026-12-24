@@ -1,0 +1,48 @@
+s	text.todotxt
+s	punctuation.definition.comment.example-c
+s	constant.numeric.todotxt.date
+s	comment.line.todotxt
+s	invalid.deprecated.todotxt
+s	constant.language.todotxt.priority
+s	comment.line.double-slash.example-c
+s	entity.task.todotxt
+s	entity.name.tag.todotxt.context
+s	string.quoted.double.todotxt.project
+s	keyword.other.todotxt.wait
+s	variable.other.todotxt.attribute
+r	
+r	//
+r	^\s*x\s+(?:((?:[1-2]\d{3}[-/\\.](?:0?[1-9]|1[012])[-/\\.](?:0[1-9]|[12]\d|3[01])))\s+(?:((?:[1-2]\d{3}[-/\\.](?:0?[1-9]|1[012])[-/\\.](?:0[1-9]|[12]\d|3[01])))\s+)?)?
+r	^(?:\s*(?:(\([A-Z]\))\s+)?(?:((?:[1-2]\d{3}[-/\\.](?:0?[1-9]|1[012])[-/\\.](?:0[1-9]|[12]\d|3[01])))\s+)?)?
+r	(?m:$)\n?
+r	(?:\s|^|\G)(\@\S+)
+r	(?:\s|^|\G)(\+\S+)
+r	\b(?i:WAIT)\b
+r	(\s+[^\s:]+:[^\s:]+)+\s*(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+c						comments
+m	1	1		+6		
+c						task_done
+m	2	3	1=2;2=2	+7		
+c						task_todo
+m	3		1=4;2=5	+8		
+c	6					
+m	4			<		
+c	3					
+i	9
+m	4			<		
+c	7					
+i	9
+m	4			<		
+c						inside_task
+m	5		1=8			
+m	6		1=9			
+m	7	10				
+m	8	11				

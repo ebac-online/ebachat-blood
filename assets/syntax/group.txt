@@ -1,0 +1,31 @@
+s	source.group
+s	keyword
+s	invalid
+s	constant.numeric
+s	variable.parameter
+s	punctuation
+r	
+r	^[^:]+
+r	:
+r	[^:]+
+r	[0-9]+
+r	⏎
+r	[^:⏎]+
+r	,
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2			+3		
+c						password
+m	2			=4		
+m	3	2				
+c						gid
+m	2			=5		
+m	4	3				
+c						users
+m	5			<		
+m	6	4				
+m	7	5				

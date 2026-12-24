@@ -1,0 +1,464 @@
+s	embedding.cfml
+s	punctuation.definition.comment.cfml
+s	source.cfml
+s	text.html.cfml
+s	comment.block.cfml
+s	punctuation.definition.tag.begin.cfml
+s	entity.name.tag.cfml
+s	storage.type.class.cfml
+s	storage.type.interface.cfml
+s	meta.tag.cfml
+s	meta.class.cfml
+s	punctuation.definition.tag.end.cfml
+s	meta.interface.cfml
+s	entity.other.attribute-name.cfml
+s	storage.modifier.extends.cfml
+s	meta.class.body.tag.cfml
+s	meta.class.inheritance.cfml
+s	punctuation.separator.key-value.cfml
+s	invalid.illegal.attribute-name.cfml
+s	constant.character.escape.hash.cfml
+s	punctuation.definition.template-expression.begin.cfml
+s	storage.type.function.cfml
+s	entity.name.tag.custom.cfml
+s	meta.tag.custom.cfml
+s	punctuation.separator.prefix.cfml
+s	entity.name.tag.extension.cfml
+s	meta.tag.extension.cfml
+s	punctuation.definition.string.begin.cfml
+s	punctuation.definition.template-expression.end.cfml
+s	meta.function.cfml
+s	entity.name.tag.cfml.end
+s	source.cfml.script
+s	storage.type.cfml
+s	meta.tag.property.cfml
+s	meta.tag.argument.cfml
+s	meta.string.quoted.single.cfml
+s	string.quoted.single.cfml
+s	punctuation.definition.string.end.cfml
+s	entity.other.inherited-class.cfml
+s	constant.character.escape.quote.cfml
+s	meta.string.quoted.double.cfml
+s	string.quoted.double.cfml
+s	meta.string.unquoted.cfml
+s	string.unquoted.cfml
+s	meta.function.body.tag.cfml
+s	meta.scope.cfoutput.cfml
+s	meta.scope.cfmail.cfml
+s	meta.scope.cfquery.cfml
+s	source.sql
+s	constant.character.escape.sql
+s	meta.tag.property.name.cfml
+s	entity.name.function.cfml
+s	storage.modifier.cfml
+s	punctuation.definition.entity.html
+s	constant.character.entity.hexadecimal.html
+s	constant.character.entity.decimal.html
+r	
+r	(?i)(?=^\s*(/\*|//|import\b|(component|abstract\s*component|final\s*component|interface)(\s+|{)))
+r	(?i)(?=<cf(component|interface)\b)
+r	(?=\S)
+r	<!---
+r	--->
+r	(?i)(<)(cfcomponent)
+r	(?i)(<)(cfinterface)
+r	>
+r	(?i)(</)(cffunction)(>)
+r	(?i)(?=</cffunction>)
+r	(?i:\b(?:extends)\b)
+r	(?i)(</)(cfcomponent)(>)
+r	(?i)(</)(cfinterface)(>)
+r	=
+r	\b[_\p{L}][\p{L}\p{N}_\-:]*\b
+r	\S
+r	(?i:\b(?:name)\b)
+r	##
+r	#
+r	(?i)(<)(cffunction)
+r	(?i)(<)(cfoutput)
+r	(?i)(<)(cfmail)\b
+r	(?i)(<)(cfquery)\b
+r	(?i)(<)(cfset|cfreturn|cfif|cfelseif)\b
+r	(?i)(<)(cfscript)\b
+r	(?i)(<)(cfproperty)\b
+r	(?i)(<)(cfargument)\b
+r	(?i)(<)(cf_[a-z\-_]*)
+r	(?i)(</)(cf_[a-z\-_]*)(>)
+r	(?i)(<)([a-z]+)(\:)([a-z\-_]*)
+r	(?i)(</)([a-z]+\:[a-z\-_]*)(>)
+r	(?i)(<)(cfx_[a-z\-_]*)
+r	(?i)(</)(cfx_[a-z\-_]*)(>)
+r	(?i)(<)(cf[a-z]+)
+r	(?i)(</)(cf[a-z]+)(>)
+r	(?=.|\n)
+r	'
+r	"
+r	(?=[A-Za-z0-9\-_.$])
+r	(?i:\b(?:access)\b)
+r	(?i:\b(?:returntype)\b)
+r	(?i)(</)(cfquery)(>)
+r	(/?>)
+r	\bvar\b
+r	/?>
+r	''
+r	(?=')
+r	""
+r	(?=")
+r	(?=[^A-Za-z0-9\-_.$])
+r	(?=[^\s</>{;])
+r	(?i)(?=</cfquery>)
+r	(?i)(</)(cfscript)(>)
+r	\\(?=#)
+r	(?=[\s</>{;])
+r	(?=#)
+r	(?i)(?=</cf(output|mail)>)
+r	(&(##)[xX])(\h+)(;)
+r	(&(##))([0-9]+)(;)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1			+94:2		
+i	3
+m	2			+4		
+m	3			+5		
+c						comments
+m	4	1		+6		
+c	2					
+i	7
+i	8
+c	3					
+i	9
+c	4					
+m	5	1		<		
+i	3
+c						cfcomponent
+m	6		1=5;2=6,7	+10		
+c						cfinterface
+m	7		1=5;2=6,8	+11		
+c						html
+i	12
+m	3			+13	14	
+c	9,10					
+m	8	11		=16		
+i	15
+c	9,12					
+m	8	11		=17		
+i	15
+c						cffunction-end-invalid
+m	9		0=9;1=5;2=6;3=11			
+c						
+i	29:2
+c						
+m	10			<		
+i	18
+c						cfcomponent-attributes
+m	11	13,14		+19,20		
+i	21
+c		15				cfcomponent-contents
+m	12		0=9;1=5;2=6,7;3=11	<		
+i	18
+c						cfinterface-contents
+m	13		0=9;1=5;2=6,8;3=11	<		
+i	3
+i	24
+c						cfmltags
+i	3
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+c	16					
+i	35
+c						
+m	14	17		=36		
+i	37
+c						tag-generic-attribute
+i	3
+m	15	13		+38		
+m	16	18				
+c						cfproperty-attributes
+m	17	13		+39		
+i	21
+c						string-template-expression
+m	18	19				
+m	19	20		+40		
+c						cffunction
+m	20		1=5;2=6,21	+41		
+c						cfoutput
+m	21		1=5;2=6	+42		
+c						cfmail
+m	22		1=5;2=6	+43		
+c						cfquery
+m	23		1=5;2=6	+44,45		
+c						tags-with-script
+m	24		0=9;1=5;2=6	+46		
+c						cfscript
+m	25		1=5;2=6	+47		
+c						cfproperty
+m	26		1=5;2=6	+48		
+c						cfargument
+m	27		1=5;2=6	+49		
+c						custom-tags
+m	28		1=5;2=22	+50		
+m	29		0=23;1=5;2=22;3=11			
+m	30		1=5;2=22;3=22,24;4=22	+51		
+m	31		0=23;1=5;2=22;3=11			
+c						extension-tags
+m	32		1=5;2=25	+52		
+m	33		0=26;1=5;2=25;3=11			
+c						generic-tag
+m	34		1=5;2=6	+53		
+m	35		0=9;1=5;2=6;3=11			
+c						immediately-pop
+m	36			<		
+c						
+m	37	27		=54,55		
+m	38	27		=56,57		
+m	39			=58,59		
+i	37
+c						else-pop
+m	3			<		
+c						
+m	14	17		=60		
+i	37
+c						
+m	14	17		=61		
+i	37
+c						
+m	19	28		<		
+m	36			+62		
+c	9,29					
+m	8	11		=63		
+m	17	13		+64		
+m	40	13		+65		
+m	41	13		+66		
+i	21
+c	9					
+m	8	11		=67		
+i	21
+c	9					
+m	8	11		=68		
+i	21
+c						
+m	42		0=9;1=5;2=30;3=11	<		
+c	9					
+m	8	11		=69	70	
+i	21
+c		9,31				
+m	43	9,11		<		
+m	44	32		+93:51		
+m	3			+93:51		
+c	9					
+m	8	11		=71		
+m	16	18				
+c	9,33					
+m	45	11		<		
+i	22
+c	9,34					
+m	43	11		<		
+i	21
+c	23					
+m	45	11		<		
+i	21
+c	23					
+m	45	11		<		
+i	21
+c	26					
+m	45	11		<		
+i	21
+c	9					
+m	43	11		<		
+i	21
+c	35,36					
+m	37	37		<		
+c		38				
+m	46	39				
+m	47			<		
+c	40,41					
+m	38	37		<		
+c		38				
+m	48	39				
+m	49			<		
+c	42,43					
+i	35
+c	38					
+m	50			<		
+c						
+i	74
+m	51			=75		
+i	37
+c						
+m	37	27		=76,77		
+m	38	27		=78,79		
+m	39			=80,81		
+i	37
+c		31	1			
+i	83
+c		44				
+i	84
+i	9
+c						
+m	14	17		=85		
+i	37
+c						
+m	14	17		=86		
+i	37
+c						
+m	14	17		=87		
+i	37
+c		45,3				
+i	88
+i	89
+c		46,3				
+i	88
+i	89
+c		47,48				
+i	76:2
+c						
+m	52			<		
+i	3
+i	72
+i	73
+i	18
+c		31				
+m	53		0=9;1=5;2=6;3=11	<		
+i	94:2
+c						sql-character-escape
+m	54	49				
+c						sql-template-expression
+m	18	19				
+m	19	20		+90		
+c						string
+m	37	27		=91		
+m	38	27		=92		
+c	42,43					
+m	55			<		
+i	23
+c	35,36					
+m	37	37		<		
+c		50				
+m	46	39				
+m	47			<		
+c	40,41					
+m	38	37		<		
+c		50				
+m	48	39				
+m	49			<		
+c	42,43					
+i	35
+c	50					
+m	50			<		
+c						template-expression-set
+m	18	19				
+m	19	20		=93		
+c						template-expression-contents
+m	56			<		
+i	94:4
+m	3			+94:102		
+c						cffunction-end-pop
+m	9		0=9;1=5;2=6,21;3=11	<		
+c						
+m	37	27		=94,95		
+m	38	27		=96,97		
+m	39			=98,99		
+i	37
+c						
+m	37	27		=100,101		
+m	38	27		=102,103		
+m	39			=104,105		
+i	37
+c						
+m	37	27		=106,107		
+m	38	27		=108,109		
+m	39			=110,111		
+i	37
+c						cftag-end-pop
+m	35		0=9;1=5;2=6;3=11	<		
+c						template-expression-html
+m	3			+112	113	
+c						
+m	19	28		<		
+m	36			+114		
+c	35,36					string-content-single
+m	46	39				
+m	37	37		<		
+i	23
+c	40,41					string-content-double
+m	48	39				
+m	38	37		<		
+i	23
+c						
+m	19	28		<		
+m	36			+115		
+c	35,36					
+m	37	37		<		
+c		51				
+m	46	39				
+m	47			<		
+c	40,41					
+m	38	37		<		
+c		51				
+m	48	39				
+m	49			<		
+c	42,43					
+i	35
+c	51					
+m	50			<		
+c	35,36					
+m	37	37		<		
+c		52				
+m	46	39				
+m	47			<		
+c	40,41					
+m	38	37		<		
+c		52				
+m	48	39				
+m	49			<		
+c	42,43					
+i	35
+c	52					
+m	50			<		
+c	35,36					
+m	37	37		<		
+c						
+i	94:83
+i	37
+c	40,41					
+m	38	37		<		
+c						
+i	94:83
+i	37
+c	42,43					
+i	35
+c						
+i	94:83
+i	37
+c						
+i	29:2
+c						
+m	57			<		
+i	116
+i	18
+c		48,31	1			
+i	83
+c		31				
+i	83
+c						template-expression
+m	18	19				
+m	58	54	1=53;2=19;4=53			
+m	59	55	1=53;2=19;4=53			
+m	19	20		+117		
+c						
+m	19	28		<		
+m	36			+118		
+c		31				
+i	83

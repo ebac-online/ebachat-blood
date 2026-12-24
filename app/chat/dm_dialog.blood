@@ -1,0 +1,472 @@
+/// "Direct Messages": picks up to seven people and opens the conversation with them.
+/// Ported from `src/chat/dm_dialog.rs`.
+namespace eb.dm_dialog
+
+const INPUT: str = "dm-input"
+const LIST: str = "dm-list"
+/// Eight people with you: the most a group message has.
+pub const MAX_PICKED: u64 = 7
+const PER_PAGE: u64 = 50
+const RECENTS: u64 = 20
+const PEOPLE_PAGE: u64 = 100
+
+/// What only this module keeps.
+pub struct State {
+    picked: Vec<str> = []
+    /// Trimmed.
+    term: str = ""
+    /// The server's answer to `term`, `.None` while it is asked.
+    found: Option<Vec<str>> = .None
+    people: Option<Vec<str>> = .None
+    people_done: bool = false
+    /// The lit row of the page, -1 for none.
+    sel: i64 = -1
+    page: u64 = 0
+    total: i64 = 0
+    saving: bool = false
+    /// Opened to add people to a conversation.
+    existing: bool = false
+}
+
+@derive(Eq)
+pub enum Row {
+    Person(str)
+    /// The channel and its people without you.
+    Group(str, Vec<str>)
+}
+
+pub enum Msg { Close, Named, Total, People, Found(str), Remove(str), Go, Made, NewChannel, Page(bool), Over(u64), Add(eb.dm_dialog.Row) }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .Close => a.close_modal(mut u)
+        .Named => for x in eb.users.read_users(r) { a.put_user(mut u, x) }
+        .Total => if r.root() is .Some(n) { a.s.dm_dialog.total = eb.js.i(n, "total_users_count") }
+        .People => a.dm_people_came(mut u, r)
+        .Found(term) => {
+            let ids = a.dm_put(mut u, r)
+            if a.s.dm_dialog.term == term { a.s.dm_dialog.found = .Some(ids) }
+        }
+        .Remove(id) => a.s.dm_dialog.picked.retain { x => x != id }
+        .Go => { let ids = a.s.dm_dialog.picked.clone(); a.dm_go(ids) }
+        .Made => a.dm_made(mut u, r)
+        .NewChannel => { a.close_modal(mut u); a.open_new_channel(mut u) }
+        .Page(on) => {
+            let p = a.s.dm_dialog.page
+            p = if on { p + 1 } else if p > 0 { p - 1 } else { 0 }
+            a.s.dm_dialog.page = p
+            a.s.dm_dialog.sel = 0
+            if on && a.s.dm_dialog.term.is_empty() {
+                let n = if a.s.dm_dialog.people is .Some(v) { v.len() } else { (p + 2) * PER_PAGE }
+                if n < (p + 2) * PER_PAGE { a.dm_load_people() }
+            }
+        }
+        .Over(i) => a.s.dm_dialog.sel = i.to_i64()
+        .Add(row) => a.dm_add(mut u, row)
+    }
+}
+/// An input spoke (`gx.F_CHANGE`, `gx.F_ENTER`…); true when it is one of this module's.
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(INPUT) { return false }
+    if a.modal == .Dm && what == gx.F_CHANGE { let term = u.field_text(k).trim(); a.dm_search(term) }
+    u.dirty = true
+    true
+}
+/// A key press this module may take, asked from the top of the window down (see `eb.keys`).
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if a.modal != .Dm || m.cmd || m.opt || m.shift { return false }
+    let d = a.s.dm_dialog
+    match code {
+        gx.KEY_DOWN | gx.KEY_UP => {
+            let n = page_of(a.dm_rows(), d.page).len()
+            if n == 0 { return false }
+            let next = step(d.sel, n, code == gx.KEY_DOWN)
+            a.s.dm_dialog.sel = next.to_i64()
+            u.reveal(gx.id(LIST), gx.id2("dm-row", next))
+        }
+        gx.KEY_ENTER => {
+            let shown = page_of(a.dm_rows(), d.page)
+            if d.sel >= 0 && d.sel.to_u64() < shown.len() { let row = shown[d.sel.to_u64()].clone(); a.dm_add(mut u, row) } else { let ids = a.s.dm_dialog.picked.clone(); a.dm_go(ids) }
+        }
+        gx.KEY_BACK => {
+            if !u.field_empty(gx.id(INPUT)) || d.picked.is_empty() { return false }
+            a.s.dm_dialog.picked.truncate(d.picked.len() - 1)
+        }
+        _ => return false
+    }
+    u.dirty = true
+    true
+}
+
+/// The row an arrow goes to from `sel` (-1 for none) among `n` > 0.
+pub fn step(sel: i64, n: u64, down: bool) -> u64 {
+    if sel < 0 { return 0 }
+    let i = sel.to_u64()
+    if down { std.num.min(i + 1, n - 1) } else if i > 0 { std.num.min(i, n) - 1 } else { 0 }
+}
+/// What is typed without its "@", in lower case.
+pub fn plain_term(s: str) -> str {
+    let from: u64 = 0
+    while from < s.len() && s.byte(from) == '@' { from += 1 }
+    eb.lower(s[from..s.len()].clone())
+}
+
+// ---- Rows ---------------------------------------------------------------------------------------
+
+/// Mattermost's list: the conversations by their last post (twenty of them until something is typed), then
+/// everybody else by name. `dms` are (person, last post), `groups` (channel, people, last post).
+pub fn rows(dms: [(str, i64)], groups: [(str, Vec<str>, i64)], people: [eb.User], searching: bool, picked: [str]) -> Vec<Row> {
+    let listed = Set.new<str>()
+    for p in people { let _ = listed.insert(p.id.clone()) }
+    let talked = Set.new<str>()
+    let recent: Vec<(Row, i64)> = []
+    for (id, last) in dms {
+        if last <= 0 { continue }
+        let _ = talked.insert(id.clone())
+        if listed.contains(id) { recent.push((.Person(id.clone()), last)) }
+    }
+    for (ch, members, last) in groups {
+        let all = last > 0
+        for p in picked { if !members.contains(p) { all = false } }
+        if all { recent.push((.Group(ch.clone(), members.clone()), last)) }
+    }
+    recent.sort_by { x, y => y.1.cmp(x.1) }
+    let out: Vec<Row> = []
+    for (row, _) in recent { out.push(row.clone()) }
+    if !searching && !out.is_empty() { out.truncate(RECENTS) } else {
+        let others: Vec<(str, str)> = []
+        for p in people { if p.delete_at == 0 && !talked.contains(p.id) { others.push((eb.lower(p.username), p.id.clone())) } }
+        others.sort_by { x, y => x.0.cmp(y.0) }
+        for (_, id) in others { out.push(.Person(id.clone())) }
+    }
+    out.retain { r => if r is .Person(id) { !eb.channel_select.has(picked, id) } else { true } }
+    out
+}
+priv fn page_of(all: Vec<Row>, page: u64) -> Vec<Row> {
+    let out: Vec<Row> = []
+    for i in page * PER_PAGE..std.num.min((page + 1) * PER_PAGE, all.len()) { out.push(all[i].clone()) }
+    out
+}
+priv fn hit(x: eb.User, term: str) -> bool { eb.extras.mention_matches(x, term) || eb.lower(x.email).starts_with(term) }
+priv fn eb.App.dm_rows(a: eb.App) -> Vec<Row> {
+    let d = a.s.dm_dialog
+    let term = plain_term(d.term)
+    let searching = !term.is_empty()
+    let people: Vec<eb.User> = []
+    let seen = Set.new<str>()
+    let ids: Vec<str> = []
+    if (if searching { d.found } else { d.people }) is .Some(v) { for id in v { ids.push(id.clone()) } }
+    let dms: Vec<(str, i64)> = []
+    let groups: Vec<(str, Vec<str>, i64)> = []
+    for c in a.channels.list {
+        if c.delete_at != 0 { continue }
+        if a.dm_user(c) is .Some(id) {
+            if !searching { ids.push(id.clone()) }
+            dms.push((id, c.last_post_at))
+        }
+        if c.kind != "G" { continue }
+        let members: Vec<str> = []
+        let any = !searching
+        for part in c.display_name.split(",") {
+            let n = part.trim()
+            if n.is_empty() || n == a.me.username { continue }
+            if a.user_named(n) is .Some(x) {
+                members.push(x.id.clone())
+                if !any && hit(x, term) { any = true }
+            }
+        }
+        if any { groups.push((c.id.clone(), members, c.last_post_at)) }
+    }
+    for id in ids { if a.users.get(id) is .Some(x) { if seen.insert(id.clone()) { people.push(x.to_owned()) } } }
+    if searching { for x in a.users.list { if hit(x, term) && seen.insert(x.id.clone()) { people.push(x.clone()) } } }
+    rows(dms, groups, people, searching, d.picked)
+}
+
+// ---- What it does -------------------------------------------------------------------------------
+
+/// The team people are taken from, "" for the whole server.
+pub fn eb.App.dm_team(a: eb.App) -> str { if a.prefs.cfg("RestrictDirectMessage") == "team" { a.team_id.clone() } else { "" } }
+
+pub fn eb.App.open_dm_dialog(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.dm_dialog = State {}
+    a.menu = .None
+    a.modal = .Dm
+    u.field_set(gx.id(INPUT), "")
+    u.focus_on(gx.id(INPUT))
+    u.scroll_to(gx.id(LIST), 0.0)
+    u.dirty = true
+    a.dm_load_people()
+    let missing: Vec<str> = []
+    for c in a.channels.list {
+        if c.kind != "G" || c.last_post_at <= 0 { continue }
+        for part in c.display_name.split(",") {
+            let n = part.trim()
+            if !n.is_empty() && n != a.me.username && a.user_named(n).is_none() && !missing.contains(n) { missing.push(n) }
+        }
+    }
+    if !missing.is_empty() { a.post_again_or("/users/usernames", eb.js.of_strs(missing), .DmDialog(.Named)) }
+    a.get_or("/users/stats", .DmDialog(.Total))
+}
+/// The same with `people` of an open conversation in it: it starts a new one.
+pub fn eb.App.open_dm_dialog_with(mut a: eb.App, mut u: gx.Ui, people: Vec<str>) needs { eb.Io } {
+    a.open_dm_dialog(mut u)
+    for id in people { if a.s.dm_dialog.picked.len() < MAX_PICKED { a.s.dm_dialog.picked.push(id.clone()) } }
+    a.s.dm_dialog.existing = true
+}
+priv fn eb.App.dm_load_people(mut a: eb.App) needs { eb.Io } {
+    if a.s.dm_dialog.people_done { return }
+    let page = if a.s.dm_dialog.people is .Some(v) { v.len() / PEOPLE_PAGE } else { 0 }
+    let team = a.dm_team()
+    let of = if team.is_empty() { "" } else { "&in_team=$team" }
+    a.get("/users?page=$page&per_page=$PEOPLE_PAGE&active=true$of", .DmDialog(.People))
+}
+/// Keeps the users of an answer and asks for their statuses; their ids.
+pub fn eb.App.dm_put(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) -> Vec<str> needs { eb.Io } {
+    let ids: Vec<str> = []
+    for x in eb.users.read_users(r) { ids.push(x.id.clone()); a.put_user(mut u, x) }
+    a.dm_statuses(mut u, ids.clone())
+    ids
+}
+priv fn eb.App.dm_people_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    let ids = a.dm_put(mut u, r)
+    a.s.dm_dialog.people_done = ids.len() < PEOPLE_PAGE
+    let list: Vec<str> = []
+    let have = Set.new<str>()
+    if a.s.dm_dialog.people is .Some(v) { for id in v { if have.insert(id.clone()) { list.push(id.clone()) } } }
+    for id in ids { if have.insert(id.clone()) { list.push(id.clone()) } }
+    a.s.dm_dialog.people = .Some(list)
+}
+/// Asks for the statuses we don't know yet.
+pub fn eb.App.dm_statuses(mut a: eb.App, mut u: gx.Ui, ids: Vec<str>) needs { eb.Io } {
+    let ask: Vec<str> = []
+    for id in ids { if a.statuses.get_view_str(id) is .None { ask.push(id.clone()) } }
+    a.ask_statuses(ask)
+}
+priv fn eb.App.dm_search(mut a: eb.App, term: str) needs { eb.Io } {
+    if a.s.dm_dialog.term == term { return }
+    a.s.dm_dialog.sel = if term.is_empty() { -1 } else { 0 }
+    a.s.dm_dialog.page = 0
+    a.s.dm_dialog.term = term.clone()
+    a.s.dm_dialog.found = .None
+    if term.is_empty() { return }
+    let w = eb.js.obj()
+    w.str("term", term)
+    let team = a.dm_team()
+    if !team.is_empty() { w.str("team_id", team) }
+    w.bool("allow_inactive", false)
+    w.int("limit", 100)
+    a.post_again("/users/search", w.done(), .DmDialog(.Found(term.clone())))
+}
+priv fn eb.App.dm_add(mut a: eb.App, mut u: gx.Ui, row: Row) needs { eb.Io } {
+    if a.s.dm_dialog.picked.len() >= MAX_PICKED { return }
+    let at_once: str = ""
+    match row {
+        .Person(id) => {
+            if a.s.dm_dialog.picked.contains(id) { return }
+            a.s.dm_dialog.picked.push(id.clone())
+            // Nobody else joins a talk with yourself or with somebody who left.
+            let gone = if a.users.get(id) is .Some(x) { x.delete_at > 0 } else { false }
+            if id == a.me.id || gone { at_once = id.clone() }
+        }
+        .Group(_, people) => for id in people {
+            if a.s.dm_dialog.picked.len() < MAX_PICKED && !a.s.dm_dialog.picked.contains(id) { a.s.dm_dialog.picked.push(id.clone()) }
+        }
+    }
+    u.field_set(gx.id(INPUT), "")
+    u.focus_on(gx.id(INPUT))
+    a.dm_search("")
+    if !at_once.is_empty() { a.dm_go([at_once]) }
+}
+priv fn eb.App.dm_go(mut a: eb.App, ids: [str]) needs { eb.Io } {
+    if a.s.dm_dialog.saving || ids.is_empty() { return }
+    a.s.dm_dialog.saving = true
+    let all: Vec<str> = [a.me.id.clone()]
+    for id in ids { all.push(id.clone()) }
+    a.post_or(if ids.len() == 1 { "/channels/direct" } else { "/channels/group" }, eb.js.of_strs(all), .DmDialog(.Made))
+}
+priv fn eb.App.dm_made(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    a.s.dm_dialog.saving = false
+    if !r.ok { a.fail(mut u, r); return }
+    if r.root() is .Some(n) {
+        let ch = eb.Channel.read(n)
+        if ch.kind == "G" { a.set_pref(mut u, "group_channel_show", ch.id, "true") } else if a.dm_user(ch) is .Some(other) { a.set_pref(mut u, "direct_channel_show", other, "true") }
+        if a.modal == .Dm { a.close_modal(mut u) }
+        a.session.channel_id = ch.id.clone()
+        a.load_sidebar(mut u, true)
+    }
+}
+
+// ---- The dialog ---------------------------------------------------------------------------------
+
+pub fn eb.App.render_dm_dialog(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.dm_dialog
+    let all = a.dm_rows()
+    let shown = page_of(all, d.page)
+    let pages = (all.len() + PER_PAGE - 1) / PER_PAGE
+    let loading = if d.term.is_empty() { d.people is .None && all.is_empty() } else { d.found is .None }
+    a.modal_begin(mut u, "Direct Messages", 600.0, .DmDialog(.Close))
+    let h = std.num.max(std.num.min(u.height * 0.9 - 120.0, u.height * 0.85 - 100.0), 240.0)
+    u.el(gx.vflex().mx(-32.0).mb(-28.0).h(h).text_size(14.0))
+
+    u.el(gx.vflex().flex_none().pt(5.0).px(31.0))
+    u.el(gx.hflex().items_start().gap(16.0))
+    u.el(gx.hflex().flex_1().min_w0().min_h(40.0).flex_wrap().px(8.0).rounded(4.0).border_1().border_color(if u.focus == gx.id(INPUT) { t.button_bg } else { t.fg(0.2) }))
+    for id in d.picked { a.person_chip(mut u, a.username(id), .DmDialog(.Remove(id.clone()))) }
+    u.el(gx.hflex().flex_1().min_w(80.0).h(32.0).px(10.0).cursor_text())
+    u.field(gx.div().flex_1().min_w0().line_height(20.0), gx.id(INPUT), a.tr("Search for people"), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    u.end()
+    u.end()
+    a.mm_button(mut u, .Primary, if d.saving { "Loading..." } else { "Go" }, if d.saving { .None } else { .DmDialog(.Go) })
+    u.end()
+    u.el(gx.hflex().pt(10.0).justify_between().items_start().gap(16.0))
+    u.el(gx.div().flex_1().min_w0())
+    if d.picked.len() < MAX_PICKED {
+        u.text(a.fmt("Use ↑↓ to browse, ↵ to select. You can add {num, number} more {num, plural, one {person} other {people}}. ", [("num", "${MAX_PICKED - d.picked.len()}")]))
+    } else {
+        let s = a.fmt("Use ↑↓ to browse, ↵ to select. You can't add more than {num} people. Please <a>create a channel</a> to include more people.", [("num", "$MAX_PICKED")])
+        let p = s.replace("</a>", "<a>").split("<a>")
+        u.rich_begin()
+        for i in 0..p.len() {
+            u.ink(p[i], if i == 1 { gx.Ink { color: t.link } } else { gx.Ink {} })
+            if i == 1 { u.span_click(.DmDialog(.NewChannel)) }
+        }
+        u.rich_end()
+    }
+    u.end()
+    if !loading && d.total > 0 && !shown.is_empty() {
+        u.label(gx.div().flex_none(), a.fmt("{memberOptions, number} of {totalCount, number} members", [("memberOptions", "${shown.len()}"), ("totalCount", "${d.total}")]))
+    }
+    u.end()
+    u.end()
+
+    u.el(gx.div().mt(10.0).flex_1().min_h0())
+    if loading {
+        u.el(gx.div().py(48.0))
+        a.loading_indicator(mut u)
+        u.end()
+    } else if shown.is_empty() { a.nothing_found(mut u, gx.div().px(14.0).py(28.0), d.term) } else {
+        u.el(gx.div().size_full().scroll_y())
+        u.scrolls(gx.id(LIST))
+        for i in 0..shown.len() { a.dm_row(mut u, shown[i], i, d.sel == i.to_i64()) }
+        u.end()
+    }
+    u.end()
+
+    if d.existing {
+        u.el(gx.hflex().flex_none().items_start().mx(16.0).my(10.0).px(13.0).py(8.0).rounded(3.0).bg(t.fg(0.12)))
+        u.label(gx.div().w(15.0).flex_none().bold(), "i")
+        u.label(gx.div().flex_1().min_w0(), a.tr(if d.picked.len() >= MAX_PICKED {
+            "You've reached the maximum number of people for this conversation. Consider creating a private channel instead."
+        } else { "This will start a new conversation. If you're adding a lot of people, consider creating a private channel instead." }))
+        u.end()
+    }
+    if !loading && (d.page > 0 || d.page + 1 < pages) {
+        u.el(gx.hflex().flex_none().px(32.0).py(24.0).border_t(1.0).border_color(t.fg(0.16)).justify_between())
+        if d.page > 0 { a.mm_small(mut u, .Tertiary, "Previous", .DmDialog(.Page(false))) } else { u.leaf_el(gx.div()) }
+        if d.page + 1 < pages { a.mm_small(mut u, .Tertiary, "Next", .DmDialog(.Page(true))) }
+        u.end()
+    }
+    u.end()
+    a.modal_end(mut u)
+}
+pub fn eb.App.bot_tag(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.label(gx.div().flex_none().px(4.0).rounded(2.0).bg(a.t.fg(0.08)).text_size(10.0).bold().text_color(a.t.fg(0.64)), a.tr("BOT"))
+}
+/// A picked person in an input: their name and a cross.
+priv fn eb.App.person_chip(a: eb.App, mut u: gx.Ui, name: str, move remove: eb.Msg) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().flex_none().h(28.0).my(4.0).mr(4.0).rounded(32.0).bg(t.fg(0.08)).text_size(14.0))
+    u.label(gx.div().pl(8.0).pr(2.0), name)
+    u.el(gx.div().px(4.0).pointer().text_color(t.fg(0.64)).hover_text(t.center_text))
+    u.on_click(move remove)
+    u.icon("x", 14.0)
+    u.end()
+    u.end()
+}
+/// "No results found matching <what was typed>".
+pub fn eb.App.nothing_found(a: eb.App, mut u: gx.Ui, pad: gx.Style, term: str) needs { eb.Io } {
+    let words = a.tr("No results found matching <b>{searchQuery}</b>").to_owned()
+    let p = words.split("<b>{searchQuery}</b>")
+    u.el(gx.Style { flex: true, items: gx.A_CENTER, ..pad }.justify_center().flex_wrap().text_size(14.0).line_height(28.0))
+    for i in 0..p.len() {
+        if i > 0 { u.label(gx.div().bold(), term) }
+        u.text(eb.untag(p[i]))
+    }
+    u.end()
+}
+priv fn eb.App.dm_row(a: eb.App, mut u: gx.Ui, row: Row, i: u64, on: bool) needs { eb.Io } {
+    let t = a.t
+    let s = gx.hflex().min_h(65.0).line_height(20.0).px(32.0).py(10.0).border_t(1.0).border_color(t.fg(0.16)).pointer().flex_none()
+    u.el(if on { s.bg(t.fg(0.08)) } else { s })
+    u.set_id(gx.id2("dm-row", i))
+    if !on { u.on_move(.DmDialog(.Over(i))) }
+    u.on_click(.DmDialog(.Add(row.clone())))
+    match row {
+        .Person(id) => if a.users.get(id) is .Some(x) {
+            a.avatar(mut u, id, 32.0, if x.is_bot || x.delete_at > 0 { gx.UNSET } else { t.center_bg })
+            u.el(gx.vflex().flex_1().min_w0().pl(10.0))
+            a.person_line(mut u, x)
+            if !x.is_bot && !x.email.is_empty() { u.label(gx.div().truncate().text_color(t.fg(0.6)), x.email) }
+            u.end()
+        }
+        .Group(_, people) => {
+            u.el(gx.div().size(32.0).flex_none().rounded_full().bg(t.fg(0.2)).flex().items_center().justify_center())
+            u.text("${people.len()}")
+            u.end()
+            let names: Vec<str> = []
+            for id in people { if a.users.get(id) is .Some(x) { names.push("@${x.username}") } }
+            u.el(gx.vflex().flex_1().min_w0().pl(10.0))
+            u.label(gx.div().my(5.0).truncate().semibold(), std.text.join(names, ", "))
+            u.end()
+        }
+    }
+    if on {
+        u.el(gx.div().ml(8.0).size(32.0).flex_none().flex().items_center().justify_center().text_color(t.fg(0.75)))
+        u.icon("plus", 18.0)
+        u.end()
+    }
+    u.end()
+}
+/// "@name - Full Name (nickname) - position", what they are, their custom status.
+priv fn eb.App.person_line(a: eb.App, mut u: gx.Ui, x: eb.User) needs { eb.Io } {
+    let light: str = ""
+    let full = "${x.first_name} ${x.last_name}".trim()
+    if !full.is_empty() { light.push(" - $full") }
+    if !x.nickname.is_empty() { light.push(" (${x.nickname})") }
+    if !x.position.is_empty() { light.push(" - ${x.position}") }
+    let frame: str = "{displayname}"
+    if x.id == a.me.id { frame = a.tr("{displayname} (you)").to_owned() } else if x.delete_at > 0 { frame = a.tr("{displayname} - Deactivated").to_owned() }
+    u.el(gx.hflex().min_w0().gap(4.0).my(5.0).semibold())
+    u.el(gx.div().min_w0().truncate())
+    u.rich_begin()
+    let p = frame.split("{displayname}")
+    for i in 0..p.len() {
+        if i == 1 {
+            u.span("@${x.username}")
+            // The original wants it paler too, but its cut lines drop the colour.
+            if !light.is_empty() { u.ink(light, gx.Ink { color: a.t.fg(0.73) }) }
+        }
+        u.span(p[i])
+    }
+    u.rich_end()
+    u.end()
+    if x.is_bot { a.bot_tag(mut u) }
+    a.status_emoji(mut u, x.id, 15.0, "dm-status-${x.id}")
+    u.end()
+}
+
+priv fn person(id: str, name: str, gone: i64) -> eb.User { eb.User { id: id.clone(), username: name.clone(), delete_at: gone } }
+test "the list of people and conversations" {
+    let people: Vec<eb.User> = [person("1", "zed", 0), person("2", "Ann", 0), person("3", "old", 5), person("4", "bob", 0), person("5", "gone", 9)]
+    let dms: Vec<(str, i64)> = [("4", 10), ("3", 30), ("2", 0), ("9", 99)]
+    let groups: Vec<(str, Vec<str>, i64)> = [("g", ["1", "2"], 20), ("h", ["1", "4"], 0)]
+    // Conversations by the last post; those never used, or with somebody not listed, are not among them.
+    assert rows(dms, groups, people, false, []) == [.Person("3"), .Group("g", ["1", "2"]), .Person("4")]
+    // While something is typed everybody else follows by name, without those who left.
+    assert rows(dms, groups, people, true, []) == [.Person("3"), .Group("g", ["1", "2"]), .Person("4"), .Person("2"), .Person("1")]
+    // The picked are gone from the list, and groups without them too.
+    assert rows(dms, groups, people, false, ["4"]) == [.Person("3")]
+    assert rows([], [], people, false, ["2"]) == [.Person("4"), .Person("1")]
+}

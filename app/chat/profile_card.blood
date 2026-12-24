@@ -1,0 +1,110 @@
+/// What Mattermost's profile card shows beyond the basics: the person's role at its top left (BOT,
+/// GUEST, System Admin, Team Admin, Channel Admin) and "Last online 5 min. ago" under the picture.
+/// The roles and the last activity are asked for as the card opens. Ported from `src/chat/profile_card.rs`.
+namespace eb.profile_card
+
+@derive(Copy)
+struct Admin { team: bool = false, channel: bool = false }
+
+pub struct State {
+    /// By "user|team|channel".
+    admins: Map<str, Admin> = Map.new<str, Admin>()
+    /// When people were last active (ms), as the card last asked.
+    active: Map<str, i64> = Map.new<str, i64>()
+}
+pub enum Msg {
+    TeamAdmin(str)
+    ChannelAdmin(str)
+    Status
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    // Only a decoration: a failure shows nothing.
+    if !r.ok { return }
+    let .Some(n) = r.root() else { return }
+    u.dirty = true
+    match m {
+        .TeamAdmin(k) => { let x = a.s.profile_card.admins.lookup(k) ?? Admin {}; x.team = eb.js.b(n, "scheme_admin"); a.s.profile_card.admins.insert(k, x) }
+        .ChannelAdmin(k) => { let x = a.s.profile_card.admins.lookup(k) ?? Admin {}; x.channel = eb.js.b(n, "scheme_admin"); a.s.profile_card.admins.insert(k, x) }
+        .Status => {
+            if !n.is_array() { return }
+            let it = n.elems()
+            while it.next(n) is .Some(s) {
+                let id = eb.js.s(s, "user_id")
+                if id.is_empty() { continue }
+                a.s.profile_card.active.insert(id.clone(), eb.js.i(s, "last_activity_at"))
+                a.put_status(id, eb.js.s(s, "status"), eb.js.i(s, "dnd_end_time"))
+            }
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+priv fn eb.App.card_key(a: eb.App, uid: str) -> str { "$uid|${a.team_id}|${a.channel_id}" }
+
+/// The card opened: the person's roles in the team and the open channel, and when they were last active.
+pub fn eb.App.load_card(mut a: eb.App, mut u: gx.Ui, uid: str) needs { eb.Io } {
+    let k = a.card_key(uid)
+    if !a.s.profile_card.admins.contains(k) {
+        a.s.profile_card.admins.insert(k.clone(), Admin {})
+        a.get_or("/teams/${a.team_id}/members/$uid", .ProfileCard(.TeamAdmin(k.clone())))
+        if !a.channel_id.is_empty() { a.get_or("/channels/${a.channel_id}/members/$uid", .ProfileCard(.ChannelAdmin(k))) }
+    }
+    a.post_again_or("/users/status/ids", "[\"$uid\"]", .ProfileCard(.Status))
+}
+
+/// The tag at the card's top left, in English.
+pub fn eb.App.card_role(a: eb.App, x: eb.User) -> Option<str> {
+    let roles = x.roles.split(" ")
+    let admin = a.s.profile_card.admins.lookup(a.card_key(x.id)) ?? Admin {}
+    // Mattermost leaves Channel Admin out while search results are open.
+    let searching = a.rhs is .Results { terms, .. } && !terms.starts_with("\u{0}")
+    if x.is_bot { .Some("BOT") }
+    else if roles.contains("system_guest") { .Some("GUEST") }
+    else if roles.contains("system_admin") { .Some("System Admin") }
+    else if admin.team { .Some("Team Admin") }
+    else if admin.channel && !searching { .Some("Channel Admin") }
+    else { .None }
+}
+
+/// "5 min. ago", "3 hr. ago", "yesterday", then the weekday within a week, else the date. `ms` have
+/// passed from `at` to `now`.
+fn last_online(l: eb.Lang, ms: i64, at: eb.Time, now: eb.Time) -> str {
+    let secs = ms.to_f64() / 1000.0
+    let days = now.day - at.day
+    if secs <= 45.0 { l.now_word() }
+    else if secs / 60.0 <= 59.0 { l.ago_short(rounded(secs / 60.0), "minute") }
+    else if secs / 3600.0 <= 23.75 { l.ago_short(rounded(secs / 3600.0), "hour") }
+    else if secs < 48.0 * 3600.0 && days <= 6 { l.ago_short(days, "day") }
+    else if days <= 6 { l.weekday(at) }
+    else { l.padded_month_day(at, at.year != now.year) }
+}
+/// JavaScript's rounding of the negative difference: 1.5 is 1. Never below 0 here.
+priv fn rounded(x: f64) -> i64 {
+    let n = x.to_i64()
+    if x - n.to_f64() > 0.5 { n + 1 } else { n }
+}
+
+/// "Last online …" under the picture: the server shares it, the person isn't online, a bot or hiding
+/// it, and was away a minute.
+pub fn eb.App.card_last_online(a: eb.App, x: eb.User) -> Option<str> needs { eb.Io } {
+    let at = a.s.profile_card.active.lookup(x.id) ?? 0
+    let status = a.status(x.id)
+    if at <= 0 || a.now_ms < at || a.now_ms - at <= 60000 || status.is_empty() || status == "online" || x.is_bot { return .None }
+    if (x.props.get_cloned_str("show_last_active") ?? "") == "false" || a.prefs.cfg("EnableLastActiveTime") != "true" { return .None }
+    .Some(a.fmt("Last online {timestamp}", [("timestamp", last_online(a.lang, a.now_ms - at, a.local(at), a.today()))]))
+}
+
+/// The role tag: Mattermost's small `Tag`, upper case.
+pub fn eb.App.card_role_tag(a: eb.App, mut u: gx.Ui, label: str) needs { eb.Io } {
+    u.label(gx.div().h(16.0).px(4.0).rounded(4.0).bg(a.t.fg(0.08)).text_size(10.0).line_height(16.0).semibold(), eb.upper(a.tr(label).to_owned()))
+}
+
+test "last online reads as Mattermost writes it" {
+    let l = eb.Lang {}
+    // 2026-11-12 15:00 on a clock 3 hours ahead.
+    let now: i64 = 1794484800000
+    let ago = [(90i64, "1 min. ago"), (155, "3 min. ago"), (59 * 60, "59 min. ago"), (61 * 60, "1 hr. ago"), ((23 * 60 + 45) * 60, "24 hr. ago"), (30 * 3600, "yesterday"), (40 * 3600, "2 days ago")]
+    for x in ago { assert last_online(l, x.0 * 1000, eb.Time.at(now - x.0 * 1000, 10800), eb.Time.at(now, 10800)) == x.1 }
+}

@@ -1,0 +1,59 @@
+s	text.known_hosts
+s	meta.annotation.known_hosts
+s	variable.annotation.known_hosts
+s	punctuation.definition.annotation.known_hosts
+s	meta.line.known-host.known_hosts
+s	punctuation.separator.sequence.known_hosts
+s	punctuation.definition.string.begin.known_hosts
+s	punctuation.definition.known_hosts
+s	constant.numeric.integer.algorithm.known_hosts
+s	string.unquoted.salt.known_hosts
+s	string.unquoted.hash.known_hosts
+s	meta.string.host.obfuscated.known_hosts
+s	keyword.operator.logical.known_hosts
+s	meta.string.host.known_hosts
+s	string.unquoted.known_hosts
+s	keyword.operator.wildcard.known_hosts
+s	meta.brackets.host.known_hosts
+s	punctuation.definition.string.end.known_hosts
+s	constant.numeric.integer.decimal.known_hosts
+s	string.quoted.other.known_hosts
+r	
+r	^((@)(?:revoked|cert-authority))?
+r	,
+r	\[
+r	(\|)(\d+)(\|)([\w+/]{27}=)(\|)([\w+/]{27}=)
+r	!
+r	[*?]
+r	[^,\[\s*?]+
+r	(\])(?:(:)(\d{1,5}))?
+r	(?=,|\])
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	198:3
+m	1		1=1,2;2=3	+3		
+c	4					
+i	198:5
+i	198:6
+m	2	5				
+i	198:7
+i	200:7
+i	4
+c						hostname-or-ip-value
+m	3	6		+5		
+i	198:10
+m	4	11	1=7;2=8;3=7;4=9;5=7;6=10			
+m	5	12				
+m	6	13,14,15				
+m	7	13,14				
+c	16					
+m	8		1=17;2=5;3=18	<		
+m	5	12				
+i	198:10
+m	0			+6		
+c	13,19					
+m	9			<		
+m	6	15				

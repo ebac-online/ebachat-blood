@@ -1,0 +1,133 @@
+/// "Recent Reactions": our posts somebody reacted to. Ported from `src/chat/reactions.rs`.
+namespace eb.reactions
+
+/// The list of our posts others reacted to.
+pub const REACTIONS: str = "\u{0}reactions"
+/// How many searches back it goes.
+const PARTS: u64 = 5
+
+pub struct State {
+    /// The list being gathered, and its number: an answer to an older one is dropped.
+    no: u64 = 0
+    got: eb.PostList = eb.PostList {}
+}
+
+pub enum Msg {
+    /// A part of list `no`: how many before it, the day it was asked before.
+    Part(u64, u64, Option<i64>)
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Part(no, n, before) => {
+            if no != a.s.reactions.no { return }
+            if !r.ok { a.waited_failed(mut u, r); return }
+            let .Some(root) = r.root() else { return }
+            let l = eb.PostList.read(root)
+            let me = a.me.id.clone()
+            let oldest: i64 = std.i64.MAX
+            for p in l.posts {
+                oldest = std.num.min(oldest, p.create_at)
+                if last_reaction(p, me).is_some() { a.s.reactions.got.posts.push(p.clone()) }
+            }
+            if l.order.len() >= eb.posts.PAGE_SIZE && n + 1 < PARTS && !l.posts.is_empty() {
+                if next_before(a.local(oldest).day, before) is .Some(d) { a.ask_reacted(n + 1, .Some(d)); return }
+            }
+            let all = std.mem.replace(mut a.s.reactions.got, eb.PostList {})
+            all.order = by_last_reaction(all.posts, me)
+            let open = if a.rhs is .Results { terms, .. } { terms == REACTIONS } else { false }
+            if open { a.show_results(mut u, all) }
+        }
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// Searches our posts, newest first, a page of them at a time by days, and shows those with reactions
+/// (the server can't search for reactions).
+pub fn eb.App.load_reacted(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.reactions.no += 1
+    a.s.reactions.got = eb.PostList {}
+    a.ask_reacted(0, .None)
+}
+priv fn eb.App.ask_reacted(mut a: eb.App, n: u64, before: Option<i64>) needs { eb.Io } {
+    let day = if before is .Some(d) { let t = eb.Time.of_day(d); " before:${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)}" } else { "" }
+    let body = a.search_body("from:${a.me.username}$day", false, 0)
+    a.post_again_or("/posts/search", body, .Reactions(.Part(a.s.reactions.no, n, before)))
+}
+
+/// When somebody else last reacted to it.
+pub fn last_reaction(p: eb.Post, me: str) -> Option<i64> {
+    let at: Option<i64> = .None
+    for r in p.reactions { if r.user_id != me && (at.is_none() || r.create_at > (at ?? 0)) { at = .Some(r.create_at) } }
+    at
+}
+priv fn by_last_reaction(posts: [eb.Post], me: str) -> Vec<str> {
+    let at: Vec<(i64, str)> = []
+    for p in posts { if last_reaction(p, me) is .Some(t) { at.push((t, p.id.clone())) } }
+    at.sort_by { x, y => if x.0 != y.0 { y.0.cmp(x.0) } else { y.1.cmp(x.1) } }
+    let out: Vec<str> = []
+    for x in at { if !out.contains(x.1) { out.push(x.1.clone()) } }
+    out
+}
+/// The day to search before next. The oldest day of a part may have been cut short, so it is asked
+/// again whole, and passed when it was.
+priv fn next_before(oldest: i64, before: Option<i64>) -> Option<i64> {
+    let next = oldest + 1
+    if before is .Some(b) {
+        if next == b { next = oldest }
+        if next >= b { return .None }
+    }
+    .Some(next)
+}
+
+/// Keeps the open list in step with a post of ours that got or lost a reaction.
+pub fn eb.App.reactions_follow(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
+    let title = ""
+    let ids: Vec<str> = []
+    let wait = false
+    if a.rhs is .Results { title: t, terms, ids: v, loading } {
+        if terms != REACTIONS { return }
+        title = t.clone()
+        ids = v.clone()
+        wait = loading
+    } else { return }
+    let me = a.me.id.clone()
+    let at: Option<i64> = .None
+    if a.posts.get(id) is .Some(e) {
+        if e.p.user_id != me { return }
+        at = last_reaction(e.p, me)
+    } else { return }
+    let out: Vec<str> = []
+    let done = at.is_none()
+    for x in ids {
+        if x == id { continue }
+        let later = if a.posts.get(x) is .Some(e) { (last_reaction(e.p, me) ?? -1) >= (at ?? 0) } else { false }
+        if !done && !later { out.push(id.clone()); done = true }
+        out.push(x.clone())
+    }
+    if !done { out.push(id.clone()) }
+    a.rhs = .Results { title, terms: REACTIONS.clone(), ids: out, loading: wait }
+    a.refresh_rhs(mut u)
+}
+
+priv fn post(id: str, reactions: [(str, i64)]) -> eb.Post {
+    let p = eb.Post { id: id.clone(), user_id: "me" }
+    for r in reactions { p.reactions.push(eb.Reaction { user_id: r.0.clone(), create_at: r.1 }) }
+    p
+}
+test "reactions: sorted by the newest reaction of someone else" {
+    let v: Vec<eb.Post> = []
+    v.push(post("old", [("bob", 10)]))
+    v.push(post("new", [("bob", 5), ("ann", 30)]))
+    v.push(post("mine", [("bob", 20), ("me", 99)]))
+    v.push(post("alone", [("me", 50)]))
+    v.push(post("none", []))
+    assert std.text.join(by_last_reaction(v, "me"), ",") == "new,mine,old"
+}
+test "reactions: the parts go back and end" {
+    assert next_before(20, .None) == .Some(21)
+    assert next_before(10, .Some(21)) == .Some(11)
+    assert next_before(20, .Some(21)) == .Some(20)
+    assert next_before(21, .Some(21)) == .None
+}

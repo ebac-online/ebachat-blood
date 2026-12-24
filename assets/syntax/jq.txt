@@ -1,0 +1,220 @@
+s	source.jq
+s	keyword.control.import.jq
+s	constant.language.format.jq
+s	keyword.control.conditional.jq
+s	keyword.context.resource.jq
+s	keyword.control.flow.jq
+s	support.function.builtin.jq
+s	variable.other.readwrite.jq
+s	punctuation.definition.variable.jq
+s	constant.language.null.jq
+s	constant.language.boolean.jq
+s	meta.number.jq
+s	constant.numeric.jq
+s	punctuation.definition.string.begin.jq
+s	punctuation.definition.comment.jq
+s	punctuation.section.parens.begin.jq
+s	punctuation.section.brackets.begin.jq
+s	punctuation.section.braces.begin.jq
+s	meta.function.jq
+s	keyword.other.function_def.jq
+s	entity.name.function.jq
+s	meta.function.parameters.begin.jq
+s	meta.import.statement.jq
+s	punctuation.terminator.jq
+s	variable.other.constant.jq
+s	keyword.operator.logical.jq
+s	keyword.operator.jq
+s	punctuation.accessor.dot.jq
+s	keyword.operator.assignment.jq
+s	keyword.operator.comparison.jq
+s	keyword.operator.arithmetic.jq
+s	string.quoted.double.jq
+s	constant.character.escape.begin_interp.jq
+s	constant.character.escape.jq
+s	punctuation.definition.string.end.jq
+s	comment.line.jq
+s	meta.block.in_para.jq
+s	meta.block.in_bracket.jq
+s	meta.block.in_brace.jq
+s	entity.name.other.key.jq
+s	punctuation.separator.mapping.key-value.jq
+s	meta.function.parameters.list.jq
+s	meta.function.parameters.end.jq
+s	punctuation.separator.function_def.jq
+s	punctuation.separator.sequence.jq
+s	variable.parameter.jq
+s	invalid.illegal.jq
+s	source.interp.jq
+s	constant.character.escape.end_interp.jq
+s	meta.escape.sequence.jq
+s	constant.character.escape.escaped.jq
+s	punctuation.section.parens.end.jq
+s	invalid.illegal.end_block.jq
+s	punctuation.section.brackets.end.jq
+s	punctuation.section.braces.end.jq
+s	meta.block.in_brace.value.jq
+r	
+r	(?=\bdef\b\s*\b[\p{L}_][\p{L}\p{N}_]*\b)
+r	(?=\b(include|import)\b\s*\"[^\";]+\"\s*;)
+r	\bimport\b
+r	\@(text|json|html|uri|tsv|csv|sh|base64d?)\b
+r	\b(if|then|else|elif|end)\b
+r	\b(as)\b
+r	\b(foreach|reduce|while|until)\b
+r	\b(abs|acos|acosh|add|all|any|arrays|ascii_downcase|ascii_upcase|asin|asinh|atan|atan2|atanh|booleans|bsearch|builtins|capture|cbrt|ceil|combinations|contains|copysign|cos|cosh|debug|del|delpaths|drem|empty|endswith|env|erf|erfc|error|exp|exp10|exp2|explode|expm1|fabs|fdim|finites|first|flatten|floor|fma|fmax|fmin|fmod|format|frexp|from_entries|fromdate|fromdateiso8601|fromjson|fromstream|gamma|get_jq_origin|get_prog_origin|get_search_list|getpath|gmtime|group_by|gsub|halt|halt_error|has|hypot|implode|in|index|indices|infinite|input|input_filename|input_line_number|inputs|inside|isempty|isfinite|isinfinite|isnan|isnormal|iterables|j0|j1|jn|join|keys|keys_unsorted|last|ldexp|leaf_paths|length|lgamma|lgamma_r|limit|localtime|log|log10|log1p|log2|logb|ltrimstr|map|map_values|match|max|max_by|min|min_by|mktime|modf|modulemeta|nan|nearbyint|nextafter|nexttoward|normals|not|now|nth|nulls|numbers|objects|path|paths|pick|pow|pow10|range|recurse|recurse_down|remainder|repeat|reverse|rindex|rint|round|rtrimstr|scalars|scalars_or_empty|scalb|scalbln|scan|select|setpath|significand|sin|sinh|sort|sort_by|split|splits|sqrt|startswith|stderr|strflocaltime|strftime|strings|strptime|sub|tan|tanh|test|tgamma|to_entries|todate|todateiso8601|tojson|tonumber|tostream|tostring|transpose|trunc|truncate_stream|type|unique|unique_by|until|utf8bytelength|values|walk|while|with_entries|y0|y1|yn)\b
+r	(\$)\b[\p{L}_][\p{L}\p{N}_]*\b
+r	\bnull\b
+r	\b(true|false)\b
+r	\b(([0-9]+\.?[0-9]*)|(\.[0-9]+))((e|E)(\+|-)?[0-9]+)?\b
+r	"
+r	#
+r	\(
+r	\[
+r	\{
+r	\bdef\b
+r	\b[\p{L}_][\p{L}\p{N}_]*\b
+r	(?=[:[^\s\(]])
+r	\(\s*
+r	\b(include|import)\b
+r	;
+r	(?=\S)
+r	\b(and|or)\b
+r	\|
+r	\.
+r	=(?!=)
+r	[><=]=?
+r	[-+*/]
+r	\\\(
+r	(\\)
+r	(?m:$)\n?
+r	(?="\b[\p{L}_][\p{L}\p{N}_]*\b"\s*:)
+r	(\b[\p{L}_][\p{L}\p{N}_]*\b)\s*(:)
+r	:
+r	\s*(\))\s*(:)
+r	\s*(;)\s*
+r	\$?\b[\p{L}_][\p{L}\p{N}_]*\b
+r	(\S)
+r	\)
+r	(.)
+r	(\}|\])
+r	\]
+r	(\}|\))
+r	\}
+r	(\)|\])
+r	(?=\})
+r	,
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+i	5
+i	6
+i	7
+c						prototype
+i	8
+i	9
+c						definitions
+m	1			+10		
+m	2			+11		
+c						keywords
+m	3	1				
+m	4	2				
+m	5	3				
+m	6	4		+12		
+m	7	5				
+i	13
+m	8	6				
+m	9		0=7;1=8			
+c						literals
+i	7
+m	10	9				
+m	11	10				
+m	12	11,12				
+c						strings
+m	13	13		+14		
+c						comments
+m	14	14		+15		
+c						enter
+m	15	15		+16		
+m	16	16		+17		
+m	17	17		+18		
+c		18				func_def
+m	18	19				
+m	19	20				
+m	20			<		
+m	21	21		=19		
+c		22				include_import
+i	7
+m	22	1				
+m	23	23		<		
+c						variable-definition
+m	9		0=24;1=8	<		
+m	24			<		
+c						operators
+m	25	25				
+m	26	26				
+m	27	27				
+m	28	28				
+m	29	29				
+m	30	30				
+m	23	23				
+c	31					inside_string
+m	31	32		+20		
+m	32		1=33	+21		
+m	13	34		<		
+c	35					inside_line_comment
+m	33			<		
+c	36					in_para
+i	3
+i	22
+i	6
+i	5
+i	4
+c	37					in_bracket
+i	3
+i	23
+i	6
+i	5
+c	38					in_brace
+i	3
+i	24
+m	34			+25		
+m	35		1=39;2=40	+26		
+i	7
+m	36	40		+26		
+m	19	39				
+c		41				func_def_args
+m	37		1=42;2=43	<		
+m	38		1=44			
+m	39	45				
+m	40	46		<		
+c	47		*			inside_interp
+m	15			+27		
+m	41	48		<		
+c	49					string_escape_sequence
+m	42		1=50	<		
+c						exit_para
+m	41	51		<		
+m	43		1=52	<		
+c						exit_bracket
+m	44	53		<		
+m	45		1=52	<		
+c						exit_brace
+m	46	54		<		
+m	47		1=52	<		
+c						in_brace_quoted_identifier_mapping
+i	3
+i	7
+m	36	40		=26		
+c		55				in_brace_value
+i	3
+i	6
+i	5
+m	48			<		
+m	49	44		<		
+c						inside_interp_parens
+m	15			+27		
+m	41			<		

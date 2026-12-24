@@ -1,0 +1,191 @@
+s	source.apacheconf
+s	punctuation.definition.comment.apacheconf
+s	comment.line.hash.ini
+s	punctuation.definition.tag.apacheconf
+s	entity.tag.apacheconf
+s	string.value.apacheconf
+s	string.regexp.apacheconf
+s	string.replacement.apacheconf
+s	entity.status.apacheconf
+s	string.path.apacheconf
+s	keyword.core.apacheconf
+s	keyword.mpm.apacheconf
+s	keyword.access.apacheconf
+s	keyword.actions.apacheconf
+s	keyword.alias.apacheconf
+s	keyword.auth.apacheconf
+s	keyword.auth_anon.apacheconf
+s	keyword.auth_dbm.apacheconf
+s	keyword.auth_digest.apacheconf
+s	keyword.auth_ldap.apacheconf
+s	keyword.autoindex.apacheconf
+s	keyword.filter.apacheconf
+s	keyword.cache.apacheconf
+s	keyword.cern_meta.apacheconf
+s	keyword.cgi.apacheconf
+s	keyword.cgid.apacheconf
+s	keyword.charset_lite.apacheconf
+s	keyword.dav.apacheconf
+s	keyword.deflate.apacheconf
+s	keyword.dir.apacheconf
+s	keyword.disk_cache.apacheconf
+s	keyword.dumpio.apacheconf
+s	keyword.env.apacheconf
+s	keyword.expires.apacheconf
+s	keyword.ext_filter.apacheconf
+s	keyword.file_cache.apacheconf
+s	keyword.headers.apacheconf
+s	keyword.imap.apacheconf
+s	keyword.include.apacheconf
+s	keyword.isapi.apacheconf
+s	keyword.ldap.apacheconf
+s	keyword.log.apacheconf
+s	keyword.mem_cache.apacheconf
+s	keyword.mime.apacheconf
+s	keyword.misc.apacheconf
+s	keyword.negotiation.apacheconf
+s	keyword.nw_ssl.apacheconf
+s	keyword.proxy.apacheconf
+s	keyword.rewrite.apacheconf
+s	keyword.setenvif.apacheconf
+s	keyword.so.apacheconf
+s	keyword.ssl.apacheconf
+s	keyword.substitute.apacheconf
+s	keyword.usertrack.apacheconf
+s	keyword.vhost_alias.apacheconf
+s	keyword.php.apacheconf
+s	entity.property.apacheconf
+s	punctuation.variable.apacheconf
+s	variable.env.apacheconf
+s	variable.misc.apacheconf
+s	entity.mime-type.apacheconf
+s	entity.helper.apacheconf
+s	constant.numeric.integer.decimal.apacheconf
+s	punctuation.definition.flag.apacheconf
+s	string.flag.apacheconf
+r	
+r	^(\s)*(#).*(?m:$)\n?
+r	(<)(Proxy|ProxyMatch|IfVersion|Directory|DirectoryMatch|Files|FilesMatch|IfDefine|IfModule|Limit|LimitExcept|Location|LocationMatch|VirtualHost|Macro|If|Else|ElseIf)(\s(.+?))?(>)
+r	(</)(Proxy|ProxyMatch|IfVersion|Directory|DirectoryMatch|Files|FilesMatch|IfDefine|IfModule|Limit|LimitExcept|Location|LocationMatch|VirtualHost|Macro|If|Else|ElseIf)(>)
+r	(?<=(Rewrite(Rule|Cond)))\s+(.+?)\s+(.+?)((?m:$)|\s)
+r	(?<=RedirectMatch)(\s+(\d\d\d|permanent|temp|seeother|gone))?\s+(.+?)\s+((.+?)((?m:$)|\s))?
+r	(?<=Redirect)(\s+(\d\d\d|permanent|temp|seeother|gone))?\s+(.+?)\s+((.+?)((?m:$)|\s))?
+r	(?<=ScriptAliasMatch|AliasMatch)\s+(.+?)\s+((.+?)\s)?
+r	(?<=RedirectPermanent|RedirectTemp|ScriptAlias|Alias)\s+(.+?)\s+((.+?)((?m:$)|\s))?
+r	\b(AcceptPathInfo|AccessFileName|AddDefaultCharset|AddOutputFilterByType|AllowEncodedSlashes|AllowOverride|AuthName|AuthType|CGIMapExtension|ContentDigest|DefaultType|Define|DocumentRoot|EnableMMAP|EnableSendfile|ErrorDocument|ErrorLog|FileETag|ForceType|HostnameLookups|IdentityCheck|Include(Optional)?|KeepAlive|KeepAliveTimeout|LimitInternalRecursion|LimitRequestBody|LimitRequestFields|LimitRequestFieldSize|LimitRequestLine|LimitXMLRequestBody|LogLevel|MaxKeepAliveRequests|Mutex|NameVirtualHost|Options|Require|RLimitCPU|RLimitMEM|RLimitNPROC|Satisfy|ScriptInterpreterSource|ServerAdmin|ServerAlias|ServerName|ServerPath|ServerRoot|ServerSignature|ServerTokens|SetHandler|SetInputFilter|SetOutputFilter|Time(O|o)ut|TraceEnable|UseCanonicalName|Use|ErrorLogFormat|GlobalLog|PHPIniDir|SSLHonorCipherOrder|SSLCompression|SSLUseStapling|SSLStapling\w+|SSLCARevocationCheck|SSLSRPVerifierFile|SSLSessionTickets|RequestReadTimeout|ProxyHTML\w+|MaxRanges)\b
+r	\b(AcceptMutex|AssignUserID|BS2000Account|ChildPerUserID|CoreDumpDirectory|EnableExceptionHook|Group|Listen|ListenBacklog|LockFile|MaxClients|MaxConnectionsPerChild|MaxMemFree|MaxRequestsPerChild|MaxRequestsPerThread|MaxRequestWorkers|MaxSpareServers|MaxSpareThreads|MaxThreads|MaxThreadsPerChild|MinSpareServers|MinSpareThreads|NumServers|PidFile|ReceiveBufferSize|ScoreBoardFile|SendBufferSize|ServerLimit|StartServers|StartThreads|ThreadLimit|ThreadsPerChild|ThreadStackSize|User|Win32DisableAcceptEx)\b
+r	\b(Allow|Deny|Order)\b
+r	\b(Action|Script)\b
+r	\b(Alias|AliasMatch|Redirect|RedirectMatch|RedirectPermanent|RedirectTemp|ScriptAlias|ScriptAliasMatch)\b
+r	\b(AuthAuthoritative|AuthGroupFile|AuthUserFile|AuthBasicProvider|AuthBasicFake|AuthBasicAuthoritative|AuthBasicUseDigestAlgorithm)\b
+r	\b(Anonymous|Anonymous_Authoritative|Anonymous_LogEmail|Anonymous_MustGiveEmail|Anonymous_NoUserID|Anonymous_VerifyEmail)\b
+r	\b(AuthDBMAuthoritative|AuthDBMGroupFile|AuthDBMType|AuthDBMUserFile)\b
+r	\b(AuthDigestAlgorithm|AuthDigestDomain|AuthDigestFile|AuthDigestGroupFile|AuthDigestNcCheck|AuthDigestNonceFormat|AuthDigestNonceLifetime|AuthDigestQop|AuthDigestShmemSize|AuthDigestProvider)\b
+r	\b(AuthLDAPAuthoritative|AuthLDAPBindDN|AuthLDAPBindPassword|AuthLDAPCharsetConfig|AuthLDAPCompareDNOnServer|AuthLDAPDereferenceAliases|AuthLDAPEnabled|AuthLDAPFrontPageHack|AuthLDAPGroupAttribute|AuthLDAPGroupAttributeIsDN|AuthLDAPRemoteUserIsDN|AuthLDAPUrl)\b
+r	\b(AddAlt|AddAltByEncoding|AddAltByType|AddDescription|AddIcon|AddIconByEncoding|AddIconByType|DefaultIcon|HeaderName|IndexIgnore|IndexOptions|IndexOrderDefault|IndexStyleSheet|IndexHeadInsert|ReadmeName)\b
+r	\b(BalancerMember|BalancerGrowth|BalancerPersist|BalancerInherit)\b
+r	\b(CacheDefaultExpire|CacheDisable|CacheEnable|CacheForceCompletion|CacheIgnoreCacheControl|CacheIgnoreHeaders|CacheIgnoreNoLastMod|CacheLastModifiedFactor|CacheMaxExpire)\b
+r	\b(MetaDir|MetaFiles|MetaSuffix)\b
+r	\b(ScriptLog|ScriptLogBuffer|ScriptLogLength)\b
+r	\b(ScriptLog|ScriptLogBuffer|ScriptLogLength|ScriptSock)\b
+r	\b(CharsetDefault|CharsetOptions|CharsetSourceEnc)\b
+r	\b(Dav|DavDepthInfinity|DavMinTimeout|DavLockDB)\b
+r	\b(DeflateBufferSize|DeflateCompressionLevel|DeflateFilterNote|DeflateMemLevel|DeflateWindowSize)\b
+r	\b(DirectoryIndex|DirectorySlash|FallbackResource)\b
+r	\b(CacheDirLength|CacheDirLevels|CacheExpiryCheck|CacheGcClean|CacheGcDaily|CacheGcInterval|CacheGcMemUsage|CacheGcUnused|CacheMaxFileSize|CacheMinFileSize|CacheRoot|CacheSize|CacheTimeMargin)\b
+r	\b(DumpIOInput|DumpIOOutput)\b
+r	\b(PassEnv|SetEnv|UnsetEnv)\b
+r	\b(ExpiresActive|ExpiresByType|ExpiresDefault)\b
+r	\b(ExtFilterDefine|ExtFilterOptions)\b
+r	\b(CacheFile|MMapFile)\b
+r	\b(AddOutputFilterByType|FilterChain|FilterDeclare|FilterProtocol|FilterProvider|FilterTrace)\b
+r	\b(Header|RequestHeader)\b
+r	\b(ImapBase|ImapDefault|ImapMenu)\b
+r	\b(SSIEndTag|SSIErrorMsg|SSIStartTag|SSITimeFormat|SSIUndefinedEcho|XBitHack)\b
+r	\b(ISAPIAppendLogToErrors|ISAPIAppendLogToQuery|ISAPICacheFile|ISAPIFakeAsync|ISAPILogNotSupported|ISAPIReadAheadBuffer)\b
+r	\b(LDAPCacheEntries|LDAPCacheTTL|LDAPConnectionTimeout|LDAPOpCacheEntries|LDAPOpCacheTTL|LDAPSharedCacheFile|LDAPSharedCacheSize|LDAPTrustedCA|LDAPTrustedCAType)\b
+r	\b(BufferedLogs|CookieLog|CustomLog|LogFormat|TransferLog|ForensicLog)\b
+r	\b(MCacheMaxObjectCount|MCacheMaxObjectSize|MCacheMaxStreamingBuffer|MCacheMinObjectSize|MCacheRemovalAlgorithm|MCacheSize)\b
+r	\b(AddCharset|AddEncoding|AddHandler|AddInputFilter|AddLanguage|AddOutputFilter|AddType|DefaultLanguage|ModMimeUsePathInfo|MultiviewsMatch|RemoveCharset|RemoveEncoding|RemoveHandler|RemoveInputFilter|RemoveLanguage|RemoveOutputFilter|RemoveType|TypesConfig)\b
+r	\b(ProtocolEcho|Example|AddModuleInfo|MimeMagicFile|CheckSpelling|ExtendedStatus|SuexecUserGroup|UserDir)\b
+r	\b(CacheNegotiatedDocs|ForceLanguagePriority|LanguagePriority)\b
+r	\b(NWSSLTrustedCerts|NWSSLUpgradeable|SecureListen)\b
+r	\b(AllowCONNECT|NoProxy|ProxyBadHeader|ProxyBlock|ProxyDomain|ProxyErrorOverride|ProxyFtpDirCharset|ProxyIOBufferSize|ProxyMaxForwards|ProxyPass|ProxyPassMatch|ProxyPassReverse|ProxyPreserveHost|ProxyReceiveBufferSize|ProxyRemote|ProxyRemoteMatch|ProxyRequests|ProxyTimeout|ProxyVia)\b
+r	\b(RewriteBase|RewriteCond|RewriteEngine|RewriteLock|RewriteLog|RewriteLogLevel|RewriteMap|RewriteOptions|RewriteRule)\b
+r	\b(BrowserMatch|BrowserMatchNoCase|SetEnvIf|SetEnvIfNoCase)\b
+r	\b(LoadFile|LoadModule)\b
+r	\b(SSLCACertificateFile|SSLCACertificatePath|SSLCARevocationFile|SSLCARevocationPath|SSLCertificateChainFile|SSLCertificateFile|SSLCertificateKeyFile|SSLCipherSuite|SSLEngine|SSLMutex|SSLOptions|SSLPassPhraseDialog|SSLProtocol|SSLProxyCACertificateFile|SSLProxyCACertificatePath|SSLProxyCARevocationFile|SSLProxyCARevocationPath|SSLProxyCipherSuite|SSLProxyEngine|SSLProxyMachineCertificateFile|SSLProxyMachineCertificatePath|SSLProxyProtocol|SSLProxyVerify|SSLProxyVerifyDepth|SSLRandomSeed|SSLRequire|SSLRequireSSL|SSLSessionCache|SSLSessionCacheTimeout|SSLUserName|SSLVerifyClient|SSLVerifyDepth|SSLInsecureRenegotiation|SSLOpenSSLConfCmd)\b
+r	\b(Substitute|SubstituteInheritBefore|SubstituteMaxLineLength)\b
+r	\b(CookieDomain|CookieExpires|CookieName|CookieStyle|CookieTracking)\b
+r	\b(VirtualDocumentRoot|VirtualDocumentRootIP|VirtualScriptAlias|VirtualScriptAliasIP)\b
+r	\b(php_value|php_flag|php_admin_value|php_admin_flag)\b(\s+(.+?)(\s+(".+?"|.+?))?)?\s
+r	(%\{)((HTTP_USER_AGENT|HTTP_REFERER|HTTP_COOKIE|HTTP_FORWARDED|HTTP_HOST|HTTP_PROXY_CONNECTION|HTTP_ACCEPT|REMOTE_ADDR|REMOTE_HOST|REMOTE_PORT|REMOTE_USER|REMOTE_IDENT|REQUEST_METHOD|SCRIPT_FILENAME|PATH_INFO|QUERY_STRING|AUTH_TYPE|DOCUMENT_ROOT|SERVER_ADMIN|SERVER_NAME|SERVER_ADDR|SERVER_PORT|SERVER_PROTOCOL|SERVER_SOFTWARE|TIME_YEAR|TIME_MON|TIME_DAY|TIME_HOUR|TIME_MIN|TIME_SEC|TIME_WDAY|TIME|API_VERSION|THE_REQUEST|REQUEST_URI|REQUEST_FILENAME|IS_SUBREQ|HTTPS)|(.*?))(\})
+r	\b((text|image|application|video|audio)/.+?)\s
+r	\b(?i)(export|from|unset|set|on|off)\b
+r	\b(\d+)\b
+r	\s(\[)(.*?)(\])\s
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	2	1=1			
+m	2		1=3;2=4;4=5;5=3			
+m	3		1=3;2=4;3=3			
+m	4		3=6;4=7			
+m	5		2=8;3=6;5=9			
+m	6		2=8;3=9;5=9			
+m	7		1=6;3=9			
+m	8		1=9;3=9			
+m	9		1=10			
+m	10		1=11			
+m	11		1=12			
+m	12		1=13			
+m	13		1=14			
+m	14		1=15			
+m	15		1=16			
+m	16		1=17			
+m	17		1=18			
+m	18		1=19			
+m	19		1=20			
+m	20		1=21			
+m	21		1=22			
+m	22		1=23			
+m	23		1=24			
+m	24		1=25			
+m	25		1=26			
+m	26		1=27			
+m	27		1=28			
+m	28		1=29			
+m	29		1=30			
+m	30		1=31			
+m	31		1=32			
+m	32		1=33			
+m	33		1=34			
+m	34		1=35			
+m	35		1=21			
+m	36		1=36			
+m	37		1=37			
+m	38		1=38			
+m	39		1=39			
+m	40		1=40			
+m	41		1=41			
+m	42		1=42			
+m	43		1=43			
+m	44		1=44			
+m	45		1=45			
+m	46		1=46			
+m	47		1=47			
+m	48		1=48			
+m	49		1=49			
+m	50		1=50			
+m	51		1=51			
+m	52		1=52			
+m	53		1=53			
+m	54		1=54			
+m	55		1=55;3=56;5=5			
+m	56		1=57;3=58;4=59;5=57			
+m	57		1=60			
+m	58		1=61			
+m	59		1=62			
+m	60		1=63;2=64;3=63			

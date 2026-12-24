@@ -1,0 +1,104 @@
+s	text.authorized_keys
+s	meta.line.authorized-key.authorized_keys
+s	keyword.operator.assignment.authorized_keys
+s	punctuation.separator.sequence.authorized_keys
+s	keyword.other.authorized_keys
+s	invalid.deprecated.authorized_keys
+s	string.quoted.double.authorized_keys
+s	punctuation.definition.string.begin.authorized_keys
+s	invalid.illegal.authorized_keys
+s	constant.numeric.integer.decimal.authorized_keys
+s	constant.numeric.integer.date.authorized_keys
+s	meta.string.host.authorized_keys
+s	variable.language.wildcard.authorized_keys
+s	keyword.operator.logical.authorized_keys
+s	keyword.operator.wildcard.authorized_keys
+s	variable.other.readwrite.authorized_keys
+s	source.shell.embedded
+s	punctuation.definition.string.end.authorized_keys
+s	constant.character.escape.authorized_keys
+r	
+r	^
+r	=
+r	,
+r	(?:no-)?(?:pty|user-rc|(?:agent|port|X11)-forwarding)
+r	(?:no-touch-required|verify-required|cert-authority|restrict)
+r	(principals)(=)
+r	(tunnel)(=)
+r	(?:(expiry-time)|(valid-before))(=)
+r	(permitlisten)(=)
+r	(permitopen)(=)
+r	(from)(=)
+r	(environment)(=)
+r	(command)(=)(")
+r	"
+r	(?=,|\s)
+r	.
+r	\d{1,3}
+r	\d{4}[012]\d[0-3]\d(?:[012]\d(?:[0-5]\d){1,2})?
+r	(?:([^"]+)(:))?(?:(\d{1,5})|(\*))
+r	([^"]+)(:)(?:(\d{1,5})|(\*))
+r	!
+r	[*?]
+r	(\w+)(=)
+r	"|(?=(?m:$))
+r	(?="|(?=(?m:$)))
+r	\\"
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	198:3
+m	1			+3		
+c	1					
+i	198:5
+i	198:6
+i	200:7
+i	198:7
+i	4
+i	5
+i	6
+m	2	2				
+m	3	3				
+c						flag-options
+m	4	4				
+m	5	4				
+c						value-options
+m	6		1=4;2=2	+7	8	
+m	7		1=4;2=2	+7	9	
+m	8		1=4;2=5;3=2	+7	10	
+m	9		1=4;2=2	+7	11	
+m	10		1=4;2=2	+7	12	
+m	11		1=4;2=2	+7	13	
+m	12		1=4;2=2	+7	14	
+m	13		1=4;2=2;3=6,7	+15,78:2	16	
+c						strings
+m	14	7		+17		
+c						value-option-body
+i	6
+m	15			<		
+m	16	8		<		
+c						
+m	3	3				
+c						
+m	17	9				
+c						
+m	18	10				
+c						
+m	19		1=11;2=3;3=9;4=12			
+c						
+m	20		1=11;2=3;3=9;4=12			
+c						
+m	21	13				
+m	3	3				
+m	22	14				
+c						
+m	23		1=15;2=2			
+c		16				
+m	24		0=6,17	<		
+c						
+m	25			<		
+c	6					
+m	26	18				
+m	14	17		<		

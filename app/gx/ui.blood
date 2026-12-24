@@ -1,0 +1,1181 @@
+/// The interface engine: every frame the app declares its elements between `begin` and `finish`,
+/// as GPUI's `render` does; the engine lays them out, resolves hover and clicks, and paints.
+namespace gx
+
+/// What one element answers to. Indices are 1 + the message in `msgs`.
+@derive(Copy)
+pub struct Act {
+    click: u32 = 0
+    down: u32 = 0
+    right: u32 = 0
+    middle: u32 = 0
+    /// A press anywhere outside.
+    out: u32 = 0
+    enter: u32 = 0
+    leave: u32 = 0
+    drag: u32 = 0
+    drop: u32 = 0
+    /// Sent while the pointer moves over it with a button down.
+    move_: u32 = 0
+    wheel: u32 = 0
+    occlude: bool = false
+    /// It occludes, but the wheel scrolls what lies below.
+    lets_wheel: bool = false
+    /// Its press is its own: what it lies in does not see it, and the focus stays.
+    stop: bool = false
+    /// It is the scroll bar of this area.
+    bar: u64 = 0
+    /// Tooltip text in the frame's bytes.
+    ta: u32 = 0
+    tb: u32 = 0
+    focusable: bool = false
+}
+
+@derive(Copy)
+struct TStyle {
+    size: f32 = 16.0
+    lh: f32 = -1.618034
+    weight: u16 = 400
+    family: u8 = 1
+    slant: bool = false
+    nowrap: bool = false
+    align: u8 = 0
+    ellipsis: bool = false
+    clamp: u16 = 0
+    line: bool = false
+    strike: bool = false
+    /// The size and line height the wheel's step is made of: GPUI paints a layer without the styles around it.
+    wsize: f32 = 16.0
+    wlh: f32 = -1.618034
+}
+
+@derive(Copy)
+pub struct Scroll {
+    x: f32 = 0.0
+    y: f32 = 0.0
+    max_x: f32 = 0.0
+    max_y: f32 = 0.0
+    /// The visible box and the content, device pixels.
+    vw: f32 = 0.0
+    vh: f32 = 0.0
+    ch: f32 = 0.0
+    seen: u32 = 0
+    /// Where a programmatic scroll wants to go: reveal this child id.
+    reveal: u64 = 0
+    /// Pixels per wheel notch.
+    step: f32 = 78.0
+}
+
+pub const TL: u8 = 0
+pub const TR: u8 = 1
+pub const BL: u8 = 2
+pub const BR: u8 = 3
+
+/// Where a floating layer goes: `corner` of the layer meets a point, and it stays in the window.
+@derive(Copy)
+pub struct Place {
+    corner: u8 = 0
+    /// The point: a window position, or (unset) the parent's corner `at`, moved by `dx`, `dy`.
+    fixed: bool = false
+    x: f32 = 0.0
+    y: f32 = 0.0
+    at: u8 = 0
+    dx: f32 = 0.0
+    dy: f32 = 0.0
+    /// Flip to the other side when it does not fit.
+    flip: bool = false
+    margin: f32 = 0.0
+    prio: u32 = 1
+}
+
+@derive(Copy)
+struct Layer {
+    n: u32 = 0
+    place: Place = Place {}
+    parent: u32 = 0
+}
+
+@derive(Copy)
+struct Hit {
+    n: u32 = 0
+    x0: f32 = 0.0
+    y0: f32 = 0.0
+    x1: f32 = 0.0
+    y1: f32 = 0.0
+}
+
+/// A picture, icon or other fixed content.
+@derive(Copy)
+pub struct Fixed {
+    img: u32 = 0
+    tint: Color = WHITE
+    /// 0 stretch, 1 contain, 2 cover.
+    fit: u8 = 0
+    iw: f32 = 0.0
+    ih: f32 = 0.0
+    /// Takes the element's text colour.
+    inherit: bool = false
+    gray: bool = false
+}
+
+/// A value on its way from one number to another, `ms` long from `t` on.
+@derive(Copy)
+struct Glide { from: f32 = 0.0, to: f32 = 0.0, t: u64 = 0, ms: f32 = 0.0 }
+fn Glide.part(g: Glide, now: u64) -> f32 { if g.ms <= 0.0 { 1.0 } else { fmin((now - std.num.min(g.t, now)).to_f32() / 1000000.0 / g.ms, 1.0) } }
+fn Glide.runs(g: Glide, now: u64) -> bool { g.part(now) < 1.0 }
+/// Evenly, or slowly at first.
+fn Glide.at(g: Glide, now: u64, slow: bool) -> f32 { let p = g.part(now); g.from + (g.to - g.from) * (if slow { p * p * p } else { p }) }
+/// Fast at first.
+fn Glide.eased(g: Glide, now: u64) -> f32 { let p = 1.0 - g.part(now); g.from + (g.to - g.from) * (1.0 - p * p * p) }
+
+@derive(Copy)
+struct Bar {
+    /// How visible it is, and how wide.
+    show: Glide = Glide {}
+    wide: Glide = Glide {}
+    /// Where the area was, and when that changed last.
+    y: f32 = -1.0
+    t: u64 = 0
+    /// The bar's box and its thumb, device pixels.
+    y0: f32 = 0.0
+    track: f32 = 0.0
+    len: f32 = 0.0
+    /// The area a bar at the bottom moves sideways; 0 for one at the right.
+    side: u64 = 0
+    /// How tall the box around the area is: with padding, taller than the area's window.
+    around: f32 = 0.0
+    /// The pointer was on the bar, or had hold of it.
+    held: bool = false
+}
+
+@derive(Copy)
+struct Anim {
+    t0: u64 = 0
+    seen: u32 = 0
+}
+
+pub const DEEP: u64 = 220
+
+pub struct Ui {
+    host: u64 = 0
+    scale: f32 = 1.0
+    /// Window size, logical pixels.
+    width: f32 = 0.0
+    height: f32 = 0.0
+    now: u64 = 0
+    frame_no: u32 = 1
+    active: bool = true
+    reduce_motion: bool = false
+
+    // This frame.
+    nodes: Vec<Node> = []
+    /// The nodes of the last frame, while this one is being declared.
+    old: Vec<Node> = []
+    building: bool = false
+    lays: Vec<Lay> = []
+    styles: Vec<Style> = []
+    slots: Vec<Slot> = []
+    stamps: Vec<u32> = []
+    acts: Vec<Act> = []
+    msgs: Vec<eb.Msg> = []
+    bytes: Vec<u8> = []
+    spans: Vec<Span> = []
+    texts: Vec<Text> = []
+    founds: Vec<Found> = []
+    pieces: Vec<Piece> = []
+    tlines: Vec<TLine> = []
+    fixed: Vec<Fixed> = []
+    layers: Vec<Layer> = []
+    /// Where the layer being placed begins; what is in it is rounded before this is added, as in GPUI.
+    off_x: f32 = 0.0
+    off_y: f32 = 0.0
+    open: Vec<u32> = []
+    tstack: Vec<TStyle> = []
+    items: Vec<Item> = []
+    lines: Vec<Line> = []
+    hits: Vec<Hit> = []
+    over: Vec<u32> = []
+    /// What lies below an element that lets only the wheel through.
+    under: Vec<u32> = []
+    hov: Vec<bool> = []
+    rich: bool = false
+
+    // Kept between frames.
+    xs: Vec<f32> = []
+    pos: Vec<u64> = []
+    shape_out: Vec<f32> = []
+    shaped: Map<u64, u32> = Map.new<u64, u32>()
+    face_ms: Map<u64, FaceM> = Map.new<u64, FaceM>()
+    scrolls: Map<u64, Scroll> = Map.new<u64, Scroll>()
+    anims: Map<u64, Anim> = Map.new<u64, Anim>()
+    list_ix: Map<u64, u64> = Map.new<u64, u64>()
+    lists: Vec<List> = []
+    field_ix: Map<u64, u64> = Map.new<u64, u64>()
+    fields: Vec<Field> = []
+
+    // Pointer and keys.
+    mx: f32 = -10.0
+    my: f32 = -10.0
+    mods: ui.Mods = ui.Mods {}
+    held: bool = false
+    middle_held: bool = false
+    press_id: u64 = 0
+    press_x: f32 = 0.0
+    press_y: f32 = 0.0
+    dragging: bool = false
+    /// Items out of sight are being laid out only for their heights: nothing is to be loaded for them.
+    measuring: bool = false
+    drag_from: u64 = 0
+    clicks: u32 = 0
+    click_t: u64 = 0
+    click_x: f32 = 0.0
+    click_y: f32 = 0.0
+    hover_ids: Vec<u64> = []
+    /// A key was the last input: nothing looks hovered until the pointer moves or presses, as in GPUI.
+    keyed: bool = false
+    leaves: Vec<Leave> = []
+    /// 1 + the span under the pointer that answers to it.
+    span_over: u32 = 0
+    /// What a click on that span sends.
+    span_msg: eb.Msg = .None
+    sel_color: Color = Color { r: 0.2, g: 0.5, b: 1.0, a: 0.3 }
+    cursor: u8 = 0
+    focus: u64 = 0
+    /// The user's zoom; `scale` has it in already.
+    zoom: f32 = 1.0
+    /// The scale the texts were measured at.
+    shaped_at: f32 = 0.0
+    /// Ids of the inputs and focusable elements of the last frame, in order.
+    tabs: Vec<u64> = []
+    tip_id: u64 = 0
+    tip_t: u64 = 0
+    /// The pointer itself moves now, not what lies under it.
+    moving: bool = false
+    tip_text: str = ""
+    /// The pointer when the tooltip came up: it does not follow it.
+    tip_x: f32 = 0.0
+    tip_y: f32 = 0.0
+    tip_on: bool = false
+    /// The text selection.
+    sel: Sel = Sel {}
+    selecting: bool = false
+    /// The list or box the selection was begun in: a drag past its edge scrolls it.
+    sel_box: u64 = 0
+    /// When the last frame was made: a drag past the edge scrolls by the time gone.
+    sel_t: u64 = 0
+    pulled: bool = false
+    /// The input being dragged over, the message of the drag being started, the last wheel turn.
+    field_drag: u64 = 0
+    drag_msg: u32 = 0
+    wheel: f32 = 0.0
+    /// Scroll bars, the one being dragged and where its thumb was taken.
+    bars: Map<u64, Bar> = Map.new<u64, Bar>()
+    bar_drag: u64 = 0
+    bar_grab: f32 = 0.0
+    caret_color: Color = BLACK
+    /// The line under misspelt words, and a strip of it drawn for strokes `wave_t` thick.
+    bad_color: Color = BLACK
+    wave: u32 = 0
+    wave_t: f32 = 0.0
+    /// Enter breaks the line in multi-line inputs instead of reporting F_ENTER.
+    plain_enter: bool = false
+    preedit: str = ""
+    /// Its caret.
+    preedit_at: u64 = 0
+    blink: u64 = 0
+    /// Messages for the app, in order.
+    out: Vec<eb.Msg> = []
+    /// Something asked for another frame: at once, or at this time (ns).
+    dirty: bool = true
+    wake: u64 = 0
+    ticking: bool = false
+    again: bool = false
+
+    // Painting.
+    p: Painter = Painter {}
+    /// Pictures and icons.
+    x: eb.Pics = eb.Pics {}
+}
+
+/// A stable id for a name.
+pub fn id(s: str) -> u64 { hash_bytes(7, s) }
+pub fn id2(s: str, n: u64) -> u64 { hash(hash_bytes(7, s), n + 1) }
+
+/// Device pixels in the host's point: it knows the screen's scale, not the zoom.
+@inline
+fn Ui.host_scale(u: Ui) -> f32 { u.scale / u.zoom }
+
+pub fn Ui.begin(mut u: Ui) {
+    u.frame_no += 1
+    if u.frame_no > 0xfffffff0 { u.frame_no = 1; u.stamps.clear(); u.slots.clear() }
+    if !u.building { u.drag_scroll(); std.mem.swap(mut u.nodes, mut u.old) }
+    u.building = true
+    u.nodes.clear()
+    u.lays.clear()
+    u.styles.clear()
+    u.acts.clear()
+    u.msgs.clear()
+    u.bytes.clear()
+    u.spans.clear()
+    u.texts.clear()
+    u.founds.clear()
+    u.pieces.clear()
+    u.tlines.clear()
+    u.fixed.clear()
+    u.layers.clear()
+    u.open.clear()
+    u.tstack.clear()
+    u.items.clear()
+    u.lines.clear()
+    u.tabs.clear()
+    u.again = false
+    // ponytail: the shaping cache is dropped whole when it gets big, not least-recently-used.
+    // Another zoom or screen: everything is measured anew.
+    if u.xs.len() > 1500000 || u.shaped_at != u.scale {
+        u.xs.clear()
+        u.shaped.clear()
+        u.face_ms.clear()
+        u.shaped_at = u.scale
+    }
+    u.tstack.push(TStyle {})
+    u.el(div().flex_col().w(u.width).h(u.height))
+}
+
+/// Opens an element; what follows until `end` is inside it.
+pub fn Ui.el(mut u: Ui, s: Style) {
+    let n = u.nodes.len().to_u32()
+    let parent = if u.open.is_empty() { NIL } else { u.open[u.open.len() - 1] }
+    let nid: u64 = 1
+    if parent != NIL {
+        let p = u.nodes[parent.to_u64()]
+        nid = hash(p.id, p.kids.to_u64() + 1)
+        if p.last != NIL { u.nodes[p.last.to_u64()].next = n } else { u.nodes[parent.to_u64()].first = n }
+        u.nodes[parent.to_u64()].last = n
+        u.nodes[parent.to_u64()].kids += 1
+    }
+    u.nodes.push(Node { parent, id: nid })
+    let l = lay_of(s, u.scale)
+    if u.open.len() > DEEP { l.none = true }
+    u.lays.push(l)
+    u.styles.push(s)
+    if u.stamps.len() < u.nodes.len() * 20 {
+        for _ in 0u64..20 {
+            u.stamps.push(0)
+            u.slots.push(Slot {})
+        }
+    }
+    let t = u.tstack[u.tstack.len() - 1]
+    if s.size > 0.0 { t.size = s.size; t.wsize = s.size }
+    if s.lh != 0.0 { t.lh = s.lh; t.wlh = s.lh }
+    if s.weight != 0 { t.weight = s.weight }
+    if s.family != 0 { t.family = s.family }
+    if s.slant != 0 { t.slant = s.slant == 1 }
+    if s.nowrap != 0 { t.nowrap = s.nowrap == 1 }
+    if s.talign != 0 { t.align = s.talign }
+    if s.ellipsis { t.ellipsis = true }
+    if s.clamp > 0 { t.clamp = s.clamp }
+    if s.line { t.line = true }
+    if s.strike { t.strike = true }
+    u.tstack.push(t)
+    u.open.push(n)
+}
+
+pub fn Ui.end(mut u: Ui) {
+    let n = u.open.pop() ?? 0
+    if u.measuring && u.nodes[n.to_u64()].list { u.measuring = false }
+    let _ = u.tstack.pop() ?? TStyle {}
+}
+
+/// An element with nothing inside.
+pub fn Ui.leaf_el(mut u: Ui, s: Style) {
+    u.el(s)
+    u.end()
+}
+
+@inline
+fn Ui.top(u: Ui) -> u64 { u.open[u.open.len() - 1].to_u64() }
+
+/// Gives the open element a key of its own, so that its state survives siblings coming and going.
+pub fn Ui.key(mut u: Ui, k: u64) {
+    let n = u.top()
+    let p = u.nodes[n].parent
+    u.nodes[n].id = hash(if p == NIL { 3 } else { u.nodes[p.to_u64()].id }, k)
+}
+
+/// An id that does not depend on where the element sits.
+pub fn Ui.set_id(mut u: Ui, k: u64) { u.nodes[u.top()].id = k }
+
+pub fn Ui.cur_id(u: Ui) -> u64 { u.nodes[u.top()].id }
+
+/// Was the element with this id under the pointer in the last frame?
+pub fn Ui.is_over(u: Ui, k: u64) -> bool { !u.keyed && u.hover_ids.contains(k) }
+
+fn Ui.act(mut u: Ui) -> u64 {
+    let n = u.top()
+    if u.nodes[n].act == 0 {
+        u.acts.push(Act {})
+        u.nodes[n].act = u.acts.len().to_u32()
+    }
+    u.nodes[n].act.to_u64() - 1
+}
+
+fn Ui.msg(mut u: Ui, move m: eb.Msg) -> u32 {
+    u.msgs.push(m)
+    u.msgs.len().to_u32()
+}
+
+pub fn Ui.on_click(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].click = u.msg(m) }
+/// The same for a container that is still open, `at` an index of `u.open`.
+pub fn Ui.click_on(mut u: Ui, at: u64, move m: eb.Msg) {
+    let n = u.open[at]
+    if u.nodes[n.to_u64()].act == 0 {
+        u.acts.push(Act {})
+        u.nodes[n.to_u64()].act = u.acts.len().to_u32()
+    }
+    let c = u.msg(m)
+    u.acts[u.nodes[n.to_u64()].act.to_u64() - 1].click = c
+}
+pub fn Ui.on_down(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].down = u.msg(m) }
+pub fn Ui.on_right(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].right = u.msg(m) }
+pub fn Ui.on_middle(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].middle = u.msg(m) }
+pub fn Ui.on_out(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].out = u.msg(m) }
+pub fn Ui.on_enter(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].enter = u.msg(m) }
+pub fn Ui.on_leave(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].leave = u.msg(m) }
+pub fn Ui.on_drag(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].drag = u.msg(m) }
+pub fn Ui.on_drop(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].drop = u.msg(m) }
+pub fn Ui.on_move(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].move_ = u.msg(m) }
+pub fn Ui.on_wheel(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].wheel = u.msg(m) }
+/// Nothing below this element gets the pointer.
+pub fn Ui.occlude(mut u: Ui) { let a = u.act(); u.acts[a].occlude = true }
+/// The same, but the wheel still scrolls what lies below.
+pub fn Ui.occlude_but_wheel(mut u: Ui) { let a = u.act(); u.acts[a].occlude = true; u.acts[a].lets_wheel = true }
+/// Its press is its own: no click, drag or loss of focus for what it lies in, which still lights up.
+pub fn Ui.stop_press(mut u: Ui) { let a = u.act(); u.acts[a].stop = true }
+pub fn Ui.focusable(mut u: Ui) {
+    let a = u.act()
+    u.acts[a].focusable = true
+    u.tabs.push(u.cur_id())
+}
+pub fn Ui.tip(mut u: Ui, s: str) {
+    if s.is_empty() { return }
+    let a = u.act()
+    let from = u.bytes.len().to_u32()
+    u.bytes.push_str(s)
+    u.acts[a].ta = from
+    u.acts[a].tb = u.bytes.len().to_u32()
+}
+
+// ---- Text -------------------------------------------------------------------------------------
+
+/// Text in the style the elements around it set.
+pub fn Ui.text(mut u: Ui, s: str) needs { ui.WindowHost } {
+    u.rich_begin()
+    u.span(s)
+    u.rich_end()
+}
+
+/// Text in an element of its own.
+pub fn Ui.label(mut u: Ui, st: Style, s: str) needs { ui.WindowHost } {
+    u.el(st)
+    u.text(s)
+    u.end()
+}
+
+/// Starts a paragraph made of spans.
+pub fn Ui.rich_begin(mut u: Ui) {
+    let t = u.tstack[u.tstack.len() - 1]
+    let lh = if t.lh < 0.0 { t.size * (0.0 - t.lh) } else { t.lh }
+    u.el(Style {})
+    let n = u.top()
+    u.nodes[n].kind = K_TEXT
+    u.nodes[n].aux = u.texts.len().to_u32()
+    let at = u.bytes.len().to_u32()
+    u.texts.push(Text {
+        a: at
+        b: at
+        s0: u.spans.len().to_u32()
+        s1: u.spans.len().to_u32()
+        size: t.size
+        lh: snap(lh * u.scale)
+        olh: u.line_px() * u.scale
+        face: face_of(t.family, t.weight, t.slant)
+        nowrap: t.nowrap
+        ellipsis: t.ellipsis
+        align: t.align
+        clamp: t.clamp
+        node: n.to_u32()
+    })
+}
+
+/// How a span differs from the text around it.
+@derive(Copy)
+pub struct Ink {
+    color: Color = UNSET
+    bg: Color = UNSET
+    size: f32 = 0.0
+    weight: u16 = 0
+    family: u8 = 0
+    slant: bool = false
+    line: bool = false
+    strike: bool = false
+    hover_line: bool = false
+    /// Misspelt.
+    bad: bool = false
+    /// Space before and after, a rounded box behind (1 as high as the line, 2 around code), and whether it stays whole.
+    pl: f32 = 0.0
+    pr: f32 = 0.0
+    boxed: u8 = 0
+    solid: bool = false
+    /// Spans of one link light up together.
+    link: u32 = 0
+    /// A button's border and whether the span is an object (see `Span`).
+    edge: Color = UNSET
+    obj: bool = false
+}
+
+pub fn Ui.span(mut u: Ui, s: str) { u.ink(s, Ink {}) }
+
+pub fn Ui.ink(mut u: Ui, s: str, k: Ink) { u.bytes_span(s, k) }
+
+pub fn Ui.bytes_span(mut u: Ui, s: [u8], k: Ink) {
+    let t = u.tstack[u.tstack.len() - 1]
+    let a = u.bytes.len().to_u32()
+    u.bytes.push_bytes(s)
+    let b = u.bytes.len().to_u32()
+    u.spans.push(Span {
+        a
+        b
+        face: face_of(if k.family != 0 { k.family } else { t.family }, if k.weight != 0 { k.weight } else { t.weight }, k.slant || t.slant)
+        size: if k.size > 0.0 { k.size } else { t.size }
+        color: k.color
+        bg: k.bg
+        line: k.line || t.line
+        strike: k.strike || t.strike
+        hover_line: k.hover_line
+        bad: k.bad
+        pl: if k.obj { snap(k.pl * u.scale) } else { k.pl * u.scale }
+        pr: if k.obj { snap(k.pr * u.scale) } else { k.pr * u.scale }
+        boxed: k.boxed
+        solid: k.solid
+        link: k.link
+        edge: k.edge
+        obj: k.obj
+    })
+    let tx = u.texts.len() - 1
+    u.texts[tx].b = b
+    u.texts[tx].s1 = u.spans.len().to_u32()
+}
+
+/// Makes the last span clickable.
+pub fn Ui.span_click(mut u: Ui, move m: eb.Msg) {
+    let c = u.msg(m)
+    u.acts.push(Act { click: c })
+    let i = u.spans.len() - 1
+    u.spans[i].act = u.acts.len().to_u32()
+    let t = u.texts.len() - 1
+    u.texts[t].live = true
+}
+
+pub fn Ui.span_right(mut u: Ui, move m: eb.Msg) {
+    let c = u.msg(m)
+    let i = u.spans.len() - 1
+    if u.spans[i].act == 0 {
+        u.acts.push(Act {})
+        u.spans[i].act = u.acts.len().to_u32()
+    }
+    u.acts[u.spans[i].act.to_u64() - 1].right = c
+}
+
+/// A tooltip on the last span.
+pub fn Ui.span_tip(mut u: Ui, s: str) {
+    let i = u.spans.len() - 1
+    if u.spans[i].act == 0 {
+        u.acts.push(Act {})
+        u.spans[i].act = u.acts.len().to_u32()
+    }
+    let a = u.spans[i].act.to_u64() - 1
+    u.acts[a].ta = u.bytes.len().to_u32()
+    u.bytes.push_str(s)
+    u.acts[a].tb = u.bytes.len().to_u32()
+    let t = u.texts.len() - 1
+    u.texts[t].live = true
+}
+
+/// A picture inside the text; `s` is what it stands for when copied.
+pub fn Ui.span_img(mut u: Ui, s: str, img: u32, w: f32, h: f32) {
+    u.ink(s, Ink {})
+    let i = u.spans.len() - 1
+    u.spans[i].img = img
+    u.spans[i].iw = snap(w * u.scale)
+    u.spans[i].ih = snap(h * u.scale)
+}
+
+/// The same with a say in how it looks and where it stands (see `Span.rise`, logical pixels).
+pub fn Ui.span_pic(mut u: Ui, s: str, img: u32, w: f32, h: f32, rise: f32, tinted: bool, k: Ink) {
+    u.ink(s, k)
+    let i = u.spans.len() - 1
+    u.spans[i].img = img
+    u.spans[i].iw = if k.obj { snap(w * u.scale) } else { w * u.scale }
+    u.spans[i].ih = h * u.scale
+    u.spans[i].rise = rise * u.scale
+    u.spans[i].tinted = tinted
+}
+/// The paragraph has code, objects or pictures: its lines may differ in height.
+pub fn Ui.flow(mut u: Ui) {
+    let t = u.texts.len() - 1
+    u.texts[t].flow = true
+}
+
+pub fn Ui.rich_end(mut u: Ui) needs { ui.WindowHost } {
+    u.prepare(u.texts.len() - 1)
+    u.end()
+}
+
+/// The paragraph being written can be selected; `group` holds the texts one selection may span.
+pub fn Ui.selectable(mut u: Ui, group: u64, key: u64) {
+    let t = u.texts.len() - 1
+    u.texts[t].sel = group
+    u.texts[t].key = key
+    u.texts[t].live = true
+}
+
+/// The same, saying whose text it is.
+pub fn Ui.selectable_of(mut u: Ui, group: u64, key: u64, owner: u64) {
+    u.selectable(group, key)
+    u.texts[u.texts.len() - 1].owner = owner
+}
+/// The bytes of the paragraph being written.
+pub fn Ui.written(u: Ui) -> str {
+    let t = u.texts.len() - 1
+    std.text.from_utf8_lossy(u.bytes[u.texts[t].a.to_u64()..u.bytes.len()])
+}
+/// Bytes `a..b` of the paragraph being written light up in `color` (words found by a search).
+pub fn Ui.found(mut u: Ui, a: u64, b: u64, color: Color) {
+    let t = u.texts.len() - 1
+    let at = u.texts[t].a
+    u.texts[t].lit = true
+    u.founds.push(Found { t: t.to_u32(), a: at + a.to_u32(), b: at + b.to_u32(), color })
+}
+/// Whether element `n` is too low for what stands in it.
+fn Ui.cuts(u: Ui, n: u32) -> bool {
+    let c = u.nodes[n.to_u64()].first
+    let h = u.nodes[n.to_u64()].h + 0.5
+    while c != NIL {
+        let k = c.to_u64()
+        if !u.lays[k].absolute && u.nodes[k].y + u.nodes[k].h > h { return true }
+        c = u.nodes[k].next
+    }
+    false
+}
+
+// ---- Pictures ---------------------------------------------------------------------------------
+
+/// A picture filling an element of style `s`. `iw`, `ih` are its own pixels.
+pub fn Ui.img(mut u: Ui, s: Style, f: Fixed) {
+    u.el(s)
+    let n = u.top()
+    u.nodes[n].kind = K_FIXED
+    u.nodes[n].aux = u.fixed.len().to_u32()
+    u.fixed.push(f)
+    u.end()
+}
+
+fn Ui.measure_fixed(u: Ui, n: u32, aw: f32, ah: f32) -> Size {
+    let _ = n
+    let _ = aw
+    let _ = ah
+    Size {}
+}
+
+// ---- Layers, scrolling, animation -------------------------------------------------------------
+
+/// Opens a floating layer (GPUI's `deferred(anchored())`), painted above everything declared so far.
+pub fn Ui.layer(mut u: Ui, p: Place) {
+    let parent = u.open[u.open.len() - 1]
+    u.el(Style { flex: true })
+    let i = u.tstack.len() - 1
+    u.tstack[i].wsize = 16.0
+    u.tstack[i].wlh = -1.618034
+    let n = u.top()
+    u.nodes[n].layer = true
+    u.layers.push(Layer { n: n.to_u32(), place: p, parent })
+}
+
+/// The line height in force, whole logical pixels: the wheel goes three of them a notch, as in GPUI.
+pub fn Ui.line_px(u: Ui) -> f32 {
+    let t = u.tstack[u.tstack.len() - 1]
+    ((if t.lh < 0.0 { t.size * (0.0 - t.lh) } else { t.lh }) + 0.5).to_i64().to_f32()
+}
+
+/// The scroll position of the open element, kept under `key`; its style says which way it scrolls.
+/// An area that was not in the last frame opens at its start, as in GPUI.
+pub fn Ui.scrolls(mut u: Ui, key: u64) {
+    if u.scrolls.get_view(key) is .Some(s) { if s.seen + 1 < u.frame_no { let _ = u.scrolls.remove(key) } }
+    u.scrolls_kept(key)
+}
+/// The same for an area that keeps its place while it is away.
+pub fn Ui.scrolls_kept(mut u: Ui, key: u64) {
+    u.set_id(key)
+    let s = u.scroll_at(key)
+    s.seen = u.frame_no
+    let t = u.tstack[u.tstack.len() - 1]
+    s.step = (if t.wlh < 0.0 { t.wsize * (0.0 - t.wlh) } else { t.wlh }).round() * 3.0
+    u.scrolls.insert(key, s)
+}
+
+pub fn Ui.scroll_at(u: Ui, key: u64) -> Scroll { if u.scrolls.get_view(key) is .Some(s) { s.to_owned() } else { Scroll {} } }
+
+pub fn Ui.scroll_to(mut u: Ui, key: u64, y: f32) {
+    let s = u.scroll_at(key)
+    s.y = y * u.scale
+    s.seen = u.frame_no
+    u.scrolls.insert(key, s)
+    u.dirty = true
+}
+
+/// Scrolls `key` sideways by `dx` logical pixels.
+pub fn Ui.scroll_side(mut u: Ui, key: u64, dx: f32) {
+    let s = u.scroll_at(key)
+    s.x = std.num.max(0.0, std.num.min(s.x + dx * u.scale, s.max_x))
+    u.scrolls.insert(key, s)
+    u.dirty = true
+}
+/// The area under the pointer that has something to scroll sideways to, 0 for none.
+pub fn Ui.wide_area(u: Ui) -> u64 {
+    for n in u.over {
+        let id = u.nodes[n.to_u64()].id
+        if u.scroll_at(id).max_x > 0.0 { return id }
+    }
+    0
+}
+
+pub fn Ui.reveal(mut u: Ui, key: u64, child: u64) {
+    let s = u.scroll_at(key)
+    s.reveal = child
+    s.seen = u.frame_no
+    u.scrolls.insert(key, s)
+    u.dirty = true
+}
+
+/// 0..1 through an animation of `ms` that began when `key` was first seen.
+pub fn Ui.anim(mut u: Ui, key: u64, ms: u64) -> f32 {
+    let a = if u.anims.get_view(key) is .Some(a) { a.to_owned() } else { Anim { t0: u.now } }
+    a.seen = u.frame_no
+    u.anims.insert(key, a)
+    if u.reduce_motion { return 1.0 }
+    let t = (u.now - std.num.min(a.t0, u.now)).to_f64() / (ms.to_f64() * 1000000.0)
+    if t >= 1.0 { return 1.0 }
+    u.ticking = true
+    t.to_f32()
+}
+
+/// 0..1 again and again, `ms` a round.
+pub fn Ui.cycle(mut u: Ui, ms: u64) -> f32 {
+    u.ticking = true
+    ((u.now / 1000000) % ms).to_f32() / ms.to_f32()
+}
+
+/// Another frame no later than `ms` from now.
+pub fn Ui.wake_in(mut u: Ui, ms: u64) {
+    let t = u.now + ms * 1000000
+    if u.wake == 0 || t < u.wake { u.wake = t }
+}
+
+/// Where element `k` stood in the last frame: x, y, width, height, logical pixels.
+pub fn Ui.rect_of(u: Ui, k: u64) -> Option<(f32, f32, f32, f32)> {
+    for nd in if u.building { u.old } else { u.nodes } { if nd.id == k { return .Some((nd.ax / u.scale, nd.ay / u.scale, nd.aw / u.scale, nd.ah / u.scale)) } }
+    .None
+}
+
+// ---- Scroll bars ------------------------------------------------------------------------------
+
+/// How far area `k` is scrolled, how tall its content and its window are; device pixels.
+priv fn Ui.extent(u: Ui, k: u64) -> (f32, f32, f32) {
+    let around: f32 = if u.bars.get_view(k) is .Some(b) { b.around } else { 0.0 }
+    if u.li(k) is .Some(i) {
+        // A list's own numbers leave out its padding, the bar runs along all of it.
+        let pad = fmax(around - u.lists[i].vh, 0.0)
+        return (u.lists[i].before, u.lists[i].total + pad, u.lists[i].vh + pad)
+    }
+    if u.fi(k) is .Some(i) {
+        let pad = fmax(around - u.fields[i].vh, 0.0)
+        return (u.fields[i].y, u.fields[i].ch + pad, u.fields[i].vh + pad)
+    }
+    let s = u.scroll_at(k)
+    (s.y, s.ch, fmax(s.vh, around))
+}
+/// The scroll bar of area `k` (a `scrolls` or a `list`), put into the box around it. It shows while
+/// the pointer is over the area (`on`) and for two seconds after a scroll.
+pub fn Ui.scroll_bar(mut u: Ui, k: u64, on: bool, thumb: Color, lit: Color) {
+    let (y, ch, vh) = u.extent(k)
+    let b = if u.bars.get_view(k) is .Some(x) { x.to_owned() } else { Bar { y: snap(y) } }
+    if u.rect_of(u.nodes[u.top()].id) is .Some(r) { b.around = r.3 * u.scale }
+    // The layout keeps whole pixels: a fraction it takes off is no scroll.
+    if b.y != snap(y) { b.y = snap(y); b.t = u.now }
+    let drag = u.bar_drag == k
+    let id = hash(k, 77)
+    let over = u.is_over(id)
+    // Two seconds go by from the last scroll, or from when the pointer left the bar.
+    if over || drag || b.held { b.t = u.now }
+    b.held = over || drag
+    if u.rect_of(id) is .Some(r) { b.y0 = r.1 * u.scale }
+    let since = (u.now - std.num.min(b.t, u.now)).to_f64() / 1000000.0
+    // As GPUI Component moves it: at once under the pointer, else in over 300 ms, and out over 500 to the right.
+    let want = on || drag || over && b.show.to > 0.0 || b.t != 0 && since < 2000.0
+    let a: f32 = 1.0
+    let out: f32 = 0.0
+    if on { b.show = Glide { from: 1.0, to: 1.0 } } else {
+        let to: f32 = if want { 1.0 } else { 0.0 }
+        let now = b.show.at(u.now, b.show.to < b.show.from)
+        if b.show.to != to { b.show = Glide { from: now, to, t: u.now, ms: if want { 300.0 * (1.0 - now) } else { 500.0 } } }
+        a = b.show.at(u.now, !want)
+        if !want { let p = b.show.part(u.now); out = 16.0 * p * p * p }
+        if b.show.runs(u.now) { u.ticking = true } else if want && !over && !drag { u.wake_in((2000.0 - since).to_u64() + 1) }
+    }
+    let s = u.scale
+    b.track = vh
+    b.len = fmin(fmax(vh / fmax(ch, 1.0) * vh, 48.0 * s), vh)
+    let shown = a > 0.0 && ch > vh + 0.5 && vh > 0.0
+    if shown {
+        let start = fmax(0.0, fmin(y / (ch - vh), 1.0)) * (vh - b.len)
+        u.el(div().absolute().top(0.0).right(0.0).bottom(0.0).w(16.0).overflow_hidden().cursor_default())
+        u.set_id(id)
+        let n = u.act()
+        u.acts[n].bar = k
+        let py = u.my - b.y0
+        let hot = drag || over && py >= start && py < start + b.len
+        // The hair's breadth over 6: an edge on half a pixel goes outwards, as GPUI's does.
+        let w: f32 = if hot { 8.0 } else { 6.01 }
+        if b.wide.to == 0.0 { b.wide = Glide { from: w, to: w } } else if b.wide.to != w { b.wide = Glide { from: b.wide.eased(u.now), to: w, t: u.now, ms: 300.0 } }
+        if b.wide.runs(u.now) { u.ticking = true }
+        u.leaf_el(div().absolute().top(start / s + 4.0).right(4.0 - out).h(b.len / s - 8.0).w(b.wide.eased(u.now)).rounded(if hot { 4.0 } else { 3.0 }).bg((if hot { lit } else { thumb }).opacity(a)))
+        u.end()
+    }
+    u.bars.insert(k, b)
+}
+/// The bar of area `k` that scrolls sideways, always shown; put into a box 10 px high under it.
+pub fn Ui.side_bar(mut u: Ui, k: u64, thumb: Color, lit: Color) {
+    let a = u.scroll_at(k)
+    if a.max_x <= 0.5 || a.vw <= 0.0 { return }
+    let id = hash(k, 78)
+    let b = if u.bars.get_view(id) is .Some(x) { x.to_owned() } else { Bar {} }
+    let s = u.scale
+    b.side = k
+    b.track = a.vw
+    b.len = fmin(fmax(a.vw / (a.vw + a.max_x) * a.vw, 48.0 * s), a.vw)
+    let start = a.x / a.max_x * (a.vw - b.len)
+    let px = u.mx - b.y0
+    let hot = u.bar_drag == id || u.is_over(id) && px >= start && px < start + b.len
+    u.el(div().absolute().inset0().cursor_default())
+    u.set_id(id)
+    let n = u.act()
+    u.acts[n].bar = id
+    u.leaf_el(div().absolute().bottom(4.0).left(start / s + 4.0).w(b.len / s - 8.0).h(if hot { 8.0 } else { 6.0 }).rounded(if hot { 4.0 } else { 3.0 }).bg(if hot { lit } else { thumb }))
+    u.end()
+    u.bars.insert(id, b)
+}
+/// Scrolls area `k` so that its thumb starts `at` device pixels down the track.
+fn Ui.bar_to(mut u: Ui, k: u64, at: f32) {
+    let .Some(v) = u.bars.get_view(k) else { return }
+    let b = v.to_owned()
+    if b.side != 0 {
+        let a = u.scroll_at(b.side)
+        if b.track > b.len { a.x = fmax(0.0, fmin(at / (b.track - b.len), 1.0)) * a.max_x }
+        u.scrolls.insert(b.side, a)
+        u.dirty = true
+        return
+    }
+    let (_y, ch, vh) = u.extent(k)
+    if b.track <= b.len || ch <= vh { return }
+    let y = fmax(0.0, fmin(at / (b.track - b.len), 1.0)) * (ch - vh)
+    if u.li(k) is .Some(i) { u.list_to(i, y) } else if u.fi(k) is .Some(i) { u.fields[i].y = y } else {
+        let s = u.scroll_at(k)
+        s.y = y
+        u.scrolls.insert(k, s)
+    }
+    u.dirty = true
+}
+fn Ui.bar_pressed(mut u: Ui, k: u64, top: f32) {
+    let (y, ch, vh) = u.extent(k)
+    let b = if u.bars.get_view(k) is .Some(x) { x.to_owned() } else { return }
+    b.y0 = top
+    u.bars.insert(k, b)
+    if b.side != 0 {
+        let a = u.scroll_at(b.side)
+        let from = a.x / fmax(a.max_x, 1.0) * (b.track - b.len)
+        if u.mx - top >= from && u.mx - top < from + b.len {
+            u.bar_drag = k
+            u.bar_grab = u.mx - top - from
+        } else { u.bar_to(k, u.mx - top - b.len / 2.0) }
+        return
+    }
+    let start = if ch > vh { fmax(0.0, fmin(y / (ch - vh), 1.0)) * (b.track - b.len) } else { 0.0 }
+    let at = u.my - top
+    if at >= start && at < start + b.len {
+        u.bar_drag = k
+        u.bar_grab = at - start
+    } else { u.bar_to(k, at - b.len / 2.0) }
+}
+
+pub fn ease_out(t: f32) -> f32 { 1.0 - (1.0 - t) * (1.0 - t) }
+pub fn ease_in_out(t: f32) -> f32 { if t < 0.5 { 2.0 * t * t } else { 1.0 - (2.0 - 2.0 * t) * (2.0 - 2.0 * t) / 2.0 } }
+
+// ---- Layout of the frame ----------------------------------------------------------------------
+
+/// Lays out what was declared. True: something needs the frame declared again before it is shown.
+pub fn Ui.finish(mut u: Ui) -> bool {
+    u.end()
+    u.building = false
+    let w = snap(u.width * u.scale)
+    let h = snap(u.height * u.scale)
+    let _ = u.compute(0, w, h, true, true, w, h, w, h, PLACE, true)
+    u.hits.clear()
+    u.hov.clear()
+    for _ in 0..u.nodes.len() { u.hov.push(false) }
+    u.place_node(0, 0.0, 0.0, 0.0, 0.0, w, h)
+    let i: u64 = 0
+    while i < u.layers.len() {
+        let l = u.layers[i]
+        let _ = u.compute(l.n, NONE, NONE, true, true, w, h, w, h, SIZE_W, true)
+        let sw = u.compute(l.n, NONE, NONE, true, true, w, h, MAXC, MAXC, SIZE_W, true).w
+        let sh = u.compute(l.n, sw, NONE, true, true, w, h, sw, MAXC, SIZE_H, true).h
+        let _ = u.compute(l.n, sw, sh, true, true, w, h, sw, sh, PLACE, true)
+        i += 1
+    }
+    // Layers go up in the order of their priority, then of declaration.
+    let done: u32 = 0
+    let prio: u32 = 0
+    while done.to_u64() < u.layers.len() {
+        let next: u32 = 0xffffffff
+        for k in 0..u.layers.len() {
+            let l = u.layers[k]
+            if l.place.prio == prio {
+                u.place_layer(l, w, h)
+                done += 1
+            } else if l.place.prio > prio && l.place.prio < next { next = l.place.prio }
+        }
+        prio = next
+        if next == 0xffffffff { break }
+    }
+    u.mark_selection()
+    u.find_over()
+    u.hover_changed()
+    let again = u.again
+    u.again = false
+    again
+}
+
+priv fn Ui.place_layer(mut u: Ui, l: Layer, w: f32, h: f32) {
+    let p = l.place
+    let nd = u.nodes[l.n.to_u64()]
+    let k = u.scale
+    let x = p.x * k
+    let y = p.y * k
+    if !p.fixed {
+        let b = u.nodes[l.parent.to_u64()]
+        x = b.ax + (if p.at == TR || p.at == BR { b.aw } else { 0.0 })
+        y = b.ay + (if p.at == BL || p.at == BR { b.ah } else { 0.0 })
+    }
+    let corner = p.corner
+    let left = x + p.dx * k - (if corner == TR || corner == BR { nd.w } else { 0.0 })
+    let top = y + p.dy * k - (if corner == BL || corner == BR { nd.h } else { 0.0 })
+    if p.flip {
+        if left < 0.0 || left + nd.w > w {
+            let s = x - p.dx * k - (if corner == TR || corner == BR { 0.0 } else { nd.w })
+            if s >= 0.0 && s + nd.w <= w { left = s }
+        }
+        if top < 0.0 || top + nd.h > h {
+            let s = y - p.dy * k - (if corner == BL || corner == BR { 0.0 } else { nd.h })
+            if s >= 0.0 && s + nd.h <= h { top = s }
+        }
+    }
+    let m = p.margin * k
+    if left + nd.w > w { left = w - nd.w - m }
+    if left < 0.0 { left = m }
+    if top + nd.h > h { top = h - nd.h - m }
+    if top < 0.0 { top = m }
+    // GPUI places what is anchored to a point (not tooltips or what is dragged) by whole logical pixels.
+    if p.fixed && p.margin > 0.0 { left = (left / k + 0.5).floor() * k; top = (top / k + 0.5).floor() * k }
+    u.nodes[l.n.to_u64()].x = 0.0
+    u.nodes[l.n.to_u64()].y = 0.0
+    u.off_x = left
+    u.off_y = top
+    u.place_node(l.n, 0.0, 0.0, 0.0, 0.0, w, h)
+    u.off_x = 0.0
+    u.off_y = 0.0
+}
+
+/// Gives node `n` and what is inside their places in the window and collects what the pointer can hit.
+/// (`px`, `py`) is the unrounded origin of its parent, (`x0`..`y1`) the clip.
+priv fn Ui.place_node(mut u: Ui, n: u32, px: f32, py: f32, x0: f32, y0: f32, x1: f32, y1: f32) {
+    let ix = n.to_u64()
+    let nd = u.nodes[ix]
+    let ly = u.lays[ix]
+    if ly.none { return }
+    let ox = px + nd.x
+    let oy = py + nd.y
+    let ax = snap(snap(ox) + u.off_x)
+    let ay = snap(snap(oy) + u.off_y)
+    u.nodes[ix].ax = ax
+    u.nodes[ix].ay = ay
+    u.nodes[ix].aw = snap(ox + nd.w) - snap(ox)
+    u.nodes[ix].ah = snap(oy + nd.h) - snap(oy)
+    let bx = ax + u.nodes[ix].aw
+    let by = ay + u.nodes[ix].ah
+    let s = u.styles[ix]
+    if s.invis && !(s.hover_.show && u.group_near(n, s.hover_.group)) || s.cut && !u.cuts(nd.parent) { return }
+    let hx0 = fmax(ax, x0)
+    let hy0 = fmax(ay, y0)
+    let hx1 = fmin(bx, x1)
+    let hy1 = fmin(by, y1)
+    let scroll = ly.ox == SCROLL || ly.oy == SCROLL
+    if (nd.act != 0 || nd.list || s.hover_.on || s.cursor != 0 || s.group_ != 0 || scroll || nd.kind == K_TEXT && u.texts[nd.aux.to_u64()].live) && hx1 > hx0 && hy1 > hy0 {
+        u.hits.push(Hit { n, x0: hx0, y0: hy0, x1: hx1, y1: hy1 })
+    }
+    if nd.kind == K_TEXT {
+        let t = nd.aux.to_u64()
+        u.texts[t].y0 = hy0
+        u.texts[t].y1 = if hx1 > hx0 { hy1 } else { hy0 }
+        if hx1 > hx0 && hy1 > hy0 || u.texts[t].sel != 0 {
+            let tx = u.texts[t]
+            u.texts[t].l0 = u.tlines.len().to_u32()
+            let lim = if tx.ellipsis { nd.w } else { NONE }
+            // Half a pixel of slack: the box was rounded up from this very text.
+            let _ = u.break_text(t, if tx.nowrap { NONE } else { nd.w + 0.01 }, lim)
+            u.texts[t].l1 = u.tlines.len().to_u32()
+        }
+        return
+    }
+    let cx0 = x0
+    let cy0 = y0
+    let cx1 = x1
+    let cy1 = y1
+    if ly.ox != VISIBLE || ly.oy != VISIBLE {
+        cx0 = fmax(cx0, ax)
+        cy0 = fmax(cy0, ay)
+        cx1 = fmin(cx1, bx)
+        cy1 = fmin(cy1, by)
+    }
+    let sx: f32 = 0.0
+    let sy: f32 = 0.0
+    if nd.list {
+        sy = u.place_list(n)
+    } else if nd.field {
+        let (fx, fy) = u.place_field(n)
+        sx = fx
+        sy = fy
+    } else if scroll {
+        let sc = u.scroll_at(nd.id)
+        sc.vw = nd.w
+        sc.vh = nd.h
+        // As GPUI: from the first child's box to the last one's and the padding; margins do not count.
+        let (x0, y0, x1, y1) = (MAXC, MAXC, 0.0 - MAXC, 0.0 - MAXC)
+        let k = nd.first
+        while k != NIL {
+            let cn = u.nodes[k.to_u64()]
+            if !cn.layer && !u.lays[k.to_u64()].none {
+                x0 = fmin(x0, cn.x)
+                y0 = fmin(y0, cn.y)
+                x1 = fmax(x1, cn.x + cn.w)
+                y1 = fmax(y1, cn.y + cn.h)
+            }
+            k = cn.next
+        }
+        sc.ch = if y1 < y0 { nd.h } else { y1 - y0 + ly.pt + ly.pb }
+        sc.max_x = if ly.ox == SCROLL && x1 >= x0 { fmax(x1 - x0 + ly.pl + ly.pr - nd.w, 0.0) } else { 0.0 }
+        sc.max_y = if ly.oy == SCROLL { fmax(sc.ch - nd.h, 0.0) } else { 0.0 }
+        sc.seen = u.frame_no
+        if sc.reveal != 0 {
+            let c = nd.first
+            while c != NIL {
+                let cn = u.nodes[c.to_u64()]
+                if cn.id == sc.reveal {
+                    if cn.y - sc.y < ly.pt { sc.y = cn.y - ly.pt } else if cn.y + cn.h - sc.y > nd.h - ly.pb { sc.y = cn.y + cn.h - nd.h + ly.pb }
+                }
+                c = cn.next
+            }
+            sc.reveal = 0
+        }
+        sc.x = snap(fmax(0.0, fmin(sc.x, sc.max_x)))
+        sc.y = snap(fmax(0.0, fmin(sc.y, sc.max_y)))
+        u.scrolls.insert(nd.id, sc)
+        sx = sc.x
+        sy = sc.y
+    }
+    let c = nd.first
+    while c != NIL {
+        let nx = u.nodes[c.to_u64()].next
+        if !u.nodes[c.to_u64()].layer { u.place_node(c, ox - sx, oy - sy, cx0, cy0, cx1, cy1) }
+        c = nx
+    }
+}
+
+/// The nearest element around `n` that is group `g`, or NIL.
+fn Ui.group_of(u: Ui, n: u32, g: u8) -> u32 {
+    let c = u.nodes[n.to_u64()].parent
+    while c != NIL {
+        if u.styles[c.to_u64()].group_ == g { return c }
+        c = u.nodes[c.to_u64()].parent
+    }
+    NIL
+}
+
+priv fn Ui.group_near(u: Ui, n: u32, g: u8) -> bool {
+    let c = u.group_of(n, g)
+    if c == NIL { return false }
+    for h in u.hits {
+        if h.n == c { return u.mx >= h.x0 && u.mx < h.x1 && u.my >= h.y0 && u.my < h.y1 }
+    }
+    false
+}
+
+/// Collects the elements under the pointer, topmost first, down to the first that occludes.
+fn Ui.find_over(mut u: Ui) {
+    u.over.clear()
+    u.under.clear()
+    let below = false
+    for i in 0..u.hov.len() { u.hov[i] = false }
+    let i = u.hits.len()
+    while i > 0 {
+        i -= 1
+        let h = u.hits[i]
+        if u.mx >= h.x0 && u.mx < h.x1 && u.my >= h.y0 && u.my < h.y1 {
+            if below { u.under.push(h.n) } else {
+                u.over.push(h.n)
+                u.hov[h.n.to_u64()] = true
+            }
+            let a = u.nodes[h.n.to_u64()].act
+            if a != 0 && u.acts[a.to_u64() - 1].occlude {
+                if !u.acts[a.to_u64() - 1].lets_wheel { break }
+                below = true
+            }
+        }
+    }
+}
+
+/// Is this element hovered for its hover styles?
+@inline
+fn Ui.lit(u: Ui, n: u32, h: Hover) -> bool {
+    if !h.on || u.dragging || u.keyed { return false }
+    if h.group == 0 { return u.hov[n.to_u64()] }
+    let g = u.group_of(n, h.group)
+    g != NIL && u.hov[g.to_u64()]
+}
+
+test "an area that was away opens at its start, a kept one where it was" {
+    let u = Ui { width: 100.0, height: 100.0 }
+    for on in [true, false, true] {
+        u.begin()
+        if on { u.el(div()); u.scrolls(5); u.end(); u.el(div()); u.scrolls_kept(6); u.end() }
+        if u.frame_no == 2 { u.scroll_to(5, 40.0); u.scroll_to(6, 40.0) }
+    }
+    assert u.scroll_at(5).y == 0.0
+    assert u.scroll_at(6).y == 40.0
+}
+
+test "a glide" {
+    let g = Glide { from: 1.0, to: 0.0, t: 1000000000, ms: 500.0 }
+    assert g.at(1000000000, true) == 1.0 && g.at(1250000000, true) == 0.875 && g.at(1500000000, true) == 0.0
+    assert g.at(1250000000, false) == 0.5 && g.eased(1250000000) == 0.125
+    assert g.runs(1499000000) && !g.runs(1500000000)
+}

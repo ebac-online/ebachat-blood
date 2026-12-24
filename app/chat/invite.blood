@@ -1,0 +1,527 @@
+/// Inviting people to the team: the field with chips, its menu, and how each invitation went. Ported from `src/chat/invite.rs`.
+namespace eb.invite
+
+/// A person by id, an address, or words that match nobody.
+@derive(Eq)
+enum Who { User(str), Email(str), Text(str) }
+/// One person's line of the result: who and why.
+struct Outcome { who: Who, why: str }
+/// One "Invite" on its way through its three requests. It travels in the messages, so a dialog closed
+/// or opened again meanwhile does not stop it.
+struct Job {
+    seq: u64 = 0
+    team: str = ""
+    people: Vec<str> = []
+    emails: Vec<str> = []
+    left: str = ""
+    not_sent: Vec<Outcome> = []
+    sent: Vec<Outcome> = []
+}
+
+pub struct State {
+    /// This showing of the dialog: answers for an earlier one are dropped.
+    seq: u64 = 0
+    picked: Vec<Who> = []
+    text: str = ""
+    /// People found for the text; none while they are asked for.
+    found: Option<Vec<str>> = .None
+    sel: u64 = 0
+    menu_closed: bool = false
+    sending: bool = false
+    done: Option<Job> = .None
+    /// Pasted pieces still to be looked up, one after another, and what came of the others.
+    pieces: Vec<str> = []
+    fresh: Vec<Who> = []
+    left: Vec<str> = []
+}
+pub enum Msg {
+    CopyLink(str)
+    Uncopy
+    Found(u64, str)
+    Looked(u64)
+    Pick(Who)
+    Unpick(Who)
+    Over(u64)
+    CloseMenu
+    Focus
+    Send
+    Members(Job)
+    Added(Job)
+    Mailed(Job)
+    More
+}
+
+/// Mattermost's `MAX_ADD_MEMBERS_BATCH`.
+const MAX_BATCH: u64 = 256
+const INPUT: str = "team-invite-input"
+
+/// Mattermost's loose check: something, one "@", something, without spaces and commas.
+pub fn is_email(s: str) -> bool {
+    let p = s.split("@")
+    p.len() == 2 && !p[0].is_empty() && !p[1].is_empty() && !s.contains(" ") && !s.contains(",")
+}
+/// What was typed or pasted as separate names and addresses; none when it is one name still being typed.
+fn pieces(text: str, pasted: bool) -> Option<Vec<str>> {
+    let t = text.trim()
+    let words = std.text.split_whitespace(t)
+    let mails = pasted && words.len() > 1
+    for w in words { if !is_email(w) { mails = false } }
+    let list: Vec<str> = if t.contains(",") || t.contains(";") || t.contains("\n") || t.contains("\r") || (pasted && is_email(t)) {
+        t.replace(";", ",").replace("\n", ",").replace("\r", ",").split(",")
+    } else if mails { words } else { return .None }
+    let out: Vec<str> = []
+    for p in list {
+        let p = p.trim()
+        if !p.is_empty() && !out.contains(p) { out.push(p) }
+    }
+    .Some(out)
+}
+/// Why a whole request was refused.
+priv fn eb.App.refusal(a: eb.App, r: eb.Reply) -> str { if r.id == "app.email.rate_limit_exceeded.app_error" { a.tr("Invite emails rate limit exceeded.").to_owned() } else { r.reason() } }
+/// The errors of a graceful answer, by `key` in lower case.
+priv fn errors_by(r: eb.Reply, key: str) -> Map<str, str> {
+    let out = Map.new<str, str>()
+    let .Some(n) = r.root() else { return out }
+    if !n.is_array() { return out }
+    let it = n.elems()
+    while it.next(n) is .Some(e) { if eb.js.get(e, "error") is .Some(x) { if x.is_object() { out.insert(eb.lower(eb.js.s(e, key)), eb.js.s(x, "message")) } } }
+    out
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    match m {
+        .CopyLink(link) => a.copy_invite_link(mut u, link)
+        .Uncopy => if a.link_copied == "invite-link" { a.link_copied = "" }
+        .Found(seq, term) => {
+            let ids: Vec<str> = []
+            for x in eb.users.read_users(r) { ids.push(x.id.clone()); a.put_user(mut u, x) }
+            if a.s.invite.seq == seq && a.s.invite.text.trim() == term { a.s.invite.found = .Some(ids) }
+        }
+        .Looked(seq) => {
+            if a.s.invite.seq != seq || a.s.invite.pieces.is_empty() { return }
+            let piece = a.s.invite.pieces.remove(0) ?? ""
+            let known = false
+            if r.ok {
+                if r.root() is .Some(n) {
+                    let x = eb.User.read(n)
+                    if x.delete_at == 0 && !x.id.is_empty() {
+                        known = true
+                        a.s.invite.fresh.push(.User(x.id.clone()))
+                        a.put_user(mut u, x)
+                    }
+                }
+            }
+            // Without an answer nobody knows whose address it is: it stays typed.
+            if !known { if r.status != 0 && a.email_invites() && is_email(piece) { a.s.invite.fresh.push(.Email(piece)) } else { a.s.invite.left.push(piece) } }
+            a.look_piece(mut u)
+        }
+        .Pick(w) => a.invite_pick(mut u, w)
+        .Unpick(w) => {
+            let left: Vec<Who> = []
+            for x in a.s.invite.picked { if x != w { left.push(x.clone()) } }
+            a.s.invite.picked = left
+        }
+        .Over(i) => a.s.invite.sel = i
+        .CloseMenu => a.s.invite.menu_closed = true
+        .Focus => { a.s.invite.menu_closed = false; u.focus_on(gx.id(INPUT)) }
+        .Send => a.invite_send()
+        .Members(j) => {
+            // -1: the server hides from those who are no admins when someone left; it lists only people still in the team.
+            let members = Set.new<str>()
+            if r.ok { if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { if eb.js.i(e, "delete_at") <= 0 { let _ = members.insert(eb.js.s(e, "user_id")) } } } } }
+            let add: Vec<str> = []
+            let w = eb.js.W.new()
+            w.open_list()
+            for id in j.people {
+                let guest = if a.users.get(id) is .Some(x) { eb.has_role(x.roles, "system_guest") } else { false }
+                if guest { j.not_sent.push(Outcome { who: .User(id.clone()), why: a.tr("Contact your admin to make this guest a full member.").to_owned() }) }
+                else if members.contains(id) { j.not_sent.push(Outcome { who: .User(id.clone()), why: a.tr("This person is already a team member.").to_owned() }) }
+                else {
+                    add.push(id.clone())
+                    w.open()
+                    w.str("team_id", j.team)
+                    w.str("user_id", id)
+                    w.close()
+                }
+            }
+            w.close_list()
+            j.people = add
+            if j.people.is_empty() { a.invite_mail(j) } else { a.post_or("/teams/${j.team}/members/batch?graceful=true", w.text(), .Invite(.Added(j))) }
+        }
+        .Added(j) => {
+            let errors = errors_by(r, "user_id")
+            for id in j.people {
+                if !r.ok { j.not_sent.push(Outcome { who: .User(id.clone()), why: a.refusal(r) }) }
+                else if errors.get_cloned_str(eb.lower(id)) is .Some(e) { j.not_sent.push(Outcome { who: .User(id.clone()), why: e }) }
+                else { j.sent.push(Outcome { who: .User(id.clone()), why: a.tr("This member has been added to the team.").to_owned() }) }
+            }
+            a.invite_mail(j)
+        }
+        .Mailed(j) => {
+            let errors = errors_by(r, "email")
+            for e in j.emails {
+                if !r.ok { j.not_sent.push(Outcome { who: .Email(e.clone()), why: a.refusal(r) }) }
+                else if errors.get_cloned_str(eb.lower(e)) is .Some(x) { j.not_sent.push(Outcome { who: .Email(e.clone()), why: x }) }
+                else { j.sent.push(Outcome { who: .Email(e.clone()), why: a.tr("An invitation email has been sent.").to_owned() }) }
+            }
+            a.invite_done(j)
+        }
+        .More => a.invite_reset(mut u, "")
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    if k != gx.id(INPUT) { return false }
+    if what == gx.F_CHANGE {
+        let text = u.field_text(k)
+        let pasted = eb.count(text) > eb.count(a.s.invite.text) + 1
+        a.s.invite.menu_closed = false
+        if pieces(text, pasted) is .Some(list) {
+            a.s.invite.text = text
+            let idle = a.s.invite.pieces.is_empty()
+            for p in list { a.s.invite.pieces.push(p.clone()) }
+            if idle { a.look_piece(mut u) }
+        } else { a.invite_look_up(text) }
+    }
+    u.dirty = true
+    true
+}
+/// The menu's keys, and Backspace in an empty field takes the last chip off.
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if a.modal != .TeamInvite || a.s.invite.done.is_some() || m.cmd || m.opt || m.shift || u.focus != gx.id(INPUT) { return false }
+    let opts = a.invite_options() ?? []
+    if !opts.is_empty() {
+        let sel = std.num.min(a.s.invite.sel, opts.len() - 1)
+        if code == gx.KEY_DOWN { a.s.invite.sel = std.num.min(sel + 1, opts.len() - 1); return true }
+        if code == gx.KEY_UP { a.s.invite.sel = if sel > 0 { sel - 1 } else { 0 }; return true }
+        if code == gx.KEY_ENTER || code == gx.KEY_TAB { a.invite_pick(mut u, opts[sel].clone()); return true }
+    }
+    if code == gx.KEY_BACK && u.field_empty(gx.id(INPUT)) && !a.s.invite.picked.is_empty() {
+        let _ = a.s.invite.picked.pop() ?? .Text("")
+        return true
+    }
+    false
+}
+
+/// May we add people to this team? As far as the rights of one of its channels are known.
+pub fn eb.App.may_invite(a: eb.App) -> bool {
+    for c in a.channels.list { if c.team_id == a.team_id && (c.kind == "O" || c.kind == "P") && a.channel_perms_known(c.id) { return a.may_in(c.id, "add_user_to_team") } }
+    false
+}
+pub fn eb.App.email_invites(a: eb.App) -> bool { a.config_is("EnableEmailInvitations") }
+pub fn eb.App.open_invite(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.open_invite_term(mut u, "") }
+/// With a name already typed.
+pub fn eb.App.open_invite_term(mut a: eb.App, mut u: gx.Ui, term: str) needs { eb.Io } {
+    a.menu = .None
+    a.modal = .TeamInvite
+    a.invite_reset(mut u, term)
+    if !term.is_empty() { a.invite_look_up(term) }
+}
+priv fn eb.App.invite_reset(mut a: eb.App, mut u: gx.Ui, text: str) needs { eb.Io } {
+    a.s.invite = State { seq: a.s.invite.seq + 1, text: text.clone() }
+    u.field_set(gx.id(INPUT), text)
+    u.focus_on(gx.id(INPUT))
+    u.dirty = true
+}
+/// Escape first empties the field.
+pub fn eb.App.invite_escape(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    if a.modal != .TeamInvite || a.s.invite.done.is_some() || a.s.invite.text.is_empty() { return false }
+    a.s.invite.text = ""
+    a.s.invite.found = .None
+    u.field_set(gx.id(INPUT), "")
+    u.dirty = true
+    true
+}
+priv fn eb.App.invite_look_up(mut a: eb.App, text: str) needs { eb.Io } {
+    a.s.invite.text = text.clone()
+    a.s.invite.sel = 0
+    a.s.invite.found = .None
+    let term = text.trim()
+    if term.is_empty() { return }
+    let w = eb.js.obj()
+    w.str("term", term)
+    w.str("team_id", "")
+    w.bool("allow_inactive", false)
+    w.int("limit", 100)
+    a.post("/users/search", w.done(), .Invite(.Found(a.s.invite.seq, term)))
+}
+/// The next pasted piece; after the last one the chips are put in and the rest stays in the field.
+priv fn eb.App.look_piece(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.s.invite.pieces.is_empty() {
+        let p = a.s.invite.pieces[0].clone()
+        let to: eb.Msg = .Invite(.Looked(a.s.invite.seq))
+        if a.email_invites() && is_email(p) { a.get_or("/users/email/${eb.url_encode(p)}", to) } else { a.get_or("/users/username/${eb.url_encode(if p.starts_with("@") { p[1..p.len()].clone() } else { p })}", to) }
+        return
+    }
+    // The same person by name and by address is one chip.
+    let emails: Vec<str> = []
+    for x in a.s.invite.picked { emails.push(a.email_of(x)) }
+    for x in std.mem.take(mut a.s.invite.fresh) {
+        let e = a.email_of(x)
+        if a.s.invite.picked.contains(x) || (!e.is_empty() && emails.contains(e)) { continue }
+        emails.push(e)
+        a.s.invite.picked.push(x.clone())
+    }
+    let rest = ""
+    for p in std.mem.take(mut a.s.invite.left) { if !rest.is_empty() { rest.push(" ") }; rest.push(p) }
+    a.s.invite.text = rest.clone()
+    a.s.invite.found = .None
+    u.field_set(gx.id(INPUT), rest)
+    u.dirty = true
+}
+priv fn eb.App.email_of(a: eb.App, w: Who) -> str {
+    match w {
+        .User(id) => if a.users.get(id) is .Some(x) { eb.lower(x.email) } else { "" }
+        .Email(e) | .Text(e) => eb.lower(e)
+    }
+}
+/// What the menu offers; none while people are looked for.
+priv fn eb.App.invite_options(a: eb.App) -> Option<Vec<Who>> {
+    let s = a.s.invite
+    let term = s.text.trim()
+    let out: Vec<Who> = []
+    if term.is_empty() || s.menu_closed { return .Some(out) }
+    let .Some(found) = s.found else { return .None }
+    for id in found { if !s.picked.contains(.User(id.clone())) { out.push(.User(id.clone())) } }
+    if out.is_empty() && a.email_invites() && is_email(term) && !s.picked.contains(.Email(term.clone())) { out.push(.Email(term)) }
+    .Some(out)
+}
+priv fn eb.App.invite_pick(mut a: eb.App, mut u: gx.Ui, w: Who) needs { eb.Io } {
+    if !a.s.invite.picked.contains(w) { a.s.invite.picked.push(w.clone()) }
+    a.s.invite.text = ""
+    a.s.invite.found = .None
+    a.s.invite.sel = 0
+    u.field_set(gx.id(INPUT), "")
+    u.focus_on(gx.id(INPUT))
+    u.dirty = true
+}
+priv fn eb.App.invite_send(mut a: eb.App) needs { eb.Io } {
+    if a.modal != .TeamInvite || a.s.invite.sending || a.s.invite.picked.is_empty() { return }
+    a.s.invite.sending = true
+    let j = Job { seq: a.s.invite.seq, team: a.team_id.clone(), left: a.s.invite.text.trim() }
+    for x in a.s.invite.picked { match x { .User(id) => j.people.push(id.clone()), .Email(e) | .Text(e) => j.emails.push(e.clone()) } }
+    if j.people.is_empty() { a.invite_mail(j) } else { a.post_again_or("/teams/${j.team}/members/ids", eb.js.of_strs(j.people), .Invite(.Members(j))) }
+}
+priv fn eb.App.invite_mail(mut a: eb.App, move j: Job) needs { eb.Io } {
+    if j.emails.is_empty() { a.invite_done(j) } else { a.post_or("/teams/${j.team}/invite/email?graceful=true", eb.js.of_strs(j.emails), .Invite(.Mailed(j))) }
+}
+priv fn eb.App.invite_done(mut a: eb.App, move j: Job) {
+    if a.modal != .TeamInvite || a.s.invite.seq != j.seq { return }
+    if !j.left.is_empty() { j.not_sent.push(Outcome { who: .Text(j.left.clone()), why: a.tr("Does not match a valid user or email.").to_owned() }) }
+    a.s.invite.sending = false
+    a.s.invite.done = .Some(j)
+}
+pub fn eb.App.copy_invite_link(mut a: eb.App, mut u: gx.Ui, link: str) needs { eb.Io } {
+    u.put_clip(link)
+    a.link_copied = "invite-link"
+    a.later(1500, .Invite(.Uncopy))
+    u.dirty = true
+}
+
+pub fn eb.App.render_team_invite(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.invite
+    let t = a.t
+    let team = ""
+    let link = ""
+    for x in a.teams { if x.id == a.team_id { team = x.display_name.clone(); if !x.invite_id.is_empty() { link = "${a.net.base}/signup_user_complete/?id=${x.invite_id}" } } }
+    if s.done is .Some(j) { a.render_invite_result(mut u, team, j); return }
+    let k = gx.id(INPUT)
+    let options = a.invite_options()
+    let open = !s.text.trim().is_empty() && !s.menu_closed
+    let over = s.picked.len() > MAX_BATCH
+    let thick = u.focus == k || open
+    a.modal_head(mut u, 600.0)
+    u.text(a.fmt("Invite {inviteType} to {team_name}", [("inviteType", a.tr("people").to_owned()), ("team_name", team)]))
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().mb(-28.0).text_size(14.0).line_height(20.0))
+    u.label(gx.div().pb(8.0).semibold(), a.tr("To:"))
+    u.el(gx.div().relative())
+    u.set_id(gx.id("team-invite-box"))
+    let pad: f32 = if thick { 2.0 } else { 3.0 }
+    let box = gx.hflex().flex_wrap().items_start().min_h(84.0).max_h(227.0).scroll_y().p(pad).rounded(4.0).border(if thick { 2.0 } else { 1.0 }).border_color(if over { t.error } else if thick { t.button_bg } else { t.fg(0.2) }).bg(t.center_bg).cursor_text()
+    u.el(if s.picked.is_empty() { box.pt(pad + 6.0) } else { box })
+    u.scrolls(gx.id("team-invite-field"))
+    u.on_click(.Invite(.Focus))
+    for x in s.picked { a.invite_chip(mut u, x) }
+    u.el(gx.hflex().flex_1().min_w(120.0).h(28.0).my(2.0).pl(11.2).pr(10.0))
+    u.field(gx.div().flex_1().min_w0(), k, a.tr(if a.email_invites() { "Enter a name or email address" } else { "Add members" }), gx.FieldOpts { hint: t.fg(0.64) }, [])
+    u.end()
+    u.end()
+    if open { a.invite_menu(mut u, options) }
+    u.end()
+    if over { u.label(gx.div().mt(8.0).text_size(14.0).text_color(t.error), a.fmt("No more than **{text}** people can be invited at once", [("text", "$MAX_BATCH")]).replace("**", "")) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0))
+    if !link.is_empty() {
+        let copied = a.link_copied == "invite-link"
+        a.mm_button_open(mut u, .Secondary, .Invite(.CopyLink(link)))
+        u.icon(if copied { "check" } else { "link" }, 16.0)
+        u.text(a.tr(if copied { "Copied" } else { "Copy invite link" }))
+        u.end()
+    }
+    u.leaf_el(gx.div().flex_1())
+    a.mm_button(mut u, .Primary, "Invite", if s.picked.is_empty() || s.sending { .None } else { .Invite(.Send) })
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn mail_badge(mut u: gx.Ui, t: eb.Palette, glyph: str, size: f32, inner: f32, bg: gx.Color) needs { eb.Io } {
+    u.el(gx.div().size(size).flex_none().rounded_full().bg(bg).flex().items_center().justify_center().text_color(t.button_text))
+    u.icon(glyph, inner)
+    u.end()
+}
+/// "@name - First Last".
+priv fn full_name(x: eb.User) -> str { "${x.first_name} ${x.last_name}".trim() }
+priv fn eb.App.invite_chip(a: eb.App, mut u: gx.Ui, w: Who) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.hflex().flex_none().m(2.0).p(4.0).rounded(16.0).bg(t.fg(0.08)).text_size(14.0))
+    u.el(gx.div().mr(4.0))
+    let label = ""
+    match w {
+        .User(id) => {
+            a.avatar(mut u, id, 24.0, gx.UNSET)
+            if a.users.get(id) is .Some(x) { label = a.user_name(x) }
+        }
+        .Email(e) | .Text(e) => {
+            mail_badge(mut u, t, "email-outline", 24.0, 18.0, t.fg(0.75))
+            label = e.clone()
+        }
+    }
+    u.end()
+    u.text(label)
+    u.el(gx.div().pl(8.0).pr(4.0).pointer().text_color(t.fg(0.75 * 0.73)).hover_text(t.fg(0.8)))
+    u.on_click(.Invite(.Unpick(w.clone())))
+    u.icon("close-circle", 16.0)
+    u.end()
+    u.end()
+}
+priv fn eb.App.invite_menu(a: eb.App, mut u: gx.Ui, opts: Option<Vec<Who>>) needs { eb.Io } {
+    let t = a.t
+    u.layer(gx.Place { at: gx.BL, prio: 1 })
+    let w = if u.rect_of(gx.id("team-invite-box")) is .Some(r) { r.2 } else { 0.0 }
+    u.el(gx.Style { shadow: gx.LIFT + 7, ..gx.vflex().w(w).max_h(300.0).scroll_y().rounded(4.0).bg(t.center_bg).text_color(t.center_text).text_size(14.0).line_height(20.0) })
+    u.scrolls(gx.id("team-invite-menu"))
+    u.occlude()
+    u.on_out(.Invite(.CloseMenu))
+    let notice = gx.hflex().shrink0().min_h(60.0).p(12.0).justify_center().text_color(t.fg(0.75))
+    if opts is .Some(list) {
+        if list.is_empty() {
+            u.el(notice)
+            bold_around(mut u, a.tr(if a.email_invites() { "No one found matching **{text}**. Enter their email to invite them." } else { "No one found matching **{text}**" }), "{text}", a.s.invite.text.trim())
+            u.end()
+        }
+        for i in 0..list.len() {
+            let row = gx.hflex().shrink0().min_h(60.0).p(12.0).gap(8.0).pointer()
+            if i == 0 { row = row.rounded_t(4.0) }
+            if i + 1 == list.len() { row = gx.Style { rbl: 4.0, rbr: 4.0, ..row } }
+            u.el(if i == a.s.invite.sel { row.bg(t.button_bg.alpha(0.08)) } else { row })
+            u.on_enter(.Invite(.Over(i)))
+            u.on_click(.Invite(.Pick(list[i].clone())))
+            match list[i] {
+                .User(id) => {
+                    a.avatar(mut u, id, 36.0, gx.UNSET)
+                    let x = eb.User {}
+                    if a.users.get(id) is .Some(y) { x = y.to_owned() }
+                    let full = full_name(x)
+                    u.el(gx.hflex().min_w0())
+                    u.text("@${x.username}")
+                    if !full.is_empty() { u.label(gx.div().opacity(0.5).truncate(), " - $full") }
+                    if !x.nickname.is_empty() { u.label(gx.div().opacity(0.5).truncate(), " (${x.nickname})") }
+                    if x.is_bot { u.label(gx.div().ml(4.0).shrink0().px(4.0).rounded(2.0).bg(t.fg(0.08)).text_size(10.0).bold().text_color(t.fg(0.64)), a.tr("BOT")) }
+                    u.end()
+                }
+                .Email(e) | .Text(e) => {
+                    mail_badge(mut u, t, "email-plus-outline", 36.0, 24.0, t.button_bg)
+                    bold_around(mut u, a.tr("Invite **{email}** as a team member"), "{email}", e)
+                }
+            }
+            u.end()
+        }
+    } else {
+        u.el(notice)
+        a.loading_indicator(mut u)
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+/// `pattern` with `value` in bold in place of `slot` and the "**" around it.
+priv fn bold_around(mut u: gx.Ui, pattern: str, slot: str, value: str) needs { eb.Io } {
+    let (before, after) = around(pattern, slot)
+    u.el(gx.hflex().flex_wrap().justify_center())
+    u.text(before)
+    u.label(gx.div().semibold(), value)
+    u.text(after)
+    u.end()
+}
+fn around(pattern: str, slot: str) -> (str, str) {
+    let parts = pattern.split(slot)
+    let before = parts[0].clone()
+    let after = if parts.len() > 1 { parts[1].clone() } else { "" }
+    if before.ends_with("**") { before = before[0..before.len() - 2].clone() } else if before.ends_with("** ") { before = before[0..before.len() - 3].clone() }
+    if after.starts_with("**") { after = after[2..after.len()].clone() } else if after.starts_with(" **") { after = after[3..after.len()].clone() }
+    (before, after)
+}
+priv fn eb.App.render_invite_result(a: eb.App, mut u: gx.Ui, team: str, j: Job) needs { eb.Io } {
+    a.modal_head(mut u, 600.0)
+    u.text(a.fmt("{inviteType} invited to {team_name}", [("inviteType", a.tr("Members").to_owned()), ("team_name", team.clone())]))
+    a.modal_body(mut u, .Modals(.Close))
+    u.el(gx.vflex().mb(-28.0).text_size(14.0).line_height(20.0))
+    if !j.not_sent.is_empty() { a.invite_table(mut u, "Invitations Not Sent", gx.rgb(0xeeb300).alpha(0.2), j.not_sent) }
+    if !j.sent.is_empty() { a.invite_table(mut u, "Successful Invites", gx.rgb(0x008359).alpha(0.2), j.sent) }
+    u.end()
+    a.modal_foot(mut u)
+    u.el(gx.hflex().px(32.0).py(24.0).gap(8.0).justify_end())
+    a.mm_button(mut u, .Tertiary, "Invite More People", .Invite(.More))
+    a.mm_button(mut u, .Primary, "Done", .Modals(.Close))
+    u.end()
+    a.modal_end(mut u)
+}
+priv fn eb.App.invite_table(a: eb.App, mut u: gx.Ui, title: str, tint: gx.Color, rows: [Outcome]) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex())
+    u.label(gx.div().mt(20.0).mb(13.0).semibold().text_color(t.fg(0.75)), a.tr(title))
+    u.el(gx.hflex().h(40.0).border_t(1.0).border_b(1.0).border_color(t.fg(0.08)).bg(tint))
+    for h in ["People", "Details"] { u.label(gx.div().flex_1().m(12.0).bold().line_height(16.0), a.tr(h)) }
+    u.end()
+    u.el(gx.div().max_h(360.0).scroll_y())
+    u.scrolls(gx.id(title))
+    let half = gx.Style { w: gx.pct(0.5), ..gx.div() }
+    for x in rows {
+        u.el(gx.hflex())
+        u.el(gx.Style { flex: true, items: gx.A_CENTER, ..half })
+        u.el(gx.div().m(12.0).mr(0.0))
+        let name = ""
+        match x.who {
+            .User(id) => {
+                a.avatar(mut u, id, 36.0, gx.UNSET)
+                if a.users.get(id) is .Some(p) {
+                    let full = full_name(p)
+                    name = if full.is_empty() { "@${p.username}" } else { "@${p.username} - $full" }
+                }
+            }
+            .Email(e) => { mail_badge(mut u, t, "email-outline", 36.0, 24.0, t.button_bg); name = e.clone() }
+            .Text(e) => { mail_badge(mut u, t, "alert-circle-outline", 36.0, 29.0, t.dnd); name = e.clone() }
+        }
+        u.end()
+        u.label(gx.div().ml(8.0).mr(4.0).min_w0(), name)
+        u.end()
+        u.label(half.p(12.0), x.why)
+        u.end()
+    }
+    u.end()
+    u.end()
+}
+
+test "what is an address, what is pasted" {
+    assert is_email("a@b") && !is_email("a@b@c") && !is_email("a b@c") && !is_email("@c") && !is_email("a@")
+    assert pieces("ann", false).is_none() && pieces("ann bob", true).is_none() && pieces("a@b.c", false).is_none()
+    assert (pieces("a@b.c", true) ?? []).len() == 1
+    assert (pieces("a@b.c d@e.f", true) ?? []).len() == 2
+    let list = pieces("ann, bob;ann\n", false) ?? []
+    assert list.len() == 2 && list[1] == "bob"
+}
+test "the bold word of a sentence" {
+    assert around("No one **{text}**. Enter", "{text}") == ("No one ", ". Enter")
+    assert around("x ** {text} ** y", "{text}") == ("x ", " y")
+}

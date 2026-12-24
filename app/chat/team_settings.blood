@@ -1,0 +1,453 @@
+/// Team Settings: name, description, icon; who may join and the invite code. Ported from `src/chat/team_settings.rs`.
+namespace eb.team_settings
+
+const NAME: str = "ts-name"
+const DESCRIPTION: str = "ts-description"
+const DOMAIN: str = "ts-domain"
+const INVITE: str = "ts-invite"
+const DESCRIPTION_MAX: u64 = 50
+const ICON: f32 = 120.0
+const WRONG_ICON: str = "Only BMP, JPG or PNG images may be used for team icons"
+const LARGE_ICON: str = "Unable to upload team icon. File is too large."
+const KINDS: [(str, str); 2] = [("Public Team", "Anyone on the server can find and join"), ("Private Team", "Only invited members can join")]
+
+@derive(Copy, Eq)
+pub enum Tab { Info, Access }
+
+pub struct State {
+    team: str = ""
+    tab: Tab = .Info
+    name_error: str = ""
+    /// The chosen picture's file, sent with "Save".
+    icon: eb.account.Picked = eb.account.Picked {}
+    icon_error: str = ""
+    public: bool = false
+    domains_on: bool = false
+    domains: Vec<str> = []
+    invite_error: bool = false
+    panel: eb.channel_settings.Panel = .None
+    /// Until when (`a.now`) the panel is red: leaving with unsaved changes was refused.
+    blocked: u64 = 0
+    warned: bool = false
+    saving: bool = false
+}
+pub enum Msg {
+    Close
+    /// The team is gone.
+    Gone
+    Switch(Tab)
+    Kind(bool)
+    DomainsOn
+    DropDomain(u64)
+    PickIcon
+    Picked
+    RemoveIcon
+    IconGone
+    Regenerate
+    Regenerated
+    Undo
+    Save
+    Patched
+    Sent
+    Dismiss
+    /// "Settings saved" has stood long enough.
+    Fade
+    Wake
+}
+
+/// `s` cut to `max` UTF-16 units.
+fn cut_to(s: str, max: u64) -> str {
+    let n: u64 = 0
+    let out = ""
+    for c in s.chars() {
+        n += if c > 0xffff { 2 } else { 1 }
+        if n > max { break }
+        out.push_char(c)
+    }
+    out
+}
+fn split_domains(s: str) -> Vec<str> {
+    let out: Vec<str> = []
+    for d in s.split(",") { if !d.trim().is_empty() { out.push(d.trim()) } }
+    out
+}
+priv fn commas(s: str) -> str { s.replace(" ", ",").replace("\t", ",") }
+/// The domains finished with a space, a comma or a tab, and what is still being typed.
+fn typed_domains(text: str) -> (Vec<str>, str) {
+    let t = commas(text)
+    let i = t.len()
+    while i > 0 && t.byte(i - 1) != ',' { i -= 1 }
+    (split_domains(t[0..i]), t[i..t.len()].clone())
+}
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    u.dirty = true
+    // An answer may come after the window was closed.
+    let here = a.modal == .TeamSettings
+    match m {
+        .Close => a.ts_close(mut u)
+        .Gone => if here { a.modal = .None }
+        .Switch(tab) => {
+            if a.s.team_settings.tab == tab { return }
+            if a.ts_unsaved(u) { a.ts_block(); return }
+            a.s.team_settings.tab = tab
+            a.s.team_settings.panel = .None
+            u.focus_on(0)
+        }
+        .Kind(private) => { a.s.team_settings.public = !private; a.s.team_settings.panel = .None }
+        .DomainsOn => {
+            let on = !a.s.team_settings.domains_on
+            a.s.team_settings.domains_on = on
+            if !on { a.s.team_settings.domains = []; u.field_set(gx.id(DOMAIN), "") }
+            a.s.team_settings.panel = .None
+        }
+        .DropDomain(i) => {
+            if i < a.s.team_settings.domains.len() { let _ = a.s.team_settings.domains.remove(i) ?? "" }
+            a.s.team_settings.panel = .None
+        }
+        .PickIcon => a.pick_files(u, false, .TeamSettings(.Picked))
+        .Picked => {
+            let path = eb.account.first_path(r)
+            if path.is_empty() || !here { return }
+            let p = a.read_picture(path, a.max_file_size(), WRONG_ICON, LARGE_ICON)
+            if p.error.is_empty() && p.path.is_empty() { p.error = "An error occurred while selecting the image." }
+            a.s.team_settings.icon_error = if p.error.is_empty() { "" } else { a.tr(p.error).to_owned() }
+            if !p.error.is_empty() { return }
+            u.pic_again("l:${p.path}")
+            a.s.team_settings.icon = p
+            a.s.team_settings.panel = .None
+        }
+        .RemoveIcon => {
+            a.s.team_settings.icon = eb.account.Picked {}
+            a.s.team_settings.icon_error = ""
+            if a.ts_team() is .Some(t) { if t.last_team_icon_update > 0 { a.del_or("/teams/${t.id}/image", .TeamSettings(.IconGone)) } }
+        }
+        .IconGone => if r.ok { a.load_teams(mut u) } else { a.ts_failed(mut u, r) }
+        .Regenerate => a.post_or("/teams/${a.s.team_settings.team}/regenerate_invite_id", "{}", .TeamSettings(.Regenerated))
+        .Regenerated => {
+            if r.ok { if r.root() is .Some(n) { a.ts_take(eb.Team.read(n)) } }
+            a.s.team_settings.invite_error = !r.ok
+            a.ts_show_code(mut u)
+        }
+        .Undo => a.ts_fill(mut u)
+        .Save => a.ts_save(mut u)
+        .Patched => {
+            if !r.ok { a.ts_failed(mut u, r); return }
+            if r.root() is .Some(n) { a.ts_take(eb.Team.read(n)) }
+            a.ts_show_code(mut u)
+            if a.s.team_settings.tab == .Info && !a.s.team_settings.icon.path.is_empty() { a.ts_send_icon() } else { a.ts_saved(mut u) }
+        }
+        .Sent => {
+            if !r.ok { a.ts_failed(mut u, r); return }
+            a.ts_saved(mut u)
+            a.load_teams(mut u)
+        }
+        .Dismiss => a.s.team_settings.panel = .None
+        .Fade => if a.s.team_settings.panel == .Saved { a.s.team_settings.panel = .None }
+        .Wake => {}
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
+    let max = if k == gx.id(NAME) { eb.create_team.NAME_MAX } else if k == gx.id(DESCRIPTION) { DESCRIPTION_MAX } else { 0 }
+    if max == 0 && k != gx.id(DOMAIN) && k != gx.id(INVITE) { return false }
+    u.dirty = true
+    let text = u.field_text(k)
+    if k == gx.id(INVITE) { if what == gx.F_CHANGE { a.ts_show_code(mut u) } } else if max > 0 {
+        if what == gx.F_CHANGE {
+            if eb.channel_settings.js_len(text) > max { u.field_set(k, cut_to(text, max)) }
+            if k == gx.id(NAME) { a.s.team_settings.name_error = "" }
+            a.s.team_settings.panel = .None
+        }
+    } else if what == gx.F_CHANGE || what == gx.F_ENTER {
+        let (done, rest) = if what == gx.F_ENTER { (split_domains(commas(text)), "") } else { typed_domains(text) }
+        if done.is_empty() { return true }
+        u.field_set(k, rest)
+        for d in done { a.s.team_settings.domains.push(d.clone()) }
+        a.s.team_settings.panel = .None
+    }
+    true
+}
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub fn eb.App.may_open_team_settings(a: eb.App) -> bool { a.team_can("manage_team") }
+pub fn eb.App.open_team_settings(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.team_settings = State { team: a.team_id.clone() }
+    if a.ts_team().is_none() { return }
+    a.menu = .None
+    a.modal = .TeamSettings
+    a.ts_fill(mut u)
+    a.ts_show_code(mut u)
+    u.focus_on(gx.id(NAME))
+}
+priv fn eb.App.ts_team(a: eb.App) -> Option<eb.Team> {
+    for t in a.teams { if t.id == a.s.team_settings.team { return .Some(t.clone()) } }
+    .None
+}
+/// The form as the team is; also "Undo".
+priv fn eb.App.ts_fill(mut a: eb.App, mut u: gx.Ui) {
+    let .Some(t) = a.ts_team() else { return }
+    u.field_set(gx.id(NAME), t.display_name)
+    u.field_set(gx.id(DESCRIPTION), t.description)
+    u.field_set(gx.id(DOMAIN), "")
+    let domains = split_domains(t.allowed_domains)
+    a.s.team_settings = State { team: t.id.clone(), tab: a.s.team_settings.tab, public: t.allow_open_invite, domains_on: !domains.is_empty(), domains, saving: a.s.team_settings.saving, invite_error: a.s.team_settings.invite_error }
+    u.dirty = true
+}
+/// The invite code's box only shows it: whatever is typed gives way to the code.
+priv fn eb.App.ts_show_code(a: eb.App, mut u: gx.Ui) { if a.ts_team() is .Some(t) { if u.field_text(gx.id(INVITE)) != t.invite_id { u.field_set(gx.id(INVITE), t.invite_id) } } }
+/// The team as the server answered it; one who may not see the invite code gets none, ours stays then.
+priv fn eb.App.ts_take(mut a: eb.App, move t: eb.Team) {
+    for i in 0..a.teams.len() {
+        if a.teams[i].id != t.id { continue }
+        if t.invite_id.is_empty() { t.invite_id = a.teams[i].invite_id.clone() }
+        a.teams[i] = t
+        return
+    }
+}
+priv fn eb.App.ts_unsaved(a: eb.App, u: gx.Ui) -> bool {
+    let .Some(t) = a.ts_team() else { return false }
+    let d = a.s.team_settings
+    match d.tab {
+        .Info => u.field_text(gx.id(NAME)).trim() != t.display_name || u.field_text(gx.id(DESCRIPTION)) != t.description || !d.icon.path.is_empty()
+        .Access => d.public != t.allow_open_invite || d.domains != split_domains(t.allowed_domains) || (d.domains_on && !u.field_text(gx.id(DOMAIN)).trim().is_empty())
+    }
+}
+/// Unsaved changes hold us here: the panel turns red for a while.
+priv fn eb.App.ts_block(mut a: eb.App) needs { eb.Io } {
+    a.s.team_settings.blocked = a.now + eb.channel_settings.BLOCKED_FOR * 1000000
+    a.later(eb.channel_settings.BLOCKED_FOR + 20, .TeamSettings(.Wake))
+}
+/// The first try to leave with unsaved changes only warns.
+pub fn eb.App.ts_close(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.dirty = true
+    if a.modal != .TeamSettings { return }
+    if !a.s.team_settings.warned && a.ts_unsaved(u) {
+        a.s.team_settings.warned = true
+        a.ts_block()
+        return
+    }
+    a.modal = .None
+    u.focus_on(eb.Pane.Center.box())
+}
+priv fn eb.App.ts_save(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.modal != .TeamSettings || a.s.team_settings.saving { return }
+    let .Some(t) = a.ts_team() else { return }
+    let w = eb.js.obj()
+    match a.s.team_settings.tab {
+        .Info => {
+            let name = u.field_text(gx.id(NAME)).trim()
+            let description = u.field_text(gx.id(DESCRIPTION))
+            if name == t.display_name && description == t.description {
+                a.s.team_settings.saving = true
+                a.ts_send_icon()
+                return
+            }
+            let problem = if name.is_empty() { a.tr("This field is required").to_owned() } else if eb.channel_settings.js_len(name) < eb.create_team.NAME_MIN {
+                a.fmt("Team Name must be {min} or more characters up to a maximum of {max}. You can add a longer team description.", [("min", "${eb.create_team.NAME_MIN}"), ("max", "${eb.create_team.NAME_MAX}")])
+            } else { "" }
+            if !problem.is_empty() {
+                a.s.team_settings.name_error = problem
+                a.s.team_settings.panel = .Error
+                return
+            }
+            w.str("display_name", name)
+            w.str("description", description)
+        }
+        .Access => {
+            let list = ""
+            for d in a.s.team_settings.domains { list = if list.is_empty() { d.clone() } else { "$list, $d" } }
+            for d in split_domains(commas(u.field_text(gx.id(DOMAIN)))) { list = if list.is_empty() { d.clone() } else { "$list, $d" } }
+            w.str("allowed_domains", list)
+            if a.s.team_settings.public != t.allow_open_invite { w.bool("allow_open_invite", a.s.team_settings.public) }
+        }
+    }
+    a.s.team_settings.saving = true
+    a.put_or("/teams/${t.id}/patch", w.done(), .TeamSettings(.Patched))
+}
+priv fn eb.App.ts_send_icon(mut a: eb.App) needs { eb.Io } {
+    let p = a.s.team_settings.icon.clone()
+    let _ = a.send_file("/teams/${a.s.team_settings.team}/image", [], "image", p.name, p.path, .TeamSettings(.Sent))
+}
+priv fn eb.App.ts_failed(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    a.s.team_settings.saving = false
+    a.s.team_settings.panel = .Error
+    a.fail(mut u, r)
+}
+priv fn eb.App.ts_saved(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.s.team_settings.saving = false
+    a.s.team_settings.panel = .Saved
+    a.s.team_settings.name_error = ""
+    a.s.team_settings.icon = eb.account.Picked {}
+    a.s.team_settings.warned = false
+    for d in split_domains(commas(u.field_text(gx.id(DOMAIN)))) { a.s.team_settings.domains.push(d.clone()) }
+    u.field_set(gx.id(DOMAIN), "")
+    a.later(eb.channel_settings.SAVED_FOR, .TeamSettings(.Fade))
+}
+
+// ---- The window ---------------------------------------------------------------------------------
+
+priv fn eb.App.ts_title(a: eb.App, mut u: gx.Ui, text: str) needs { eb.Io } { u.label(gx.div().text_size(14.0).line_height(20.0).semibold(), a.tr(text)) }
+priv fn eb.App.ts_text(a: eb.App, mut u: gx.Ui, top: f32, text: str) needs { eb.Io } { u.label(gx.div().mt(top).text_size(12.0).line_height(16.0).text_color(a.t.fg(0.64)), text) }
+/// An input `h` high in the Mattermost frame, its line `top` below the edge.
+priv fn eb.App.ts_box(a: eb.App, mut u: gx.Ui, name: str, label: str, h: f32, top: f32) needs { eb.Io } {
+    let k = gx.id(name)
+    a.mm_field_begin(mut u)
+    u.el(gx.div().h(h).pt(top).px(18.0).text_size(14.0).line_height(20.0).cursor_text())
+    u.field(gx.div().w_full(), k, if label.is_empty() { "" } else { a.tr(label).to_owned() }, gx.FieldOpts { hint: a.t.fg(0.64) }, [])
+    u.end()
+    a.mm_field_end(mut u, label, u.focus == k, !u.field_empty(k), "")
+}
+/// The first letter large, the second as it is.
+fn initials(name: str) -> str {
+    let out = ""
+    let n: u64 = 0
+    for c in name.chars() {
+        if n == 2 { break }
+        if n == 0 { let one = ""; one.push_char(c); out = eb.upper(one) } else { out.push_char(c) }
+        n += 1
+    }
+    out
+}
+priv fn eb.App.ts_icon(a: eb.App, mut u: gx.Ui, team: eb.Team) needs { eb.Io } {
+    let t = a.t
+    let path = a.s.team_settings.icon.path
+    u.el(gx.div().mt(16.0).relative().size(ICON).pointer())
+    u.on_click(.TeamSettings(.PickIcon))
+    if !path.is_empty() || team.last_team_icon_update > 0 {
+        let _ = u.pic(gx.div().size(ICON).rounded(24.0), if path.is_empty() { "ti:${team.id}" } else { "l:$path" }, 2)
+    } else {
+        u.el(gx.div().size(ICON).rounded(24.0).bg(t.sidebar_header_bg).flex().items_center().justify_center().heading().text_size(56.0).line_height(56.0).semibold().text_color(t.sidebar_header_text))
+        u.text(initials(team.display_name))
+        u.end()
+    }
+    u.el(gx.Style { shadow: gx.LIFT + 1, ..gx.div().absolute().right(-6.0).bottom(-6.0).w(29.0).h(30.0).rounded(20.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).flex().items_center().justify_center().text_color(t.button_text.alpha(0.64)) })
+    u.icon("pencil", 14.0)
+    u.end()
+    u.end()
+}
+priv fn eb.App.ts_info(a: eb.App, mut u: gx.Ui, team: eb.Team, right: f32) needs { eb.Io } {
+    let d = a.s.team_settings
+    let has = team.last_team_icon_update > 0
+    u.el(gx.hflex().items_start())
+    u.el(gx.vflex().flex_1().min_w0())
+    a.ts_title(mut u, "Team info")
+    u.el(gx.div().mt(16.0))
+    a.ts_box(mut u, NAME, "Team Name", 44.0, 12.0)
+    u.end()
+    a.ts_text(mut u, 8.0, a.tr("This name will appear on your sign-in screen and at the top of the left sidebar."))
+    if !d.name_error.is_empty() { a.field_error(mut u, d.name_error, true) }
+    u.el(gx.div().mt(24.0))
+    a.ts_box(mut u, DESCRIPTION, "Description", 50.0, 9.0)
+    u.end()
+    a.ts_text(mut u, 8.0, a.tr("Team description provides additional information to help users select the right team. Maximum of 50 characters."))
+    u.end()
+    u.el(gx.vflex().w(right).shrink0().ml(40.0))
+    a.ts_title(mut u, "Team Icon")
+    a.ts_icon(mut u, team)
+    if has || !d.icon.path.is_empty() {
+        u.el(gx.hflex().mt(18.0).gap(6.0).pointer().text_size(14.0).line_height(20.0).text_color(a.t.dnd))
+        u.on_click(.TeamSettings(.RemoveIcon))
+        u.icon("trash", 14.0)
+        u.text(a.tr("Remove image"))
+        u.end()
+    }
+    if !has { a.ts_text(mut u, 8.0, a.fmt("Upload a picture in BMP, JPG, JPEG, or PNG format. Maximum file size: {max}", [("max", "50MB")])) }
+    if !d.icon_error.is_empty() { a.field_error(mut u, d.icon_error, true) }
+    u.end()
+    u.end()
+}
+priv fn eb.App.ts_domains(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    let d = a.s.team_settings
+    let k = gx.id(DOMAIN)
+    u.el(gx.vflex().mt(16.0))
+    u.el(gx.hflex().flex_wrap().min_h(38.0).px(8.0).py(2.0).rounded(4.0).border_1().border_color(gx.rgb(0xcccccc)).text_size(14.0))
+    for i in 0..d.domains.len() {
+        u.el(gx.hflex().m(2.0).rounded(10.0).bg(t.fg(0.08)))
+        u.label(gx.div().px(6.0).py(4.0).text_size(10.0).line_height(12.0), d.domains[i])
+        u.el(gx.div().mr(4.0).size(10.0).rounded_full().bg(t.fg(0.32)).flex().items_center().justify_center().pointer().text_color(gx.WHITE))
+        u.on_click(.TeamSettings(.DropDomain(i)))
+        u.icon("x", 8.0)
+        u.end()
+        u.end()
+    }
+    u.el(gx.hflex().relative().flex_1().min_w(60.0).h(32.0).my(2.0).ml(-6.0).px(10.0).line_height(20.0).text_color(t.fg(0.64)).cursor_text())
+    u.field(gx.div().flex_1().min_w0(), k, "", gx.FieldOpts {}, [])
+    if d.domains.is_empty() && u.field_empty(k) { u.label(gx.div().absolute().left(8.0).top(6.8).text_color(gx.rgb(0x808080)), "company.com, othercorp.org") }
+    u.end()
+    u.end()
+    a.ts_text(mut u, 8.0, a.tr("Separate multiple domains with a space, comma, tab or enter."))
+    u.end()
+}
+priv fn eb.App.ts_access(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let d = a.s.team_settings
+    let line = gx.div().my(24.0).h(1.0).bg(a.t.fg(0.08))
+    u.el(gx.vflex())
+    a.ts_title(mut u, "Discoverability")
+    a.ts_text(mut u, 16.0, a.tr("Public teams appear on the server landing page so anyone with an account can find and join them. Switching a team from Public to Private regenerates its invitation code, which creates a new invitation link and invalidates the old one."))
+    u.el(gx.div().mt(32.0))
+    a.kind_cards(mut u, !d.public, [false, false], KINDS, [.TeamSettings(.Kind(false)), .TeamSettings(.Kind(true))])
+    u.end()
+    u.leaf_el(line)
+    a.ts_title(mut u, "Users with a specific email domain")
+    a.ts_text(mut u, 16.0, a.tr("Users can only join the team if their email matches one of the specified domains"))
+    u.el(gx.div().mt(32.0))
+    u.el(gx.hflex().gap(8.0).pb(5.0).pointer())
+    u.on_click(.TeamSettings(.DomainsOn))
+    u.control(false, d.domains_on)
+    u.label(gx.div().text_size(14.0).line_height(20.0), a.tr("Allow only users with a specific email domain to join this team"))
+    u.end()
+    u.end()
+    if d.domains_on { a.ts_domains(mut u) }
+    u.leaf_el(line)
+    if a.team_can("invite_user") {
+        a.ts_title(mut u, "Invite Code")
+        a.ts_text(mut u, 8.0, a.tr("The Invite Code is part of the unique team invitation link which is sent to members you’re inviting to this team. Regenerating the code creates a new invitation link and invalidates the previous link."))
+        u.el(gx.hflex().mt(24.0).gap(8.0))
+        u.el(gx.div().flex_1().min_w0())
+        a.ts_box(mut u, INVITE, "", 44.0, 12.0)
+        u.end()
+        a.mm_button_open(mut u, .Tertiary, .TeamSettings(.Regenerate))
+        u.icon("refresh-cw", 14.0)
+        u.text(a.tr("Regenerate"))
+        u.end()
+        u.end()
+        if d.invite_error { a.field_error(mut u, a.tr("There was an error generating the invite code, please try again"), true) }
+    }
+    u.end()
+}
+pub fn eb.App.render_team_settings(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let d = a.s.team_settings
+    let .Some(team) = a.ts_team() else { u.out.push(.TeamSettings(.Gone)); return }
+    let access = a.team_can("invite_user") || !a.team_rights_known()
+    let tab: Tab = if access { d.tab } else { .Info }
+    let w = std.num.min(std.num.max(a.vw - 32.0, 320.0), 1024.0)
+    a.settings_window(mut u, "Team Settings", w, 0.0, .TeamSettings(.Close))
+    a.settings_tab_item(mut u, "Info", "info", tab == .Info, .TeamSettings(.Switch(.Info)))
+    if access { a.settings_tab_item(mut u, "Access", "users", tab == .Access, .TeamSettings(.Switch(.Access))) }
+    a.settings_window_body(mut u, "team")
+    u.el(gx.div().mr(21.0).min_h(435.0))
+    match tab {
+        .Info => a.ts_info(mut u, team, std.num.max((w - 2.0 - 21.0 - 232.0 - 60.0 - 40.0) / 3.0, 140.0))
+        .Access => a.ts_access(mut u)
+    }
+    u.end()
+    a.settings_window_foot(mut u)
+    if d.panel == .Saved || a.ts_unsaved(u) {
+        let blocked = a.now < d.blocked
+        u.el(gx.div().w_full().pl(31.0))
+        a.save_panel(mut u, eb.channel_settings.PanelLook { error: blocked || d.panel == .Error, blocked, saved: d.panel == .Saved, saving: d.saving, undo: "Undo", w: w * 0.7 },
+            .TeamSettings(.Undo), .TeamSettings(.Save), .TeamSettings(.Dismiss))
+        u.end()
+    }
+    a.settings_window_end(mut u)
+}
+
+test "domains, cuts and letters" {
+    assert split_domains("a.com, b.org ,,") == ["a.com", "b.org"]
+    let (done, rest) = typed_domains("a.com b.org\tc.n")
+    assert done == ["a.com", "b.org"] && rest == "c.n"
+    assert typed_domains("a.com").0.is_empty() && typed_domains("a.com,").1 == ""
+    assert cut_to("ab😀c", 4) == "ab😀" && cut_to("ab😀c", 3) == "ab" && cut_to("abc", 9) == "abc"
+    assert initials("test team") == "Te" && initials("") == ""
+}

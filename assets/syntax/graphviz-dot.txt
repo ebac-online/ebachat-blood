@@ -1,0 +1,115 @@
+s	source.dot
+s	storage.type.dot
+s	entity.name.graph.dot
+s	meta.annotation.dot
+s	variable.annotation.cluster.dot
+s	support.constant.attribute.node.dot
+s	support.constant.attribute.edge.dot
+s	support.constant.attribute.graph.dot
+s	punctuation.operator.relationship.dot
+s	keyword.operator.assignment.dot
+s	punctuation.separator.statement.dot
+s	punctuation.definition.string.begin.dot
+s	string.quoted.double.dot
+s	punctuation.definition.string.end.dot
+s	constant.character.escape.dot
+s	punctuation.separator.memory-block.dot
+s	punctuation.definition.group.begin.dot
+s	punctuation.definition.attributes.begin.dot
+s	punctuation.section.embedded.begin.dot
+s	punctuation.definition.comment.dot
+s	meta.group.dot
+s	punctuation.definition.group.end.dot
+s	punctuation.separator.dot
+s	meta.attributes.dot
+s	punctuation.definition.attributes.end.dot
+s	source.dot.embedded.html
+s	meta.tag
+s	punctuation.definition.tag.end.html
+s	punctuation.section.embedded.end.dot
+s	comment.line.double-slash.dot
+s	comment.line.number-sign.dot
+s	comment.block.dot
+r	
+r	\b((sub|di)?graph)\b\s+((cluster_)?\w+)\b
+r	\b(node|edge|graph|digraph|subgraph|strict)\b
+r	\b(bottomlabel|color|comment|distortion|fillcolor|fixedsize|fontcolor|fontname|fontsize|group|height|label|layer|orientation|peripheries|regular|shape|shapefile|sides|skew|style|toplabel|URL|width|z)\b
+r	\b(arrowhead|arrowsize|arrowtail|color|comment|constraint|decorate|dir|fontcolor|fontname|fontsize|headlabel|headport|headURL|label|labelangle|labeldistance|labelfloat|labelcolor|labelfontname|labelfontsize|layer|lhead|ltail|minlen|samehead|sametail|style|taillabel|tailport|tailURL|weight)\b
+r	\b(bgcolor|center|clusterrank|color|comment|compound|concentrate|fillcolor|fontname|fontpath|fontsize|label|labeljust|labelloc|layers|margin|mclimit|nodesep|nslimit|nslimit1|ordering|orientation|page|pagedir|quantum|rank|rankdir|ranksep|ratio|remincross|rotate|samplepoints|searchsize|size|style|URL)\b
+r	-[->]
+r	=
+r	;
+r	"
+r	\\.
+r	[{}|]
+r	\{
+r	\[
+r	<
+r	//
+r	#
+r	/\*
+r	\}
+r	[,;]
+r	\]
+r	((>)?\s*)(>)
+r	(?m:$)\n?
+r	\*/
+r	^\s*(\*)(?!/)
+r	(?=>\s*>)
+r	(?=(?=>\s*>))
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+c						expressions
+m	1		1=1;3=2;4=3,4			
+m	2	1				
+m	3	5				
+m	4	6				
+m	5	7				
+m	6	8				
+m	7	9				
+m	8	10				
+m	9	11		+4		
+i	5
+i	6
+i	7
+i	8
+c	12					
+m	9	13		<		
+m	10	14				
+m	11	15				
+c						braces
+m	12	16		+9		
+c						brackets
+m	13	17		+10		
+c						embedded-html
+m	14	18		+11		
+c						comments
+m	15	19		+12		
+m	16	19		+13		
+m	17	19		+14		
+c	20					
+m	18	21		<		
+m	19	22				
+i	3
+c	23					
+m	20	24		<		
+m	19	22				
+i	3
+c		25				
+m	21		1=25;2=26,27;3=28	<		
+m	0			+15,29:2	16	
+c	29					
+m	22			<		
+c	30					
+m	22			<		
+c	31					
+m	23	19		<		
+m	24		1=19			
+c						
+m	25			<		
+c						
+m	26			<		

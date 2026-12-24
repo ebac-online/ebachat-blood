@@ -1,0 +1,87 @@
+s	source.requirements-txt
+s	constant.other.version-control.requirements-txt
+s	entity.name.function.option.requirements-txt
+s	keyword.operator.logical.requirements-txt
+s	punctuation.section.braces.begin.requirements-txt
+s	markup.underline.link.versioncontrols.requirements-txt
+s	punctuation.definition.keyword.requirements-txt
+s	markup.underline.link.url.requirements-txt
+s	variable.parameter.package-name.requirements-txt
+s	punctuation.definition.annotation.requirements-txt
+s	punctuation.definition.begin.parameter.requirements-txt
+s	punctuation.definition.comment.requirements-txt
+s	variable.function.extra.requirements-txt
+s	punctuation.separator.requirements-txt
+s	punctuation.section.braces.end.requirements-txt
+s	meta.annotation.requirements-txt
+s	variable.language.requirements-txt
+s	punctuation.definition.string.begin.double.requirements-txt
+s	punctuation.definition.string.begin.single.requirements-txt
+s	variable.parameter.requirements-txt
+s	punctuation.definition.end.parameter.requirements-txt
+s	comment.line.requirements-txt
+s	punctuation.definition.begin.pep263.requirements-txt
+s	punctuation.definition.end.pep263.requirements-txt
+s	string.quoted.double.requirements-txt
+s	constant.character.escape.double.requirements-txt
+s	punctuation.definition.string.end.double.requirements-txt
+s	string.quoted.single.requirements-txt
+s	constant.character.escape.single.requirements-txt
+s	punctuation.definition.string.end.single.requirements-txt
+r	
+r	(?i)\d+[\da-z\-_\.\*]*
+r	(?i)^\[?--?[\da-z\-]*\]?
+r	===?|<=?|>=?|~=|!=
+r	(\[)
+r	(git\+?|hg\+|svn\+|bzr\+).*://.\S+
+r	(@\s)?(https?|ftp|gopher)://?[^\s/$.?#].\S*
+r	(?i)^[a-z\d_\-\.]*[a-z\d]
+r	(;)
+r	(\$)(\{)
+r	(#)
+r	,
+r	(\])
+r	(?x:⏎  implementation_name⏎| implementation_version⏎| os_name⏎| platform_machine⏎| platform_release⏎| platform_system⏎| platform_version⏎| python_full_version⏎| platform_python_implementation⏎| python_version⏎| sys_platform⏎)
+r	(")
+r	(')
+r	(.(?=#)|(?m:$))
+r	(\})
+r	(-*-) coding: .* (-*-)
+r	(?m:$)
+r	\\"
+r	\\'
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+m	3	3				
+m	4		1=4	+3		
+m	5	5				
+m	6	7	1=6			
+m	7	8				
+m	8		1=9	+4		
+m	9		1=6;2=10	+5		
+m	10		1=11	+6		
+c	12					
+m	11	13				
+m	12		1=14	<		
+c	15					
+m	13	16				
+m	3	3				
+m	14		1=17	+7		
+m	15		1=18	+8		
+m	16			<		
+c	19					
+m	17		1=20	<		
+c	21					
+m	18		1=22;2=23			
+m	19			<		
+c	24					
+m	20	25				
+m	14		1=26	<		
+c	27					
+m	21	28				
+m	15		1=29	<		

@@ -1,0 +1,79 @@
+/// The menu of the icon by the clock: a window of its own at the pointer. Ported from `src/tray_menu.rs`.
+namespace eb.tray
+
+pub struct State { picked: bool = false }
+
+pub enum Msg { Settings, Exit }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    a.s.tray.picked = true
+    match m {
+        .Settings => {
+            a.show_window(u)
+            if a.signed_in { a.open_settings(mut u) }
+        }
+        .Exit => a.exit_app(mut u)
+    }
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// `native/shell.cpp` puts the menu into the screen by this size.
+const W: u64 = 160
+const H: u64 = 70
+
+/// Opens the menu at a point of the screen, in its pixels, and runs it until it closes.
+/// ponytail: the main window stands still meanwhile; the menu closes as soon as anything else is clicked.
+pub fn eb.App.open_tray_menu(mut a: eb.App, mut u: gx.Ui, x: f32, y: f32) needs { eb.Io } {
+    let host = ui.WindowHost.open(W, H, eb.desktop.APP_NAME, PANEL | HIDDEN)
+    if host == 0 { return }
+    eb.fonts(host)
+    eb.native.Sys.win_move(host, x.to_i32(), y.to_i32())
+    let m = gx.Ui { host, width: W.to_f32(), height: H.to_f32(), dirty: true }
+    let _ = ui.WindowHost.set_visible(host, 1)
+    let _ = eb.native.Sys.win(host, eb.native.W_SHOW, 1)
+    a.s.tray.picked = false
+    let ev = std.Vec.filled<ui.engine.HostEvent>(16, ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 })
+    let opened = ui.WindowHost.now_ns()
+    let open = true
+    let front = false
+    while open && !a.s.tray.picked && !a.quit {
+        let n = ui.WindowHost.poll(host, if m.dirty || m.ticking { 0 } else { 100 }, mut ev)
+        m.now = ui.WindowHost.now_ns()
+        for i in 0..n {
+            if ev[i].kind == eb.EV_QUIT || (ev[i].kind == eb.EV_KEY && ev[i].a == gx.KEY_ESC) { open = false } else { eb.feed(mut m, ev[i]) }
+        }
+        // Any other window's turn closes it; one that never got its own goes by itself.
+        if eb.native.Sys.win(host, eb.native.W_IS_FRONT, 0) != 0 { front = true } else if front || m.now > opened + 10000000000 { open = false }
+        for x in std.mem.take(mut m.out) { eb.update(mut u, mut a, eb.Reply {}, x.clone()) }
+        if open && (m.dirty || m.ticking) && !a.s.tray.picked {
+            m.scale = eb.native.Sys.win(host, eb.native.W_DPI, 0).to_f32() / 96.0
+            m.dirty = false
+            m.ticking = false
+            for _ in 0..3 {
+                m.begin()
+                a.render_tray_menu(mut m)
+                if !m.finish() { break }
+            }
+            m.paint(gx.CLEAR)
+            m.present()
+            let _ = ui.WindowHost.set_cursor(host, if m.cursor == gx.CUR_HAND { 1 } else { 0 })
+        }
+    }
+    let _ = ui.WindowHost.close(host)
+    u.dirty = true
+}
+const PANEL: u64 = 1
+const HIDDEN: u64 = 128
+
+fn eb.App.render_tray_menu(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = a.t
+    u.el(gx.vflex().size_full().py(4.0).rounded(8.0).bg(t.center_bg).border_1().border_color(t.border()).text_size(13.0).text_color(t.center_text))
+    for i in 0..2 {
+        u.el(gx.hflex().h(30.0).px(16.0).pointer().hover_bg(t.center_text.alpha(0.08)))
+        u.on_click(if i == 0 { .Tray(.Settings) } else { .Tray(.Exit) })
+        u.label(gx.div().flex_1().truncate(), a.tr(if i == 0 { "Settings" } else { "Exit" }))
+        u.end()
+    }
+    u.end()
+}

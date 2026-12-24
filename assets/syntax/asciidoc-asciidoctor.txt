@@ -1,0 +1,573 @@
+s	text.asciidoc
+s	support.constant.admonitionword.asciidoc
+s	string.unquoted.list.bullet.asciidoc
+s	constant.numeric.list.bullet.asciidoc
+s	markup.list.bulleted.asciidoc
+s	string.unquoted.list.dotted.asciidoc
+s	constant.numeric.list.dot.asciidoc
+s	markup.list.numbered.dotted.asciidoc
+s	string.unquoted.list.callout.asciidoc
+s	constant.numeric.callout.asciidoc
+s	punctuation.definition.calloutlistnumber.begin.asciidoc
+s	punctuation.definition.calloutlistnumber.end.asciidoc
+s	markup.list.numbered.callout.asciidoc
+s	constant.delimiter.block.literal.begin.asciidoc
+s	punctuation.definition.comment.begin.asciidoc
+s	constant.delimiter.listing.begin.asciidoc
+s	constant.delimiter.block.sidebar.begin.asciidoc
+s	constant.delimiter.block.passthrough.begin.asciidoc
+s	constant.delimiter.block.quote.begin.asciidoc
+s	constant.delimiter.example.begin.asciidoc
+s	constant.delimiter.block.open.begin.asciidoc
+s	punctuation.definition.heading.asciidoc
+s	entity.name.section.asciidoc
+s	markup.heading.level.5.asciidoc
+s	markup.heading.level.4.asciidoc
+s	markup.heading.level.3.asciidoc
+s	markup.heading.level.2.asciidoc
+s	markup.heading.level.1.asciidoc
+s	markup.heading.level.0.asciidoc
+s	punctuation.definition.comment.line.asciidoc
+s	meta.line.comment.content.asciidoc
+s	comment.line.double-slash.asciidoc
+s	constant.listcontinuation.asciidoc
+s	constant.linebreak.asciidoc
+s	meta.separator.pagebreak.asciidoc
+s	meta.separator.ruler.asciidoc
+s	punctuation.definition.blockheading.asciidoc
+s	markup.heading.block.asciidoc
+s	punctuation.definition.blockid.begin.asciidoc
+s	markup.underline.blockid.id.asciidoc
+s	punctuation.definition.blockid.end.asciidoc
+s	meta.tag.blockid.asciidoc
+s	punctuation.definition.sectiontemplate.begin.asciidoc
+s	meta.tag.sectiontemplate.asciidoc
+s	punctuation.definition.sectiontemplate.end.asciidoc
+s	variable.parameter.sectiontemplate.asciidoc
+s	punctuation.definition.attributelistline.begin.asciidoc
+s	punctuation.definition.attributelistline.end.asciidoc
+s	support.variable.attributelist.asciidoc
+s	punctuation.definition.attributeentry.attrname.begin.asciidoc
+s	punctuation.definition.attributeentry.unset.asciidoc
+s	support.variable.attribute.asciidoc
+s	punctuation.definition.attributeentry.attrname.end.asciidoc
+s	constant.character.passthru.begin.asciidoc
+s	punctuation.definition.bold.double.begin.asciidoc
+s	punctuation.definition.italic.double.begin.asciidoc
+s	punctuation.definition.literal.double.begin.asciidoc
+s	punctuation.definition.string.unquoted.double.begin.asciidoc
+s	punctuation.definition.bold.single.begin.asciidoc
+s	punctuation.definition.italic.single.begin.asciidoc
+s	punctuation.definition.literal.single.begin.asciidoc
+s	punctuation.definition.string.unquoted.single.begin.asciidoc
+s	punctuation.definition.string.superscript.begin.asciidoc
+s	punctuation.definition.string.subscript.begin.asciidoc
+s	constant.character.attributes.reference.begin.asciidoc
+s	constant.character.attributes.reference.end.asciidoc
+s	variable.other
+s	constant.character.entity.asciidoc
+s	constant.character.entity.xml.asciidoc
+s	constant.character.escape.asciidoc
+s	constant.character.replacement.asciidoc
+s	keyword.control.name.macro.pass.asciidoc
+s	constant.character.separator.macro.asciidoc
+s	markup.underline.target.macro.asciidoc
+s	constant.character.attributes.macro.begin.asciidoc
+s	markup.underline.link.macro.asciidoc
+s	keyword.control.name.macro.asciidoc
+s	variable.parameter.attributes.macro.asciidoc
+s	constant.character.attributes.macro.end.asciidoc
+s	meta.macro.asciidoc
+s	constant.character.xref.begin.asciidoc
+s	markup.underline.term.xref.asciidoc
+s	variable.parameter.xref.asciidoc
+s	constant.character.xref.end.asciidoc
+s	meta.xref.asciidoc
+s	punctuation.definition.biblioanchor.begin.asciidoc
+s	punctuation.definition.biblioanchor.end.asciidoc
+s	storage.type.reference.biblioanchor.asciidoc
+s	constant.character.indexterm.triple.begin.asciidoc
+s	constant.character.indexterm.triple.end.asciidoc
+s	variable.other.indexterm.triple.asciidoc
+s	constant.character.indexterm.double.begin.asciidoc
+s	constant.character.indexterm.double.end.asciidoc
+s	variable.other.indexterm.double.asciidoc
+s	markup.list.labeled.asciidoc
+s	meta.list.label.asciidoc
+s	constant.labeledlist.separator.asciidoc
+s	string.literal.block.delimited.asciidoc
+s	meta.block.literal.content.asciidoc
+s	constant.delimiter.block.literal.end.asciidoc
+s	comment.block.asciidoc
+s	meta.block.comment.content.asciidoc
+s	punctuation.definition.comment.end.asciidoc
+s	meta.embedded.block.listing.asciidoc
+s	source.block.listing.content.asciidoc
+s	constant.delimiter.listing.end.asciidoc
+s	string.quoted.block.sidebar.asciidoc
+s	meta.block.sidebar.content.asciidoc
+s	constant.delimiter.block.sidebar.end.asciidoc
+s	meta.embedded.block.passthrough.asciidoc
+s	text.xml.block.passthrough.content.asciidoc
+s	constant.delimiter.block.passthrough.end.asciidoc
+s	markup.quote.block.asciidoc
+s	meta.block.quote.content.asciidoc
+s	constant.delimiter.block.quote.end.asciidoc
+s	string.unquoted.block.example.asciidoc
+s	meta.block.example.content.asciidoc
+s	constant.delimiter.example.end.asciidoc
+s	meta.block.open.asciidoc
+s	meta.block.open.content.asciidoc
+s	constant.delimiter.block.open.end.asciidoc
+s	meta.attributeentry.asciidoc
+s	meta.attributeentry.value.asciidoc
+s	meta.passthru.inline.asciidoc
+s	variable.parameter.passthruinner.asciidoc
+s	constant.character.passthru.end.asciidoc
+s	markup.bold.double.asciidoc
+s	meta.boldinner.double.asciidoc
+s	punctuation.definition.bold.double.end.asciidoc
+s	markup.italic.double.asciidoc
+s	meta.italicinner.double.asciidoc
+s	punctuation.definition.italic.double.end.asciidoc
+s	string.other.literal.double.asciidoc
+s	meta.literalinner.double.asciidoc
+s	punctuation.definition.literal.double.end.asciidoc
+s	string.other.unquoted.double.asciidoc
+s	string.unquoted.unquotedinner.double.asciidoc
+s	punctuation.definition.string.unquoted.double.end.asciidoc
+s	markup.bold.single.asciidoc
+s	meta.boldinner.single.asciidoc
+s	punctuation.definition.bold.single.end.asciidoc
+s	markup.italic.single.asciidoc
+s	meta.italicinner.single.asciidoc
+s	punctuation.definition.italic.single.end.asciidoc
+s	string.other.literal.single.asciidoc
+s	meta.literalinner.single.asciidoc
+s	punctuation.definition.literal.single.end.asciidoc
+s	string.other.unquoted.single.asciidoc
+s	string.unquoted.unquotedinner.single.asciidoc
+s	punctuation.definition.string.unquoted.single.end.asciidoc
+s	string.other.superscript.asciidoc
+s	meta.superscriptinner.asciidoc
+s	punctuation.definition.string.superscript.end.asciidoc
+s	string.other.subscript.asciidoc
+s	meta.subscriptinner.asciidoc
+s	punctuation.definition.string.subscript.end.asciidoc
+s	meta.macro.pass.asciidoc
+s	variable.parameter.attributes.macro.pass.asciidoc
+s	punctuation.definition.callout.begin.asciidoc
+s	punctuation.definition.callout.end.asciidoc
+s	constant.other.callout.asciidoc
+r	
+r	^(NOTE|TIP|IMPORTANT|WARNING|CAUTION):(?=\s+)
+r	^(\s*(\-|\*{1,5}))\s+(?=\S)
+r	^(\s*(\.{1,5}))\s+(?=\S)
+r	^\s*(?=.*:{2,4}(?:\s|(?m:$)))
+r	^(\s*((<)\d+?(>)))\s+(?=\S)
+r	^(\.{4,})\s*(?m:$)\n?
+r	^(/{4,})\s*(?m:$)\n?
+r	^(\-{4,})\s*(?m:$)\n?
+r	^(```)(\w+)?\s*(?m:$)\n?
+r	^(\*{4,})\s*(?m:$)\n?
+r	^(\+{4,})\s*(?m:$)\n?
+r	^(_{4,})\s*(?m:$)\n?
+r	^(={4,})\s*(?m:$)\n?
+r	^\-\-\s*(?m:$)\n?
+r	^(======) (\w.*)(?m:$)\n?
+r	^(=====) (\w.*)(?m:$)\n?
+r	^(====) (\w.*)(?m:$)\n?
+r	^(===) (\w.*)(?m:$)\n?
+r	^(==) (\w.*)(?m:$)\n?
+r	^(=) (\w.*)(?m:$)\n?
+r	^(//)([^/\n].*|)(?m:$)\n?
+r	^\+\s*(?m:$)\n?
+r	(?<=\s)\+(?m:$)\n?
+r	^<{3,}(?m:$)\n?
+r	^'{3,}(?m:$)\n?
+r	^(\.)\w.*(?m:$)\n?
+r	^(\[\[)([^\[].*)(\]\])\s*(?m:$)\n?
+r	(?x)^⏎(\[)  # in square brackets⏎(template\s*=\s*)?(")?  # might start with template-equals and might have template name in quotes⏎(⏎sect\d|abstract|preface|colophon|dedication|glossary|bibliography|synopsis|appendix|index # fixed list of known templates⏎)⏎(".*(\])|(\]))  # either close the quote (and perhaps go on) and close the bracket, or close the bracket immediately⏎\s*(?m:$)\n?
+r	^(\[)[^\[\]]*(\])\s*(?m:$)\n?
+r	(?x)⏎^(:)                          # opening delimiter⏎(!)?                          # bang symbol (unset attribute)⏎([A-Za-z0-9_][A-Za-z0-9_-]*)  # attribute name⏎(!)?                          # bang symbol (unset attribute)⏎(:)                           # closing delimiter⏎(?:\s+|(?=(?m:$)))
+r	(\+\+\+|\$\$)
+r	(?x)⏎(\[[^\]]*?\])?  # might start with an attribute list⏎(?<!\\)         # must not be preceded by escape⏎(\*\*)
+r	(?x)⏎(\[[^\]]*?\])?  # might start with attribute list⏎(?<!\\)         # must not be preceded by escape⏎(__)
+r	(?x)⏎(\[[^\]]*?\])?  # might start with attribute list⏎(?<!\\)         # must not be preceded by escape⏎(``)
+r	(?x)⏎(\[[^\]]*?\])?  # might start with an attribute list (indeed, that is its purpose)⏎(?<!\\)         # must not be preceded by escape⏎(\#\#)
+r	(?x)⏎(\[[^\]]*?\])?      # might start with an attributes list⏎(?<=^|\W)(?<!\\|})  # must be preceded by nonword character, and not by escape or } (attribute)⏎(\*)(?=\S)          # delimiter star that must be followed by a nonspace character
+r	(?x)⏎(\[[^\]]*?\])?      # might be preceded by an attributes list⏎(?<=^|\W)(?<!\\|})  # must be preceded by nonword character, and not by escape or } (attribute)⏎(_)(?=\S)           # delimiter underscore that must be followed by a nonspace character
+r	(?x)⏎(\[[^\]]*?\])?      # might start with attributes list⏎(?<=^|\W)(?<!\\|})  # must be preceded by nonword character, and not by escape or } (attribute)⏎(`)(?=\S)           # delimiter backtick that must be followed by a nonspace character
+r	(?x)⏎(\[[^\]]*?\])?      # might start with attribute list (darned well better or why are we here)⏎(?<=^|\W)(?<!\\|})  # must be preceded by nonword character, and not by escape or } (attribute)⏎(\#)(?=\S)          # delimiter hash that must be followed by a nonspace character
+r	(?x)⏎(\[[^\]]*?\])?  # might start with attribute list⏎(?<!\\)         # no preceding escape⏎(\^)
+r	(?x)⏎(\[[^\]]*?\])?  # might start with attribute list⏎(?<!\\)         # must not be preceded by escape⏎(~)
+r	({)([A-Za-z0-9_][A-Za-z0-9_-]*)(})
+r	(?<!\\)&#(x?[0-9a-fA-f]{2,4});
+r	(?<!\\)&([a-zA-Z][a-zA-Z0-9]*);
+r	\\(?=[-`*_#+.!(){}\[\]\\>:])
+r	(?x)⏎(?<!\\)  # must not be escaped⏎(⏎  \(C\)⏎  | \(TM\)⏎  | \(R\)⏎  | ((?<!\-)\-\-(?!\-))    # exactly two, and even this may not rule out all that I want to⏎  | ((?<!\.)\.\.\.(?!\.))  # exactly three⏎  | \->⏎  | <\-⏎  | =>⏎  | <=⏎)
+r	(?x)⏎(pass)⏎(:{1,2})⏎(\S*)⏎(\[)(?=[^\]]*\])
+r	(?x)⏎(?:⏎  ((?:https?|mailto|ftp|file)  # specify separately so we can mark them as links that TextMate opens⏎  ?:{1}  # inline only⏎  \S*)   # (others such as image are partial URLs and/or TextMate cannot handle them)⏎|⏎  (([a-zA-Z0-9][a-zA-Z0-9_]*)⏎  (:{1,2})⏎  (\S*))⏎)⏎(?:(\[)([^\]]*)(\]))
+r	(?<!<)(<<)([^,]*?)((,\s*)(.*?))?(>>)(?!<)
+r	(?<!\[)(\[\[\[).*?(\]\]\])(?!\])
+r	(?<!\()(\({3})([^\(].*?)(\){3})(?!\))
+r	(?<!\()(\({2})([^\(\s].*?)(\){2})(?!\))
+r	(:{2,4})(?:\s|(?m:$)\n?)
+r	^\1\s*(?m:$)\n?
+r	(?m:$)\n?
+r	\1
+r	\*\*
+r	__
+r	``
+r	\#\#
+r	(?x)⏎(?<=\S)(\*)       # delimiter star that must be preceded by a nonspace character⏎(?!\w)            # ...and followed by a nonword character
+r	(?x)⏎(?<=\S)(_)        # delimiter underscore that must be preceded by a nonspace character⏎(?!\w)            # ...and followed by a nonword character
+r	(?x)⏎(?<=\S)(`)        # delimiter backtick that must be preceded by a nonspace character⏎(?!\w)            # ...and followed by a nonword character
+r	(?x)⏎(?<=\S)(\#)       # delimiter hash that must be preceded by a nonspace character⏎(?!\w)            # ...and followed by a nonword character
+r	^
+r	~
+r	\]
+r	(?<!\\)(<)\d+(>)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+i	3
+i	4
+i	5
+i	6
+i	7
+i	8
+c						lists
+i	9
+i	10
+i	11
+i	12
+i	13
+c						blocks
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+i	21
+i	22
+c						section_titles
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+c						lines
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+i	35
+i	36
+i	37
+i	38
+c						inline
+i	39
+i	40
+i	41
+i	42
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	49
+c						characters
+i	50
+i	51
+i	52
+i	53
+i	54
+i	55
+i	56
+i	57
+i	58
+i	59
+i	60
+c						block_admonition_label
+m	1	1				
+c						ulist_item_marker
+m	2	4	1=2;2=3			
+c						olist_item_marker
+m	3	7	1=5;2=6			
+c						dlist_item_label
+m	4			+61		
+c						colist_item_marker
+m	5	12	1=8;2=9;3=10;4=11			
+c						block_literal
+m	6		0=13	+62		
+c						block_comment
+m	7		0=14	+63		
+c						block_listing
+m	8		0=15	+64		
+c						block_source_fenced
+m	9		0=15	+65		
+c						block_sidebar
+m	10		0=16	+66		
+c						block_pass
+m	11		0=17	+67		
+c						block_quote
+m	12		0=18	+68		
+c						block_example
+m	13		0=19	+69		
+c						block_open
+m	14		0=20	+70		
+c						title_level_5
+m	15	23	1=21;2=22			
+c						title_level_4
+m	16	24	1=21;2=22			
+c						title_level_3
+m	17	25	1=21;2=22			
+c						title_level_2
+m	18	26	1=21;2=22			
+c						title_level_1
+m	19	27	1=21;2=22			
+c						title_level_0
+m	20	28	1=21;2=22			
+c						inline_comment
+m	21	31	1=29;2=30			
+c						list_continuation
+m	22	32				
+c						inline_break
+m	23	33				
+c						block_page_break
+m	24	34				
+c						block_thematic_break
+m	25	35				
+c						block_title
+m	26	37	1=36			
+c						block_id
+m	27	41	1=38;2=39;3=40			
+c						section_template
+m	28	45	1=42;4=43;6=44;7=44			
+c						attribute_list_line
+m	29	48	1=46;2=47			
+c						attribute_entry
+m	30		1=49;2=50;3=51;4=50;5=52	+71		
+c						passthrough
+m	31		1=53	+72		
+c						strong_double
+m	32		1=48;2=54	+73		
+c						emphasis_double
+m	33		1=48;2=55	+74		
+c						monospaced_double
+m	34		1=48;2=56	+75		
+c						mark_double
+m	35		1=48;2=57	+76		
+c						strong
+m	36		1=48;2=58	+77		
+c						emphasis
+m	37		1=48;2=59	+78		
+c						monospaced
+m	38		1=48;2=60	+79		
+c						mark
+m	39		1=48;2=61	+80		
+c						superscript
+m	40		1=48;2=62	+81		
+c						subscript
+m	41		1=48;2=63	+82		
+c						attribute_reference
+m	42	66	1=64;2=51;3=65			
+c						entity_number
+m	43	67				
+c						entity_name
+m	44	68				
+c						escape
+m	45	69				
+c						replacement
+m	46	70				
+c						macro_pass
+m	47		1=71;2=72;3=73;4=74	+83		
+c						macro
+m	48	79	1=75;3=76;4=72;5=73;6=74;7=77;8=78			
+c						xref
+m	49	84	1=80;2=81;5=82;6=83			
+c						biblio_anchor
+m	50	87	1=85;2=86			
+c						indexterm_triple
+m	51	90	1=88;3=89			
+c						indexterm_double
+m	52	93	1=91;3=92			
+c	94	95				
+m	53		1=96	<		
+i	7
+i	8
+c	97	98			b	
+m	54		0=99	<		b
+i	84
+c	100	101			b	
+m	54		0=102	<		b
+i	56
+c	103	104			b	
+m	54		0=105	<		b
+i	84
+c	103	104			b	
+m	54		0=105	<		b
+i	84
+c	106	107			b	
+m	54		0=108	<		b
+i	3
+i	15
+i	16
+i	6
+i	7
+i	8
+c	109	110			b	
+m	54		0=111	<		b
+i	84:2
+c	112	113			b	
+m	54		0=114	<		b
+i	6
+i	7
+i	8
+c	115	116			b	
+m	54		0=117	<		b
+i	3
+i	16
+i	6
+i	7
+i	8
+c	118	119				
+m	14		0=120	<		
+i	3
+i	15
+i	16
+i	19
+i	6
+i	7
+i	8
+c	121	122				
+m	55			<		
+i	8
+c	123	124			b	
+m	56		0=125	<		b
+c	126	127				
+m	57		0=128	<		
+i	41
+i	42
+i	43
+i	45
+i	46
+i	47
+i	48
+i	49
+i	8
+c	129	130				
+m	58		0=131	<		
+i	40
+i	42
+i	43
+i	44
+i	46
+i	47
+i	48
+i	49
+i	8
+c	132	133				
+m	59		0=134	<		
+i	40
+i	41
+i	43
+i	44
+i	45
+i	47
+i	48
+i	49
+i	8
+c	135	136				
+m	60		0=137	<		
+i	40
+i	41
+i	42
+i	44
+i	45
+i	46
+i	48
+i	49
+i	8
+c	138	139				
+m	61		1=140	<		
+i	41
+i	42
+i	43
+i	45
+i	46
+i	47
+i	48
+i	49
+i	8
+c	141	142				
+m	62		1=143	<		
+i	40
+i	42
+i	43
+i	44
+i	46
+i	47
+i	48
+i	49
+i	8
+c	144	145				
+m	63		1=146	<		
+i	40
+i	41
+i	43
+i	44
+i	45
+i	47
+i	48
+i	49
+i	8
+c	147	148				
+m	64		1=149	<		
+i	40
+i	41
+i	42
+i	44
+i	45
+i	46
+i	48
+i	49
+i	8
+c	150	151				
+m	65		0=152	<		
+i	40
+i	41
+i	42
+i	43
+i	44
+i	45
+i	46
+i	47
+i	49
+i	8
+c	153	154				
+m	66		0=155	<		
+i	40
+i	41
+i	42
+i	43
+i	44
+i	45
+i	46
+i	47
+i	48
+i	8
+c	156	157				
+m	67		0=78	<		
+i	84:2
+c						inline_callout
+m	68	160	1=158;2=159			

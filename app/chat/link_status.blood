@@ -1,0 +1,21 @@
+/// Where the link under the pointer goes, at the bottom left of the window, as a browser's status bar
+/// shows it: a link's text is the author's and may read like another address. Ported from
+/// `src/chat/link_status.rs`; what is under the pointer the drawing engine knows (`Ui.span_msg`), so
+/// nothing is kept here.
+namespace eb.link_status
+
+pub struct State {}
+pub enum Msg { None }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+/// The pointer is on a link, the app's own too: a middle press there opens it rather than starts autoscroll.
+pub fn gx.Ui.over_link(u: gx.Ui) -> bool { u.span_msg is .Links(_) }
+
+/// The app's own links (mentions, menus, buttons) show nothing: they don't leave the app.
+pub fn eb.App.render_link_status(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let url = if u.span_msg is .Links(.Open(x)) { x.clone() } else { return }
+    if eb.links.is_internal(url) { return }
+    u.label(gx.div().absolute().left(8.0).bottom(8.0).max_w(u.width * 0.6).px(8.0).py(3.0).rounded(4.0).border_1().border_color(a.t.fg(0.16)).bg(a.t.center_bg).text_color(a.t.fg(0.8)).text_size(12.0).truncate(), url)
+}

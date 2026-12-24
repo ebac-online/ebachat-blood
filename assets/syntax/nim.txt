@@ -1,0 +1,222 @@
+s	source.nim
+s	punctuation.definition.multi-comment.nim
+s	invalid.illegal.TODO.nim
+s	punctuation.definition.doc-comment.nim
+s	comment.line.number-sign.doc-comment.nim
+s	punctuation.definition.doc-comment.empty.nim
+s	comment.line.number-sign.doc-comment.empty.nim
+s	punctuation.definition.comment.nim
+s	comment.line.number-sign.comment.nim
+s	constant.numeric.float.decimal.nim
+s	constant.numeric.integer.hexadecimal.nim
+s	constant.numeric.integer.octal.nim
+s	constant.numeric.integer.binary.nim
+s	constant.numeric.integer.decimal.nim
+s	constant.language.nim
+s	keyword.control.primary.nim
+s	keyword.control.secondary.nim
+s	keyword.control.nim
+s	keyword.operator.boolean.nim
+s	keyword.other.nim
+s	keyword.operator.nim
+s	keyword.invalid.nim
+s	keyword.other.common.function.nim
+s	storage.type.concrete.nim
+s	storage.type.generic.nim
+s	storage.type.function.nim
+s	support.constant.nim
+s	support.type.nim
+s	support.function.any-method.nim
+s	comment.line.number-sign.multi-comment.nim
+s	pragma
+s	entity.other.attribute-name.pragma.nim
+s	comment.line.discarded.nim
+s	meta.forloop.nim
+s	string.quoted.triple.nim
+s	string.quoted.double.raw.nim
+s	string.quoted.double.nim
+s	string.quoted.single.nim
+s	invalid.illegal.character.nim
+s	string.something.nim
+s	constant.character.escape.newline.nim
+s	constant.character.escape.carriagereturn.nim
+s	constant.character.escape.linefeed.nim
+s	constant.character.escape.formfeed.nim
+s	constant.character.escape.tabulator.nim
+s	constant.character.escape.verticaltabulator.nim
+s	constant.character.escape.double-quote.nim
+s	constant.character.escape.single-quote.nim
+s	constant.character.escape.chardecimalvalue.nim
+s	constant.character.escape.alert.nim
+s	constant.character.escape.backspace.nim
+s	constant.character.escape.escape.nim
+s	constant.character.escape.hex.nim
+s	constant.character.escape.backslash.nim
+r	
+r	(\#\[\s*(TODO|todo)?)
+r	(##\s*(TODO|todo)?).+(?m:$)\n?
+r	(##\s*)(?m:$)\n?
+r	(#\s*(TODO|todo)?).*(?m:$)\n?
+r	\{\.
+r	discard \"\"\"
+r	(?<![\w\x{80}-\x{10FFFF}])(\d[_\d]*((\.[_\d]+([eE][\+\-]?\d[_\d]*)?)|([eE][\+\-]?\d[_\d]*)))('?([fF](32|64|128))|[fFdD])?
+r	(?<![\w\x{80}-\x{10FFFF}])(0[xX][0-9A-Fa-f][_0-9A-Fa-f]*)('?(([iIuUfF](8|16|32|64))|[uUfFdD]))?
+r	(?<![\w\x{80}-\x{10FFFF}])(0[ocC][0-7][_0-7]*)('?(([iIuUfF](8|16|32|64))|[uUfFdD]))?
+r	(?<![\w\x{80}-\x{10FFFF}])(0(b|B)[01][_01]*)('?(([iIuUfF](8|16|32|64))|[uUfFdD]))?
+r	(?<![\w\x{80}-\x{10FFFF}])(\d[_\d]*)('?(([iIuUfF](8|16|32|64))|[uUfFdD]))?
+r	(?<![\w\x{80}-\x{10FFFF}])(true|false|inf|nil)(?![\w\x{80}-\x{10FFFF}])
+r	(?:^|\s+|=)(when|if)\b
+r	(?:^|\s+|=)(case)\b
+r	(?:^|\s+)(of|else|elif)\b
+r	(?<![\w\x{80}-\x{10FFFF}])(await|block|break|continue|do|end|except|finally|raise|return|try|while|yield)(?![\w\x{80}-\x{10FFFF}])
+r	((?<![\w\x{80}-\x{10FFFF}])(and|in|is|isnot|not|notin|or|xor)(?![\w\x{80}-\x{10FFFF}]))
+r	((?<![\w\x{80}-\x{10FFFF}])(addr|as|atomic|bind|cast|const|converter|defer|discard|distinct|div|enum|export|include|let|mixin|object|of|ptr|ref|shl|shr|static|type|var)(?![\w\x{80}-\x{10FFFF}]))
+r	(\b()\b|(=|\+|-|\*|/|<|>|@|\$|~|&|%|!|\?|\^|\.|:|\\)+)
+r	(for)\s+
+r	((import)\s+[\.|\w|\/]+,?)
+r	(from)\s+[\/\w]+\s+(?=import)
+r	(var|let)\s*\(
+r	((?<![\w\x{80}-\x{10FFFF}])(generic|interface|lambda|out|shared|with|without)(?![\w\x{80}-\x{10FFFF}]))
+r	(?<![\w\x{80}-\x{10FFFF}])(new|GC_ref|GC_unref|assert|echo|defined|declared|newException|countup|countdown|len|high|low)(?![\w\x{80}-\x{10FFFF}])
+r	(?<![\w\x{80}-\x{10FFFF}])(((uint|int|float)(8|16|32|64)?)|clong|culong|cchar|cschar|cshort|cint|csize|clonglong|cfloat|cdouble|clongdouble|cuchar|cushort|cuint|culonglong|cstringArray|bool|string|auto|cstring|char|byte|tobject|typedesc|stmt|expr|any|untyped|typed)(?![\w\x{80}-\x{10FFFF}])
+r	(?<![\w\x{80}-\x{10FFFF}])(range|array|seq|tuple|natural|set|ref|ptr|pointer)(?![\w\x{80}-\x{10FFFF}])
+r	(?<![\w\x{80}-\x{10FFFF}])(proc|iterator|method|template|macro)(?![\w\x{80}-\x{10FFFF}])
+r	(?<![\w\x{80}-\x{10FFFF}])(openarray|varargs|void)(?![\w\x{80}-\x{10FFFF}])
+r	(?<![\w\x{80}-\x{10FFFF}])([A-Z][A-Z0-9_]+)(?![\w\x{80}-\x{10FFFF}])
+r	(?<![\w\x{80}-\x{10FFFF}])([A-Z]\w+)(?![\w\x{80}-\x{10FFFF}])
+r	(?<![\w\x{80}-\x{10FFFF}])(\w+)(?![\w\x{80}-\x{10FFFF}])(?=\()
+r	r?\"\"\"
+r	r\"
+r	\"
+r	\'
+r	([\w\x{80}-\x{10FFFF}\`]+)\s*(?=\(|\[.+?\]\s*\()
+r	([\w\x{80}-\x{10FFFF}]+)(?=\s+[\w](?![\w\x{80}-\x{10FFFF}]+((?!\n)\s)+))
+r	([\w\x{80}-\x{10FFFF}]+)(?=\s+[\"\'\`])
+r	(tmpl(i)?)(?=( (nim|html|xml|js|css|glsl|md))?\"\"\")
+r	(.*]\#)
+r	\.?\}
+r	([\w\x{80}-\x{10FFFF}]+)
+r	\"\"\"
+r	(?=:)
+r	(?=\bof\b)
+r	\ [\w\x{80}-\x{10FFFF},]+\s+(in)\s+
+r	\)
+r	\"\"\"[^\"]
+r	\"\"
+r	\\n
+r	([^\'][^\']+?)
+r	\\[nN]
+r	\\[cC]|\\[rR]
+r	\\[lL]
+r	\\[fF]
+r	\\[tT]
+r	\\[vV]
+r	\\\"
+r	\\'
+r	\\[0-9]+
+r	\\[aA]
+r	\\[bB]
+r	\\[eE]
+r	\\[xX][0-9A-Fa-f]{2}
+r	\\\\
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;2=2	+3		
+m	2	4	1=3;2=2			
+m	3	6	1=5			
+m	4	8	1=7;2=2			
+m	5			+4		
+m	6			+5		
+m	7	9				
+m	8	10				
+m	9	11				
+m	10	12				
+m	11	13				
+m	12	14				
+m	13		1=15	+6		
+m	14		1=15	+7		
+m	15		1=16	+8		
+m	16	17				
+m	17	18				
+m	18	19				
+m	19	20				
+m	20		1=17	+9		
+m	21		2=17			
+m	22		1=17			
+m	23		1=19	+10		
+m	24	21				
+m	25	22				
+m	26	23				
+m	27	24				
+m	28	25				
+m	29	24				
+m	30	26				
+m	31	27				
+m	32	28				
+m	33			+11		
+m	34			+12		
+m	35			+13		
+m	36			+14		
+m	37		1=28	+15		
+m	38		1=28			
+m	39		1=28			
+m	40		1=25;2=20			
+c	29					
+m	41		1=1	<		
+c	30					
+m	42			<		
+m	35			+16		
+m	43	31				
+c	32					
+m	44			<		
+c						
+m	45			<		
+i	2
+c						
+m	46			<		
+i	2
+c						
+m	45			<		
+i	2
+c	33					
+m	45			<		
+m	47		1=17			
+i	2
+c						
+m	48			<		
+c	34					
+m	49			<		
+c	35					
+m	35			<		
+m	50					
+c	36					
+m	35			<		
+i	17
+c	37					
+m	36			<		
+m	51	38				
+i	17
+m	52	38				
+c						
+m	48			<		
+i	2
+c	39					
+m	35			<		
+c						escaped_char
+m	53	40				
+m	54	41				
+m	55	42				
+m	56	43				
+m	57	44				
+m	58	45				
+m	59	46				
+m	60	47				
+m	61	48				
+m	62	49				
+m	63	50				
+m	64	51				
+m	65	52				
+m	66	53				

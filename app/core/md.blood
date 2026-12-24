@@ -1,0 +1,1572 @@
+/// Markdown as the original reads it (the `markdown` crate: CommonMark and GFM), kept flat: blocks point at
+/// runs of text and runs carry their marks. Compared with that crate by fuzzing.
+namespace eb.md
+
+pub const PARA: u8 = 1
+pub const HEADING: u8 = 2
+pub const QUOTE: u8 = 3
+pub const LIST: u8 = 4
+pub const ITEM: u8 = 5
+pub const CODE: u8 = 6
+pub const RULE: u8 = 7
+pub const TABLE: u8 = 8
+pub const ROW: u8 = 9
+pub const CELL: u8 = 10
+pub const HTML: u8 = 11
+pub const DEF: u8 = 12
+pub const FOOT: u8 = 13
+
+pub const TEXT: u8 = 1
+/// `code` inside a paragraph.
+pub const TICK: u8 = 2
+pub const IMAGE: u8 = 3
+pub const BREAK: u8 = 4
+pub const TAG: u8 = 5
+/// `[^1]`.
+pub const NOTE: u8 = 6
+
+pub const BOLD: u8 = 1
+pub const ITALIC: u8 = 2
+pub const STRIKE: u8 = 4
+
+pub const NIL: u32 = 0xffffffff
+
+@derive(Copy)
+pub struct Block {
+    kind: u8 = 0
+    up: u32 = NIL
+    /// First and last child, next sibling.
+    kid: u32 = NIL
+    last: u32 = NIL
+    next: u32 = NIL
+    /// Heading level.
+    level: u8 = 0
+    /// A list's marker (`-`, `.`, …), whether it counts and from what.
+    mark: u8 = 0
+    ordered: bool = false
+    start: u32 = 0
+    /// A task: 0 none, 1 open, 2 done.
+    check: u8 = 0
+    /// Runs of a paragraph, heading, cell or HTML.
+    r0: u32 = 0
+    r1: u32 = 0
+    /// Bytes of `Doc.text`: code, or a table's column alignments (`l`, `c`, `r`, `-`), or a footnote's name.
+    t0: u32 = 0
+    t1: u32 = 0
+    /// The language and the rest of a fence's first line.
+    l0: u32 = 0
+    l1: u32 = 0
+    m0: u32 = 0
+    m1: u32 = 0
+}
+
+@derive(Copy)
+pub struct Run {
+    kind: u8 = 0
+    marks: u8 = 0
+    /// Index into `Doc.links`, NIL outside links.
+    link: u32 = NIL
+    /// The picture's address, an index into `Doc.links`.
+    img: u32 = NIL
+    /// Bytes of `Doc.text`.
+    t0: u32 = 0
+    t1: u32 = 0
+    /// Bytes of the source.
+    a: u32 = 0
+    b: u32 = 0
+}
+
+pub struct Link {
+    /// 0 a link, 1 a picture, 2 a definition.
+    kind: u8 = 0
+    url: str = ""
+    title: str = ""
+    a: u32 = 0
+    b: u32 = 0
+}
+
+pub struct Doc {
+    /// Block 0 is the document.
+    blocks: Vec<Block> = []
+    runs: Vec<Run> = []
+    links: Vec<Link> = []
+    text: Vec<u8> = []
+}
+pub fn Doc.str_of(d: Doc, a: u32, b: u32) -> str { std.text.from_utf8_lossy(d.text[a.to_u64()..b.to_u64()]) }
+
+@derive(Copy)
+struct Seg { a: u32 = 0, b: u32 = 0 }
+@derive(Copy)
+struct Open { kind: u8 = 0, block: u32 = 0, indent: u32 = 0 }
+@derive(Copy)
+struct Job { block: u32 = 0, l0: u32 = 0, l1: u32 = 0 }
+/// A construct inside a paragraph: all of it, and what is inside its markers.
+@derive(Copy)
+struct Sp { k: u8 = 0, a: u32 = 0, b: u32 = 0, ia: u32 = 0, ib: u32 = 0, link: u32 = NIL, bare: bool = false }
+@derive(Copy)
+struct Delim { a: u32 = 0, b: u32 = 0, c: u8 = 0, open: bool = false, close: bool = false }
+@derive(Copy)
+struct Bracket { a: u32 = 0, ia: u32 = 0, img: bool = false, live: bool = true, nd: u32 = 0, ns: u32 = 0 }
+
+priv const S_LINK: u8 = 10
+priv const S_BOLD: u8 = 11
+priv const S_ITALIC: u8 = 12
+priv const S_STRIKE: u8 = 13
+
+struct P {
+    d: Doc
+    stack: Vec<Open> = []
+    /// The open leaf: 0, PARA, CODE, HTML or TABLE, and its block (a paragraph gets one when it ends).
+    leaf: u8 = 0
+    lb: u32 = 0
+    lines: Vec<Seg> = []
+    /// The open fence: its character (0: indented code), length and indent.
+    fc: u8 = 0
+    fn_: u32 = 0
+    fi: u32 = 0
+    /// Which rule of the seven started the HTML.
+    html: u8 = 0
+    /// Where the line stands: next byte, its end, column, columns left of a tab.
+    p: u32 = 0
+    e: u32 = 0
+    col: u32 = 0
+    pad: u32 = 0
+    jobs: Vec<Job> = []
+    jl: Vec<Seg> = []
+    defs: Map<str, u32> = Map.new<str, u32>()
+    foots: Set<str> = Set.new<str>()
+    /// The paragraph being read, its lines joined, and where they begin in the source.
+    buf: Vec<u8> = []
+    map: Vec<Seg> = []
+    sp: Vec<Sp> = []
+    dl: Vec<Delim> = []
+    /// The paragraph is a table's cell.
+    cell: bool = false
+    /// Where its text starts in `buf`, behind a task's box.
+    at0: u32 = 0
+}
+
+// ---- Characters -------------------------------------------------------------------------------
+
+@inline
+fn ws(c: u8) -> bool { c == ' ' || c == '\t' }
+@inline
+fn wsl(c: u8) -> bool { c == ' ' || c == '\t' || c == '\n' }
+@inline
+fn digit(c: u8) -> bool { c >= '0' && c <= '9' }
+@inline
+fn letter(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') }
+@inline
+pub fn punct(c: u8) -> bool { (c >= 33 && c <= 47) || (c >= 58 && c <= 64) || (c >= 91 && c <= 96) || (c >= 123 && c <= 126) }
+
+/// Unicode punctuation and symbols outside ASCII, as pairs of first and last.
+priv const PUNCT: [u32; 690] = [0xA1, 0xA9, 0xAB, 0xAC, 0xAE, 0xB1, 0xB4, 0xB4, 0xB6, 0xB8, 0xBB, 0xBB, 0xBF, 0xBF, 0xD7, 0xD7, 0xF7, 0xF7, 0x2C2, 0x2C5, 0x2D2, 0x2DF, 0x2E5, 0x2EB, 0x2ED, 0x2ED, 0x2EF, 0x2FF, 0x375, 0x375, 0x37E, 0x37E, 0x384, 0x385, 0x387, 0x387, 0x3F6, 0x3F6, 0x482, 0x482, 0x55A, 0x55F, 0x589, 0x58A, 0x58D, 0x58F, 0x5BE, 0x5BE, 0x5C0, 0x5C0, 0x5C3, 0x5C3, 0x5C6, 0x5C6, 0x5F3, 0x5F4, 0x606, 0x60F, 0x61B, 0x61B, 0x61D, 0x61F, 0x66A, 0x66D, 0x6D4, 0x6D4, 0x6DE, 0x6DE, 0x6E9, 0x6E9, 0x6FD, 0x6FE, 0x700, 0x70D, 0x7F6, 0x7F9, 0x7FE, 0x7FF, 0x830, 0x83E, 0x85E, 0x85E, 0x888, 0x888, 0x964, 0x965, 0x970, 0x970, 0x9F2, 0x9F3, 0x9FA, 0x9FB, 0x9FD, 0x9FD, 0xA76, 0xA76, 0xAF0, 0xAF1, 0xB70, 0xB70, 0xBF3, 0xBFA, 0xC77, 0xC77, 0xC7F, 0xC7F, 0xC84, 0xC84, 0xD4F, 0xD4F, 0xD79, 0xD79, 0xDF4, 0xDF4, 0xE3F, 0xE3F, 0xE4F, 0xE4F, 0xE5A, 0xE5B, 0xF01, 0xF17, 0xF1A, 0xF1F, 0xF34, 0xF34, 0xF36, 0xF36, 0xF38, 0xF38, 0xF3A, 0xF3D, 0xF85, 0xF85, 0xFBE, 0xFC5, 0xFC7, 0xFCC, 0xFCE, 0xFDA, 0x104A, 0x104F, 0x109E, 0x109F, 0x10FB, 0x10FB, 0x1360, 0x1368, 0x1390, 0x1399, 0x1400, 0x1400, 0x166D, 0x166E, 0x169B, 0x169C, 0x16EB, 0x16ED, 0x1735, 0x1736, 0x17D4, 0x17D6, 0x17D8, 0x17DB, 0x1800, 0x180A, 0x1940, 0x1940, 0x1944, 0x1945, 0x19DE, 0x19FF, 0x1A1E, 0x1A1F, 0x1AA0, 0x1AA6, 0x1AA8, 0x1AAD, 0x1B4E, 0x1B4F, 0x1B5A, 0x1B6A, 0x1B74, 0x1B7F, 0x1BFC, 0x1BFF, 0x1C3B, 0x1C3F, 0x1C7E, 0x1C7F, 0x1CC0, 0x1CC7, 0x1CD3, 0x1CD3, 0x1FBD, 0x1FBD, 0x1FBF, 0x1FC1, 0x1FCD, 0x1FCF, 0x1FDD, 0x1FDF, 0x1FED, 0x1FEF, 0x1FFD, 0x1FFE, 0x2010, 0x2027, 0x2030, 0x205E, 0x207A, 0x207E, 0x208A, 0x208E, 0x20A0, 0x20C0, 0x2100, 0x2101, 0x2103, 0x2106, 0x2108, 0x2109, 0x2114, 0x2114, 0x2116, 0x2118, 0x211E, 0x2123, 0x2125, 0x2125, 0x2127, 0x2127, 0x2129, 0x2129, 0x212E, 0x212E, 0x213A, 0x213B, 0x2140, 0x2144, 0x214A, 0x214D, 0x214F, 0x214F, 0x218A, 0x218B, 0x2190, 0x2429, 0x2440, 0x244A, 0x249C, 0x24E9, 0x2500, 0x2775, 0x2794, 0x2B73, 0x2B76, 0x2B95, 0x2B97, 0x2BFF, 0x2CE5, 0x2CEA, 0x2CF9, 0x2CFC, 0x2CFE, 0x2CFF, 0x2D70, 0x2D70, 0x2E00, 0x2E2E, 0x2E30, 0x2E5D, 0x2E80, 0x2E99, 0x2E9B, 0x2EF3, 0x2F00, 0x2FD5, 0x2FF0, 0x2FFF, 0x3001, 0x3004, 0x3008, 0x3020, 0x3030, 0x3030, 0x3036, 0x3037, 0x303D, 0x303F, 0x309B, 0x309C, 0x30A0, 0x30A0, 0x30FB, 0x30FB, 0x3190, 0x3191, 0x3196, 0x319F, 0x31C0, 0x31E5, 0x31EF, 0x31EF, 0x3200, 0x321E, 0x322A, 0x3247, 0x3250, 0x3250, 0x3260, 0x327F, 0x328A, 0x32B0, 0x32C0, 0x33FF, 0x4DC0, 0x4DFF, 0xA490, 0xA4C6, 0xA4FE, 0xA4FF, 0xA60D, 0xA60F, 0xA673, 0xA673, 0xA67E, 0xA67E, 0xA6F2, 0xA6F7, 0xA700, 0xA716, 0xA720, 0xA721, 0xA789, 0xA78A, 0xA828, 0xA82B, 0xA836, 0xA839, 0xA874, 0xA877, 0xA8CE, 0xA8CF, 0xA8F8, 0xA8FA, 0xA8FC, 0xA8FC, 0xA92E, 0xA92F, 0xA95F, 0xA95F, 0xA9C1, 0xA9CD, 0xA9DE, 0xA9DF, 0xAA5C, 0xAA5F, 0xAA77, 0xAA79, 0xAADE, 0xAADF, 0xAAF0, 0xAAF1, 0xAB5B, 0xAB5B, 0xAB6A, 0xAB6B, 0xABEB, 0xABEB, 0xFB29, 0xFB29, 0xFBB2, 0xFBC2, 0xFD3E, 0xFD4F, 0xFDCF, 0xFDCF, 0xFDFC, 0xFDFF, 0xFE10, 0xFE19, 0xFE30, 0xFE52, 0xFE54, 0xFE66, 0xFE68, 0xFE6B, 0xFF01, 0xFF0F, 0xFF1A, 0xFF20, 0xFF3B, 0xFF40, 0xFF5B, 0xFF65, 0xFFE0, 0xFFE6, 0xFFE8, 0xFFEE, 0xFFFC, 0xFFFD, 0x10100, 0x10102, 0x10137, 0x1013F, 0x10179, 0x10189, 0x1018C, 0x1018E, 0x10190, 0x1019C, 0x101A0, 0x101A0, 0x101D0, 0x101FC, 0x1039F, 0x1039F, 0x103D0, 0x103D0, 0x1056F, 0x1056F, 0x10857, 0x10857, 0x10877, 0x10878, 0x1091F, 0x1091F, 0x1093F, 0x1093F, 0x10A50, 0x10A58, 0x10A7F, 0x10A7F, 0x10AC8, 0x10AC8, 0x10AF0, 0x10AF6, 0x10B39, 0x10B3F, 0x10B99, 0x10B9C, 0x10D6E, 0x10D6E, 0x10D8E, 0x10D8F, 0x10EAD, 0x10EAD, 0x10F55, 0x10F59, 0x10F86, 0x10F89, 0x11047, 0x1104D, 0x110BB, 0x110BC, 0x110BE, 0x110C1, 0x11140, 0x11143, 0x11174, 0x11175, 0x111C5, 0x111C8, 0x111CD, 0x111CD, 0x111DB, 0x111DB, 0x111DD, 0x111DF, 0x11238, 0x1123D, 0x112A9, 0x112A9, 0x113D4, 0x113D5, 0x113D7, 0x113D8, 0x1144B, 0x1144F, 0x1145A, 0x1145B, 0x1145D, 0x1145D, 0x114C6, 0x114C6, 0x115C1, 0x115D7, 0x11641, 0x11643, 0x11660, 0x1166C, 0x116B9, 0x116B9, 0x1173C, 0x1173F, 0x1183B, 0x1183B, 0x11944, 0x11946, 0x119E2, 0x119E2, 0x11A3F, 0x11A46, 0x11A9A, 0x11A9C, 0x11A9E, 0x11AA2, 0x11B00, 0x11B09, 0x11BE1, 0x11BE1, 0x11C41, 0x11C45, 0x11C70, 0x11C71, 0x11EF7, 0x11EF8, 0x11F43, 0x11F4F, 0x11FD5, 0x11FF1, 0x11FFF, 0x11FFF, 0x12470, 0x12474, 0x12FF1, 0x12FF2, 0x16A6E, 0x16A6F, 0x16AF5, 0x16AF5, 0x16B37, 0x16B3F, 0x16B44, 0x16B45, 0x16D6D, 0x16D6F, 0x16E97, 0x16E9A, 0x16FE2, 0x16FE2, 0x1BC9C, 0x1BC9C, 0x1BC9F, 0x1BC9F, 0x1CC00, 0x1CCEF, 0x1CD00, 0x1CEB3, 0x1CF50, 0x1CFC3, 0x1D000, 0x1D0F5, 0x1D100, 0x1D126, 0x1D129, 0x1D164, 0x1D16A, 0x1D16C, 0x1D183, 0x1D184, 0x1D18C, 0x1D1A9, 0x1D1AE, 0x1D1EA, 0x1D200, 0x1D241, 0x1D245, 0x1D245, 0x1D300, 0x1D356, 0x1D6C1, 0x1D6C1, 0x1D6DB, 0x1D6DB, 0x1D6FB, 0x1D6FB, 0x1D715, 0x1D715, 0x1D735, 0x1D735, 0x1D74F, 0x1D74F, 0x1D76F, 0x1D76F, 0x1D789, 0x1D789, 0x1D7A9, 0x1D7A9, 0x1D7C3, 0x1D7C3, 0x1D800, 0x1D9FF, 0x1DA37, 0x1DA3A, 0x1DA6D, 0x1DA74, 0x1DA76, 0x1DA83, 0x1DA85, 0x1DA8B, 0x1E14F, 0x1E14F, 0x1E2FF, 0x1E2FF, 0x1E5FF, 0x1E5FF, 0x1E95E, 0x1E95F, 0x1ECAC, 0x1ECAC, 0x1ECB0, 0x1ECB0, 0x1ED2E, 0x1ED2E, 0x1EEF0, 0x1EEF1, 0x1F000, 0x1F02B, 0x1F030, 0x1F093, 0x1F0A0, 0x1F0AE, 0x1F0B1, 0x1F0BF, 0x1F0C1, 0x1F0CF, 0x1F0D1, 0x1F0F5, 0x1F10D, 0x1F1AD, 0x1F1E6, 0x1F202, 0x1F210, 0x1F23B, 0x1F240, 0x1F248, 0x1F250, 0x1F251, 0x1F260, 0x1F265, 0x1F300, 0x1F6D7, 0x1F6DC, 0x1F6EC, 0x1F6F0, 0x1F6FC, 0x1F700, 0x1F776, 0x1F77B, 0x1F7D9, 0x1F7E0, 0x1F7EB, 0x1F7F0, 0x1F7F0, 0x1F800, 0x1F80B, 0x1F810, 0x1F847, 0x1F850, 0x1F859, 0x1F860, 0x1F887, 0x1F890, 0x1F8AD, 0x1F8B0, 0x1F8BB, 0x1F8C0, 0x1F8C1, 0x1F900, 0x1FA53, 0x1FA60, 0x1FA6D, 0x1FA70, 0x1FA7C, 0x1FA80, 0x1FA89, 0x1FA8F, 0x1FAC6, 0x1FACE, 0x1FADC, 0x1FADF, 0x1FAE9, 0x1FAF0, 0x1FAF8, 0x1FB00, 0x1FB92, 0x1FB94, 0x1FBEF]
+
+/// 0 a space or an end, 1 punctuation, 2 anything else.
+fn kind_of(c: u32) -> u8 {
+    if c < 128 {
+        let b = c.to_u8()
+        if b == ' ' || (b >= 9 && b <= 13) { return 0 }
+        return if punct(b) { 1 } else { 2 }
+    }
+    if c == 0x85 || c == 0xA0 || c == 0x1680 || (c >= 0x2000 && c <= 0x200A) || c == 0x2028 || c == 0x2029 || c == 0x202F || c == 0x205F || c == 0x3000 { return 0 }
+    let lo: u64 = 0
+    let hi: u64 = 345
+    while lo < hi {
+        let m = (lo + hi) / 2
+        if c > PUNCT[m * 2 + 1] { lo = m + 1 } else { hi = m }
+    }
+    if lo < 345 && c >= PUNCT[lo * 2] { 1 } else { 2 }
+}
+fn char_at(b: [u8], i: u64) -> u32 {
+    if i >= b.len { return 0 }
+    let c = b[i].to_u32()
+    if c < 0x80 { return c }
+    let n: u64 = if c < 0xE0 { 2 } else if c < 0xF0 { 3 } else { 4 }
+    if c < 0xC0 || i + n > b.len { return 0xFFFD }
+    let v = if n == 2 { c & 0x1F } else if n == 3 { c & 0x0F } else { c & 7 }
+    for k in 1..n { v = (v << 6) | (b[i + k].to_u32() & 0x3F) }
+    v
+}
+fn kind_after(b: [u8], i: u64) -> u8 { if i >= b.len { 0 } else { kind_of(char_at(b, i)) } }
+fn kind_before(b: [u8], i: u64) -> u8 {
+    if i == 0 { return 0 }
+    let j = i - 1
+    while j > 0 && (b[j] & 0xC0) == 0x80 { j -= 1 }
+    kind_of(char_at(b, j))
+}
+fn low(c: u8) -> u8 { if c >= 'A' && c <= 'Z' { c + 32 } else { c } }
+/// Does `b` hold the lower-case `w` at `i`, whatever its case there?
+fn at_word(b: [u8], i: u64, w: str) -> bool {
+    if i + w.len() > b.len { return false }
+    for k in 0..w.len() { if low(b[i + k]) != w.byte(k) { return false } }
+    true
+}
+fn put(mut v: Vec<u8>, b: [u8]) { for i in 0..b.len { v.push(b[i]) } }
+fn str_of(b: [u8]) -> str { std.text.from_utf8_lossy(b) }
+
+/// A link's name as names are compared: one space between words, one case.
+fn normal(b: [u8]) -> str {
+    let out: Vec<u8> = []
+    let gap = false
+    for i in 0..b.len {
+        if wsl(b[i]) || b[i] == '\r' { gap = !out.is_empty(); continue }
+        if gap { out.push(' '); gap = false }
+        out.push(b[i])
+    }
+    eb.upper(eb.lower(str_of(out)))
+}
+
+// ---- Too deep to parse ------------------------------------------------------------------------
+
+priv const MAX_DEPTH: u32 = 32
+priv const MAX_OPENERS: u32 = 256
+
+/// Nesting that would cost too much: such a text is shown as it is written.
+pub fn too_deep(src: str) -> bool {
+    let s = std.bytes.of_str(src)
+    let fc: u8 = 0
+    let fl: u64 = 0
+    let openers: u32 = 0
+    let a: u64 = 0
+    while a < s.len() {
+        let e = a
+        while e < s.len() && s[e] != '\n' { e += 1 }
+        let end = if e > a && s[e - 1] == '\r' { e - 1 } else { e }
+        let next = e + 1
+        // Containers before the text.
+        let depth: u32 = 0
+        let item = false
+        let i = a
+        let at = a
+        while depth <= MAX_DEPTH {
+            at = i
+            while at < end && ws(s[at]) { at += 1 }
+            if at >= end { break }
+            let n: u64 = 0
+            if s[at] == '>' { n = 1 } else {
+                n = list_marker(s[at..end])
+                if n > 0 { item = true }
+            }
+            if n == 0 { break }
+            depth += 1 + ((at - i) / 2).to_u32()
+            i = at + n
+        }
+        if depth > MAX_DEPTH { return true }
+        let body = i
+        while body < end && ws(s[body]) { body += 1 }
+        if fc != 0 {
+            let r = run_of(s[0..end], body, fc)
+            if r >= fl && blank(s[0..end], body + r) { fc = 0 }
+            a = next
+            continue
+        }
+        if body - i <= 3 && body < end && (s[body] == '`' || s[body] == '~') {
+            let r = run_of(s[0..end], body, s[body])
+            if r >= 3 && (s[body] == '~' || !has(s[body + r..end], '`')) {
+                fc = s[body]
+                fl = r
+                openers = 0
+                a = next
+                continue
+            }
+        }
+        if item || body >= end || s[body] == '#' { openers = 0 }
+        let k = body
+        while k < end {
+            let c = s[k]
+            if c == '\\' { k += 2; continue }
+            if c == '[' { openers += 1; k += 1; continue }
+            if c == '*' || c == '_' || c == '~' {
+                let r = run_of(s[0..end], k, c)
+                let inside = kind_before(s[body..end], k - body) == 2 && kind_after(s[0..end], k + r) == 2
+                if c == '*' || !inside { openers += 1 }
+                k += r
+                continue
+            }
+            k += 1
+        }
+        if openers > MAX_OPENERS { return true }
+        a = next
+    }
+    false
+}
+fn run_of(b: [u8], i: u64, c: u8) -> u64 {
+    let n: u64 = 0
+    while i + n < b.len && b[i + n] == c { n += 1 }
+    n
+}
+fn has(b: [u8], c: u8) -> bool {
+    for i in 0..b.len { if b[i] == c { return true } }
+    false
+}
+fn blank(b: [u8], i: u64) -> bool {
+    let k = i
+    while k < b.len && ws(b[k]) { k += 1 }
+    k >= b.len
+}
+/// Length of the list marker `b` starts with, 0 for none.
+fn list_marker(b: [u8]) -> u64 {
+    if b.len == 0 { return 0 }
+    let n: u64 = 0
+    if b[0] == '-' || b[0] == '*' || b[0] == '+' { n = 1 } else {
+        while n < b.len && digit(b[n]) { n += 1 }
+        if n == 0 || n > 9 || n >= b.len || (b[n] != '.' && b[n] != ')') { return 0 }
+        n += 1
+    }
+    if n < b.len && !ws(b[n]) { 0 } else { n }
+}
+
+// ---- Blocks -----------------------------------------------------------------------------------
+
+/// Reads `src`. `names`: the HTML entities (`amp` → `&`).
+pub fn parse(src: str, names: Map<str, str>) -> Doc {
+    let s = std.bytes.of_str(src)
+    let p = P { d: Doc {} }
+    p.d.blocks.push(Block {})
+    if s.len() > 0x7fffffff { return move p.d }
+    if too_deep(src) {
+        p.plain(s)
+        return move p.d
+    }
+    let a: u64 = 0
+    while a < s.len() {
+        let e = a
+        while e < s.len() && s[e] != '\n' { e += 1 }
+        p.line(s, a.to_u32(), (if e > a && s[e - 1] == '\r' { e - 1 } else { e }).to_u32())
+        a = e + 1
+    }
+    p.shut(s, 0)
+    for j in 0..p.jobs.len() {
+        let job = p.jobs[j]
+        p.join(s, job.l0, job.l1)
+        let r0 = p.d.runs.len().to_u32()
+        let b = job.block.to_u64()
+        p.cell = p.d.blocks[b].kind == CELL
+        p.task(b)
+        p.inline(names)
+        p.d.blocks[b].r0 = r0
+        p.d.blocks[b].r1 = p.d.runs.len().to_u32()
+    }
+    move p.d
+}
+
+/// Paragraphs of plain text.
+fn P.plain(mut p: P, s: [u8]) {
+    let a: u64 = 0
+    let from = NIL
+    while a <= s.len {
+        let e = a
+        while e < s.len && s[e] != '\n' { e += 1 }
+        let gap = blank(s[0..e], a)
+        if from == NIL && !gap { from = a.to_u32() }
+        if from != NIL && (gap || e >= s.len) {
+            let to = if gap { a - 1 } else { e }
+            let b = p.add(PARA, 0)
+            let r = p.d.runs.len().to_u32()
+            let t = p.d.text.len().to_u32()
+            put(mut p.d.text, s[from.to_u64()..to])
+            p.d.runs.push(Run { kind: TEXT, t0: t, t1: p.d.text.len().to_u32(), a: from, b: to.to_u32() })
+            p.d.blocks[b.to_u64()].r0 = r
+            p.d.blocks[b.to_u64()].r1 = r + 1
+            from = NIL
+        }
+        a = e + 1
+    }
+}
+
+fn P.add(mut p: P, kind: u8, up: u32) -> u32 {
+    let n = p.d.blocks.len().to_u32()
+    p.d.blocks.push(Block { kind, up })
+    let u = up.to_u64()
+    if p.d.blocks[u].kid == NIL { p.d.blocks[u].kid = n } else {
+        let l = p.d.blocks[u].last.to_u64()
+        p.d.blocks[l].next = n
+    }
+    p.d.blocks[u].last = n
+    n
+}
+@inline
+fn P.top(p: P) -> u32 { if p.stack.is_empty() { 0 } else { p.stack[p.stack.len() - 1].block } }
+
+/// Columns of white space ahead and where the text starts.
+fn P.indent(p: P, s: [u8]) -> (u32, u32) {
+    let c = p.col + p.pad
+    let i = p.p
+    while i < p.e && ws(s[i.to_u64()]) {
+        c += if s[i.to_u64()] == '\t' { 4 - c % 4 } else { 1 }
+        i += 1
+    }
+    (c - p.col, i)
+}
+fn P.eat(mut p: P, s: [u8], n: u32) {
+    let left = n
+    while left > 0 {
+        if p.pad > 0 {
+            p.pad -= 1
+            p.col += 1
+            left -= 1
+            continue
+        }
+        if p.p >= p.e || !ws(s[p.p.to_u64()]) { return }
+        p.pad = if s[p.p.to_u64()] == '\t' { 4 - p.col % 4 } else { 1 }
+        p.p += 1
+    }
+}
+/// Steps over `n` bytes that are not white space.
+fn P.skip(mut p: P, n: u32) { p.p += n; p.col += n }
+
+/// What is left of the line goes to the open code or HTML.
+fn P.keep(mut p: P, s: [u8]) {
+    for _ in 0..p.pad { p.d.text.push(' ') }
+    p.pad = 0
+    put(mut p.d.text, s[p.p.to_u64()..p.e.to_u64()])
+    p.d.text.push('\n')
+}
+
+/// Ends the open leaf and the containers after the first `m`.
+fn P.shut(mut p: P, s: [u8], m: u64) {
+    let kind = p.leaf
+    p.leaf = 0
+    if kind == PARA { p.end_para(s, 0) }
+    if kind == CODE || kind == HTML {
+        let from = p.d.blocks[p.lb.to_u64()].t0.to_u64()
+        if p.d.text.len() > from { let n = p.d.text.len() - 1; p.d.text.truncate(n) }
+        if kind == CODE && p.fc == 0 {
+            // Blank lines at the end are not code.
+            while true {
+                let e = p.d.text.len()
+                let k = e
+                while k > from && ws(p.d.text[k - 1]) { k -= 1 }
+                if k == from { p.d.text.truncate(from); break }
+                if p.d.text[k - 1] != '\n' { break }
+                p.d.text.truncate(k - 1)
+            }
+        }
+        p.d.blocks[p.lb.to_u64()].t1 = p.d.text.len().to_u32()
+        if kind == HTML {
+            let r = p.d.runs.len().to_u32()
+            p.d.runs.push(Run { kind: TAG, t0: from.to_u32(), t1: p.d.text.len().to_u32(), a: p.lines[0].a, b: p.lines[p.lines.len() - 1].b })
+            p.d.blocks[p.lb.to_u64()].r0 = r
+            p.d.blocks[p.lb.to_u64()].r1 = r + 1
+        }
+    }
+    p.lines.clear()
+    if p.stack.len() > m { p.stack.truncate(m) }
+}
+
+/// Turns the lines read so far into a paragraph (a heading when `level` says so) after the definitions
+/// they start with. False: there was nothing but definitions.
+fn P.end_para(mut p: P, s: [u8], level: u8) -> bool {
+    let l0 = p.jl.len().to_u32()
+    for l in p.lines { p.jl.push(l) }
+    let up = p.top()
+    let from: u64 = 0
+    if !p.lines.is_empty() && s[p.lines[0].a.to_u64()] == '[' {
+        p.join(s, l0, p.jl.len().to_u32())
+        let i: u64 = 0
+        while true {
+            let (e, lines) = p.definition(i, up)
+            if e == 0 { break }
+            i = e
+            from += lines
+        }
+    }
+    let n = p.lines.len()
+    p.lines.clear()
+    if from >= n { return false }
+    let b = p.add(if level > 0 { HEADING } else { PARA }, up)
+    p.d.blocks[b.to_u64()].level = level
+    p.jobs.push(Job { block: b, l0: l0 + from.to_u32(), l1: p.jl.len().to_u32() })
+    true
+}
+
+/// Joins lines `l0..l1` into `buf`.
+fn P.join(mut p: P, s: [u8], l0: u32, l1: u32) {
+    p.buf.clear()
+    p.map.clear()
+    for l in l0.to_u64()..l1.to_u64() {
+        let g = p.jl[l]
+        if l > l0.to_u64() { p.buf.push('\n') }
+        p.map.push(Seg { a: p.buf.len().to_u32(), b: g.a })
+        put(mut p.buf, s[g.a.to_u64()..g.b.to_u64()])
+    }
+    while p.buf.len() > 0 && wsl(p.buf[p.buf.len() - 1]) { let n = p.buf.len() - 1; p.buf.truncate(n) }
+}
+/// The source position of byte `i` of `buf`.
+fn P.src(p: P, i: u32) -> u32 {
+    let lo: u64 = 0
+    let hi = p.map.len()
+    while lo + 1 < hi {
+        let m = (lo + hi) / 2
+        if p.map[m].a <= i { lo = m } else { hi = m }
+    }
+    if p.map.is_empty() { return 0 }
+    p.map[lo].b + (i - p.map[lo].a)
+}
+fn P.src_end(p: P, i: u32) -> u32 { if i == 0 { p.src(0) } else { p.src(i - 1) + 1 } }
+
+fn thematic(b: [u8]) -> bool {
+    let c: u8 = 0
+    let n: u64 = 0
+    for i in 0..b.len {
+        if ws(b[i]) { continue }
+        if c == 0 { c = b[i] }
+        if b[i] != c || (c != '-' && c != '*' && c != '_') { return false }
+        n += 1
+    }
+    n >= 3
+}
+
+fn P.line(mut p: P, s: [u8], a: u32, b: u32) {
+    p.p = a
+    p.e = b
+    p.col = 0
+    p.pad = 0
+    let m: u64 = 0
+    while m < p.stack.len() {
+        let c = p.stack[m]
+        let (ind, at) = p.indent(s)
+        let gap = at >= b
+        if c.kind == QUOTE {
+            if gap || ind >= 4 || s[at.to_u64()] != '>' { break }
+            p.eat(s, ind)
+            p.skip(1)
+            p.eat(s, 1)
+        } else if gap {
+            if p.leaf == 0 && c.kind == ITEM && p.d.blocks[c.block.to_u64()].kid == NIL { break }
+        } else {
+            if ind < c.indent { break }
+            p.eat(s, c.indent)
+        }
+        m += 1
+    }
+    let all = m == p.stack.len()
+    if all && p.leaf == CODE && p.fc != 0 {
+        let (ind, at) = p.indent(s)
+        let line = s[0..b.to_u64()]
+        let r = run_of(line, at.to_u64(), p.fc)
+        if ind < 4 && r >= p.fn_.to_u64() && blank(line, at.to_u64() + r) {
+            p.shut(s, m)
+            return
+        }
+        p.eat(s, std.num.min(ind, p.fi))
+        p.keep(s)
+        return
+    }
+    if all && p.leaf == HTML {
+        let (_i, at) = p.indent(s)
+        if p.html >= 6 && at >= b { p.shut(s, m); return }
+        p.lines.push(Seg { a: p.p, b })
+        p.keep(s)
+        if p.html < 6 && html_ends(s[at.to_u64()..b.to_u64()], p.html) { p.shut(s, m) }
+        return
+    }
+    // Does the line go on with the paragraph above in the same place?
+    let para = p.leaf == PARA && all
+    let tight = para
+    while true {
+        let (ind, at) = p.indent(s)
+        if at >= b || ind >= 4 { break }
+        let rest = s[at.to_u64()..b.to_u64()]
+        if rest[0] == '>' {
+            p.shut(s, m)
+            p.eat(s, ind)
+            p.skip(1)
+            p.eat(s, 1)
+            let q = p.add(QUOTE, p.top())
+            p.stack.push(Open { kind: QUOTE, block: q })
+        } else if list_marker(rest) > 0 {
+            let n = list_marker(rest)
+            let empty = blank(rest, n)
+            let counts = digit(rest[0])
+            if tight && (empty || (counts && !(n == 2 && rest[0] == '1'))) { break }
+            if (rest[0] == '-' || rest[0] == '*') && thematic(rest) { break }
+            p.shut(s, m)
+            let mark = rest[n - 1]
+            let up = p.top()
+            let list = p.d.blocks[up.to_u64()].last
+            if list == NIL || p.d.blocks[list.to_u64()].kind != LIST || p.d.blocks[list.to_u64()].mark != mark {
+                list = p.add(LIST, up)
+                let start: u32 = 0
+                if counts { for i in 0..n - 1 { start = start * 10 + (rest[i] - '0').to_u32() } }
+                p.d.blocks[list.to_u64()].mark = mark
+                p.d.blocks[list.to_u64()].ordered = counts
+                p.d.blocks[list.to_u64()].start = start
+            }
+            p.eat(s, ind)
+            p.skip(n.to_u32())
+            let (gap, _at) = p.indent(s)
+            let w: u32 = if empty || gap >= 5 { 1 } else { gap }
+            if empty { p.p = b; p.pad = 0 } else { p.eat(s, w) }
+            let it = p.add(ITEM, list)
+            p.stack.push(Open { kind: ITEM, block: it, indent: ind + n.to_u32() + w })
+        } else if rest[0] == '[' && foot_len(rest) > 0 {
+            let n = foot_len(rest)
+            p.shut(s, m)
+            let t0 = p.d.text.len().to_u32()
+            put(mut p.d.text, rest[2..n - 2])
+            p.foots.insert(normal(rest[2..n - 2]))
+            let f = p.add(FOOT, p.top())
+            p.d.blocks[f.to_u64()].t0 = t0
+            p.d.blocks[f.to_u64()].t1 = p.d.text.len().to_u32()
+            p.eat(s, ind)
+            p.skip(n.to_u32())
+            let (gap, _at) = p.indent(s)
+            p.eat(s, gap)
+            p.stack.push(Open { kind: FOOT, block: f, indent: 4 })
+        } else { break }
+        para = false
+        m = p.stack.len()
+    }
+    p.flow(s, b, m, para)
+}
+/// Length of `[^name]:`, 0 when `b` does not start with one.
+fn foot_len(b: [u8]) -> u64 {
+    if b.len < 5 || b[1] != '^' { return 0 }
+    let i: u64 = 2
+    while i < b.len && b[i] != ']' {
+        if wsl(b[i]) || b[i] == '[' || i > 1000 { return 0 }
+        i += if b[i] == '\\' && i + 1 < b.len && (b[i + 1] == '[' || b[i + 1] == ']' || b[i + 1] == '\\') { 2 } else { 1 }
+    }
+    if i > 2 && i + 1 < b.len && b[i + 1] == ':' { i + 2 } else { 0 }
+}
+
+/// The line behind its containers, the first `m` of which go on.
+fn P.flow(mut p: P, s: [u8], b: u32, m: u64, para: bool) {
+    let (ind, at32) = p.indent(s)
+    let all = m == p.stack.len()
+    let at = at32.to_u64()
+    if at32 >= b {
+        if all && p.leaf == CODE {
+            p.eat(s, std.num.min(ind, 4))
+            p.keep(s)
+            return
+        }
+        p.shut(s, m)
+        return
+    }
+    if ind >= 4 && p.leaf != PARA {
+        if !all || p.leaf != CODE {
+            p.shut(s, m)
+            p.leaf = CODE
+            p.fc = 0
+            p.lb = p.add(CODE, p.top())
+            p.d.blocks[p.lb.to_u64()].t0 = p.d.text.len().to_u32()
+        }
+        p.eat(s, 4)
+        p.keep(s)
+        return
+    }
+    let rest = s[at..b.to_u64()]
+    let c = rest[0]
+    if ind < 4 {
+        if c == '`' || c == '~' || c == '$' {
+            let n = run_of(rest, 0, c)
+            if n >= (if c == '$' { 2 } else { 3 }) && (c == '~' || !has(rest[n..], c)) {
+                p.shut(s, m)
+                p.leaf = CODE
+                p.fc = c
+                p.fn_ = n.to_u32()
+                p.fi = ind
+                p.lb = p.add(CODE, p.top())
+                if c != '$' { p.info(rest[n..]) }
+                p.d.blocks[p.lb.to_u64()].t0 = p.d.text.len().to_u32()
+                return
+            }
+        }
+        if c == '<' {
+            let h = html_starts(rest, para)
+            if h > 0 {
+                p.shut(s, m)
+                p.leaf = HTML
+                p.html = h
+                p.lb = p.add(HTML, p.top())
+                p.d.blocks[p.lb.to_u64()].t0 = p.d.text.len().to_u32()
+                p.lines.push(Seg { a: p.p, b })
+                p.keep(s)
+                if h < 6 && html_ends(rest[html_from(h)..], h) { p.shut(s, m) }
+                return
+            }
+        }
+        if c == '#' {
+            let n = run_of(rest, 0, '#')
+            if n <= 6 && (n == rest.len || ws(rest[n])) {
+                p.shut(s, m)
+                let x = n
+                while x < rest.len && ws(rest[x]) { x += 1 }
+                let y = rest.len
+                while y > x && ws(rest[y - 1]) { y -= 1 }
+                let z = y
+                while z > x && rest[z - 1] == '#' { z -= 1 }
+                if z == x || (z < y && ws(rest[z - 1])) { y = z }
+                while y > x && ws(rest[y - 1]) { y -= 1 }
+                // The crate drops the `#`s a heading's text starts with.
+                while x < y && rest[x] == '#' {
+                    x += run_of(rest, x, '#')
+                    while x < y && ws(rest[x]) { x += 1 }
+                }
+                x = std.num.min(x, y)
+                let h = p.add(HEADING, p.top())
+                p.d.blocks[h.to_u64()].level = n.to_u8()
+                let l = p.jl.len().to_u32()
+                p.jl.push(Seg { a: (at + x).to_u32(), b: (at + y).to_u32() })
+                p.jobs.push(Job { block: h, l0: l, l1: l + 1 })
+                return
+            }
+        }
+        if para && (c == '=' || c == '-') && blank(rest, run_of(rest, 0, c)) {
+            p.leaf = 0
+            if p.end_para(s, if c == '=' { 1 } else { 2 }) { return }
+            p.leaf = PARA
+            p.lines.push(Seg { a: at32, b })
+            return
+        }
+        if (c == '-' || c == '*' || c == '_') && thematic(rest) {
+            p.shut(s, m)
+            let _ = p.add(RULE, p.top())
+            return
+        }
+        if para && (c == '|' || c == '-' || c == ':') && p.table_head(s, rest) { return }
+        if all && p.leaf == TABLE {
+            p.row(s, at32, b)
+            return
+        }
+    }
+    // `--` alone on the last line does not go on with a paragraph of a container it is not in: the crate's way.
+    let odd = !all && b.to_u64() == s.len && (c == '-' || c == '*' || c == '_' || c == '`' || c == '~') && run_of(rest, 0, c) < 3 && blank(rest, run_of(rest, 0, c))
+    if p.leaf != PARA || odd {
+        p.shut(s, m)
+        p.leaf = PARA
+    }
+    p.lines.push(Seg { a: at32, b })
+}
+
+/// The language and the rest of a fence's first line.
+fn P.info(mut p: P, b: [u8]) {
+    let x: u64 = 0
+    while x < b.len && ws(b[x]) { x += 1 }
+    let y = b.len
+    while y > x && ws(b[y - 1]) { y -= 1 }
+    let z = x
+    while z < y && !ws(b[z]) { z += 1 }
+    let w = z
+    while w < y && ws(b[w]) { w += 1 }
+    let l = p.lb.to_u64()
+    p.d.blocks[l].l0 = p.d.text.len().to_u32()
+    p.decode(b[x..z])
+    p.d.blocks[l].l1 = p.d.text.len().to_u32()
+    p.d.blocks[l].m0 = p.d.text.len().to_u32()
+    p.decode(b[w..if w < y { b.len } else { w }])
+    p.d.blocks[l].m1 = p.d.text.len().to_u32()
+}
+/// Adds `b` to the text without its backslash escapes.
+/// ponytail: entities stay as written in a fence's first line; pass the names if someone needs `&amp;` there.
+fn P.decode(mut p: P, b: [u8]) {
+    let i: u64 = 0
+    while i < b.len {
+        if b[i] == '\\' && i + 1 < b.len && punct(b[i + 1]) { i += 1 }
+        p.d.text.push(b[i])
+        i += 1
+    }
+}
+
+// ---- Tables -----------------------------------------------------------------------------------
+
+/// The cells of a row, without the space around them.
+fn cells(s: [u8], a: u32, b: u32) -> Vec<Seg> {
+    let out: Vec<Seg> = []
+    let i = a
+    let from = a
+    let first = true
+    while true {
+        let end = i >= b
+        if !end && s[i.to_u64()] == '\\' && i + 1 < b && (s[i.to_u64() + 1] == '|' || s[i.to_u64() + 1] == '\\') { i += 2; continue }
+        if !end && s[i.to_u64()] != '|' { i += 1; continue }
+        let x = from
+        let y = std.num.min(i, b)
+        while x < y && ws(s[x.to_u64()]) { x += 1 }
+        while y > x && ws(s[y.to_u64() - 1]) { y -= 1 }
+        // Nothing stands before the first divider or after the last.
+        if x < y || !(first || end) { out.push(Seg { a: x, b: y }) }
+        first = false
+        if end { return out }
+        i += 1
+        from = i
+    }
+    out
+}
+
+/// Makes the paragraph's last line the head of a table when `b` is the line under one.
+fn P.table_head(mut p: P, s: [u8], b: [u8]) -> bool {
+    let aligns: Vec<u8> = []
+    let seen = false
+    let i: u64 = 0
+    while i < b.len && ws(b[i]) { i += 1 }
+    if i < b.len && b[i] == '|' { seen = true; i += 1 }
+    while true {
+        while i < b.len && ws(b[i]) { i += 1 }
+        if i >= b.len { break }
+        let l = b[i] == ':'
+        if l { i += 1; seen = true }
+        let n = run_of(b, i, '-')
+        if n == 0 { return false }
+        i += n
+        let r = i < b.len && b[i] == ':'
+        if r { i += 1; seen = true }
+        aligns.push(if l && r { 'c' } else if l { 'l' } else if r { 'r' } else { '-' })
+        while i < b.len && ws(b[i]) { i += 1 }
+        if i >= b.len { break }
+        if b[i] != '|' { return false }
+        seen = true
+        i += 1
+    }
+    let g = p.lines[p.lines.len() - 1]
+    let head = cells(s, g.a, g.b)
+    if !seen || aligns.is_empty() || head.len() != aligns.len() { return false }
+    let k = p.lines.len() - 1
+    p.lines.truncate(k)
+    p.leaf = 0
+    if !p.lines.is_empty() { p.end_para(s, 0) }
+    p.leaf = TABLE
+    p.lb = p.add(TABLE, p.top())
+    let t = p.d.text.len().to_u32()
+    put(mut p.d.text, aligns)
+    p.d.blocks[p.lb.to_u64()].t0 = t
+    p.d.blocks[p.lb.to_u64()].t1 = p.d.text.len().to_u32()
+    p.row(s, g.a, g.b)
+    true
+}
+fn P.row(mut p: P, s: [u8], a: u32, b: u32) {
+    let r = p.add(ROW, p.lb)
+    let t = p.d.blocks[p.lb.to_u64()]
+    let n: u32 = 0
+    for g in cells(s, a, b) {
+        if n >= t.t1 - t.t0 { break }
+        n += 1
+        let c = p.add(CELL, r)
+        let l = p.jl.len().to_u32()
+        p.jl.push(g)
+        p.jobs.push(Job { block: c, l0: l, l1: l + 1 })
+    }
+}
+
+// ---- HTML -------------------------------------------------------------------------------------
+
+priv const RAW: [str; 4] = ["script", "pre", "style", "textarea"]
+priv const TAGS: [str; 62] = ["address", "article", "aside", "base", "basefont", "blockquote", "body", "caption", "center", "col", "colgroup", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "frame", "frameset", "h1", "h2", "h3", "h4", "h5", "h6", "head", "header", "hr", "html", "iframe", "legend", "li", "link", "main", "menu", "menuitem", "nav", "noframes", "ol", "optgroup", "option", "p", "param", "search", "section", "summary", "table", "tbody", "td", "tfoot", "th", "thead", "title", "tr", "track", "ul"]
+
+/// Which of the seven kinds of HTML block starts with `b`, 0 for none.
+fn html_starts(b: [u8], para: bool) -> u8 {
+    if b.len < 2 { return 0 }
+    if at_word(b, 1, "!--") { return 2 }
+    if b[1] == '?' { return 3 }
+    if at_word(b, 1, "![cdata[") && b[3] == 'C' { return 5 }
+    if b[1] == '!' { return if b.len > 2 && letter(b[2]) { 4 } else { 0 } }
+    let i: u64 = if b[1] == '/' { 2 } else { 1 }
+    let j = i
+    while j < b.len && (letter(b[j]) || digit(b[j]) || (j > i && b[j] == '-')) { j += 1 }
+    if j == i || !letter(b[i]) { return 0 }
+    let name = eb.lower(str_of(b[i..j]))
+    let ends = j >= b.len || ws(b[j]) || b[j] == '>'
+    if ends && i == 1 { for t in RAW { if t == name { return 1 } } }
+    if ends || (b[j] == '/' && j + 1 < b.len && b[j + 1] == '>') { for t in TAGS { if t == name { return 6 } } }
+    for t in RAW { if t == name && i == 1 { return 0 } }
+    if para { return 0 }
+    let n = tag_len(b, 0)
+    if n > 0 && blank(b, n) { 7 } else { 0 }
+}
+fn html_from(kind: u8) -> u64 { if kind == 2 { 4 } else { 2 } }
+fn html_ends(b: [u8], kind: u8) -> bool {
+    let i: u64 = 0
+    while i < b.len {
+        let c = b[i]
+        if kind == 4 && c == '>' { return true }
+        if kind == 3 && at_word(b, i, "?>") { return true }
+        if kind == 2 && at_word(b, i, "-->") { return true }
+        if kind == 5 && at_word(b, i, "]]>") { return true }
+        if kind == 1 && c == '<' { for t in RAW { if at_word(b, i + 1, "/${t}>") { return true } } }
+        i += 1
+    }
+    false
+}
+/// Length of the open or closing tag at `i`, 0 for none.
+fn tag_len(b: [u8], i: u64) -> u64 {
+    let k = i + 1
+    let close = k < b.len && b[k] == '/'
+    if close { k += 1 }
+    if k >= b.len || !letter(b[k]) { return 0 }
+    while k < b.len && (letter(b[k]) || digit(b[k]) || b[k] == '-') { k += 1 }
+    if close {
+        while k < b.len && wsl(b[k]) { k += 1 }
+        return if k < b.len && b[k] == '>' { k + 1 - i } else { 0 }
+    }
+    if k < b.len && !wsl(b[k]) && b[k] != '/' && b[k] != '>' { return 0 }
+    while true {
+        let gap = false
+        while k < b.len && wsl(b[k]) { k += 1; gap = true }
+        if k >= b.len { return 0 }
+        if b[k] == '/' { return if k + 1 < b.len && b[k + 1] == '>' { k + 2 - i } else { 0 } }
+        if b[k] == '>' { return k + 1 - i }
+        if !gap || !(letter(b[k]) || b[k] == ':' || b[k] == '_') { return 0 }
+        while k < b.len && (letter(b[k]) || digit(b[k]) || b[k] == '-' || b[k] == '.' || b[k] == ':' || b[k] == '_') { k += 1 }
+        let j = k
+        while j < b.len && wsl(b[j]) { j += 1 }
+        if j >= b.len || b[j] != '=' { continue }
+        k = j + 1
+        while k < b.len && wsl(b[k]) { k += 1 }
+        if k >= b.len { return 0 }
+        let q = b[k]
+        if q == '<' || q == '=' || q == '>' || q == '`' { return 0 }
+        if q == '"' || q == '\'' {
+            k += 1
+            while k < b.len && b[k] != q { k += 1 }
+            if k >= b.len { return 0 }
+            k += 1
+        } else {
+            while k < b.len && !wsl(b[k]) && b[k] != '/' && b[k] != '>' {
+                if b[k] == '"' || b[k] == '\'' || b[k] == '<' || b[k] == '=' || b[k] == '`' { return 0 }
+                k += 1
+            }
+        }
+    }
+    0
+}
+/// Length of the inline HTML at `i`, 0 for none.
+fn html_len(b: [u8], i: u64) -> u64 {
+    if i + 1 >= b.len { return 0 }
+    let c = b[i + 1]
+    if letter(c) || c == '/' { return tag_len(b, i) }
+    let end = ">"
+    let k = i + 2
+    if c == '?' { end = "?>" } else if at_word(b, i + 1, "!--") {
+        end = "-->"
+        k = i + 4
+        // `<!-->` and `<!--->` are whole.
+        if k < b.len && b[k] == '>' { return 5 }
+        if at_word(b, k, "->") { return 6 }
+    } else if at_word(b, i + 1, "![cdata[") && b[i + 3] == 'C' {
+        end = "]]>"
+        k = i + 9
+    } else if c != '!' || i + 2 >= b.len || !letter(b[i + 2]) { return 0 }
+    while k < b.len {
+        if at_word(b, k, end) { return k + end.len() - i }
+        k += 1
+    }
+    0
+}
+
+// ---- Links ------------------------------------------------------------------------------------
+
+/// End of the label whose text starts at `i` (after `[`), 0 for none.
+fn label_end(b: [u8], i: u64) -> u64 {
+    let k = i
+    let any = false
+    while k < b.len && k - i <= 999 {
+        if b[k] == ']' { return if any { k } else { 0 } }
+        if b[k] == '[' { return 0 }
+        if !wsl(b[k]) { any = true }
+        k += if b[k] == '\\' && k + 1 < b.len && (b[k + 1] == '[' || b[k + 1] == ']' || b[k + 1] == '\\') { 2 } else { 1 }
+    }
+    0
+}
+/// The destination at `i`: where its text is and where it ends (0: none).
+fn destination(b: [u8], i: u64) -> (u64, u64, u64) {
+    let k = i
+    if k < b.len && b[k] == '<' {
+        k += 1
+        while k < b.len && b[k] != '>' {
+            if b[k] == '\n' || b[k] == '<' { return (0, 0, 0) }
+            k += if b[k] == '\\' && k + 1 < b.len && (b[k + 1] == '<' || b[k + 1] == '>' || b[k + 1] == '\\') { 2 } else { 1 }
+        }
+        return if k < b.len { (i + 1, k, k + 1) } else { (0, 0, 0) }
+    }
+    let deep: u64 = 0
+    while k < b.len {
+        let c = b[k]
+        if c <= ' ' || c == 127 { break }
+        if c == '\\' && k + 1 < b.len && (b[k + 1] == '(' || b[k + 1] == ')' || b[k + 1] == '\\') { k += 2; continue }
+        if c == '(' { deep += 1; if deep > 32 { return (0, 0, 0) } }
+        if c == ')' { if deep == 0 { break }; deep -= 1 }
+        k += 1
+    }
+    if k == i || deep > 0 || (k < b.len && !wsl(b[k]) && b[k] != ')') { (0, 0, 0) } else { (i, k, k) }
+}
+/// The title at `i`: its text and its end (0: none).
+fn title(b: [u8], i: u64) -> (u64, u64, u64) {
+    if i >= b.len { return (0, 0, 0) }
+    let q = b[i]
+    if q != '"' && q != '\'' && q != '(' { return (0, 0, 0) }
+    let e: u8 = if q == '(' { ')' } else { q }
+    let k = i + 1
+    while k < b.len && b[k] != e {
+        if q == '(' && b[k] == '(' { return (0, 0, 0) }
+        k += if b[k] == '\\' && k + 1 < b.len && (b[k + 1] == e || b[k + 1] == '\\' || b[k + 1] == q) { 2 } else { 1 }
+    }
+    if k < b.len { (i + 1, k, k + 1) } else { (0, 0, 0) }
+}
+fn space(b: [u8], i: u64) -> u64 {
+    let k = i
+    while k < b.len && wsl(b[k]) { k += 1 }
+    k
+}
+
+/// Reads the definition at byte `i` of `buf`. Answers where the next line starts (0: no definition) and how many lines it took.
+fn P.definition(mut p: P, i: u64, up: u32) -> (u64, u64) {
+    let b: Vec<u8> = p.buf.clone()
+    if i >= b.len() || b[i] != '[' { return (0, 0) }
+    let le = label_end(b, i + 1)
+    if le == 0 || le + 1 >= b.len() || b[le + 1] != ':' { return (0, 0) }
+    let (d0, d1, de) = destination(b, space(b, le + 2))
+    if de == 0 { return (0, 0) }
+    let e = de
+    while e < b.len() && ws(b[e]) { e += 1 }
+    let done = e >= b.len() || b[e] == '\n'
+    let ts = space(b, de)
+    let (t0, t1, te) = title(b, if ts > de { ts } else { b.len() })
+    let named = false
+    if te > 0 {
+        let x = te
+        while x < b.len() && ws(b[x]) { x += 1 }
+        if x >= b.len() || b[x] == '\n' { e = x; named = true }
+    }
+    if !named && !done { return (0, 0) }
+    let name = normal(b[i + 1..le])
+    let l = p.d.links.len().to_u32()
+    p.d.links.push(Link { kind: 2, url: plain_of(b[d0..d1]), title: if named { plain_of(b[t0..t1]) } else { "" }, a: p.src(i.to_u32()), b: p.src_end(e.to_u32()) })
+    if !p.defs.contains(name) { p.defs.insert(move name, l) }
+    let _ = p.add(DEF, up)
+    let lines: u64 = 1
+    for k in i..std.num.min(e, b.len()) { if b[k] == '\n' { lines += 1 } }
+    (e + 1, lines)
+}
+/// ponytail: escapes only, `&amp;` stays; `P.inline` decodes both where links are common.
+fn plain_of(b: [u8]) -> str {
+    let out: Vec<u8> = []
+    let i: u64 = 0
+    while i < b.len {
+        if b[i] == '\\' && i + 1 < b.len && punct(b[i + 1]) { i += 1 }
+        out.push(b[i])
+        i += 1
+    }
+    str_of(out)
+}
+
+// ---- Inside a paragraph -----------------------------------------------------------------------
+
+/// The entity at `i` as text and its length, 0 for none.
+fn entity(b: [u8], i: u64, names: Map<str, str>) -> (str, u64) {
+    let k = i + 1
+    if k >= b.len { return ("", 0) }
+    if b[k] == '#' {
+        k += 1
+        let hex = k < b.len && (b[k] == 'x' || b[k] == 'X')
+        if hex { k += 1 }
+        let v: u32 = 0
+        let n: u64 = 0
+        while k < b.len && n < (if hex { 6 } else { 7 }) {
+            let c = low(b[k])
+            let d: u32 = if digit(c) { (c - '0').to_u32() } else if hex && c >= 'a' && c <= 'f' { (c - 'a').to_u32() + 10 } else { break }
+            v = v * (if hex { 16 } else { 10 }) + d
+            n += 1
+            k += 1
+        }
+        if n == 0 || k >= b.len || b[k] != ';' { return ("", 0) }
+        let bad = v == 0 || v > 0x10FFFF || (v >= 0xD800 && v <= 0xDFFF) || (v < 32 && v != 9 && v != 10 && v != 12 && v != 13) || (v >= 127 && v <= 159) || (v >= 0xFDD0 && v <= 0xFDEF) || (v & 0xFFFF) >= 0xFFFE || v == 13
+        return (std.text.from_scalar(if bad { 0xFFFD } else { v }), k + 1 - i)
+    }
+    while k < b.len && k - i <= 32 && (letter(b[k]) || digit(b[k])) { k += 1 }
+    if k == i + 1 || k >= b.len || b[k] != ';' { return ("", 0) }
+    if names.get_view(str_of(b[i + 1..k])) is .Some(v) { return (v.to_owned(), k + 1 - i) }
+    ("", 0)
+}
+/// `b` without escapes and entities.
+fn decoded(b: [u8], names: Map<str, str>) -> str {
+    let out: Vec<u8> = []
+    let i: u64 = 0
+    while i < b.len {
+        if b[i] == '\\' && i + 1 < b.len && punct(b[i + 1]) { i += 1 } else if b[i] == '&' {
+            let (t, n) = entity(b, i, names)
+            if n > 0 { put(mut out, std.bytes.of_str(t)); i += n; continue }
+        }
+        out.push(b[i])
+        i += 1
+    }
+    str_of(out)
+}
+
+/// End of the bare address starting at `i` (after `http://` or `www.`), 0 when it is none.
+fn address_end(b: [u8], from: u64) -> u64 {
+    let i = from
+    // The domain: its last two parts have no `_`.
+    let last = false
+    let before = false
+    let seen = false
+    while i < b.len {
+        let c = b[i]
+        if c == '.' || c == '_' {
+            if trail(b, i) { break }
+            if c == '_' { last = true } else { before = last; last = false }
+            i += 1
+            continue
+        }
+        if c == '-' { i += 1; continue }
+        if kind_after(b, i) != 2 { break }
+        seen = true
+        i += 1
+        while i < b.len && (b[i] & 0xC0) == 0x80 { i += 1 }
+    }
+    if last || before || !seen { return 0 }
+    let open: u64 = 0
+    let shut: u64 = 0
+    while i < b.len {
+        let c = b[i]
+        if c == '(' { open += 1; i += 1; continue }
+        if punct(c) && c != '#' && c != '%' && c != '/' && c != '=' && c != '@' && c != '$' && c != '+' && c != '-' && c != '>' && c != '[' && c != '\\' && c != '^' && c != '`' && c != '{' && c != '|' && c != '}' {
+            if trail(b, i) && !(c == ')' && shut < open) { break }
+            if c == ')' { shut += 1 }
+            i += 1
+            continue
+        }
+        if kind_after(b, i) == 0 { break }
+        i += 1
+        while i < b.len && (b[i] & 0xC0) == 0x80 { i += 1 }
+    }
+    i
+}
+/// Is there nothing but the end of a sentence from `i` to the next space?
+fn trail(b: [u8], from: u64) -> bool {
+    let i = from
+    while i < b.len {
+        let c = b[i]
+        if c == '<' { return true }
+        if c == '&' {
+            let k = i + 1
+            while k < b.len && letter(b[k]) { k += 1 }
+            if k == i + 1 || k >= b.len || b[k] != ';' { return false }
+            i = k + 1
+            continue
+        }
+        if c == ']' {
+            i += 1
+            if i >= b.len || wsl(b[i]) || b[i] == '(' || b[i] == '[' { return true }
+            continue
+        }
+        if c == '!' || c == '"' || c == '\'' || c == ')' || c == '*' || c == ',' || c == '.' || c == ':' || c == ';' || c == '?' || c == '_' || c == '~' { i += 1; continue }
+        return kind_after(b, i) == 0
+    }
+    true
+}
+
+fn P.link(mut p: P, kind: u8, move url: str, move title: str, a: u64, b: u64) -> u32 {
+    p.d.links.push(Link { kind, url: move url, title: move title, a: p.src(a.to_u32()), b: p.src_end(b.to_u32()) })
+    p.d.links.len().to_u32() - 1
+}
+
+/// A list item's box, `[ ]` or `[x]`, stands before the text of its first paragraph.
+fn P.task(mut p: P, block: u64) {
+    p.at0 = 0
+    let b = p.d.blocks[block]
+    if b.kind != PARA || p.buf.len() < 4 || p.buf[0] != '[' || p.buf[2] != ']' { return }
+    let up = p.d.blocks[b.up.to_u64()]
+    if up.kind != ITEM || up.kid.to_u64() != block { return }
+    let c = p.buf[1]
+    let done = c == 'x' || c == 'X'
+    if !(done || wsl(c)) || !wsl(p.buf[3]) { return }
+    p.d.blocks[b.up.to_u64()].check = if done { 2 } else { 1 }
+    p.at0 = if p.buf[3] == '\n' { 3 } else { 4 }
+}
+
+/// Reads `buf` into runs.
+fn P.inline(mut p: P, names: Map<str, str>) {
+    let b: Vec<u8> = p.buf.clone()
+    let n = b.len()
+    p.sp.clear()
+    p.dl.clear()
+    let br: Vec<Bracket> = []
+    let i = p.at0.to_u64()
+    // Lengths of backtick runs known to have no partner further on.
+    let lone: Vec<u64> = []
+    let no_tag = false
+    while i < n {
+        let c = b[i]
+        if c == '\\' {
+            if i + 1 < n && b[i + 1] == '\n' {
+                p.sp.push(Sp { k: BREAK, a: i.to_u32(), b: i.to_u32() + 2 })
+                i += 2
+            } else { i += if i + 1 < n && punct(b[i + 1]) { 2 } else { 1 } }
+            continue
+        }
+        if c == '\n' {
+            let k = i
+            while k > 0 && b[k - 1] == ' ' { k -= 1 }
+            if i - k >= 2 { p.sp.push(Sp { k: BREAK, a: k.to_u32(), b: i.to_u32() + 1 }) }
+            i += 1
+            continue
+        }
+        if c == '`' {
+            let r = run_of(b, i, '`')
+            let e: u64 = 0
+            if !lone.contains(r) {
+                let k = i + r
+                while k < n {
+                    if b[k] != '`' { k += 1; continue }
+                    let q = run_of(b, k, '`')
+                    if q == r { e = k; break }
+                    k += q
+                }
+                if e == 0 { lone.push(r) }
+            }
+            if e > 0 { p.sp.push(Sp { k: TICK, a: i.to_u32(), b: (e + r).to_u32(), ia: (i + r).to_u32(), ib: e.to_u32() }); i = e + r } else { i += r }
+            continue
+        }
+        if c == '<' {
+            let k = i + 1
+            while k < n && b[k] > ' ' && b[k] != '<' && b[k] != '>' { k += 1 }
+            if k < n && b[k] == '>' && k > i + 1 {
+                let kind = angle(b[i + 1..k])
+                if kind > 0 {
+                    let u = str_of(b[i + 1..k])
+                    let l = p.link(0, if kind == 2 { "mailto:$u" } else { move u }, "", i, k + 1)
+                    p.sp.push(Sp { k: S_LINK, a: i.to_u32(), b: k.to_u32() + 1, ia: i.to_u32() + 1, ib: k.to_u32(), link: l, bare: true })
+                    i = k + 1
+                    continue
+                }
+            }
+            let h = if no_tag && i + 1 < n && !letter(b[i + 1]) && b[i + 1] != '/' { 0 } else { html_len(b, i) }
+            if h == 0 && i + 1 < n && (b[i + 1] == '!' || b[i + 1] == '?') { no_tag = i + 2 < n && b[i + 2] == '-' || no_tag }
+            if h > 0 { p.sp.push(Sp { k: TAG, a: i.to_u32(), b: (i + h).to_u32() }); i += h } else { i += 1 }
+            continue
+        }
+        if c == '[' || (c == '!' && i + 1 < n && b[i + 1] == '[') {
+            let img = c == '!'
+            let ia = i.to_u32() + (if img { 2 } else { 1 })
+            br.push(Bracket { a: i.to_u32(), ia, img, nd: p.dl.len().to_u32(), ns: p.sp.len().to_u32() })
+            i = ia.to_u64()
+            continue
+        }
+        if c == ']' {
+            i = p.bracket(mut br, b, i, names)
+            continue
+        }
+        if c == '*' || c == '_' || c == '~' {
+            let r = run_of(b, i, c)
+            let x = kind_before(b, i)
+            let y = kind_after(b, i + r)
+            let next: u8 = if i + r < n { b[i + r] } else { 0 }
+            let prev: u8 = if i > 0 { b[i - 1] } else { 0 }
+            let open = y == 2 || (y == 1 && x != 2) || (c != '~' && (next == '*' || next == '_' || next == '~'))
+            let close = x == 2 || (x == 1 && y != 2) || (c != '~' && (prev == '*' || prev == '_' || prev == '~'))
+            p.dl.push(Delim { a: i.to_u32(), b: (i + r).to_u32(), c, open: open && (c != '_' || x != 2 || !close), close: close && (c != '_' || y != 2 || !open) })
+            i += r
+            continue
+        }
+        if (c == 'h' || c == 'H') && !(i > 0 && letter(b[i - 1])) {
+            let k = if at_word(b, i, "http://") { i + 7 } else if at_word(b, i, "https://") { i + 8 } else { 0 }
+            let e = if k > 0 { address_end(b, k) } else { 0 }
+            if e > 0 {
+                let l = p.link(0, str_of(b[i..e]), "", i, e)
+                p.sp.push(Sp { k: S_LINK, a: i.to_u32(), b: e.to_u32(), ia: i.to_u32(), ib: e.to_u32(), link: l, bare: true })
+                i = e
+                continue
+            }
+        }
+        if (c == 'w' || c == 'W') && at_word(b, i, "www.") && i + 4 < n {
+            let q: u8 = if i > 0 { b[i - 1] } else { ' ' }
+            let e = if wsl(q) || q == '(' || q == '*' || q == '_' || q == '[' || q == ']' || q == '~' { address_end(b, i + 4) } else { 0 }
+            if e > 0 {
+                let u = str_of(b[i..e])
+                let l = p.link(0, "http://$u", "", i, e)
+                p.sp.push(Sp { k: S_LINK, a: i.to_u32(), b: e.to_u32(), ia: i.to_u32(), ib: e.to_u32(), link: l, bare: true })
+                i = e
+                continue
+            }
+        }
+        i += 1
+    }
+    p.pairs(0)
+    p.emit(b, p.at0, n.to_u32(), 0, names)
+}
+/// Is `b` an address that may stand in `<…>`: 1 with a scheme, 2 an e-mail, 0 no.
+fn angle(b: [u8]) -> u8 {
+    if letter(b[0]) {
+        let k: u64 = 1
+        while k < b.len && (letter(b[k]) || digit(b[k]) || b[k] == '+' || b[k] == '-' || b[k] == '.') { k += 1 }
+        if k < b.len && b[k] == ':' && k >= 2 && k <= 32 { return 1 }
+    }
+    let k: u64 = 0
+    while k < b.len && atext(b[k]) { k += 1 }
+    if k == 0 || k >= b.len || b[k] != '@' { return 0 }
+    k += 1
+    while true {
+        let from = k
+        while k < b.len && (letter(b[k]) || digit(b[k]) || b[k] == '-') { k += 1 }
+        if k == from || k - from > 63 || b[from] == '-' || b[k - 1] == '-' { return 0 }
+        if k >= b.len { return 2 }
+        if b[k] != '.' { return 0 }
+        k += 1
+    }
+    0
+}
+fn atext(c: u8) -> bool { letter(c) || digit(c) || (punct(c) && c != '"' && c != '(' && c != ')' && c != ',' && c != ':' && c != ';' && c != '<' && c != '>' && c != '@' && c != '[' && c != '\\' && c != ']') }
+
+/// The `]` at `i`: makes a link, a picture or a footnote of what it closes. Answers where to go on.
+fn P.bracket(mut p: P, mut br: Vec<Bracket>, b: [u8], i: u64, names: Map<str, str>) -> u64 {
+    let o = br.pop() catch { std.NotFound { .. } => return i + 1 }
+    if !o.live { return i + 1 }
+    let ia = o.ia.to_u64()
+    if i > ia + 1 && b[ia] == '^' && p.foots.contains(normal(b[ia + 1..i])) {
+        p.sp.truncate(o.ns.to_u64())
+        p.dl.truncate(o.nd.to_u64())
+        let a = if o.img { o.a + 1 } else { o.a }
+        p.sp.push(Sp { k: NOTE, a, b: i.to_u32() + 1, ia: o.ia + 1, ib: i.to_u32() })
+        return i + 1
+    }
+    let end: u64 = 0
+    let link = NIL
+    let kind: u8 = if o.img { 1 } else { 0 }
+    if i + 1 < b.len && b[i + 1] == '(' {
+        let k = space(b, i + 2)
+        if k < b.len && b[k] == ')' { link = p.link(kind, "", "", o.a.to_u64(), k + 1); end = k + 1 } else {
+            let (d0, d1, de) = destination(b, k)
+            if de > 0 {
+                let e = space(b, de)
+                let (t0, t1, te) = title(b, if e > de { e } else { b.len })
+                if te > 0 { e = space(b, te) }
+                if e < b.len && b[e] == ')' {
+                    end = e + 1
+                    link = p.link(kind, decoded(b[d0..d1], names), if te > 0 { decoded(b[t0..t1], names) } else { "" }, o.a.to_u64(), end)
+                }
+            }
+        }
+    }
+    if end == 0 && i + 1 < b.len && b[i + 1] == '[' {
+        let le = label_end(b, i + 2)
+        if le > 0 { if p.defs.lookup(normal(b[i + 2..le])) is .Some(l) { link = l; end = le + 1 } }
+    }
+    if end == 0 && i > ia {
+        // The text itself is the name.
+        let own = label_end(b, ia)
+        if own == i {
+            if p.defs.lookup(normal(b[ia..i])) is .Some(l) {
+                link = l
+                end = if i + 2 < b.len && b[i + 1] == '[' && b[i + 2] == ']' { i + 3 } else { i + 1 }
+            }
+        }
+    }
+    if end == 0 { return i + 1 }
+    // Bare addresses inside are part of its text.
+    let k = o.ns.to_u64()
+    while k < p.sp.len() {
+        if p.sp[k].k == S_LINK && p.sp[k].bare && b[p.sp[k].a.to_u64()] != '<' { let _ = p.sp.remove(k) catch { std.NotFound { .. } => Sp {} } } else { k += 1 }
+    }
+    p.pairs(o.nd.to_u64())
+    if o.img {
+        // Its text is what stands in it without the markup.
+        let r0 = p.d.runs.len()
+        p.emit(b, o.ia, i.to_u32(), o.ns.to_u64(), names)
+        let alt: Vec<u8> = []
+        for r in r0..p.d.runs.len() {
+            let x = p.d.runs[r]
+            put(mut alt, p.d.text[x.t0.to_u64()..x.t1.to_u64()])
+        }
+        p.d.runs.truncate(r0)
+        p.sp.truncate(o.ns.to_u64())
+        let t = p.d.text.len().to_u32()
+        put(mut p.d.text, alt)
+        p.sp.push(Sp { k: IMAGE, a: o.a, b: end.to_u32(), ia: t, ib: p.d.text.len().to_u32(), link })
+    } else {
+        p.sp.push(Sp { k: S_LINK, a: o.a, b: end.to_u32(), ia: o.ia, ib: i.to_u32(), link })
+        // No link inside a link.
+        for x in 0..br.len() { if !br[x].img { br[x].live = false } }
+    }
+    end
+}
+
+/// Pairs the `*`, `_` and `~` from `from` on and forgets them.
+fn P.pairs(mut p: P, from: u64) {
+    let q: Vec<Delim> = p.dl[from..].to_vec()
+    p.dl.truncate(from)
+    let close: u64 = 0
+    while close < q.len() {
+        let next = close + 1
+        if q[close].close {
+            let open = close
+            while open > 0 {
+                open -= 1
+                let x = q[open]
+                let y = q[close]
+                if !x.open || x.c != y.c { continue }
+                let xs = x.b - x.a
+                let ys = y.b - y.a
+                if (x.close || y.open) && ys % 3 != 0 && (xs + ys) % 3 == 0 { continue }
+                if y.c == '~' && (xs != ys || ys != 2) { continue }
+                let take: u32 = if xs > 1 && ys > 1 { 2 } else { 1 }
+                for k in open + 1..close { q[k].open = false }
+                p.sp.push(Sp { k: if y.c == '~' { S_STRIKE } else if take == 2 { S_BOLD } else { S_ITALIC }, a: x.b - take, b: y.a + take, ia: x.b, ib: y.a })
+                q[open].b -= take
+                q[close].a += take
+                next = close
+                if ys == take { let _ = q.remove(close) catch { std.NotFound { .. } => Delim {} } }
+                if xs == take {
+                    let _ = q.remove(open) catch { std.NotFound { .. } => Delim {} }
+                    next -= 1
+                }
+                break
+            }
+        }
+        close = next
+    }
+}
+
+@derive(Copy)
+struct Level { end: u32 = 0, after: u32 = 0, marks: u8 = 0, link: u32 = NIL }
+
+/// Writes bytes `a..to` of `b` as runs, with the constructs of `p.sp[from..]`.
+fn P.emit(mut p: P, b: [u8], a: u32, to: u32, from: u64, names: Map<str, str>) {
+    let sp: Vec<Sp> = p.sp[from..].to_vec()
+    sp.sort_by { x, y => if x.a != y.a { if x.a < y.a { .Less } else { .Greater } } else if x.b == y.b { .Equal } else if x.b > y.b { .Less } else { .Greater } }
+    let st: Vec<Level> = []
+    let at = a
+    let marks: u8 = 0
+    let link = NIL
+    let k: u64 = 0
+    while true {
+        while k < sp.len() && sp[k].a < at { k += 1 }
+        let end = if st.is_empty() { to } else { st[st.len() - 1].end }
+        if k < sp.len() && sp[k].a < end {
+            let x = sp[k]
+            k += 1
+            p.words(b, at, x.a, marks, link, names)
+            if x.k < S_LINK {
+                p.leaf_run(b, x, marks, link)
+                at = x.b
+                continue
+            }
+            st.push(Level { end: x.ib, after: x.b, marks, link })
+            if x.k == S_LINK { link = x.link }
+            if x.k == S_BOLD { marks = marks | BOLD }
+            if x.k == S_ITALIC { marks = marks | ITALIC }
+            if x.k == S_STRIKE { marks = marks | STRIKE }
+            at = x.ia
+            if x.bare {
+                p.raw(b, x.ia, x.ib, marks, link)
+                at = x.ib
+            }
+            continue
+        }
+        p.words(b, at, end, marks, link, names)
+        let l = st.pop() catch { std.NotFound { .. } => return }
+        at = l.after
+        marks = l.marks
+        link = l.link
+    }
+}
+fn P.raw(mut p: P, b: [u8], a: u32, to: u32, marks: u8, link: u32) {
+    let t = p.d.text.len().to_u32()
+    put(mut p.d.text, b[a.to_u64()..to.to_u64()])
+    p.d.runs.push(Run { kind: TEXT, marks, link, t0: t, t1: p.d.text.len().to_u32(), a: p.src(a), b: p.src_end(to) })
+}
+fn P.leaf_run(mut p: P, b: [u8], x: Sp, marks: u8, link: u32) {
+    let t = p.d.text.len().to_u32()
+    let r = Run { kind: x.k, marks, link, t0: t, a: p.src(x.a), b: p.src_end(x.b) }
+    if x.k == TICK {
+        // Line ends stay, and one space goes from both sides unless there is nothing else.
+        let u = x.ia.to_u64()
+        let v = x.ib.to_u64()
+        let filled = false
+        for k in u..v { if !wsl(b[k]) { filled = true } }
+        if filled && v - u > 2 && (b[u] == ' ' || b[u] == '\n') && (b[v - 1] == ' ' || b[v - 1] == '\n') { u += 1; v -= 1 }
+        let cell = p.cell
+        for k in u..v {
+            if cell && b[k] == '\\' && k + 1 < v && b[k + 1] == '|' { continue }
+            p.d.text.push(b[k])
+        }
+    } else if x.k == IMAGE {
+        r.img = x.link
+        r.t0 = x.ia
+        r.t1 = x.ib
+        p.d.runs.push(r)
+        return
+    } else if x.k == TAG { put(mut p.d.text, b[x.a.to_u64()..x.b.to_u64()]) } else if x.k == NOTE { put(mut p.d.text, b[x.ia.to_u64()..x.ib.to_u64()]) } else if x.k == BREAK { p.d.text.push('\n') }
+    r.t1 = p.d.text.len().to_u32()
+    p.d.runs.push(r)
+}
+
+/// Text between constructs; e-mail addresses in it become links.
+fn P.words(mut p: P, b: [u8], a: u32, to: u32, marks: u8, link: u32, names: Map<str, str>) {
+    if a >= to { return }
+    let from = a
+    if link == NIL {
+        let i = a.to_u64()
+        while i < to.to_u64() {
+            if b[i] != '@' { i += 1; continue }
+            let x = i
+            while x > from.to_u64() && (letter(b[x - 1]) || digit(b[x - 1]) || b[x - 1] == '+' || b[x - 1] == '-' || b[x - 1] == '.' || b[x - 1] == '_') { x -= 1 }
+            let e = if x < i && !(x > 0 && b[x - 1] == '/') { mail_end(b[0..to.to_u64()], i + 1) } else { 0 }
+            if e == 0 { i += 1; continue }
+            p.text_run(b, from, x.to_u32(), marks, link, names)
+            let u = str_of(b[x..e])
+            let l = p.link(0, "mailto:$u", "", x, e)
+            p.text_run(b, x.to_u32(), e.to_u32(), marks, l, names)
+            from = e.to_u32()
+            i = e
+        }
+    }
+    p.text_run(b, from, to, marks, link, names)
+}
+fn mail_end(b: [u8], from: u64) -> u64 {
+    let i = from
+    let dot = false
+    while i < b.len {
+        let c = b[i]
+        if letter(c) || digit(c) || c == '-' || c == '_' { i += 1; continue }
+        if c == '.' && i + 1 < b.len && (letter(b[i + 1]) || digit(b[i + 1]) || b[i + 1] == '-' || b[i + 1] == '_') { dot = true; i += 1; continue }
+        break
+    }
+    if i > from && dot && letter(b[i - 1]) { i } else { 0 }
+}
+fn P.text_run(mut p: P, b: [u8], from: u32, to: u32, marks: u8, link: u32, names: Map<str, str>) {
+    // Space before a line's end is not text.
+    let a = from
+    while a < to && ws(b[a.to_u64()]) { a += 1 }
+    if a >= to || b[a.to_u64()] != '\n' { a = from }
+    if a >= to { return }
+    let t = p.d.text.len().to_u32()
+    let i = a.to_u64()
+    let e = to.to_u64()
+    while i < e {
+        let c = b[i]
+        if c == '\\' && i + 1 < e && punct(b[i + 1]) { i += 1 } else if c == '&' {
+            let (x, n) = entity(b[0..e], i, names)
+            if n > 0 { put(mut p.d.text, std.bytes.of_str(x)); i += n; continue }
+        } else if c == '\n' {
+            while p.d.text.len() > t.to_u64() && ws(p.d.text[p.d.text.len() - 1]) { let n = p.d.text.len() - 1; p.d.text.truncate(n) }
+        }
+        p.d.text.push(b[i])
+        i += 1
+    }
+    // The crate counts a leading backslash out.
+    let esc: u32 = if b[a.to_u64()] == '\\' && a + 1 < to && punct(b[a.to_u64() + 1]) { 1 } else { 0 }
+    p.d.runs.push(Run { kind: TEXT, marks, link, t0: t, t1: p.d.text.len().to_u32(), a: p.src(a) + esc, b: p.src_end(to) })
+}
+
+test "blocks, marks and links" {
+    let d = parse("Hi **bold _it_** `c` [l](http://x.y) https://a.bc/d.\n- [x] a\n  - b\n\n|a|b|\n|-|:-:|\n|1|\n```rs\nx\n```", Map.new<str, str>())
+    let kinds: Vec<u8> = []
+    for b in d.blocks { kinds.push(b.kind) }
+    assert kinds == [0, PARA, LIST, ITEM, PARA, LIST, ITEM, PARA, TABLE, ROW, CELL, CELL, ROW, CELL, CODE]
+    assert d.blocks[3].check == 2
+    assert d.str_of(d.runs[2].t0, d.runs[2].t1) == "it"
+    assert d.runs[2].marks == BOLD | ITALIC
+    assert d.links[1].url == "https://a.bc/d"
+}
+test "deep nesting is not parsed" {
+    let s = ""
+    for _ in 0..40 { s.push("> ") }
+    assert too_deep(s)
+    s = ""
+    for _ in 0..300 { s.push("[") }
+    assert too_deep(s)
+    assert !too_deep("a_b_c * [x] ~y~")
+}

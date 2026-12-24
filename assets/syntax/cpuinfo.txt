@@ -1,0 +1,11 @@
+s	source.cpuinfo
+s	keyword.other.cpuinfo-key
+s	string.other.cpuinfo-value
+r	
+r	^([^:]+)\w*:\w*(.*)(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;2=2			

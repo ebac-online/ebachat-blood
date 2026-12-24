@@ -1,0 +1,28 @@
+s	source.sml
+s	keyword.source.sml
+s	constant.numeric.sml
+s	support.type.sml
+s	string.sml
+s	constant.character.sml
+s	comment.sml
+r	
+r	\b(EQUAL|GREATER|LESS|NONE|SOME|abstraction|abstype|and|andalso|array|as|before|bool|case|char|datatype|do|else|end|eqtype|exception|exn|false|fn|fun|functor|handle|if|in|include|infix|infixr|int|let|list|local|nil|nonfix|not|o|of|op|open|option|orelse|overload|print|raise|real|rec|ref|sharing|sig|signature|string|struct|structure|substring|then|true|type|unit|val|vector|where|while|with|withtype|word)\b
+r	\b[0-9]+\b
+r	\b[A-Z]([A-z0-9]*)\b
+r	"(\\"|[^"])*"
+r	\(\*
+r	(\(\)|=>|::|\[\]|->|:>)
+r	\*\)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1	1				
+m	2	2				
+m	3	3				
+m	4	4				
+m	5			+3		
+m	6	5				
+c	6					
+m	7			<		

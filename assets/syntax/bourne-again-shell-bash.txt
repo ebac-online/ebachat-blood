@@ -1,0 +1,899 @@
+s	source.shell.bash
+s	storage.type.function.shell
+s	keyword.other.coproc.shell
+s	support.function.alias.shell
+s	storage.modifier.shell
+s	keyword.operator.logical.shell
+s	punctuation.definition.history.shell
+s	variable.language.history.shell
+s	punctuation.definition.compound.begin.shell
+s	support.function.let.bash
+s	support.function.double-brace.begin.shell
+s	support.function.test.begin.shell
+s	punctuation.definition.compound.braces.begin.shell
+s	comment.line.number-sign.shell
+s	punctuation.definition.comment.begin.shell
+s	punctuation.separator.continuation.line.shell
+s	invalid.illegal.extraneous-spaces-after-line-continuation.shell
+s	constant.character.escape.shell
+s	keyword.operator.logical.continue.shell
+s	keyword.operator.logical.or.shell
+s	keyword.operator.logical.pipe.shell
+s	keyword.operator.logical.and.shell
+s	keyword.operator.logical.job.shell
+s	meta.function.shell
+s	punctuation.section.braces.end.shell
+s	punctuation.definition.compound.end.shell
+s	punctuation.section.parens.begin.shell
+s	punctuation.section.parens.end.shell
+s	punctuation.section.braces.begin.shell
+s	meta.function-call.shell
+s	keyword.operator.assignment.shell
+s	punctuation.definition.parameter.shell
+s	variable.parameter.option.shell
+s	constant.numeric.integer.decimal.file-descriptor.shell
+s	keyword.operator.herestring.shell
+s	keyword.operator.assignment.redirection.shell
+s	punctuation.definition.string.begin.shell
+s	keyword.control.heredoc-token.shell
+s	punctuation.definition.string.end.shell
+s	punctuation.definition.string.shell
+s	keyword.operator.assignment.redirection.process.shell
+s	meta.function-call.arguments.shell
+s	support.function.double-brace.end.shell
+s	punctuation.definition.compound.braces.end.shell
+s	entity.name.function.shell
+s	entity.name.function.coproc.shell
+s	keyword.operator.end-of-options.shell
+s	punctuation.section.brackets.begin.shell
+s	string.unquoted.shell
+s	entity.name.function.alias.shell
+s	variable.other.readwrite.assignment.shell
+s	string.unquoted.heredoc.shell
+s	invalid.illegal.no-spaces-allowed-after-heredoc-token.shell
+s	punctuation.terminator.file-descriptor.shell
+s	keyword.control.conditional.if.shell
+s	keyword.control.conditional.then.shell
+s	keyword.control.conditional.elseif.shell
+s	keyword.control.conditional.end.shell
+s	keyword.control.conditional.else.shell
+s	keyword.control.loop.for.shell
+s	keyword.control.loop.do.shell
+s	keyword.control.loop.end.shell
+s	keyword.control.loop.while.shell
+s	keyword.control.loop.until.shell
+s	keyword.control.conditional.case.shell
+s	keyword.control.flow.continue.shell
+s	keyword.control.flow.break.shell
+s	punctuation.section.arithmetic.begin.shell
+s	punctuation.definition.numeric.base.shell
+s	constant.numeric.integer.other.shell
+s	constant.numeric.integer.decimal.shell
+s	keyword.operator.arithmetic.shell
+s	keyword.operator.bitwise.shell
+s	punctuation.separator.shell
+s	keyword.operator.ternary.shell
+s	support.function.test.end.shell
+s	variable.function.shell
+s	punctuation.section.brackets.end.shell
+s	constant.character.escape.backtick.shell
+s	meta.conditional.case.shell
+s	keyword.control.in.shell
+s	meta.group.arithmetic.shell
+s	punctuation.section.arithmetic.end.shell
+s	constant.numeric.integer.hexadecimal.shell
+s	invalid.illegal.not-a-hex-character.shell
+s	constant.numeric.integer.octal.shell
+s	invalid.illegal.not-an-octal-character.shell
+s	meta.group.parens.shell
+s	meta.group.expansion.parameter.shell
+s	punctuation.definition.variable.shell
+s	punctuation.section.expansion.parameter.begin.shell
+s	variable.other.readwrite.shell
+s	variable.language.shell
+s	punctuation.section.group.begin.shell
+s	meta.regexp.shell
+s	keyword.operator.assignment.option.shell
+s	meta.function.coproc.shell
+s	variable.language.array.shell
+s	meta.group.for.shell
+s	keyword.control.conditional.patterns.begin.shell
+s	meta.conditional.case.clause.patterns.shell
+s	keyword.control.conditional.patterns.end.shell
+s	keyword.operator.indirection.shell
+s	meta.group.expansion.arithmetic.shell
+s	meta.group.expansion.command.parens.shell
+s	meta.group.expansion.command.backticks.shell
+s	punctuation.section.group.end.shell
+s	meta.group.expansion.tilde
+s	variable.language.tilde.shell
+s	meta.group.expansion.job.shell
+s	punctuation.definition.variable.job.shell
+s	variable.language.job.shell
+s	constant.numeric.integer.decimal.job.shell
+s	keyword.operator.regexp.quantifier.shell
+s	keyword.control.regexp.set.begin.shell
+s	punctuation.section.expansion.brace.begin.shell
+s	string.quoted.double.shell
+s	string.quoted.single.shell
+s	string.quoted.single.ansi-c.shell
+s	string.quoted.double.locale.shell
+s	meta.conditional.case.clause.commands.shell
+s	punctuation.terminator.case.clause.shell
+s	keyword.operator.expansion.shell
+s	variable.parameter.switch.shell
+s	keyword.operator.logical.not.shell
+s	meta.group.expansion.brace.shell
+s	punctuation.section.expansion.brace.end.shell
+s	punctuation.section.expansion.parameter.end.shell
+s	keyword.operator.substitution.shell
+s	keyword.operator.substring.begin.shell
+s	keyword.control.regexp.set.end.shell
+s	keyword.operator.word.shell
+s	punctuation.separator.collate.begin.shell
+s	punctuation.separator.collate.end.shell
+s	punctuation.separator.equivalence-class.begin.shell
+s	punctuation.separator.equivalence-class.end.shell
+s	punctuation.separator.character-class.begin.shell
+s	punctuation.separator.character-class.end.shell
+s	keyword.operator.substring.end.shell
+r	
+r	(?=\S)
+r	\s*\b(function)\s+|(?=\s*[^[\s\t\n|&;()<>]\d][^[\s\t\n|&;()<>]=]*\s*\(\s*\))
+r	\bcoproc(?![-=\w])
+r	\s*\b(alias)(?![-=\w])
+r	\s*\b(typeset|declare|local)(?![-=\w])
+r	\s*\b(export)(?![-=\w])
+r	\s*\b(readonly)(?![-=\w])
+r	(?=\s*[^{}()=\s]*(?:[({][^{}()=\s]*[)}])?[^{}()=\s]*=)
+r	\!(?!\S)
+r	(\!)(-?\d+|!)
+r	\!
+r	\(
+r	\blet\b
+r	(\[\[)(?=\s)
+r	(\[)(?=\s)
+r	(\{)(?=\s)
+r	(?:^\s*|\s+)(\#)
+r	\\\n
+r	\\(\s+)\n
+r	\\.
+r	;(?![;&])
+r	\|\|
+r	\|
+r	\&\&
+r	\&
+r	(?m:$)|(?=\S)
+r	\}
+r	\)
+r	(\()\s*(\))
+r	\{
+r	\s*
+r	\s*(?=\S+\s*\{)
+r	(?=`)
+r	(?=\s*#)
+r	(?=[&`])
+r	[+\-?]?=
+r	\s*((-)p)
+r	\s*((-)(?:[aAfFgilnrtux]+|p))
+r	\s*((-)(?:[fn]+|p))
+r	\s*((-)(?:[aAf]+|p))
+r	(\d*)(<<<)\s
+r	(\d*)(<<-)\s*(')([\p{L}_][\p{L}\p{N}_]*)(')
+r	(\d*)(<<-)\s*(")([\p{L}_][\p{L}\p{N}_]*)(")
+r	(\d*)(<<-)\s*(\\)([\p{L}_][\p{L}\p{N}_]*)
+r	(\d*)(<<-)\s*([\p{L}_][\p{L}\p{N}_]*)
+r	(\d*)(<<)\s*(')([\p{L}_][\p{L}\p{N}_]*)(')
+r	(\d*)(<<)\s*(")([\p{L}_][\p{L}\p{N}_]*)(")
+r	(\d*)(<<)\s*(\\)([\p{L}_][\p{L}\p{N}_]*)
+r	(\d*)(<<)\s*([\p{L}_][\p{L}\p{N}_]*)
+r	(\d*)([<>])(\()
+r	(\d*)(<&?)
+r	(\d*)(>>!?|>&?|&>|&?>(?:\||>))
+r	(\d*)(<>)
+r	(?=\)|})
+r	(?m:$)
+r	\s+(\]\])
+r	\n
+r	^
+r	(?=\s*[({]|(?m:$))
+r	(?:\s+|^)--?(?=[\w$])
+r	(?=\s*\{)
+r	(?=\))
+r	(?:\s+|^)--(?=\s|(?m:$))
+r	\[
+r	(?=[\s\t\n|&;()<>])
+r	(?=[+\-?]?=|\s)|(?m:$)
+r	\s*(?m:$)
+r	(?=[+\-?]?=|\s)|(?m:$)|(?=[;&`]|[\s\t\n|&;()<>])
+r	^\s*\4(\s+)\n
+r	^\s*(\4)(?m:$)
+r	^\s*\3(\s+)\n
+r	^\s*(\3)(?m:$)
+r	^\4(\s+)\n
+r	^\4(?m:$)
+r	^\3(\s+)\n
+r	^\3(?m:$)
+r	\s*(?:(\d+)|(-))
+r	\s*(?=\S)
+r	\bif(?![-=\w])
+r	\bthen(?![-=\w])
+r	\belif(?![-=\w])
+r	\bfi(?![-=\w])
+r	\belse(?![-=\w])
+r	\bfor(?![-=\w])
+r	\bdo(?![-=\w])
+r	\bdone(?![-=\w])
+r	\bwhile(?![-=\w])
+r	\buntil(?![-=\w])
+r	\bcase(?![-=\w])
+r	\bcontinue(?![-=\w])
+r	\bbreak(?![-=\w])
+r	\besac(?![-=\w])
+r	\(\((?=.+\)\))
+r	\b0[xX]
+r	\b0(?=[0-7])
+r	\b(\d+#)[a-zA-Z0-9@_]+
+r	\b\d+
+r	[*/%+\-&^|]?=|<<=|>>=
+r	\+\+?|\-\-?|\*\*?|%|/
+r	<[=<]?|>[=>]?|[=!]=|&&|\:|\|\||!
+r	[&|^~]
+r	[,;]
+r	\?
+r	((-)[aobcdefghknoprstuvwxzGLNORS])(?=\s)
+r	((-)(?:ef|nt|ot|eq|ne|lt|le|gt|ge))(?=\s)
+r	(=~)\s*
+r	==?|!=?|<|>|\|\||&&
+r	\s+(\])
+r	(?=[`=|&;()<>\s]|\))
+r	(?==)
+r	(?=[^\w$-]|(?m:$))
+r	(?=}|\s+#)
+r	(?=\s*([|;]|&(?!>)))
+r	\]
+r	\\[`$"\\]
+r	(?=[\s\t\n|&;()<>]|`)
+r	(?=\()
+r	\bin(?![-=\w])
+r	\)\)
+r	[g-zG-Z]
+r	(?=\H)
+r	[89]
+r	(?=[^0-7])
+r	(\$)(\{)
+r	(\$)(\d)
+r	(\$)([$#@!~*?_-])(?!\w)
+r	(\$)([\p{L}_][\p{L}\p{N}_]*)
+r	(\$)(\(\()(?=.+\)\))
+r	(\$)(\()
+r	\`
+r	(?=\s)
+r	(?=}|\s+#|\s*(?:[|;]|&(?!>)))
+r	=
+r	(?=[)};&|])
+r	[*@]
+r	\"
+r	\'
+r	\$'
+r	\$"
+r	(?=;;&?|;&)
+r	(?=\besac(?![-=\w]))
+r	\#
+r	\s*(\))
+r	~
+r	(%)([%+-])
+r	(%)(\d+)
+r	(%)(\??)(\w+)
+r	%
+r	([?*+@!])(\()
+r	[*?]
+r	\[(?=.*])
+r	'
+r	\\([abfnrtv'"?]|[0-8]{1,3}|x\h{1,8}|c[a-z])
+r	;;&?|;&
+r	(?=[@*]?/)
+r	(?=\:?[-+=?])
+r	(?=@?:)
+r	\#(?=})
+r	([@*])?(\#\#?|%%?|\^\^?|,,?)
+r	([@*]?)(@)([QEPAa])(?=})
+r	[*@](?=})
+r	(?=])
+r	[!^]
+r	\-
+r	\,
+r	\\[$`"\\]
+r	([@*])?(/)
+r	\:?[-+=?]
+r	(@)?(:)
+r	(?:-)?(\])
+r	(\.)[[:word:]](\.)
+r	(=)[[:word:]](=)
+r	(:)[\p{Ll}]+(:)
+r	\[(?![\.=:])
+r	[/#%]
+r	(?=:)
+r	(?m:$)|(?=\`)
+r	/
+r	:
+r	(?=[`=|&;()<>\s]|\)|`)
+r	(?=\)|`)
+r	(?=[^\w$-]|(?m:$)|`)
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+i	5
+i	6
+i	7
+m	1			+8		
+c						prototype
+i	9
+i	10
+i	11
+c				3		funcdef
+m	2		1=1	+13,14,15		
+m	3	2		+12,16,17		
+c				3		vardef
+m	4		1=3	+18,19,20,21,22,23		
+m	5		1=4	+18,19,20,21,24,25		
+m	6		1=4	+18,19,20,21,24,26		
+m	7		1=4	+18,19,20,21,24,27		
+m	8			+20,21,24		
+c				3		redirection
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+c				3		operator-exclamation
+m	9	5				
+m	10	7	1=6			
+m	11	6				
+c				3		cmd
+i	34
+m	12	8		+35		
+i	80:2
+m	13	9		+36		
+m	14		1=10	=12,37		
+m	15		1=11	=12,38		
+m	16		1=12	+39		
+m	1			=12,16,40		
+c						comment
+m	17		1=13,14	+41		
+c						line-continuation
+m	18	15		+42		
+m	19		1=16			
+c						any-escape
+m	20	17				
+c				3		cmd-post
+m	21	18		<		
+m	22	19		<		
+m	23	20		<		
+m	24	21		<		
+m	25	22		<		
+m	26			<		
+c	23			3		funcdef-body
+m	27	24		<		
+m	28	25		<		
+i	2
+c				3		funcdef-parens
+m	29		1=26;2=27			
+m	30	28		<		
+m	12	8		<		
+c				3		funcdef-name
+m	31			=43		
+c				3		cmd-args
+m	0			=44		
+c				3		coproc-body
+m	32			=45		
+m	0			=46		
+c	29					vardef-ensure-function-call-scope
+m	0			<		
+c						vardef-maybe-more
+m	33			<		
+m	34			<		
+i	47
+m	1			+20,21,24		
+c						vardef-value
+m	12	26		=48		
+m	35			<		
+m	0			=49		
+c						vardef-assign
+i	50
+i	11
+m	36	30		<		
+m	0			<		
+c				3		vardef-alias-name
+m	31			=51		
+c				3		vardef-alias-options
+m	37		2=31;1=32			
+m	31			<		
+c				3		vardef-name
+m	31			=52		
+c				3		vardef-declare-options
+m	38		2=31;1=32			
+m	31			<		
+c				3		vardef-export-options
+m	39		2=31;1=32			
+m	31			<		
+c				3		vardef-readonly-options
+m	40		2=31;1=32			
+m	31			<		
+c				3		redirection-here-string
+m	41		1=33;2=34			
+c				3		redirection-here-document
+m	42		1=33;2=35;3=36;4=37;5=38	+53,54		
+m	43		1=33;2=35;3=36;4=37;5=38	+53,54		
+m	44		1=33;2=35;3=39;4=37	+53,54		
+m	45		1=33;2=35;3=37	+55,54		
+m	46		1=33;2=35;3=36;4=37;5=38	+56,54		
+m	47		1=33;2=35;3=36;4=37;5=38	+56,54		
+m	48		1=33;2=35;3=39;4=37	+56,54		
+m	49		1=33;2=35;3=37	+57,54		
+c				3		redirection-process
+m	50		1=33;2=40;3=26	+58		
+c				3		redirection-input
+m	51		1=33;2=35	+59		
+c				3		redirection-output
+m	52		1=33;2=35	+59		
+c				3		redirection-inout
+m	53		1=33;2=35			
+c				3		cmd-common
+i	60
+i	61
+m	54			<		
+i	50
+c				3		
+m	28	25		=12,16		
+i	2
+c	29			3		
+m	55			<		
+i	62
+c	41			3		cmd-test-double-brace-args
+m	56		1=42	<		
+i	63
+c				3		cmd-test-brace-args
+m	0			=64		
+c				3		
+m	27	43		=12,16		
+i	2
+c				3		cmd-name
+m	0			=65		
+c		13				
+m	57	13		<		
+c						
+m	58			<		
+c		44		3		
+m	59			<		
+c	41			3		
+i	47
+m	60	31		+66		
+c		45		3		
+m	61			=67		
+c				3		main-with-pop-at-end
+i	50
+i	2
+c				3		cmd-args-boilerplate
+m	62			<		
+i	68
+m	63	46		=69		
+c				3		
+m	28	27		<		
+m	64	47		+70		
+i	71
+c	48					
+m	33			<		
+i	71
+i	50
+i	11
+m	65			<		
+c				3		line-continuation-or-pop-at-end
+i	72
+i	10
+c		49				
+i	50
+i	11
+m	66			<		
+i	73
+m	67			<		
+i	74
+c		50				
+i	50
+i	11
+m	68			<		
+i	73
+m	67			<		
+i	74
+c	51				b	heredocs-body-allow-tabs-no-expansion
+m	69		1=52	<		b
+m	70		1=37	<		b
+c				3		heredocs-preamble
+m	0			=75		
+c	51				b	heredocs-body-allow-tabs
+i	76
+m	71		1=52	<		b
+m	72		1=37	<		b
+c	51				b	heredocs-body-no-expansion
+m	73		1=52	<		b
+m	74	37		<		b
+c	51				b	heredocs-body
+i	76
+m	75		1=52	<		b
+m	76	37		<		b
+c				3		
+m	28	27		<		
+i	2
+c				3		redirection-post
+m	77		1=33;2=53	<		
+m	78			=77		
+m	31			<		
+c				3		control
+m	79	54		<		
+m	80	55		<		
+m	81	56		<		
+m	82	57		=12,16		
+m	83	58		<		
+m	84	59		=12,78		
+m	85	60		<		
+m	86	61		=12,16		
+m	87	62				
+m	88	63				
+m	89	64		=79,80		
+m	90	65				
+m	91	66		=12,16		
+m	92	57		<		
+c				3		arithmetic
+m	93	67		+81		
+c				3		expression
+m	94	68		+82		
+m	95	68		+83		
+m	96	69	1=68			
+m	97	70				
+m	98	30				
+m	99	71				
+m	100	5				
+m	101	72				
+m	102	73				
+m	103	74				
+m	12	26		+84		
+i	74
+i	85
+i	86
+i	87
+c				3		expression-test
+i	71
+m	104		2=31;1=32			
+m	105		2=31;1=32			
+m	106		1=5	+88		
+m	107	5				
+c	41			3		
+i	47
+m	108		1=75	<		
+i	63
+c	29,76			3		
+m	109			<		
+i	89
+c	32			3		
+m	110			=90		
+m	111			<		
+i	71
+c				3		
+m	30	28		=91		
+c				3		cmd-args-common
+m	112			<		
+i	6
+m	113			<		
+i	71
+i	50
+c		41		3		
+i	92
+c				3		
+m	114	77		=93		
+i	71
+c				3		expansion-and-string
+i	74
+i	94
+c				3		pop-at-end
+m	55			<		
+c				3		array
+m	64	28		+95		
+c				3		string
+i	96
+i	97
+i	98
+i	99
+c			1	3		
+m	55			<		
+m	78			+46,12,16		
+c				3		heredocs-body-common-with-expansion
+m	115	78				
+i	85
+i	86
+i	87
+c				3		
+m	116			<		
+i	71
+c				3		for-args
+m	0			=100		
+c	79			3		case-body
+m	92	57		<		
+m	117			+101		
+m	1			+102		
+c				3		case-word
+m	118	80		<		
+i	103
+i	71
+c	81			3		
+m	119	82		<		
+i	62
+c	83			3		
+m	120	84		<		
+m	121			<		
+c	85			3		
+m	122	86		<		
+m	123			<		
+c	87			3		
+m	28	27		<		
+i	62
+c				3		expansion-parameter
+m	124		0=88;1=89;2=90	+104		
+m	125		0=88;1=89;2=91			
+m	126		0=88;1=89;2=92			
+m	127		0=88;1=89;2=91			
+c				3		expansion-arithmetic
+m	128		1=89;2=26	+105		
+c				3		expansion-command
+m	129		1=89;2=26	+106		
+m	130	93		+107		
+c		94		3		
+m	131			<		
+i	71
+c				3		cmd-name-common
+m	132			<		
+i	74
+i	85
+i	86
+i	87
+i	108
+i	109
+i	50
+c				3		
+m	133	95		<		
+c	96			3		
+m	27	24		<		
+i	2
+c				3		end-of-options-common
+i	6
+m	134			<		
+i	71
+i	50
+c				3		
+m	133	30		<		
+m	0			<		
+c				3		expansion
+i	110
+i	85
+i	111
+i	86
+i	87
+i	108
+i	109
+c				3		
+m	114	24		<		
+m	135	97				
+i	62
+c				3		string-quoted-double
+m	136	36		+112		
+c				3		string-quoted-single
+m	137	36		+113		
+c				3		string-ansi-c
+m	138	36		+114		
+c				3		string-locale
+m	139	36		+115		
+c	98			3		
+i	47
+i	61
+m	118	80				
+c			1	3		
+m	12	99		=102		
+c	100		1	3		case-clause-patterns
+m	28	101		=116		
+m	140			=116		
+i	103
+i	117
+c				3		case-end-ahead
+m	141			<		
+c		88				
+m	11	102		=118		
+m	142	71		=118		
+m	0			=118		
+c	103			3		
+m	119	27		<		
+i	62
+c	104			3		
+m	143		1=27	<		
+i	2
+c	105			3		
+m	130	106		<		
+i	119
+c				3		expansion-tilde
+m	144	107,108				
+c				3		expansion-job
+m	145		0=109;1=110;2=111			
+m	146		0=109;1=110;2=112			
+m	147		0=109;1=110;2=113;3=91			
+m	148	109,110				
+c				3		expansion-pattern
+m	149		1=113;2=26	+120		
+m	150	113				
+m	151	114		+121		
+c				3		expansion-brace
+m	30	115		+122		
+c	116					
+i	123
+c	117					
+m	137	38		<		
+c	118					
+m	152	38		<		
+i	124
+m	153	17				
+c	119					
+i	123
+c		120	1	3		case-clause-commands
+m	154	120,121		<		
+i	103
+i	2
+c				3		case-clause-patterns-body
+i	110
+i	108
+i	85
+i	87
+i	86
+i	74
+m	23	5				
+m	12	26		+125		
+c		88,91		3		expansion-parameter-post-first-character
+i	126
+m	155			=127		
+m	156			=128		
+m	157			=129		
+m	158					
+m	159		1=92;2=122	=130		
+m	160		1=92;2=122;3=123			
+i	73
+m	161	92				
+c				3		main-bt
+i	131
+i	5
+i	6
+m	1			+132		
+c				3		
+m	28	27		<		
+m	23	19				
+i	71
+c				3		
+m	162			=133		
+m	163	124		=133		
+m	164			=133		
+m	0			=133		
+c	125			3		
+m	27	126		<		
+m	165	73				
+i	71
+c				3		string-quoted-double-common
+m	136	38		<		
+i	124
+i	85
+i	86
+i	87
+c				3		string-quoted-double-escape-character
+m	166	17				
+m	18	17		+134		
+c				3		
+m	28	27		<		
+i	117
+c		88		3		expansion-parameter-common
+m	27	88,127		<		
+i	74
+i	85
+i	86
+i	87
+i	108
+i	11
+c		88		3		
+m	167		1=92;2=128	=135		
+c		88		3		
+m	168	30		=126		
+c		88		3		
+m	169		1=92;2=129	=136		
+c		88				
+i	126
+i	110
+c				3		funcdef-bt
+m	2		1=1	+137,14,15		
+m	3	2		+12,138,17		
+c				3		cmd-bt
+i	34
+m	12	8		+139		
+i	80:152
+m	13	9		+140		
+m	14		1=10	=12,141		
+m	15		1=11	=12,142		
+m	16		1=12	+143		
+m	1			=12,138,144		
+c				3		expansion-pattern-post-first-char
+m	170		1=130	<		
+m	164	131				
+m	171		1=132;2=133			
+m	172		1=134;2=135			
+m	173		1=136;2=137			
+m	174					
+i	71
+c						
+m	1			<		
+c		88				
+m	175	123		=145		
+m	0			=145		
+c		88		3		
+m	176			=146		
+i	62
+i	126
+c	23			3		funcdef-body-bt
+m	27	24		<		
+m	28	25		<		
+i	119
+c				3		cmd-args-bt
+m	0			=147		
+c				3		
+m	28	25		=12,138		
+i	2
+c	29			3		
+m	177			<		
+i	62
+c	41			3		cmd-test-double-brace-args-bt
+m	56		1=42	<		
+i	63
+c				3		cmd-test-brace-args-bt
+m	0			=148		
+c				3		
+m	27	43		=12,138		
+i	119
+c				3		cmd-name-bt
+m	0			=149		
+c		88		3		expansion-parameter-pattern
+m	178	128		=126		
+i	126
+i	110
+c		88		3		
+m	179	138		=150		
+c	41			3		
+i	151
+m	60	31		+152		
+c	41			3		
+i	151
+m	108		1=75	<		
+i	63
+c	29,76			3		
+m	180			<		
+i	89
+c		88		3		
+i	62
+i	126
+c				3		cmd-args-boilerplate-bt
+m	181			<		
+i	68
+m	63	46		=153		
+c	32			3		
+m	110			=154		
+m	182			<		
+i	71
+c		41		3		
+m	33			<		
+i	92
+c				3		
+m	133	95		<		

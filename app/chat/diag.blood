@@ -1,0 +1,75 @@
+/// "Save diagnostics": a report for whoever looks into a fault, with no names, tokens or messages.
+/// Ported from `src/diag.rs`; what a crash leaves behind is `eb_crash_file` in `native/shell.cpp`.
+namespace eb.diag
+
+pub struct State {
+    /// "<milliseconds> <text>", oldest first (`App.note`).
+    lines: Vec<str> = []
+    started: i64 = 0
+}
+pub enum Msg { None }
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+pub const VERSION: str = "0.1.0"
+
+/// "2026-12-24 05:41:07".
+priv fn stamp(t: eb.Time) -> str { "${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)} ${eb.pad2(t.hour)}:${eb.pad2(t.min)}:${eb.pad2(t.sec)}" }
+/// The computer's own clock: the report is about the program, not about the account's time zone.
+priv fn clock(ms: i64) -> eb.Time needs { eb.Io } { eb.Time.at(ms, eb.native.Sys.utc_offset(ms).to_i64()) }
+/// "+06:00".
+priv fn zone(sec: i64) -> str { "${if sec < 0 { "-" } else { "+" }}${eb.pad2((sec.abs() / 3600).to_u32())}:${eb.pad2((sec.abs() / 60 % 60).to_u32())}" }
+
+/// The version and when this program was built.
+pub fn build() -> str needs { eb.Io } {
+    let at = eb.Time.at(eb.native.Sys.file_time(eb.folder(3)), 0)
+    let t = stamp(at)
+    "$VERSION (Blood, built ${t[0..16]} UTC)"
+}
+fn eb.App.report(a: eb.App) -> str needs { eb.Io } {
+    let b = std.Vec.filled<u8>(512, 0)
+    let n = eb.native.Sys.os_name(mut b)
+    let up = (a.now_ms - a.s.diag.started) / 60000
+    let version = a.prefs.cfg("Version")
+    let o = "EBAChat diagnostics\n"
+    o.push("Saved: ${stamp(clock(a.now_ms))} ${zone(eb.native.Sys.utc_offset(a.now_ms).to_i64())}\n")
+    o.push("Build: ${build()}\n")
+    o.push("System: ${std.text.from_utf8_lossy(b[0..std.num.max(n, 0).to_u64()])} (windows x86_64)\n")
+    o.push("Started: ${stamp(clock(a.s.diag.started))} (up ${up / 60}h ${eb.pad2((up % 60).to_u32())}m)\n")
+    o.push("Server: ${a.net.base} (version ${if version.is_empty() { "unknown version" } else { version }})\n")
+    o.push("Connection: ${if a.conn_error { "unreachable" } else if a.net_error { "connected, a request didn't reach the server" } else { "connected" }}\n")
+    o.push("Language: ${a.lang.code}\n")
+    o.push("Open: ${match a.view { .Channel => "channel ${a.channel_id}", .Threads => "Threads", .Drafts => "Drafts" }}\n")
+    o.push("Error on the bar: ${a.error ?? "none"}\n")
+    o.push("\nRecent problems, newest first:\n")
+    if a.s.diag.lines.is_empty() { o.push("  (none)\n") }
+    let i = a.s.diag.lines.len()
+    while i > 0 {
+        i -= 1
+        o.push(problem(a.s.diag.lines[i], eb.native.Sys.utc_offset(a.now_ms).to_i64()))
+    }
+    let last = eb.read_file("${eb.cache_root()}\\last-panic.txt")
+    if !last.is_empty() { o.push("\nLast panic:\n${std.text.from_utf8_lossy(last)}\n") }
+    o
+}
+/// "[2026-12-24 05:41:07] error: GET /users/me: …" of a kept line; one without a kind of its own is an error.
+priv fn problem(line: str, offset: i64) -> str {
+    let c = line.find(" ") catch { std.NotFound { .. } => { return "" } }
+    let ms: i64 = 0
+    for b in std.bytes.of_str(line[0..c]) { if b >= 48 && b < 58 && ms < 1000000000000000 { ms = ms * 10 + (b - 48).to_i64() } }
+    let text = line[c + 1..line.len()].clone()
+    "[${stamp(eb.Time.at(ms, offset))}] ${if text.starts_with("websocket: ") { text } else { "error: $text" }}\n"
+}
+test "a kept line in the report" {
+    assert problem("1766555267000 GET /users/me: gone", 21600) == "[2025-12-24 11:47:47] error: GET /users/me: gone\n"
+    assert problem("0 websocket: connected again", 0) == "[1970-01-01 00:00:00] websocket: connected again\n"
+    assert zone(-12600) == "-03:30" && zone(21600) == "+06:00"
+}
+
+pub fn eb.App.save_diagnostics(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let t = clock(a.now_ms)
+    let path = "${eb.folder(2)}\\ebachat-diagnostics-${t.year}${eb.pad2(t.month)}${eb.pad2(t.mday)}-${eb.pad2(t.hour)}${eb.pad2(t.min)}${eb.pad2(t.sec)}.txt"
+    if eb.native.Sys.file_write(path, a.report(), 0) != 0 { eb.desktop.reveal(path) } else { a.error = .Some("Save diagnostics: $path") }
+    u.dirty = true
+}

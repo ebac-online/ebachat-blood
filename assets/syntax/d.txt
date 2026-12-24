@@ -1,0 +1,1421 @@
+s	source.d
+s	punctuation.definition.comment.number-sign.d
+s	comment.line.number-sign.d
+s	keyword.declaration.namespace.d
+s	punctuation.definition.comment.d
+s	comment.line.double-slash.d
+s	meta.namespace.d
+s	meta.path.d
+s	entity.name.namespace.d
+s	variable.other.d
+s	keyword.control.import.d
+s	keyword.control.alias.d
+s	storage.type.class.d
+s	keyword.declaration.class.d
+s	storage.type.interface.d
+s	keyword.declaration.interface.d
+s	storage.type.struct.d
+s	keyword.declaration.struct.d
+s	storage.type.union.d
+s	keyword.declaration.union.d
+s	storage.type.enum.d
+s	keyword.declaration.enum.d
+s	keyword.control.conditional.d
+s	keyword.control.loop.d
+s	keyword.other.assert.d
+s	keyword.other.invariant.d
+s	storage.type.d
+s	keyword.declaration.template.d
+s	keyword.control.d
+s	keyword.control.flow.d
+s	keyword.other.with.d
+s	keyword.other.synchronized.d
+s	keyword.control.exception.d
+s	keyword.control.flow.exception.d
+s	punctuation.section.parens.begin.d
+s	punctuation.section.parens.end.d
+s	keyword.declaration.asm.d
+s	storage.modifier.d
+s	entity.name.label.d
+s	punctuation.separator.d
+s	punctuation.terminator.d
+s	invalid.illegal.d
+s	comment.block.d
+s	punctuation.accessor.dot.d
+s	punctuation.separator.import-binding.d
+s	punctuation.separator.sequence.d
+s	keyword.operator.assignment.d
+s	entity.name.type.d
+s	meta.class.d
+s	entity.name.class.d
+s	meta.interface.d
+s	entity.name.interface.d
+s	meta.struct.d
+s	entity.name.struct.d
+s	meta.union.d
+s	entity.name.union.d
+s	meta.enum.d
+s	entity.name.enum.d
+s	punctuation.separator.mapping.d
+s	meta.function.d
+s	entity.name.function.post-blit.d
+s	meta.function.parameters.d
+s	punctuation.section.group.begin.d
+s	variable.language.d
+s	punctuation.section.group.end.d
+s	entity.name.function.constructor.d
+s	entity.name.function.destructor.d
+s	entity.name.template.d
+s	keyword.operator.logical.d
+s	keyword.operator.bitwise.d
+s	keyword.operator.arithmetic.d
+s	keyword.operator.word.d
+s	keyword.other.d
+s	punctuation.section.brackets.begin.d
+s	constant.language.d
+s	variable.parameter.d
+s	storage.type.function.d
+s	keyword.declaration.function.lambda.d
+s	punctuation.separator.mapping.key-value.d
+s	punctuation.section.block.begin.d
+s	variable.other.constant.d
+s	punctuation.separator.case-statement.d
+s	punctuation.definition.annotation.begin.d
+s	keyword.other.external.d
+s	storage.modifier.external.d
+s	keyword.other.alignment.d
+s	keyword.other.deprecated.d
+s	storage.modifier.access-control.d
+s	keyword.other.pragma.d
+s	entity.name.function.operator.d
+s	entity.name.function.d
+s	comment.block.nested.d
+s	constant.other.d
+s	entity.name.constant.d
+s	keyword.operator.slice.d
+s	keyword.operator.concatenation.d
+s	keyword.operator.comparison.d
+s	meta.function-call.d
+s	punctuation.section.generic.begin.d
+s	keyword.operator.pointer.d
+s	keyword.operator.ternary.d
+s	punctuation.section.brackets.end.d
+s	constant.character.escape.d
+s	meta.string.d
+s	string.quoted.single.d
+s	variable.function.d
+s	meta.block.d
+s	punctuation.section.block.end.d
+s	keyword.operator.d
+s	string.other.d
+s	keyword.operator.variadic.d
+s	punctuation.definition.string.begin.d
+s	storage.modifier.string.d
+s	constant.other.delimeter.d
+s	string.unquoted.embedded.d
+s	keyword.d
+s	punctuation.section.braces.begin.d
+s	punctuation.definition.numeric.base.d
+s	invalid.illegal.numeric.d
+s	storage.type.numeric.d
+s	constant.numeric.integer.binary.d
+s	constant.numeric.integer.hexadecimal.d
+s	constant.numeric.integer.decimal.d
+s	keyword.declaration.d
+s	punctuation.separator.decimal.d
+s	constant.numeric.imaginary.decimal.d
+s	constant.numeric.float.decimal.d
+s	constant.numeric.imaginary.hexadecimal.d
+s	constant.numeric.float.hexadecimal.d
+s	constant.numeric.imaginary.binary.d
+s	constant.numeric.float.binary.d
+s	string.quoted.double.d
+s	punctuation.definition.string.end.d
+s	storage.type.string.d
+s	invalid.illegal.unknown-escape.d
+s	string.quoted.double.raw.d
+s	string.quoted.double.raw.backtick.d
+s	punctuation.section.braces.end.d
+r	
+r	^#!
+r	(?m:$)\n?
+r	\bmodule\b
+r	/\*(\*(?!/))?
+r	(///?).*(?m:$)\n?
+r	[\p{L}_][\p{L}0-9_]*(?=\s*(;|(?m:$)))
+r	[\p{L}_][\p{L}0-9_]*
+r	\b(import)(?!\s*\()\b
+r	\b(alias)\b(?=[^;]*\bthis\s*;)
+r	\b(alias)\b
+r	\b(class)\b
+r	\b(interface)\b
+r	\b(struct)\b
+r	\b(union)\b
+r	\b(enum)\b
+r	\bversion\b
+r	\bdebug\b
+r	\b(static)\s+(foreach|foreach_reverse)\b
+r	\b(static)\s+(assert)\b
+r	(?=~?\s*this\s*\()
+r	\b(invariant)\b
+r	\b(unittest)\b
+r	\b(template)\b
+r	\b(mixin)\s+(template)\b
+r	\b(mixin)(?!\s*\()
+r	(?={)
+r	\bif\b
+r	\belse\b
+r	\bwhile\b
+r	\bdo\b
+r	\bfor\b
+r	\b(foreach|foreach_reverse)\b
+r	\b(continue|break)\b
+r	\breturn\b
+r	\bgoto\b
+r	\bwith\b
+r	\bsynchronized\b
+r	\btry\b
+r	\bcatch\b
+r	\bfinally\b
+r	\bthrow\b
+r	\b(scope)\s*(\()\s*(exit|success|failure)\s*(\))
+r	\basm\b
+r	\bswitch\b
+r	\bcase\b
+r	\bdefault\b
+r	(?=@|\b(static|abstract|final|override|synchronized|scope|__gshared|nothrow|pure|ref|return|auto|extern|align|deprecated|pragma|private|protected|public|export|package)\b)
+r	\b(const|immutable|inout|shared)\b(?!\s*\()
+r	\b([\p{L}_][\p{L}0-9_]*)\s*(:)
+r	;
+r	[\}\]\)]
+r	(?=!|~|\+|\-|\*|&|\bcast\b|\bdelete\b|\bnew\b|\bimport\b|\bmixin\b|\bis\b|\b__traits\b|\bfunction\b|\bdelegate\b|[0-9]|\[|\(|(?=`|[rxq]?"|q{)|\b(null|true|false|__FILE__|__FILE_FULL_PATH__|__MODULE__|__LINE__|__FUNCTION__|__PRETTY_FUNCTION__|__DATE__|__EOF__|__TIME__|__TIMESTAMP__|__VENDOR__|__VERSION__|__ctfe)\b|\b(this|super)\b)
+r	(?=([\p{L}_][\p{L}0-9_]*|\]|\))(\s+[\p{L}_][\p{L}0-9_]*)|\b(const|immutable|inout|shared)\b)
+r	(?=\S)
+r	\*/
+r	^\s*(\*)(?!/)
+r	/\+(\+(?!/))?
+r	\.
+r	:
+r	,
+r	=
+r	\b[\p{L}_][\p{L}0-9_]*\b
+r	\b(this)\b
+r	(?=\b(const|immutable|inout|shared)\b)
+r	\b([\p{L}_][\p{L}0-9_]*)\s*(?=\(|=)
+r	\b([\p{L}_][\p{L}0-9_]*)\b
+r	(?=\b(bool|byte|cdouble|cent|cfloat|char|creal|dchar|double|float|idouble|ifloat|int|ireal|long|real|short|ubyte|ucent|uint|ulong|ushort|void|wchar|string|dstring|wstring)\b)
+r	\b([\p{L}_][\p{L}0-9_]*)(?=\s*({|:|=|\(|;|(?m:$)))\b
+r	\(
+r	\b(this)\s*(\()\s*(this)\s*(\))
+r	\b(this)\s*(?=\(|(?m:$))
+r	~\s*this
+r	(?=\()
+r	!
+r	~
+r	(\+\+|--|\+|-)
+r	(\*|&)
+r	\bcast\b
+r	\bdelete\b
+r	\bnew\b
+r	\bimport\b
+r	\bmixin\b
+r	\bassert\b
+r	\bis\b
+r	\btypeof\b
+r	\b__traits\b
+r	\b(function|delegate)\b
+r	(\()\s*(\))
+r	\[
+r	(?=(\b|\.)\d)
+r	(?=')
+r	(?=`|[rxq]?"|q{)
+r	\b(null|true|false|__FILE__|__FILE_FULL_PATH__|__MODULE__|__LINE__|__FUNCTION__|__PRETTY_FUNCTION__|__DATE__|__EOF__|__TIME__|__TIMESTAMP__|__VENDOR__|__VERSION__|__ctfe)\b
+r	\b(this|super)\b
+r	\$
+r	\b(bool|byte|cdouble|cent|cfloat|char|creal|dchar|double|float|idouble|ifloat|int|ireal|long|real|short|ubyte|ucent|uint|ulong|ushort|void|wchar|string|dstring|wstring)\b
+r	\b([\p{L}_][\p{L}0-9_]*)\s*(=>)
+r	(?=\b[\p{L}_][\p{L}0-9_]*\b)
+r	{
+r	(?=\)|}|]|;|:)
+r	(?=\b(else|enum|export|extern|debug|default|delegate|delete|deprecated|do|body|break|case|cast|catch|class|const|continue|abstract|alias|align|asm|assert|auto|final|finally|for|foreach|foreach_reverse|function|goto|if|immutable|import|in|inout|interface|invariant|is|lazy|macro|mixin|module|new|nothrow|out|override|package|pragma|private|protected|public|pure|ref|return|scope|shared|static|struct|switch|synchronized|template|throw|try|typeid|typeof|union|unittest|version|while|with|__gshared|__traits|__vector|__parameters|bool|byte|cdouble|cent|cfloat|char|creal|dchar|double|float|idouble|ifloat|int|ireal|long|real|short|ubyte|ucent|uint|ulong|ushort|void|wchar|string|dstring|wstring|null|true|false|__FILE__|__FILE_FULL_PATH__|__MODULE__|__LINE__|__FUNCTION__|__PRETTY_FUNCTION__|__DATE__|__EOF__|__TIME__|__TIMESTAMP__|__VENDOR__|__VERSION__|__ctfe|this|super)\b)
+r	(?=\b[\p{L}_][\p{L}0-9_]*\b\s*[,=\()])
+r	\b(static|abstract|final|override|synchronized|scope|__gshared|nothrow|pure|ref|return|auto)\b
+r	@(?=\s*(disable|nogc|property|safe|system|trusted)\b)
+r	@
+r	\b(extern)\s*(\()
+r	\b(extern)\b
+r	\b(align)\b
+r	\b(deprecated)\b
+r	\b(private|protected|public|export)\b
+r	\b(package)\b
+r	\b(pragma)\b
+r	\b(opNeg|opCom|opPostInc|opPostDec|opCast|opAdd|opSub|opSub_r|opMul|opDiv|opDiv_r|opMod|opMod_r|opAnd|opOr|opXor|opShl|opShl_r|opShr|opShr_r|opUShr|opUShr_r|opCat|opCat_r|opEquals|opEquals|opCmp|opCmp|opCmp|opCmp|opAddAssign|opSubAssign|opMulAssign|opDivAssign|opModAssign|opAndAssign|opOrAssign|opXorAssign|opShlAssign|opShrAssign|opUShrAssign|opCatAssign|opIndex|opIndexAssign|opCall|opSlice|opSliceAssign|opPos|opAdd_r|opMul_r|opAnd_r|opOr_r|opXor_r)\s*(?=\(|(?m:$))
+r	\b([\p{L}_][\p{L}0-9_]*)\s*(?=\(|(?m:$))
+r	\b(const|immutable|inout|shared)\b
+r	(?=[\p{L}0-9_\.]+\s*\()
+r	\+/
+r	^\s*(\+)(?!/)
+r	\S
+r	(?==)
+r	(?==|\()
+r	\bunittest\b
+r	(?=\b\d)
+r	(?=;)
+r	(?=\b[\p{L}_][\p{L}0-9_]*\s*[;,])
+r	\)
+r	\.\.(?!\.)
+r	\.(?!\.\.)
+r	(\+\+|--)
+r	(&&|\|\|)
+r	(\+|-|/|%|\*|&|\||\^\^|\^|~|<<|>>>|>>)=
+r	(\+|\-|/|%|\^\^)
+r	(<<|>>>|>>|\||\^|&)
+r	(==|!=|\bis\b|!is\b|<=|<|>=|>|\bin\b|!in\b)
+r	\*(?=\s*[\),;\]\*])
+r	\*
+r	\?
+r	(?=\b(function|delegate)\b)
+r	(?=@|\b(static|abstract|final|override|synchronized|scope|__gshared|nothrow|pure|ref|return|auto|extern|align|deprecated|pragma|private|protected|public|export|package)\b)|(?=\b(const|immutable|inout|shared)\b)
+r	=>
+r	(?=\b(in|lazy|out|alias)\b)
+r	\]
+r	(?=\])
+r	\'(?:(\\(['"?\\0abfnrtv]|x\h{2}|[0-7]{1,3}|u\h{4}|U\h{8}|&\w+;))|[^\\'])\'
+r	\'[^']*\'
+r	\b[\p{L}_][\p{L}0-9_]*\b(?=\s*(\(|!(?!=|is\b)))
+r	}
+r	(disable|nogc|property|safe|system|trusted)\b
+r	([\p{L}_][\p{L}0-9_]*)\s*(\()
+r	([\p{L}_][\p{L}0-9_]*)\b
+r	(C\+\+|C|D|Windows|System|Objective-C)
+r	\bauto\b
+r	!(?!=|is\b)
+r	(?=\*\s*([\*\[]|(?m:$)))
+r	(?=\*\s*[\p{L}_][\p{L}0-9_]*\s*[=;\(])
+r	(?=[\p{L}_][\p{L}0-9_]*\s*([;=\(,]|(?m:$)))
+r	(?=\b([\p{L}_][\p{L}0-9_]*)\b)
+r	(?=\b([\p{L}_][\p{L}0-9_]*)\s*(=|,|}|/|(?m:$)))
+r	\b(in|lazy|out|alias)\b
+r	\bin\b
+r	\bout\b
+r	\b(do|body)\b
+r	\bclass\b
+r	(?=\.?\s*[\p{L}_][\p{L}0-9_]*(\s*\.\s*[\p{L}_][\p{L}0-9_]*)*\s*\()
+r	(?=[\),;\]])
+r	(?=\*)
+r	\b(delegate|function)\b
+r	\=\=|:
+r	\.\.\.
+r	(?=[\p{L}_][\p{L}0-9_]*\s*([,=:\)]|\.\.\.))
+r	"
+r	(r)(")
+r	`
+r	(x)(")
+r	(q)(")([\p{L}_][\p{L}0-9_]*)(.*)(?m:$)
+r	(q)("\[)
+r	(q)("\()
+r	(q)("<)
+r	(q)("{)
+r	(q)(")(.)
+r	(q)({)
+r	\.(?!\.)
+r	\b(else|enum|export|extern|debug|default|delegate|delete|deprecated|do|body|break|case|cast|catch|class|const|continue|abstract|alias|align|asm|assert|auto|final|finally|for|foreach|foreach_reverse|function|goto|if|immutable|import|in|inout|interface|invariant|is|lazy|macro|mixin|module|new|nothrow|out|override|package|pragma|private|protected|public|pure|ref|return|scope|shared|static|struct|switch|synchronized|template|throw|try|typeid|typeof|union|unittest|version|while|with|__gshared|__traits|__vector|__parameters)\b
+r	(/|&|\||-|\+|<<|<>|>>|>>>||\*|%|\^|\^\^|~)=
+r	(/|<=|>=|==|!<>=|!<=|!>=|\.\.\.|\.\.|&|&&|\||\|\||-|--|\+|\+\+|<|<<|<>|>|>>|>>>|!|!<>|!<|!>|\?|,|:|\$|\*|%|\^|\^\^|~|@|=>|#)
+r	\{
+r	(?=,)
+r	(0[bB])(_?)(?:[01][01_]*)(L[uU]|[uU]L|[LuU])?
+r	(0[xX])(_?)(?:\h[\h_]*)(L[uU]|[uU]L|[LuU])?
+r	(?:0_*|[1-9][0-9_]*)(L[uU]|[uU]L|[LuU])?
+r	(?=\b[\p{L}_][\p{L}0-9_]*\b)|\.
+r	\b(?:__vector|function|delegate|__parameters)\b
+r	\bsuper\b
+r	\b(?:struct|union|class|interface|enum)\b
+r	(?:0_*|[1-9][0-9_]*)?(?:(\.)(?:\d[\d_]*)?)?(?:[eE][-+]??\d+)?([fFL]?i)
+r	(?x:⏎  (?:0_*|[1-9][0-9_]*)⏎  (?:⏎    (?:⏎      (\.)⏎      (?:⏎        # 1.1, 1.1e1, 1.1e-1, 1.1f, 1.1e1f, 1.1e-1f, 1.1L, 1.1e1L, 1.1e-1L⏎        (?:\d[\d_]*) (?:[eE][-+]??\d+)?⏎        # 1.e1, 1.e-1, 1.e1f, 1.e-1f, 1.e1L, 1.e-1L⏎        | (?:[eE][-+]??\d+)⏎        # 1., 1.f, 1.L # but not `..` or method/attribute access⏎        | (?!\.|\s*[\p{L}_]) )⏎      # 1e1 1e1f 1e1L⏎      | (?:[eE][-+]??\d+)⏎    ) ([fFL])?⏎    # 1f⏎    | ([fF])⏎  )⏎  # .1, .1e1, .1e-1, .1f, .1e1f, .1e-1f, .1L, .1e1L, .1e-1L⏎  | (\.) (?:\d[\d_]*) (?:[eE][-+]??\d+)? ([fFL])?⏎)
+r	(0[xX])(_?)(?:\h[\h_]*)?(?:(\.)(?:\h[\h_]*)?)?(?:[pP][-+]??\d+)?([fFL]?i)
+r	(0[xX])(_?)(?:\h[\h_]*)?(?:(\.)(?:\h[\h_]*)?)?(?:[pP][-+]??\d+)([fFL])?
+r	(0[bB])(_?)(?:[01][01_]*)([fFL]?i)
+r	(0[bB])(_?)(?:[01][01_]*)([fF])
+r	(")([cwd]?)
+r	\\(['"?\\0abfnrtv]|x\h{2}|[0-7]{1,3}|u\h{4}|U\h{8}|&\w+;)
+r	\\.
+r	(`)([cwd]?)
+r	\h\s*\h
+r	(^\3)(")([cwd]?)
+r	(\]")([cwd]?)
+r	(\)")([cwd]?)
+r	(>")([cwd]?)
+r	(}")([cwd]?)
+r	(\3)(?:(")|(.))([cwd]?)
+r	\}
+r	\b[\p{L}_][\p{L}0-9_]*\b(?=\s*!)
+r	(?=})
+r	\b[\p{L}_][\p{L}0-9_]*(?=\s*\()
+r	(?=\))
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1	1		+4		
+i	5
+i	6
+c						prototype
+i	7
+c	2					
+m	2			<		
+c				3		module-in
+m	3	3		+8		
+c				3		statement-list-in
+i	9
+i	10
+i	11
+i	12
+i	13
+i	14
+i	15
+i	16
+i	17
+i	18
+i	19
+i	20
+i	21
+i	22
+i	23
+i	24
+i	25
+i	26
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	33
+i	34
+i	35
+i	36
+i	37
+i	38
+i	39
+c						comment-in
+m	4	4		+40		
+m	5	5	1=4			
+i	41
+c	6			3		
+m	6	7,8				
+m	7	7,9		+42		
+i	43
+c				3		import-in
+m	8	10		+44,45		
+c				3		alias-in
+m	9	11		+46,45		
+m	10	11		+47		
+c				3		class-in
+m	11	12,13		+48,49		
+c				3		interface-in
+m	12	14,15		+50,51		
+c				3		struct-in
+m	13	16,17		+52,53		
+c				3		union-in
+m	14	18,19		+54,55		
+c				3		enum-in
+m	15	20,21		+56,57		
+c				3		conditional-declaration-in
+m	16	22		+58		
+m	17	22		+59		
+c				3		static-foreach-in
+m	18		1=23;2=23	+60,61		
+c				3		static-assert-in
+m	19		1=24;2=24	+43,62		
+c				3		constructions-in
+m	20			+63		
+c				3		invariant-in
+m	21	25		+64		
+c				3		unittest-in
+m	22	22		+65		
+c				3		template-in
+m	23	26,27		+66		
+c				3		mixin-in
+m	24		1=28;2=26,27	+66		
+m	25	28		+67,68		
+c				3		block-statement-in
+m	26			+69		
+c				3		conditional-in
+m	27	22		+70,71		
+m	28	22		+70		
+c				3		loop-in
+m	29	23		+60,71		
+m	30	23		+60		
+m	31	23		+60,72		
+m	32	23		+60,61		
+c				3		flow-statement-in
+m	33	29		+73		
+m	34	29		+74		
+m	35	29		+75		
+c				3		with-in
+m	36	30		+76		
+c				3		synchronized-in
+m	37	31		+77		
+c				3		try-in
+m	38	32		+60		
+m	39	32		+60,78		
+m	40	32		+60		
+c				3		throw-in
+m	41	33		+43,68		
+c				3		scope-in
+m	42		1=29;2=34;3=29;4=35	+60		
+c				3		asm-in
+m	43	36		+79		
+c				3		switch-in
+m	44	29		+80		
+m	45	29		+81,82		
+m	46	29		+83		
+c				3		attribute-specifier-in
+m	47			+84,85		
+m	48	37		+84		
+c				3		statement-label-in
+m	49		1=38;2=39			
+c				3		end-of-line-in
+m	50	40				
+c				3		check-brackets-in
+m	51	41				
+c				3		value-or-declaration-in
+m	52			+86,82		
+m	53			+87,88		
+m	54			+86,89		
+c	42					
+m	55	4		<		
+m	56		1=4			
+c						nested-comment
+m	57	4		+90		
+c				3		
+m	58	7,43		<		
+i	91
+c				3		expect-end-of-line
+i	92
+i	91
+c				3		import-list
+m	59	44		=93,45		
+m	60	45		=44,45		
+m	61	46		=94,45		
+i	43
+c				3		identifier
+m	62	7,9		=95		
+i	91
+c				3		alias-this-after
+m	63	11		=43		
+i	91
+c				3		
+m	64			=96,88		
+m	65		1=47	=97		
+m	54			=96,88		
+c	48			3		meta-class
+m	0			<		
+c				3		class-name
+m	66	49		=98		
+i	91
+c	50			3		meta-interface
+m	0			<		
+c				3		interface-name
+m	66	51		=99		
+i	91
+c	52			3		meta-struct
+m	0			<		
+c				3		struct-name
+m	66	53		=100		
+m	26			=101		
+i	91
+c	54			3		meta-union
+m	0			<		
+c				3		union-name
+m	66	55		=102		
+m	26			=101		
+i	91
+c	56			3		meta-enum
+m	0			<		
+c				3		enum-after-kw
+m	67			+88		
+m	64			+88		
+m	68	57		=103		
+m	59	58		=104,88		
+m	26			=105		
+m	54			+88		
+c				3		version-condition
+m	69	34		=106		
+m	61	46		=107		
+i	91
+c				3		debug-condition
+m	69	34		=108		
+m	61	46		=107		
+m	54			=70		
+c				3		optional-block-statement
+m	26			=69		
+m	54			<		
+c				3		foreach-arguments
+m	69	34		=109,110		
+i	91
+c				3		assert-arguments
+m	69	34		=111,82		
+i	91
+c				3		construction
+m	70		1=59,60;2=61,62;3=61,63;4=61,64	=112		
+m	71		1=59,65	=113		
+m	72	59,66		=114		
+i	91
+c				3		
+m	73			=115,62		
+m	26			=115		
+i	91
+c				3		
+m	26			=69		
+i	116
+i	91
+c				3		template
+m	66	67		=117		
+i	91
+c				3		mixin-after
+m	66	9		=43		
+i	43
+c				3		value
+i	116
+m	74	68		=68		
+m	75	69		=68		
+m	76	70		=68		
+m	77	69		=68		
+m	78	71		=118		
+m	79	71		=68		
+m	80	71		=119		
+m	81	10		=120		
+m	82	28		=121		
+m	83	24		=122,62		
+m	84	72		=123		
+m	85	72		=124		
+m	86	72		=125		
+m	87	59,72		=126		
+m	88	61	1=34;2=35	=122,127		
+m	69	62		=128		
+m	26			=122,69		
+m	89	73		=129,130		
+m	64			=122,88		
+m	90			=122,131		
+m	91			=122,132		
+m	92			=122,133		
+m	93	74		=122		
+m	94	63		=122		
+m	95	63		=122		
+m	96	26		=122		
+m	97		1=75;2=76,77	=134,68		
+m	58	7,43		=122,135		
+m	49		1=9;2=78	=68		
+m	98			=122,135		
+i	91
+c				3		block-statement
+m	99	79		=136		
+i	91
+c				3		optional-block-statement-or-label
+m	59	39		<		
+i	60
+c				3		condition
+m	69	34		=137,68		
+i	91
+c				3		for-arguments
+m	69	34		=138		
+i	91
+c				3		
+m	62	80		=43		
+i	43
+c				3		
+i	92
+m	54			=43,68		
+c				3		
+m	46	29		=43		
+m	45	29		=139		
+m	62	80		=43		
+i	91
+c				3		
+m	69	34		=140,68		
+i	91
+c				3		
+m	69	34		=141,68		
+m	54			=60		
+c				3		catch-arguments
+m	69	34		=142,88		
+i	91
+c				3		
+i	116
+m	99	79		=143		
+i	91
+c				3		
+m	69	34		=144,68		
+c				3		case-after
+m	59	81		=145		
+i	91
+c				3		value-list
+m	100			<		
+m	54			=146,68		
+c				3		
+m	59	81		<		
+i	91
+c				3		attribute-specifier-after
+m	59	39		<		
+i	92
+m	26			=69		
+m	47			+85		
+m	48	37				
+m	101			<		
+m	20			=63		
+m	102			=87		
+m	54			=87,88		
+i	91
+c				3		attribute
+m	103	37		<		
+m	104	37		=147		
+m	105	82		=147		
+m	106		1=83;2=34	=148		
+m	107	84		<		
+m	108	85		=149		
+m	109	86		=150		
+m	110	87		<		
+m	111	87		=151		
+m	112	88		=152		
+i	91
+c				3		maybe-end-of-line
+i	92
+m	54			<		
+c				3		function-or-variable-after-type
+m	113	59	1=89	=153		
+m	114	59	1=90	=153		
+m	54			=154		
+c				3		type
+m	115	37		=155		
+m	54			=156		
+c				3		first-value
+m	85	72		=157		
+m	96	26		=158		
+m	116			=82		
+m	98	9		=158,135		
+m	54			=82		
+c	91					
+m	117	4		<		
+m	118		1=4			
+i	41
+c				3		not-whitespace-illegal-pop
+m	119	41		<		
+c				3		end-of-line
+m	50	40		<		
+c				3		import-binding-list
+m	60	45		=93,45		
+m	61	46		=159,45		
+i	43
+c				3		import-list-after-assignment
+m	60	45		=44,45		
+i	43
+c				3		
+m	58	7,43		=45		
+m	54			<		
+c				3		alias-old
+m	66	47		=160		
+i	91
+c				3		alias-new
+m	73			+161		
+m	120			=162		
+i	91
+c				3		
+m	73			=163,161		
+m	54			=163		
+c				3		
+m	73			=164,161		
+m	54			=164		
+c				3		
+m	73			=101,161		
+m	54			=101		
+c				3		optional-template-body-block
+m	26			=69		
+m	27	22		=69,71		
+i	43
+c				3		
+m	73			=101,161		
+m	54			=101		
+c				3		enum-after
+m	26			=104		
+m	59	58		=104,88		
+m	121			=165		
+m	66	57				
+i	43
+c				3		enum-body
+m	99	79		=166		
+i	43
+c				3		anonymous-enum-body
+m	99	79		=167		
+i	91
+c				3		
+m	122	22		=168		
+m	83	24		=168		
+m	66	92		=168		
+m	123			=168,169		
+i	170
+c				3		conditional-declaration-assignment
+m	62	93		=43		
+m	123			=43,169		
+i	91
+c				3		
+m	66	92		=168		
+m	123			=168,169		
+i	170
+c				3		foreach-arguments-end
+m	50	45		=171,68		
+i	91
+c				3		foreach-parameter-list
+m	124			<		
+m	125			=172		
+i	173
+m	54			=172,88		
+c				3		assert-arguments-after
+m	126	35		<		
+i	91
+c	59			3		function-definition-after-arguments
+i	174
+m	61	46		=134,43,68		
+m	27	22		=134,175,71		
+m	54			=134,175		
+c	61			3		constructor-argument-list
+m	69	62		=176		
+i	91
+c				3		destructor-arguments
+m	69	61,62		=177		
+i	91
+c				3		invariant-block
+m	99	79		=178		
+i	43
+c				3		attribute-in
+m	47			+85		
+c				3		template-definition-begin
+m	73			=101,161		
+i	91
+c				3		
+m	69	34		=179,88		
+i	91
+c				3		
+m	69	34		=180,82		
+m	54			=181		
+c				3		
+m	69	34		=182,68		
+i	91
+c				3		
+m	69	34		=182,82		
+i	91
+c				3		value-after
+m	127	94		=68		
+m	128	7,43		=122,135		
+m	69	34		=183,82		
+m	89	73		=129,82		
+m	129	70		=122		
+m	130	68		=68		
+m	131	46		=68		
+m	132	70		=68		
+m	75	95		=68		
+m	133	69		=68		
+m	134	96		=68		
+m	61	46		=68		
+m	74	97,98		=184		
+m	135	99		=185		
+m	136	70		=185		
+m	137	100		=186,68		
+m	138			=122,187		
+m	54			<		
+c				3		
+m	69	34		=122,188,88		
+i	91
+c				3		
+m	69	34		=182,189		
+c				3		
+m	69	34		=190		
+c	59			3		
+m	73			=122,153		
+m	54			=122,153,134,88		
+c				3		value-group-after-parens
+m	139			=191		
+m	26			=122,134,69		
+m	140	59,76,77		=134,68		
+m	54			=122		
+c				3		
+m	141			=127,192,193		
+m	54			=194,68		
+c				3		value-bracket-after
+m	142	101		=122		
+i	91
+c				3		value-array-list
+m	143			<		
+m	54			=195,68		
+c				3		number
+i	196
+i	91
+c				3	b	character
+m	144	103,104	1=102	<		b
+m	145	41		<		
+i	91
+c				3		string
+i	197
+i	91
+c	59			3		meta-function
+m	0			<		
+c				3		value-identifier
+m	146	97,7,105		<		
+m	62	7,9		=198		
+i	91
+c	106			3		
+m	147	107		<		
+i	6
+c				3		condition-after
+m	126	35		<		
+i	91
+c				3		
+m	126	35		<		
+i	6
+c				3		
+i	92
+m	54			=43,68		
+c				3		with-after
+m	126	35		=60		
+i	91
+c				3		synchronized-after
+m	126	35		=60		
+i	91
+c				3		catch-arguments-after
+m	62	75		=199		
+m	126	35		<		
+i	91
+c				3		
+m	147	107		<		
+i	200
+c				3		switch-after
+m	126	35		=60		
+i	91
+c				3		
+m	127	108		=201		
+m	54			<		
+c				3		value-list-after
+m	100			<		
+m	60	45		=82		
+i	91
+c				3		at-attribute
+m	148	37		<		
+m	69	34		=202,82		
+m	149	97	1=7,26;2=34	=203,202,82		
+m	150	7,26		<		
+c				3		extern-attribute
+m	151	109		=204		
+m	54			=204,45		
+c				3		
+m	69	34		=205,68		
+m	54			<		
+c				3		
+m	69	34		=206,68		
+m	54			<		
+c				3		
+m	69	34		=207,45		
+m	54			<		
+c				3		
+m	69	34		=208		
+i	91
+c				3		function-definition-begin
+m	73			=209,161		
+i	91
+c				3		variable-definition-begin
+m	62	9		=210		
+i	91
+c				3		
+m	69	62		=187,211,88		
+m	54			=88		
+c				3		basic-type
+i	116
+m	85	72		=212		
+m	152	72		<		
+m	98			=187,213		
+m	54			<		
+c				3		
+m	69	34		=214,189		
+c				3		first-value-after
+m	58	7,43		+135		
+m	153	97,108		=215		
+m	89	73		=216,82		
+m	60	45		=82		
+m	154			=87,187		
+m	155			=87,187		
+m	138	72		=146,68		
+m	156			=87		
+m	54			=146,122		
+c				3		import-binding-list-after-assignment
+m	60	45		=93,45		
+i	43
+c				3		
+m	60	45		=96		
+i	43
+c				3		function-argument-definition-list
+m	69	62		=217		
+i	91
+c				3		alias-new-assign
+m	61	46		=218,68		
+i	91
+c				3		class-after
+i	92
+m	59	58		=101,219		
+m	54			=101		
+c				3		interface-after
+m	59	58		=101,219		
+m	26			=101		
+i	43
+c				3		enum-assignment
+m	61	46		=220,68		
+m	73			+161		
+i	91
+c				3		
+m	147	107		<		
+m	157			+221		
+i	170
+c				3		
+m	147	107		<		
+i	116
+m	158			+221		
+m	54			+221,88		
+c				3		conditional-declaration-after-parens
+m	126	35		=70		
+i	91
+c				3		integer
+i	222
+i	91
+c				3		not-whitespace-illegal
+m	119	41				
+c				3		foreach-arguments-after
+m	126	35		<		
+i	91
+c				3		foreach-parameter-after-type
+m	66	75		=223		
+i	91
+c				3		parameter-attribute-in
+m	47			+224,85		
+m	159	37		+224		
+m	48	37		+224		
+c				3		function-attribute-in
+i	116
+m	115	37				
+c				3		function-definition-after-condition
+m	160	22		=225		
+m	161	22		+226		
+m	162	72		=69		
+m	26			=69		
+i	43
+c	61			3		
+m	126	64		=209		
+m	141			=209,227,217		
+m	54			=228,68		
+c	61			3		
+m	126	64		=112		
+i	91
+c				3		
+m	147	107		<		
+i	6
+c				3		cast-after
+m	126	35		=68		
+i	91
+c				3		new-after-parens
+m	126	35		=181		
+i	91
+c				3		new-after
+m	163	48,12,13		=48,229		
+m	164			=230,231		
+m	54			=230,88		
+c				3		value-parens-after
+m	126	35		=122		
+i	91
+c	97			3		value-call-parens-after
+i	182
+c				3		
+m	69	34		=183,82		
+m	54			=122,203,232		
+c				3		value-maybe-pointer-after
+m	165			<		
+m	166			=187		
+m	54			=68		
+c				3		value-condition-after
+m	59	100		=68		
+i	91
+c				3		basic-type2
+m	136	99				
+m	89	73		+233,82		
+m	167	72		=187,234		
+m	153	97,108		=235		
+m	128	26		=236		
+m	54			<		
+c				3		is-after-type
+m	66	75				
+m	126	35		<		
+m	168	96		=237,238		
+c				3		typeof-value
+m	34	72		<		
+i	68
+c				3		
+m	62	105		=239		
+c	59			3		value-group-after-lambda
+i	174
+m	26			=122,134,69		
+m	140	59,76,77		=134,68		
+i	91
+c				3		function-argument
+m	62	75		=240		
+m	60	45		+88		
+m	126	64		<		
+i	91
+c				3		function-argument-or-type
+i	173
+m	169	110		<		
+m	170			<		
+i	88
+c				3		value-group-after
+m	87	72		=194,187,234		
+m	126	64		=127		
+m	66	75		=194		
+m	60	45		=127,192,193		
+m	169	110				
+i	91
+c				3		value-array-list-after
+m	59	78		=241,68		
+i	241
+c				3		number-opt
+i	242
+i	222
+c				3		string-opt
+m	171	111		=243		
+m	172		1=112;2=111	=244		
+m	173	111		=245		
+m	174		1=112;2=111	=246		
+m	175		1=112;2=111;3=113;4=41	=247		
+m	176		1=112;2=111	=248		
+m	177		1=112;2=111	=249		
+m	178		1=112;2=111	=250		
+m	179		1=112;2=111	=251		
+m	180		1=112;2=111;3=113	=252		
+m	181	114	1=112;2=111	=253		
+c				3		
+m	182	7,43		=135		
+m	54			<		
+c				3		
+m	126	35		<		
+i	91
+c				3		tokens-in
+m	183	115				
+m	96	26				
+m	93	74				
+m	94	63				
+i	254
+i	255
+i	256
+m	7					
+m	184	46				
+m	185	108				
+m	50	40				
+m	58	43				
+m	69	34		+257		
+m	89	73		+258		
+m	186	116		+259		
+i	170
+c				3		
+m	45	29		=81,68		
+i	91
+c				3		uda-after
+m	126	35		<		
+i	91
+c	97			3		meta-function-call
+m	0			<		
+c				3		extern-attribute-after
+m	60	45		=148		
+m	126	35		<		
+i	91
+c				3		align-attribute-after
+m	126	35		<		
+c				3		deprecated-attribute-after
+m	126	35		<		
+c				3		attribute-parens-after
+m	126	35		<		
+i	91
+c				3		pragma-attribute
+m	66	105		=260		
+i	91
+c				3		function-definition-after-first-argument-list
+m	73			=261,161		
+m	54			=112		
+c				3		
+m	187			=262		
+m	61	46		=262,68		
+i	43
+c				3		type-storage-modifier-end
+m	126	64		<		
+i	91
+c				3		
+m	69	34		=187,263,189		
+c				3		type-identifier-ref
+m	58	7,43		=264		
+m	54			=264		
+c				3		first-value-parens-after
+m	126	35		=158		
+i	91
+c				3		
+m	69	34		=265,82		
+m	54			=158,203,232		
+c				3		first-value-bracket-after
+m	142	101		=158		
+i	91
+c	61			3		function-argument-definition-list-content
+m	126	64		<		
+m	54			=227,192,193		
+c				3		alias-new-after-type
+m	60	45		=266		
+i	43
+c				3		base-class-list
+m	0			=267,156		
+c				3		enum-assignment-after
+m	60	45		=268		
+i	43
+c				3		enum-member
+m	66	93		=269		
+i	91
+c				3		integer-opt
+m	188	120	1=117;2=118;3=119	<		
+m	189	121	1=117;2=118;3=119	<		
+m	190	122	1=119	<		
+c				3		
+m	60	45		=110		
+m	124			<		
+i	91
+c				3		parameter-attribute-after
+m	47			=224,85		
+m	159	37		=224		
+m	48	37		=224		
+m	54			<		
+c				3		
+m	73			=175,62		
+m	26			=175,69		
+i	91
+c				3		function-out-contract
+m	69	34		=270		
+m	26			=69		
+i	91
+c	61			3		meta-function-parameters
+m	0			<		
+c	61			3		constructor-argument-list-after-value
+m	60	45		=228,68		
+m	126	64		=209		
+m	54			=209,227,192		
+c				3		new-class
+m	69	34		=271,82		
+m	26			=101		
+m	54			=101,219		
+c	97			3		new-after-named
+m	69	34		=183,82		
+m	54			=122		
+c				3		new-type-identifier-ref
+m	58	7,43		=272		
+m	54			=272		
+c				3		value-template-single
+m	96	26		<		
+m	90			=131		
+m	91			=132		
+m	92			=133		
+m	93	74		<		
+m	94	63		<		
+m	191			=273		
+i	91
+c				3		basic-type2-after-brackets
+m	142	101		<		
+i	91
+c				3		function-type
+m	73			=274,275		
+i	91
+c				3		
+m	69	34		=187,276,82		
+m	54			=187,203,232		
+c				3		
+m	66	26		=187		
+c				3		is-after
+m	60	45		=217		
+m	126	35		<		
+i	91
+c				3		type-specialization
+m	192	72		=277		
+m	34	29		=278		
+m	193	63		=279		
+m	194	26,123		=280		
+m	54			=88		
+i	91
+c				3		
+m	60	45		=182,82		
+c				3		
+m	169	110				
+m	60	45		=192,193		
+m	61	46		+68		
+m	59	96		+68		
+m	126	64		<		
+i	91
+c				3		value-array-list-after-value
+m	143			<		
+m	60	45		=130		
+i	91
+c				3		floating-point-opt
+m	195	125	1=124;2=119	<		
+m	196	126	1=124;2=119;3=119;4=124;5=119	<		
+m	197	127	1=117;2=118;3=124;4=119	<		
+m	198	128	1=117;2=118;3=124;4=119	<		
+m	199	129	1=117;2=118;3=119	<		
+m	200	130	1=117;2=118;3=119	<		
+c	103,131					
+m	201		1=132;2=133	<		
+m	202	102				
+m	203	134				
+c	103,135					
+m	201		1=132;2=133	<		
+c	103,136					
+m	204		1=132;2=133	<		
+c	103,135					
+m	201		1=132;2=133	<		
+m	205	102				
+m	119	134				
+c	103,135				b	
+m	206		1=113;2=132;3=133	<		b
+c	103,135					
+m	207		1=132;2=133	<		
+c	103,135					
+m	208		1=132;2=133	<		
+c	103,135					
+m	209		1=132;2=133	<		
+c	103,135					
+m	210		1=132;2=133	<		
+c	103,135				b	
+m	211		1=113;2=132;3=41;4=133	<		b
+c	103			3		
+m	147	114,132		<		
+i	200
+c				3		character-in
+m	91			+132		
+c				3		string-in
+m	92			+133		
+c				3		number-in
+m	90			+131		
+c				3		
+m	126	35		<		
+i	200
+c				3		
+m	142	101		<		
+i	200
+c				3		
+m	212	137		<		
+i	200
+c				3		
+m	126	35		<		
+m	60	45		=281,82		
+i	91
+c				3		function-definition-before-after-arguments
+m	0			=112		
+c				3		variable-definition-after
+m	60	45		=154		
+i	43
+c				3		basic-type2-after-parens
+m	126	35		<		
+i	91
+c				3		type-identifier
+m	213	97,7,105		<		
+m	62	7,26		=282		
+i	91
+c	97			3		first-value-call-after
+i	214
+c				3		
+m	62	47		=97		
+i	91
+c				3		base-class-list-after
+m	60	45		=219		
+m	26			<		
+i	91
+c				3		
+m	66	57		=165		
+i	91
+c				3		
+m	61	46		=283,68		
+m	60	45		<		
+m	214			<		
+i	91
+c				3		
+m	7	75		=284		
+m	50	45		=285,82		
+i	91
+c				3		new-anonymous-after-args
+m	126	35		=286		
+i	91
+c				3		new-type-identifier
+m	215	97,7,105		<		
+m	62	7,26		=287		
+i	91
+c				3		identifier-ref
+m	58	7,43		=45		
+m	54			=45		
+c				3		function-type-after
+i	174
+m	54			<		
+c				3		function-type-argument-definition-list
+m	69	62		=288		
+i	91
+c	97			3		basic-type2-after-call
+i	263
+c				3		
+m	216			<		
+i	238
+c				3		
+m	216			<		
+i	238
+c				3		
+m	216			<		
+i	238
+c				3		
+m	216			<		
+i	238
+c				3		pragma-attribute-after
+m	126	35		<		
+i	91
+c				3		
+m	58	7,43		=264		
+m	54			<		
+c				3		enum-member-after
+m	60	45		<		
+m	214			<		
+i	91
+c				3		
+m	50	45		=285,82		
+m	54			=69,285		
+c				3		function-out-contract-after
+m	126	35		<		
+i	91
+c				3		
+m	26			=101		
+m	54			=101,219		
+c				3		
+m	58	7,43		=272		
+m	54			<		
+c				3		
+m	126	64		<		
+m	54			=289,290		
+c				3		function-type-argument
+m	62	75		=291		
+m	60	45		+290		
+m	126	64		<		
+i	91
+c				3		function-type-argument-type
+i	173
+m	169	110		<		
+i	88
+c				3		
+m	169	110				
+m	60	45		=289,290		
+m	61	46		+68		
+m	59	96		+68		
+m	126	64		<		
+i	91

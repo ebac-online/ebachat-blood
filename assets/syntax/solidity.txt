@@ -1,0 +1,512 @@
+s	source.solidity
+s	punctuation.definition.comment.begin
+s	punctuation.definition.comment
+s	comment.block.documentation
+s	punctuation.definition.comment.end
+s	comment.block
+s	comment.line.double-slash
+s	keyword
+s	entity.name.class
+s	entity.name.function
+s	keyword.sol
+s	keyword.other.sol
+s	scope
+s	punctuation.section.block.begin.sol
+s	support.type
+s	constant.numeric.integer.sol
+s	string.quoted
+s	punctuation.section.block.end
+s	storage.type
+s	entity.name.function.sol
+s	storage.type.function
+s	constant.language
+s	keyword.operator.arithmetic
+s	punctuation.section.block.end.sol
+s	storage.modifier
+s	keyword.operator.assignment
+s	punctuation.definition.start.sol
+s	constant.numeric
+s	variable.parameter.function
+s	source
+s	punctuation.definition.end.sol
+s	support.function
+s	punctuation.section.block.begin.expr
+s	keyword.control
+s	keyword.operator.logical
+s	variable.parameter
+s	punctuation.section.block.end.expr
+s	keyword.sol.reserved
+s	constant.character
+r	
+r	(?=\S)
+r	/\*\*(?!/)
+r	/\*
+r	//
+r	\*/
+r	\n
+r	(\bimport\b)
+r	\b((?:(?:abstract\s+)?contract)|(?:interface|library))\s+((?:[A-Za-z_]\w*))\s+(is)\b
+r	\b((?:(?:abstract\s+)?contract)|(?:interface|library))\s+((?:[A-Za-z_]\w*))\b
+r	\b(struct)\s+((?:[A-Za-z_]\w*))
+r	\b(struct)\s*
+r	(\bpragma\b)\s+(\bsolidity\b)
+r	(\bpragma\b)\s+(\bexperimental\b)
+r	\bas\b
+r	\bfrom\b
+r	\;
+r	.*?
+r	\{
+r	(?:[A-Za-z_]\w*)
+r	\,
+r	\S+
+r	([\^><]\=?)(\d+)(\.\d+(\.\d+)?)?
+r	\"
+r	\'
+r	\}
+r	\S
+r	\busing\b
+r	(event)\s+((?:[A-Za-z_]\w*))
+r	\b(constructor|receive|fallback)\b
+r	\b(function)\s+((?:[A-Za-z_]\w*))
+r	\b(function)\s*
+r	\b(modifier)\s+((?:[A-Za-z_]\w*))
+r	\b(enum)\s+((?:[A-Za-z_]\w*))
+r	\b(for)\s+((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))
+r	\b(for)\s+((?:\+|\+\+|\-|\-\-|\*|\*\*|\/|\^|\%))
+r	\b(for)\s+(\w+)
+r	\(
+r	,
+r	\)
+r	\b(var\s+)?((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))(?:\[\])?\s+((?:(?:private|public|internal|external|constant|immutable|memory|storage)\s+)*)((?:[A-Za-z_]\w*))
+r	\b(var\s+)?\s+((?:(?:private|public|internal|external|constant|immutable|memory|storage)\s+)+)((?:[A-Za-z_]\w*))
+r	\b(var\s+)?((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))(?:\[\])?\s+((?:[A-Za-z_]\w*))
+r	\b(var\s+)?((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))\b
+r	\b(var)\s+((?:[A-Za-z_]\w*))\b
+r	\b((?:[A-Za-z_]\w*))\s*(\-?\+?\*?\/?\=)
+r	\b(?:public|private|internal|external|pure|view|payable|virtual)\b
+r	\b(override\b)(?:\((?:(?:[A-Za-z_]\w*)(?:,\s*)?)+\))?
+r	\breturns\b
+r	\b(?:[A-Za-z_]\w*)\b
+r	\b(?:((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))|((?:[A-Za-z_][\w\.]*)))(?:\[(\d*)\])?\s+((?:indexed|memory|storage|calldata|payable))(\s+(?:[A-Za-z_]\w*)\b)?
+r	\b(?:((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))|((?:[A-Za-z_][\w\.]*)))(?:\[(\d*)\])?\s+((?:[A-Za-z_]\w*))
+r	\b(?:((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))|((?:[A-Za-z_][\w\.]*)))(?:\[(\d*)\])?\b
+r	(\b(?:[A-Za-z_]\w*))\s+((?:indexed|memory|storage|calldata|payable)\s+)?((?:[A-Za-z_]\w*))
+r	\=
+r	\bmapping\b
+r	((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))\s*(\()
+r	(\b(?:blockhash|gasleft|abi\.decode|abi\.encode|abi\.encodePacked|abi\.encodeWithSelector|abi\.encodeWithSignature)\b)\s*\(
+r	(\b(revert|require|assert)\b)\s*(\()
+r	(super)\.((?:[A-Za-z_]\w*))\s*(\()
+r	((?:[A-Za-z_]\w*))\.((?:[A-Za-z_]\w*))\s*(\()
+r	((?:[A-Za-z_]\w*))\s*(\()
+r	\[
+r	\b((?:[+-]?\.?\d[\d_e]*(?:\.[\de]+)?)?)\s+((?:wei|finney|szabo|ether)|(?:seconds|minutes|hours|days|weeks|years))\b
+r	(?:\+|\+\+|\-|\-\-|\*|\*\*|\/|\^|\%)
+r	\b(new|this|selfdestruct|delegatecall|selector)\b
+r	\.
+r	(?:\>(?:\=)?|\<(?:\=)?|\=\=|\!\=)
+r	(?:\!|\&\&|\|\|)
+r	(?:\:|\?)
+r	(?:((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))|((?:[A-Za-z_][\w\.]*)))(?:\[\])?\s*((?:(?:private|public|internal|external|constant|immutable|memory|storage))+\s*)?((?:[A-Za-z_]\w*))?
+r	((?:[A-Za-z_]\w*))(?:\[\])?\s*((?:(?:private|public|internal|external|constant|immutable|memory|storage))+\s*)?((?:[A-Za-z_]\w*))?
+r	\=\>
+r	\]
+r	\b(now|delete|addmod|mulmod|sha256|keccak256|ripemd160|ecrecover)\b
+r	\b(revert|require|assert)\b
+r	\b(true|false|null)\b
+r	\b(alias|apply|auto|copyof|define|immutable|implements|macro|mutable|partial|promise|reference|sealed|sizeof|supports|typedef|unchecked)\b
+r	\.(\b(length|timestamp)\b)
+r	\b(?:block\.coinbase|block\.difficulty|block\.gaslimit|block\.number|block\.timestamp|msg\.data|msg\.sender|msg\.sig|msg\.value|msg\.gas|tx\.gasprice|tx\.origin)\b
+r	(?:[+-]?(0[Xx])[0-9a-fA-F_]*)
+r	(?:[+-]?\.?\d[\d_e]*(?:\.[\de]+)?)?
+r	\b_;
+r	\bcontinue|break\b
+r	(?:((?:address\s*payable|address|string|bytes?\d*|int\d*|uint\d*|bool|u?fixed\d+x\d+))|((?:[A-Za-z_][\w\.]*)))
+r	\breturn\b
+r	\bdelete\b
+r	(emit)
+r	\b(assembly)\s*
+r	\bif\b
+r	\bwhile\b
+r	\bdo\b
+r	\bfor\b
+r	\btry\b
+r	\bcatch\b
+r	\b(else)\s+(if)\b
+r	\b(else)\b
+r	[^\)]
+r	\bError\b
+r	;
+r	\:\=
+r	self
+r	[\(\)\,\.]
+r	\b(let|for|case|switch|default)\b
+r	\b(stop|add|mul|sub|div|sdiv|mod|smod|addmod|mulmod|exp|signextend|lt|gt|slt|sgt|eq|iszero|and|or|xor|not|byte|sha3|address|balance|origin|caller|callvalue|calldataload|calldatasize|calldatacopy|codesize|codecopy|gasprice|extcodesize|extcodecopy|blockhash|coinbase|timestamp|number|difficulty|gaslimit|pop|mload|mstore|mstore8|sload|sstore|jump|jumpi|pc|msize|gas|jumpdest|push1|push2|push32|dup1|dup2|dup16|swap1|swap2|swap16|log0|log1|log4|create|call|callcode|return|revert|suicide|staticcall|delegatecall|returndatacopy|returndatasize)\b
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+m	1			+4		
+c						prototype
+i	5
+c				3		program
+i	6
+c						comments
+m	2	1		+7		
+m	3	1		+8		
+m	4	2		+9		
+c				3		statement
+i	10
+i	11
+i	12
+i	13
+c	3					
+m	5	4		<		
+c	5					
+m	5	4		<		
+c	6					
+m	6			<		
+c				3		pragma
+i	14
+i	15
+c				3		import
+m	7	7		+16		
+c				3		contract
+m	8		1=7;2=8;3=7	+17		
+m	9		1=7;2=8	+18		
+c				3		struct
+m	10		1=7;2=9	+19		
+m	11		1=7	+19		
+c				3		version_pragma
+m	12		1=10;2=10	+20		
+i	20
+c				3		experimental_pragma
+m	13		1=11;2=11			
+c				3		import-declaration
+m	14	7				
+m	15	7				
+m	16			<		
+i	21
+m	17	12				
+i	22
+c				3		contract-parents
+m	18	13		=23		
+m	19	14				
+m	20	12				
+m	21	14				
+c				3		contract-body
+m	18	13		=23		
+i	22
+c				3		struct-body
+m	18	13		=24		
+i	22
+c				3		version_specification
+m	22		1=10;2=15;3=15			
+m	16			<		
+i	22
+c				3		string
+m	23	16		+25		
+m	24	16		+26		
+c				3		else-pop
+m	1			<		
+c				3		contract-body-contents
+m	25	17		<		
+i	27
+i	28
+i	29
+i	30
+i	31
+i	32
+i	13
+i	33
+c				3		struct-body-contents
+i	29
+m	25	17		<		
+c						string-contents-double-quote
+m	23	16		<		
+m	26	16				
+i	34
+c						string-contents-single-quote
+m	24	16		<		
+m	26	16				
+i	34
+c				3		using
+m	27	7		+35		
+c				3		event
+m	28		1=18	+36		
+c				3		variables
+i	37
+i	38
+i	39
+c				3		constructor
+m	29	19		+40,41,36		
+c				3		function
+m	30		1=20;2=9	+40,42,41,36		
+m	31		1=20	+40,42,41,36		
+c				3		modifier
+m	32		1=20;2=9	+40,42,41,43		
+c				3		enum
+m	33		1=7;2=9	+44		
+m	11		1=7	+44		
+c				3		eol-pop
+m	6			<		
+c				3		
+m	16			<		
+m	34		1=7;2=21			
+m	35		1=7;2=22			
+m	36		1=7			
+m	19					
+i	22
+c				3		function-arguments
+m	37	13		+45		
+m	38			+46		
+m	39	23		<		
+c				3		variable-declaration-with-assignment
+i	38
+i	47
+c				3		variable-declaration
+i	48
+m	40		1=7;2=21;3=24;4=12			
+m	41		1=7;2=24;3=12			
+m	42		1=7;2=21;3=12			
+m	43		1=7;2=21			
+m	44		1=7;2=12			
+c				3		variable-assignment
+m	45		1=12;2=25	+49		
+m	37	26		+50		
+c				3		curly-brackets-body
+i	51
+i	22
+c				3		function-modifiers
+m	46	24				
+m	47		1=24			
+m	48	7		+52		
+i	53
+m	49					
+i	22
+c				3		function-returns-declaration
+i	54
+i	22
+c				3		function-arguments-try
+i	36
+i	22
+c				3		enum-body
+m	18	13		=55		
+i	22
+c				3		function-argument
+i	31
+i	48
+m	50		1=21;2=12;3=27;4=24;5=28	<		
+m	51		1=21;2=12;3=27;4=28	<		
+m	52		1=21;2=12;3=27	<		
+m	53		1=29;2=24;3=28	<		
+i	22
+c				3		
+i	45
+i	36
+c				3		try-assignment
+m	54	25		+49		
+c				3		mapping
+m	55	18		+56		
+c				3		expression
+i	57
+m	16			<		
+i	22
+c				3		tuple-content
+m	39	30		<		
+m	38					
+i	38
+i	57
+i	22
+c				3		curly-brackets-body-include
+m	18	13		+58		
+c				3		function-returns-arguments
+m	37	13		+59		
+m	38			+60		
+m	39	23		<		
+c				3		function-call
+m	56		1=21;2=13	+61		
+m	57		1=31	+61		
+m	58		1=7;2=13	+61		
+m	59		1=7;2=31;3=23	+61		
+m	60		1=12;2=31;3=23	+61		
+m	61		1=31;2=13	+61		
+c				3		function-returns-declaration-include
+m	48	7		+62		
+c				3		enum-body-contents
+i	29
+m	25	17		<		
+c				3		mapping-declaration
+m	37	13		+63		
+i	41
+m	16			<		
+i	22
+c				3		expression-include
+m	62	32		+64		
+i	53
+i	65
+m	63		1=27;2=33			
+m	37	13		+50		
+m	64	22				
+i	66
+i	67
+i	21
+m	19					
+m	65	7				
+m	66					
+m	67	34				
+m	68	34				
+m	69	7				
+c				3		
+i	68
+m	25	17		<		
+c				3		function-returns-argument
+m	70		1=21;2=12;3=7;4=35	<		
+m	71		1=21;2=7;3=35	<		
+i	48
+i	22
+c				3		function-returns-arguments-recursive
+i	59
+i	52
+c				3		function-call-arguments
+i	57
+m	38					
+m	39	23		<		
+m	16			<		
+c				3		tuple
+m	37	26		+50		
+i	22
+c				3		
+i	69
+m	72	7		+70		
+m	39	23		<		
+c				3		
+m	73	36		<		
+m	20					
+i	49
+c				3		expression-keyword
+m	65	7				
+m	74	7				
+m	75	7				
+m	76	21				
+m	77	37				
+m	78		1=14			
+m	79	38				
+c				3		hex_number
+m	80	27				
+c				3		number
+m	81	27				
+c				3		curly-brackets-body-contents
+m	82	7				
+i	51
+i	71
+i	72
+i	73
+i	53
+i	29
+i	74
+i	75
+m	83	7				
+i	57
+c				3		mapping-contents
+m	84		1=21;2=12			
+m	19	21				
+c				3		
+m	55	18		+56		
+i	69
+i	22
+c				3		return-statement
+m	85	7		+49,62		
+c				3		lvalue-statement
+m	86	7		+49		
+c				3		control-structure
+i	76
+i	77
+i	78
+i	79
+c				3		emit-event
+m	87	7		+80		
+c				3		assembly
+m	88		1=20	+81		
+c				3		if-statement
+i	82
+i	83
+m	89	33		+84,85		
+c				3		while-loop
+m	90	33		+84,85		
+m	91	33		+84		
+c				3		for-loop
+m	92	33		+84,86		
+c				3		try-catch
+m	93	7		+87		
+m	94	7		+88		
+c				3		
+i	53
+i	22
+c				3		assembly-body
+i	89
+i	22
+c				3		else-if-statement
+m	95		1=33;2=33	+84,85		
+c				3		else-statement
+m	96	33		+84		
+c				3		control-structure-body
+i	68
+m	18	13		+90		
+m	16			<		
+i	22
+c				3		expression-in-brackets
+m	37	26		+49		
+m	39	23		<		
+c				3		for-loop-arguments
+m	37	13		+91,49,92		
+m	97					
+m	39	23		<		
+i	22
+c				3		
+i	54
+i	53
+i	57
+i	22
+c				3		
+m	98					
+i	36
+i	22
+c				3		assembly-body-include
+m	18	13		+93		
+c				3		
+i	68
+m	25	17		<		
+c				3		variables-or-expression
+i	29
+i	49
+c				3		variables-push
+i	29
+m	99					
+i	22
+c				3		
+i	94
+i	95
+c				3		assembly-end-bracket
+m	25	17		<		
+c				3		assembly-body-contents
+i	96
+i	89
+i	94
+c				3		assembly-statements
+m	100	7				
+m	101	7				
+m	102					
+m	103	7				
+m	104	31				
+m	64	22				
+i	66
+i	67
+i	21
+m	19					
+m	65	7				
+m	66					
+m	67	34				
+m	68	34				
+m	69	7				

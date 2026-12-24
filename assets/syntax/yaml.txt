@@ -1,0 +1,263 @@
+s	source.yaml
+s	entity.other.document.begin.yaml
+s	entity.other.document.end.yaml
+s	punctuation.definition.directive.begin.yaml
+s	meta.directive.yaml
+s	keyword.other.directive.yaml.yaml
+s	constant.numeric.yaml-version.yaml
+s	keyword.other.directive.tag.yaml
+s	storage.type.tag-handle.yaml
+s	support.type.tag-prefix.yaml
+s	support.other.directive.reserved.yaml
+s	string.unquoted.directive-name.yaml
+s	string.unquoted.directive-parameter.yaml
+s	punctuation.definition.comment.line.number-sign.yaml
+s	meta.property.yaml
+s	keyword.control.property.anchor.yaml
+s	punctuation.definition.anchor.yaml
+s	entity.name.other.anchor.yaml
+s	invalid.illegal.character.anchor.yaml
+s	invalid.illegal.tag-handle.yaml
+s	invalid.illegal.unrecognized.yaml
+s	keyword.control.flow.block-scalar.literal.yaml
+s	keyword.control.flow.block-scalar.folded.yaml
+s	constant.numeric.integer.decimal.indentation-indicator.yaml
+s	storage.modifier.chomping-indicator.yaml
+s	comment.line.number-sign.yaml
+s	invalid.illegal.expected-comment-or-newline.yaml
+s	punctuation.definition.block.sequence.item.yaml
+s	constant.language.null.yaml
+s	constant.language.boolean.yaml
+s	constant.numeric.integer.binary.yaml
+s	punctuation.definition.numeric.base.yaml
+s	constant.numeric.integer.octal.yaml
+s	constant.numeric.integer.decimal.yaml
+s	constant.numeric.integer.hexadecimal.yaml
+s	constant.numeric.integer.other.yaml
+s	constant.numeric.float.decimal.yaml
+s	punctuation.separator.decimal.yaml
+s	constant.numeric.float.other.yaml
+s	constant.other.timestamp.yaml
+s	punctuation.separator.date.yaml
+s	punctuation.separator.time.yaml
+s	constant.language.value.yaml
+s	constant.language.merge.yaml
+s	string.unquoted.plain.out.yaml
+s	keyword.control.flow.alias.yaml
+s	punctuation.definition.alias.yaml
+s	variable.other.alias.yaml
+s	string.unquoted.block.yaml
+s	punctuation.definition.key-value.begin.yaml
+s	punctuation.separator.key-value.mapping.yaml
+s	punctuation.definition.sequence.begin.yaml
+s	punctuation.definition.mapping.begin.yaml
+s	punctuation.definition.string.begin.yaml
+s	meta.block-mapping.yaml
+s	invalid.illegal.expected-newline.yaml
+s	meta.flow-sequence.yaml
+s	punctuation.definition.sequence.end.yaml
+s	punctuation.separator.sequence.yaml
+s	meta.flow-mapping.yaml
+s	punctuation.definition.mapping.end.yaml
+s	punctuation.separator.mapping.yaml
+s	string.quoted.double.yaml
+s	constant.character.escape.double-quoted.yaml
+s	constant.character.escape.double-quoted.newline.yaml
+s	punctuation.definition.string.end.yaml
+s	string.quoted.single.yaml
+s	constant.character.escape.single-quoted.yaml
+s	string.unquoted.plain.in.yaml
+s	entity.name.tag.yaml
+s	meta.flow-pair.yaml
+s	meta.flow-pair.explicit.yaml
+s	meta.flow-pair.key.yaml
+s	meta.flow-pair.value.yaml
+r	
+r	^---
+r	^\.{3}
+r	^%
+r	(?x)⏎(?: ^ [ \t]* | [ \t]+ )⏎(?=\#)⏎
+r	(?=!|&)
+r	(YAML)[ \t]+(\d+\.\d+)
+r	(?x)⏎(TAG)⏎(?:[ \t]+⏎ ((?:!(?:[0-9A-Za-z\-]*!)?))⏎ (?:[ \t]+ ((?x:⏎    !              (?x: %[0-9A-Fa-f]{2} | [0-9A-Za-z\-#;/?:@&=+$,_.!~*'()\[\]] )*⏎  | (?![,!\[\]{}]) (?x: %[0-9A-Fa-f]{2} | [0-9A-Za-z\-#;/?:@&=+$,_.!~*'()\[\]] )+⏎)) )?⏎)?⏎
+r	(?x) (\w+) (?:[ \t]+ (\w+) (?:[ \t]+ (\w+))? )?
+r	#
+r	(&)([^\s\[\]/{/},]+)(\S+)?
+r	(?x:⏎    ! < (?x: %[0-9A-Fa-f]{2} | [0-9A-Za-z\-#;/?:@&=+$,_.!~*'()\[\]] )+ >⏎  | (?:!(?:[0-9A-Za-z\-]*!)?) (?x: %[0-9A-Fa-f]{2} | [0-9A-Za-z\-#;/?:@&=+$_.~*'()] )+⏎  | !⏎)(?=\ |\t|(?m:$))
+r	\S+
+r	(?=(?m:$)|[ \t]+((?m:$)|#))
+r	(?:(\|)|(>))([1-9])?([-+])?
+r	(?x:⏎    [^\s[-?:,\[\]{}#&*!|>'"%@`]]⏎  | [?:-] \S⏎)
+r	\n|\z
+r	^([ ]+)(?! )
+r	^(?=\S)
+r	.+
+r	(-)(?!\S)
+r	(?x)⏎(?x:⏎    ((?:null|Null|NULL|~))⏎  | ((?x:⏎   y|Y|yes|Yes|YES|n|N|no|No|NO⏎  |true|True|TRUE|false|False|FALSE⏎  |on|On|ON|off|Off|OFF⏎))⏎  | ((?x:⏎    ([-+]? (0b) [0-1_]+) # (base 2)⏎  | ([-+]? (0)  [0-7_]+) # (base 8)⏎  | ([-+]? (?: 0|[1-9][0-9_]*)) # (base 10)⏎  | ([-+]? (0x) [0-9a-fA-F_]+) # (base 16)⏎  | ([-+]? [1-9] [0-9_]* (?: :[0-5]?[0-9])+) # (base 60)⏎))⏎  | ((?x:⏎    ([-+]? (?: [0-9] [0-9_]*)? (\.) [0-9.]* (?: [eE] [-+] [0-9]+)?) # (base 10)⏎  | ([-+]? [0-9] [0-9_]* (?: :[0-5]?[0-9])+ (\.) [0-9_]*) # (base 60)⏎  | ([-+]? (\.) (?: inf|Inf|INF)) # (infinity)⏎  | (      (\.) (?: nan|NaN|NAN)) # (not a number)⏎))⏎  | ((?x:⏎    \d{4} (-) \d{2} (-) \d{2}       # (y-m-d)⏎  | \d{4}                           # (year)⏎    (-) \d{1,2}                     # (month)⏎    (-) \d{1,2}                     # (day)⏎    (?: [Tt] | [ \t]+) \d{1,2}      # (hour)⏎    (:) \d{2}                       # (minute)⏎    (:) \d{2}                       # (second)⏎    (?: (\.)\d*)?                   # (fraction)⏎    [ \t]*⏎    (?:⏎      Z | [-+] \d{1,2} (?: (:)\d{1,2})?⏎    )?                              # (time zone)⏎))⏎  | (=)⏎  | (<<)⏎ )⏎(?x:⏎  (?=⏎      \s* (?m:$)⏎    | \s+ \#⏎    | \s* : (\s|(?m:$))⏎  )⏎)⏎
+r	(?x:⏎  (?=⏎      \s* (?m:$)⏎    | \s+ \#⏎    | \s* : (\s|(?m:$))⏎  )⏎)
+r	(\*)([^\s\[\]/{/},]+)([^\s\]},]\S*)?
+r	^(?!\1|\s*(?m:$))
+r	\?
+r	(?x)⏎(?=⏎  (?x:⏎    [^\s[-?:,\[\]{}#&*!|>'"%@`]]⏎  | [?:-] \S⏎)⏎  (⏎      [^\s:]⏎    | : \S⏎    | \s+ (?![#\s])⏎  )*⏎  \s*⏎  :⏎  (\s|(?m:$))⏎)⏎
+r	:(?=\s|(?m:$))
+r	\[
+r	\{
+r	"
+r	'
+r	(?x:⏎    [^\s[-?:,\[\]{}#&*!|>'"%@`]]⏎  | [?:-] [^\s[\[\]{},]]⏎)
+r	(?=\?)
+r	^ *(:)
+r	:
+r	\]
+r	,
+r	\}
+r	\\(?:[0abtnvfre "/\\N_Lp]|x[\dA-Fa-f]{2}|u[\dA-Fa-f]{4}|U[\dA-Fa-f]{8})
+r	\\\n
+r	''
+r	(?x)⏎(?x:⏎    ((?:null|Null|NULL|~))⏎  | ((?x:⏎   y|Y|yes|Yes|YES|n|N|no|No|NO⏎  |true|True|TRUE|false|False|FALSE⏎  |on|On|ON|off|Off|OFF⏎))⏎  | ((?x:⏎    ([-+]? (0b) [0-1_]+) # (base 2)⏎  | ([-+]? (0)  [0-7_]+) # (base 8)⏎  | ([-+]? (?: 0|[1-9][0-9_]*)) # (base 10)⏎  | ([-+]? (0x) [0-9a-fA-F_]+) # (base 16)⏎  | ([-+]? [1-9] [0-9_]* (?: :[0-5]?[0-9])+) # (base 60)⏎))⏎  | ((?x:⏎    ([-+]? (?: [0-9] [0-9_]*)? (\.) [0-9.]* (?: [eE] [-+] [0-9]+)?) # (base 10)⏎  | ([-+]? [0-9] [0-9_]* (?: :[0-5]?[0-9])+ (\.) [0-9_]*) # (base 60)⏎  | ([-+]? (\.) (?: inf|Inf|INF)) # (infinity)⏎  | (      (\.) (?: nan|NaN|NAN)) # (not a number)⏎))⏎  | ((?x:⏎    \d{4} (-) \d{2} (-) \d{2}       # (y-m-d)⏎  | \d{4}                           # (year)⏎    (-) \d{1,2}                     # (month)⏎    (-) \d{1,2}                     # (day)⏎    (?: [Tt] | [ \t]+) \d{1,2}      # (hour)⏎    (:) \d{2}                       # (minute)⏎    (:) \d{2}                       # (second)⏎    (?: (\.)\d*)?                   # (fraction)⏎    [ \t]*⏎    (?:⏎      Z | [-+] \d{1,2} (?: (:)\d{1,2})?⏎    )?                              # (time zone)⏎))⏎  | (=)⏎  | (<<)⏎ )⏎(?x:⏎  (?=⏎      \s* (?m:$)⏎    | \s+ \#⏎    | \s* : (\s|(?m:$))⏎    | \s* : [\[\]{},]⏎    | \s* [\[\]{},]⏎  )⏎)⏎
+r	(?x:⏎  (?=⏎      \s* (?m:$)⏎    | \s+ \#⏎    | \s* : (\s|(?m:$))⏎    | \s* : [\[\]{},]⏎    | \s* [\[\]{},]⏎  )⏎)
+r	(?x)⏎(?=⏎  (?x:⏎    [^\s[-?:,\[\]{}#&*!|>'"%@`]]⏎  | [?:-] [^\s[\[\]{},]]⏎)⏎  (⏎      [^\s:[\[\]{},]]⏎    | : [^\s[\[\]{},]]⏎    | \s+ (?![#\s])⏎  )*⏎  \s*⏎  :⏎  (\s|(?m:$))⏎)⏎
+r	:(?=\s|(?m:$)|[\[\]{},])
+r	(?=[},\]])
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+m	1	1				
+m	2	2				
+i	5
+c						prototype
+i	6
+i	7
+c				3		directive
+m	3	3		+8		
+c				3		node
+i	9
+c						comment
+m	4			+10		
+c						property
+m	5			+11		
+c	4			3		
+m	6		1=5;2=6	=12		
+m	7		1=7;2=8;3=9	=12		
+m	8		1=10;2=11;3=12	=12		
+m	0			=12		
+c				3		block-node
+i	13
+i	14
+i	15
+i	16
+c						
+m	9	13		=17		
+c	14					
+m	10		1=15,16;2=17;3=18	<		
+m	11	8		<		
+m	12	19		<		
+c				3		directive-finish
+m	13			<		
+m	12	20				
+c				3		block-scalar
+m	14		1=21;2=22;3=23;4=24	+18		
+c				3		block-collection
+i	19
+i	20
+c				3		flow-scalar-plain-out
+i	21
+m	15			+22		
+c				3		flow-node
+i	23
+i	24
+i	25
+c	25					
+m	16			<		
+c						
+m	17			=26		
+m	18			<		
+i	6
+m	19	26				
+c				3		block-sequence
+m	20	27				
+c				3		block-mapping
+i	27
+c				3		flow-scalar-plain-out-implicit-type
+m	21		1=28;2=29;4=30;5=31;6=32;7=31;8=33;9=34;10=31;11=35;13=36;14=37;15=38;16=37;17=38;18=37;19=38;20=37;21=39;22=40;23=40;24=40;25=40;26=41;27=41;28=41;29=41;30=42;31=43			
+c	44					
+m	22			<		
+c				3		flow-alias
+m	23		1=45,46;2=47;3=18			
+c				3		flow-collection
+i	28
+i	29
+c				3		flow-scalar
+i	30
+i	31
+i	32
+c	48				b	
+m	24			<		b
+c				3		block-pair
+m	25	49		+33		
+m	26			+34		
+m	27	50				
+c				3		flow-sequence
+m	28	51		+35		
+c				3		flow-mapping
+m	29	52		+36		
+c				3		flow-scalar-double-quoted
+m	30	53		+37		
+c				3		flow-scalar-single-quoted
+m	31	53		+38		
+c				3		flow-scalar-plain-in
+i	39
+m	32			+40		
+c	54			3		
+m	33			<		
+m	34		1=50	<		
+m	35	55		<		
+i	9
+c				3		
+i	21
+m	22			<		
+m	15			=41		
+c	56			3		
+m	36	57		<		
+m	37	58				
+i	42
+i	16
+c	59			3		
+m	38	60		<		
+m	37	61				
+i	42
+c	62					
+m	39	63				
+m	40	64				
+m	30	65		<		
+c	66					
+m	41	67				
+m	31	65		<		
+c				3		flow-scalar-plain-in-implicit-type
+m	42		1=28;2=29;4=30;5=31;6=32;7=31;8=33;9=34;10=31;11=35;13=36;14=37;15=38;16=37;17=38;18=37;19=38;20=37;21=39;22=40;23=40;24=40;25=40;26=41;27=41;28=41;29=41;30=42;31=43			
+c	68					
+m	43			<		
+c	44,69					
+m	22			<		
+c				3		flow-pair
+m	25	49		+43		
+m	44			+44		
+i	16
+m	45	70,50		+45		
+c	71			3		
+m	46			<		
+i	42
+i	16
+m	45	50		=45		
+c	72			3		
+i	39
+m	43			<		
+m	32			=46		
+c		73		3		flow-pair-value
+i	16
+m	46			<		
+c	68,69					
+m	43			<		

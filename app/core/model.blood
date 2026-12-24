@@ -1,0 +1,624 @@
+/// What the server sends, read leniently, and written back for the disk cache.
+namespace eb
+
+pub struct User {
+    id: str = ""
+    username: str = ""
+    first_name: str = ""
+    last_name: str = ""
+    nickname: str = ""
+    position: str = ""
+    email: str = ""
+    roles: str = ""
+    locale: str = ""
+    timezone: Map<str, str> = Map.new<str, str>()
+    is_bot: bool = false
+    bot_description: str = ""
+    create_at: i64 = 0
+    delete_at: i64 = 0
+    last_picture_update: i64 = 0
+    auth_service: str = ""
+    last_password_update: i64 = 0
+    mfa_active: bool = false
+    notify_props: Map<str, str> = Map.new<str, str>()
+    props: Map<str, str> = Map.new<str, str>()
+}
+
+/// A name or label without the characters that could repaint the text around it.
+pub fn clean_label(s: str) -> str {
+    let bad = false
+    for c in s.chars() { if odd(c) { bad = true } }
+    if !bad { return s.clone() }
+    let out: Vec<u8> = []
+    for c in s.chars() { if !odd(c) { let _ = out.push_scalar(c) } }
+    std.text.from_utf8_lossy(out)
+}
+priv fn odd(c: u32) -> bool { c < 32 || (c >= 0x7f && c < 0xa0) || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069) }
+
+pub fn User.read(n: std.json.DocNode) -> User {
+    User {
+        id: js.s(n, "id")
+        username: js.s(n, "username")
+        first_name: clean_label(js.s(n, "first_name"))
+        last_name: clean_label(js.s(n, "last_name"))
+        nickname: clean_label(js.s(n, "nickname"))
+        position: clean_label(js.s(n, "position"))
+        email: js.s(n, "email")
+        roles: js.s(n, "roles")
+        locale: js.s(n, "locale")
+        timezone: js.map(n, "timezone")
+        is_bot: js.b(n, "is_bot")
+        bot_description: clean_label(js.s(n, "bot_description"))
+        create_at: js.i(n, "create_at")
+        delete_at: js.i(n, "delete_at")
+        last_picture_update: js.i(n, "last_picture_update")
+        auth_service: js.s(n, "auth_service")
+        last_password_update: js.i(n, "last_password_update")
+        mfa_active: js.b(n, "mfa_active")
+        notify_props: js.map(n, "notify_props")
+        props: js.map(n, "props")
+    }
+}
+priv fn put_map(mut w: js.W, k: str, m: Map<str, str>) {
+    w.key(k)
+    w.open()
+    m.for_each { a, b => w.str(a, b) }
+    w.close()
+}
+pub fn User.write(u: User, mut w: js.W) {
+    w.open()
+    w.str("id", u.id)
+    w.str("username", u.username)
+    w.str("first_name", u.first_name)
+    w.str("last_name", u.last_name)
+    w.str("nickname", u.nickname)
+    w.str("position", u.position)
+    w.str("email", u.email)
+    w.str("roles", u.roles)
+    w.str("locale", u.locale)
+    put_map(mut w, "timezone", u.timezone)
+    w.bool("is_bot", u.is_bot)
+    w.str("bot_description", u.bot_description)
+    w.int("create_at", u.create_at)
+    w.int("delete_at", u.delete_at)
+    w.int("last_picture_update", u.last_picture_update)
+    w.str("auth_service", u.auth_service)
+    w.int("last_password_update", u.last_password_update)
+    w.bool("mfa_active", u.mfa_active)
+    put_map(mut w, "notify_props", u.notify_props)
+    put_map(mut w, "props", u.props)
+    w.close()
+}
+/// A notification setting, "" when it is not set.
+pub fn User.np(u: User, k: str) -> str { u.notify_props.get_cloned_str(k) ?? "" }
+
+pub struct Pref { category: str = "", name: str = "", value: str = "" }
+
+pub fn Pref.read(n: std.json.DocNode) -> Pref { Pref { category: js.s(n, "category"), name: js.s(n, "name"), value: js.s(n, "value") } }
+
+pub struct Team {
+    id: str = ""
+    name: str = ""
+    display_name: str = ""
+    last_team_icon_update: i64 = 0
+    delete_at: i64 = 0
+    description: str = ""
+    allow_open_invite: bool = false
+    group_constrained: bool = false
+    allowed_domains: str = ""
+    invite_id: str = ""
+}
+pub fn Team.read(n: std.json.DocNode) -> Team {
+    Team {
+        id: js.s(n, "id")
+        name: js.s(n, "name")
+        display_name: js.s(n, "display_name")
+        last_team_icon_update: js.i(n, "last_team_icon_update")
+        delete_at: js.i(n, "delete_at")
+        description: js.s(n, "description")
+        allow_open_invite: js.b(n, "allow_open_invite")
+        group_constrained: js.b(n, "group_constrained")
+        allowed_domains: js.s(n, "allowed_domains")
+        invite_id: js.s(n, "invite_id")
+    }
+}
+pub fn Team.write(t: Team, mut w: js.W) {
+    w.open()
+    w.str("id", t.id)
+    w.str("name", t.name)
+    w.str("display_name", t.display_name)
+    w.int("last_team_icon_update", t.last_team_icon_update)
+    w.int("delete_at", t.delete_at)
+    w.str("description", t.description)
+    w.bool("allow_open_invite", t.allow_open_invite)
+    w.bool("group_constrained", t.group_constrained)
+    w.str("allowed_domains", t.allowed_domains)
+    w.close()
+}
+
+pub struct Channel {
+    id: str = ""
+    team_id: str = ""
+    /// O public, P private, D direct, G group.
+    kind: str = ""
+    name: str = ""
+    display_name: str = ""
+    header: str = ""
+    purpose: str = ""
+    last_post_at: i64 = 0
+    total_msg_count_root: i64 = 0
+    delete_at: i64 = 0
+    create_at: i64 = 0
+    creator_id: str = ""
+    policy_enforced: bool = false
+    /// -1 not set, else 0 or 1.
+    disable_join_leave: i8 = -1
+    default_category_name: str = ""
+    discoverable: bool = false
+}
+pub fn Channel.read(n: std.json.DocNode) -> Channel {
+    Channel {
+        id: js.s(n, "id")
+        team_id: js.s(n, "team_id")
+        kind: js.s(n, "type")
+        name: js.s(n, "name")
+        display_name: clean_label(js.s(n, "display_name"))
+        header: js.s(n, "header")
+        purpose: js.s(n, "purpose")
+        last_post_at: js.i(n, "last_post_at")
+        total_msg_count_root: js.i(n, "total_msg_count_root")
+        delete_at: js.i(n, "delete_at")
+        create_at: js.i(n, "create_at")
+        creator_id: js.s(n, "creator_id")
+        policy_enforced: js.b(n, "policy_enforced")
+        disable_join_leave: if js.has(n, "disable_join_leave_messages") { if js.b(n, "disable_join_leave_messages") { 1 } else { 0 } } else { -1 }
+        default_category_name: js.s(n, "default_category_name")
+        discoverable: js.b(n, "discoverable")
+    }
+}
+pub fn Channel.write(c: Channel, mut w: js.W) {
+    w.open()
+    w.str("id", c.id)
+    w.str("team_id", c.team_id)
+    w.str("type", c.kind)
+    w.str("name", c.name)
+    w.str("display_name", c.display_name)
+    w.str("header", c.header)
+    w.str("purpose", c.purpose)
+    w.int("last_post_at", c.last_post_at)
+    w.int("total_msg_count_root", c.total_msg_count_root)
+    w.int("delete_at", c.delete_at)
+    w.int("create_at", c.create_at)
+    w.str("creator_id", c.creator_id)
+    w.bool("policy_enforced", c.policy_enforced)
+    if c.disable_join_leave >= 0 { w.bool("disable_join_leave_messages", c.disable_join_leave == 1) }
+    w.str("default_category_name", c.default_category_name)
+    w.bool("discoverable", c.discoverable)
+    w.close()
+}
+pub fn Channel.is_dm(c: Channel) -> bool { c.kind == "D" }
+pub fn Channel.is_gm(c: Channel) -> bool { c.kind == "G" }
+/// A direct or group conversation.
+pub fn Channel.is_private_talk(c: Channel) -> bool { c.kind == "D" || c.kind == "G" }
+
+pub struct Member {
+    channel_id: str = ""
+    msg_count_root: i64 = 0
+    mention_count_root: i64 = 0
+    urgent_mention_count: i64 = 0
+    last_viewed_at: i64 = 0
+    notify_props: Map<str, str> = Map.new<str, str>()
+    roles: str = ""
+}
+pub fn Member.read(n: std.json.DocNode) -> Member {
+    Member {
+        channel_id: js.s(n, "channel_id")
+        msg_count_root: js.i(n, "msg_count_root")
+        mention_count_root: js.i(n, "mention_count_root")
+        urgent_mention_count: js.i(n, "urgent_mention_count")
+        last_viewed_at: js.i(n, "last_viewed_at")
+        notify_props: js.map(n, "notify_props")
+        roles: js.s(n, "roles")
+    }
+}
+pub fn Member.write(m: Member, mut w: js.W) {
+    w.open()
+    w.str("channel_id", m.channel_id)
+    w.int("msg_count_root", m.msg_count_root)
+    w.int("mention_count_root", m.mention_count_root)
+    w.int("urgent_mention_count", m.urgent_mention_count)
+    w.int("last_viewed_at", m.last_viewed_at)
+    put_map(mut w, "notify_props", m.notify_props)
+    w.str("roles", m.roles)
+    w.close()
+}
+pub fn Member.muted(m: Member) -> bool { (m.notify_props.get_cloned_str("mark_unread") ?? "") == "mention" }
+
+pub struct Category {
+    id: str = ""
+    display_name: str = ""
+    /// favorites, channels, direct_messages, custom.
+    kind: str = ""
+    channel_ids: Vec<str> = []
+    collapsed: bool = false
+    /// "", alpha, recent, manual.
+    sorting: str = ""
+    muted: bool = false
+    /// The category as the server sent it, for sending it back.
+    raw: str = ""
+}
+pub fn Category.read(n: std.json.DocNode) -> Category {
+    Category {
+        id: js.s(n, "id")
+        display_name: js.s(n, "display_name")
+        kind: js.s(n, "type")
+        channel_ids: js.strs(n, "channel_ids")
+        collapsed: js.b(n, "collapsed")
+        sorting: js.s(n, "sorting")
+        muted: js.b(n, "muted")
+        raw: n.encode()
+    }
+}
+
+pub struct Reaction { user_id: str = "", post_id: str = "", emoji_name: str = "", create_at: i64 = 0 }
+pub fn Reaction.read(n: std.json.DocNode) -> Reaction {
+    Reaction { user_id: js.s(n, "user_id"), post_id: js.s(n, "post_id"), emoji_name: js.s(n, "emoji_name"), create_at: js.i(n, "create_at") }
+}
+
+pub struct FileInfo {
+    id: str = ""
+    post_id: str = ""
+    channel_id: str = ""
+    user_id: str = ""
+    create_at: i64 = 0
+    name: str = ""
+    extension: str = ""
+    size: i64 = 0
+    mime_type: str = ""
+    has_preview_image: bool = false
+    width: i64 = 0
+    height: i64 = 0
+}
+pub fn FileInfo.read(n: std.json.DocNode) -> FileInfo {
+    FileInfo {
+        id: js.s(n, "id")
+        post_id: js.s(n, "post_id")
+        channel_id: js.s(n, "channel_id")
+        user_id: js.s(n, "user_id")
+        create_at: js.i(n, "create_at")
+        name: clean_label(js.s(n, "name"))
+        extension: js.s(n, "extension")
+        size: js.i(n, "size")
+        mime_type: js.s(n, "mime_type")
+        has_preview_image: js.b(n, "has_preview_image")
+        width: js.i(n, "width")
+        height: js.i(n, "height")
+    }
+}
+pub fn FileInfo.write(f: FileInfo, mut w: js.W) {
+    w.open()
+    w.str("id", f.id)
+    w.str("post_id", f.post_id)
+    w.str("channel_id", f.channel_id)
+    w.str("user_id", f.user_id)
+    w.int("create_at", f.create_at)
+    w.str("name", f.name)
+    w.str("extension", f.extension)
+    w.int("size", f.size)
+    w.str("mime_type", f.mime_type)
+    w.bool("has_preview_image", f.has_preview_image)
+    w.int("width", f.width)
+    w.int("height", f.height)
+    w.close()
+}
+
+pub struct ImageSize { url: str = "", width: i64 = 0, height: i64 = 0 }
+
+pub struct Post {
+    id: str = ""
+    create_at: i64 = 0
+    update_at: i64 = 0
+    edit_at: i64 = 0
+    delete_at: i64 = 0
+    user_id: str = ""
+    channel_id: str = ""
+    root_id: str = ""
+    message: str = ""
+    kind: str = ""
+    /// JSON text; `p.prop("from_webhook")` reads one string of it.
+    props: str = ""
+    reply_count: i64 = 0
+    last_reply_at: i64 = 0
+    is_pinned: bool = false
+    /// -1 not said, else 0 or 1.
+    following: i8 = -1
+    participants: Vec<User> = []
+    reactions: Vec<Reaction> = []
+    files: Vec<FileInfo> = []
+    /// JSON text of each embed.
+    embeds: Vec<str> = []
+    /// important, urgent or "".
+    priority: str = ""
+    images: Vec<ImageSize> = []
+    pending_post_id: str = ""
+}
+priv fn nodes_of(n: std.json.DocNode, k: str) -> Option<std.json.DocNode> from { n } {
+    if js.get(n, k) is .Some(v) { if v.is_array() { return .Some(v) } }
+    .None
+}
+pub fn Post.read(n: std.json.DocNode) -> Post {
+    let p = Post {
+        id: js.s(n, "id")
+        create_at: js.i(n, "create_at")
+        update_at: js.i(n, "update_at")
+        edit_at: js.i(n, "edit_at")
+        delete_at: js.i(n, "delete_at")
+        user_id: js.s(n, "user_id")
+        channel_id: js.s(n, "channel_id")
+        root_id: js.s(n, "root_id")
+        message: js.s(n, "message")
+        kind: js.s(n, "type")
+        props: js.raw(n, "props")
+        reply_count: js.i(n, "reply_count")
+        last_reply_at: js.i(n, "last_reply_at")
+        is_pinned: js.b(n, "is_pinned")
+        following: if js.has(n, "is_following") { if js.b(n, "is_following") { 1 } else { 0 } } else { -1 }
+        pending_post_id: js.s(n, "pending_post_id")
+    }
+    if nodes_of(n, "participants") is .Some(v) {
+        let it = v.elems()
+        while it.next(v) is .Some(e) { p.participants.push(User.read(e)) }
+    }
+    if js.get(n, "metadata") is .Some(m) {
+        if nodes_of(m, "reactions") is .Some(v) {
+            let it = v.elems()
+            while it.next(v) is .Some(e) { p.reactions.push(Reaction.read(e)) }
+        }
+        if nodes_of(m, "files") is .Some(v) {
+            let it = v.elems()
+            while it.next(v) is .Some(e) { p.files.push(FileInfo.read(e)) }
+        }
+        if nodes_of(m, "embeds") is .Some(v) {
+            let it = v.elems()
+            while it.next(v) is .Some(e) { p.embeds.push(e.encode()) }
+        }
+        if js.get(m, "priority") is .Some(v) { p.priority = js.s(v, "priority") }
+        if js.get(m, "images") is .Some(v) {
+            if v.is_object() {
+                let it = v.fields()
+                while it.next(v) is .Some(e) {
+                    p.images.push(ImageSize { url: e.key_str(), width: js.i(e.value, "width"), height: js.i(e.value, "height") })
+                }
+            }
+        }
+    }
+    p
+}
+pub fn Post.write(p: Post, mut w: js.W) {
+    w.open()
+    w.str("id", p.id)
+    w.int("create_at", p.create_at)
+    w.int("update_at", p.update_at)
+    w.int("edit_at", p.edit_at)
+    w.int("delete_at", p.delete_at)
+    w.str("user_id", p.user_id)
+    w.str("channel_id", p.channel_id)
+    w.str("root_id", p.root_id)
+    w.str("message", p.message)
+    w.str("type", p.kind)
+    w.raw("props", p.props)
+    w.int("reply_count", p.reply_count)
+    w.int("last_reply_at", p.last_reply_at)
+    w.bool("is_pinned", p.is_pinned)
+    if p.following >= 0 { w.bool("is_following", p.following == 1) }
+    if !p.pending_post_id.is_empty() { w.str("pending_post_id", p.pending_post_id) }
+    w.key("participants")
+    w.open_list()
+    for u in p.participants { u.write(mut w) }
+    w.close_list()
+    w.key("metadata")
+    w.open()
+    w.key("reactions")
+    w.open_list()
+    for r in p.reactions {
+        w.open()
+        w.str("user_id", r.user_id)
+        w.str("post_id", r.post_id)
+        w.str("emoji_name", r.emoji_name)
+        w.int("create_at", r.create_at)
+        w.close()
+    }
+    w.close_list()
+    w.key("files")
+    w.open_list()
+    for f in p.files { f.write(mut w) }
+    w.close_list()
+    w.key("embeds")
+    w.open_list()
+    for e in p.embeds { w.piece(e) }
+    w.close_list()
+    if !p.priority.is_empty() {
+        w.key("priority")
+        w.open()
+        w.str("priority", p.priority)
+        w.close()
+    }
+    w.key("images")
+    w.open()
+    for m in p.images {
+        w.key(m.url)
+        w.open()
+        w.int("width", m.width)
+        w.int("height", m.height)
+        w.close()
+    }
+    w.close()
+    w.close()
+    w.close()
+}
+/// One string of the post's props, "" when it is not there.
+pub fn Post.prop(p: Post, k: str) -> str {
+    if p.props.len() < 3 { return "" }
+    let d = js.doc(p.props)
+    if js.root(d) is .Some(r) { js.s(r, k) } else { "" }
+}
+pub fn Post.is_system(p: Post) -> bool { p.kind.starts_with("system_") }
+pub fn Post.is_webhook(p: Post) -> bool { p.props.contains("from_webhook") && p.prop("from_webhook") == "true" }
+pub fn Post.is_join_leave(p: Post) -> bool {
+    match p.kind {
+        "system_join_channel" | "system_leave_channel" | "system_join_team" | "system_leave_team"
+        | "system_add_to_channel" | "system_remove_from_channel" | "system_add_to_team" | "system_remove_from_team" => true
+        _ => false
+    }
+}
+
+pub struct UserThread {
+    id: str = ""
+    reply_count: i64 = 0
+    last_reply_at: i64 = 0
+    participants: Vec<User> = []
+    post: Post = Post {}
+    unread_replies: i64 = 0
+    unread_mentions: i64 = 0
+    is_urgent: bool = false
+}
+pub fn UserThread.read(n: std.json.DocNode) -> UserThread {
+    let t = UserThread {
+        id: js.s(n, "id")
+        reply_count: js.i(n, "reply_count")
+        last_reply_at: js.i(n, "last_reply_at")
+        unread_replies: js.i(n, "unread_replies")
+        unread_mentions: js.i(n, "unread_mentions")
+        is_urgent: js.b(n, "is_urgent")
+    }
+    if js.get(n, "post") is .Some(p) { t.post = Post.read(p) }
+    if nodes_of(n, "participants") is .Some(v) {
+        let it = v.elems()
+        while it.next(v) is .Some(e) { t.participants.push(User.read(e)) }
+    }
+    t
+}
+pub fn UserThread.write(t: UserThread, mut w: js.W) {
+    w.open()
+    w.str("id", t.id)
+    w.int("reply_count", t.reply_count)
+    w.int("last_reply_at", t.last_reply_at)
+    w.int("unread_replies", t.unread_replies)
+    w.int("unread_mentions", t.unread_mentions)
+    w.bool("is_urgent", t.is_urgent)
+    w.key("post")
+    t.post.write(mut w)
+    w.key("participants")
+    w.open_list()
+    for x in t.participants { x.write(mut w) }
+    w.close_list()
+    w.close()
+}
+
+pub struct Draft {
+    channel_id: str = ""
+    root_id: str = ""
+    message: str = ""
+    update_at: i64 = 0
+    file_ids: Vec<str> = []
+    files: Vec<FileInfo> = []
+    priority: str = ""
+}
+pub fn Draft.read(n: std.json.DocNode) -> Draft {
+    let d = Draft {
+        channel_id: js.s(n, "channel_id")
+        root_id: js.s(n, "root_id")
+        message: js.s(n, "message")
+        update_at: js.i(n, "update_at")
+        file_ids: js.strs(n, "file_ids")
+    }
+    if js.get(n, "metadata") is .Some(m) {
+        if nodes_of(m, "files") is .Some(v) {
+            let it = v.elems()
+            let got: Vec<FileInfo> = []
+            while it.next(v) is .Some(e) { got.push(FileInfo.read(e)) }
+            // The server lists them in no order.
+            for id in d.file_ids { for f in got { if f.id == id { d.files.push(f.clone()); break } } }
+        }
+    }
+    if js.get(n, "priority") is .Some(p) {
+        let l = js.s(p, "priority")
+        if l == "important" || l == "urgent" { d.priority = l }
+    }
+    d
+}
+pub fn Draft.is_empty(d: Draft) -> bool { d.message.trim().is_empty() && d.file_ids.is_empty() }
+
+/// A page of posts, newest first as the server orders them.
+pub struct PostList { order: Vec<str> = [], posts: Vec<Post> = [], matches: Map<str, Vec<str>> = Map.new<str, Vec<str>>() }
+pub fn PostList.read(n: std.json.DocNode) -> PostList {
+    let l = PostList { order: js.strs(n, "order") }
+    if js.get(n, "posts") is .Some(v) {
+        if v.is_object() {
+            let it = v.fields()
+            while it.next(v) is .Some(e) { l.posts.push(Post.read(e.value)) }
+        }
+    }
+    if js.get(n, "matches") is .Some(v) {
+        if v.is_object() {
+            let it = v.fields()
+            while it.next(v) is .Some(e) { l.matches.insert(e.key_str(), js.list(e.value)) }
+        }
+    }
+    l
+}
+
+/// Ids of the server: 26 lower-case letters and digits.
+pub fn is_id(s: str) -> bool {
+    if s.len() != 26 { return false }
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if !((b >= 'a' && b <= 'z') || (b >= '0' && b <= '9')) { return false }
+    }
+    true
+}
+
+pub fn url_encode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let hex = "0123456789ABCDEF"
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '-' || b == '_' || b == '.' || b == '~' {
+            out.push_byte(b)
+        } else {
+            out.push_byte('%')
+            out.push_byte(hex.byte((b >> 4).to_u64()))
+            out.push_byte(hex.byte((b & 15).to_u64()))
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+pub fn url_decode(s: str) -> str {
+    let out = std.bytes.Bytes.new()
+    let i: u64 = 0
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == '%' && i + 2 < s.len() + 0 && hex_of(s.byte(i + 1)) < 16 && hex_of(s.byte(i + 2)) < 16 {
+            out.push_byte(hex_of(s.byte(i + 1)) * 16 + hex_of(s.byte(i + 2)))
+            i += 3
+        } else {
+            out.push_byte(if b == '+' { ' ' } else { b })
+            i += 1
+        }
+    }
+    std.text.from_utf8_lossy(out.view_of())
+}
+pub fn hex_of(b: u8) -> u8 {
+    if b >= '0' && b <= '9' { b - '0' } else if b >= 'a' && b <= 'f' { b - 'a' + 10 } else if b >= 'A' && b <= 'F' { b - 'A' + 10 } else { 255 }
+}
+
+test "a thread comes back from the start file" {
+    let t = UserThread { id: "t", reply_count: 3, last_reply_at: 7, unread_replies: 2, unread_mentions: 1, is_urgent: true, post: Post { id: "t", message: "a \"b\"" }, participants: [User { id: "u", username: "alice" }] }
+    let w = js.W.new()
+    t.write(mut w)
+    let d = js.doc(w.text())
+    let x = if js.root(d) is .Some(n) { UserThread.read(n) } else { UserThread {} }
+    assert x.id == "t" && x.reply_count == 3 && x.last_reply_at == 7 && x.unread_replies == 2 && x.unread_mentions == 1 && x.is_urgent
+    assert x.post.message == "a \"b\"" && x.participants.len() == 1 && x.participants[0].username == "alice"
+}

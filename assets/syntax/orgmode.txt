@@ -1,0 +1,171 @@
+s	text.orgmode
+s	punctuation.definition.heading.orgmode
+s	keyword.other.todo.orgmode
+s	constant.other.priority.orgmode
+s	meta.separator.orgmode
+s	keyword.operator.list.orgmode
+s	markup.bold.definition.orgmode
+s	keyword.control.block.orgmode
+s	comment.line.number-sign.orgmode
+s	keyword.control.drawer.orgmode
+s	constant.other.language.orgmode
+s	string.other.header-args.orgmode
+s	keyword.control.pragma.orgmode
+s	string.unquoted.pragma.orgmode
+s	meta.pragma.orgmode
+s	markup.heading.orgmode
+s	entity.name.section.orgmode
+s	meta.list.definition.orgmode
+s	meta.list.plain.orgmode
+s	markup.quote.orgmode
+s	meta.drawer.properties.orgmode
+s	meta.drawer.other.orgmode
+s	meta.block.latex.orgmode
+s	meta.block.html.orgmode
+s	meta.block.source.python.orgmode
+s	meta.block.source.ruby.orgmode
+s	meta.block.source.lisp.orgmode
+s	meta.block.source.shell.orgmode
+s	meta.block.source.other.orgmode
+s	markup.raw.block.orgmode
+s	meta.pragma.options.orgmode
+s	variable.parameter.option.orgmode
+s	string.other.option.orgmode
+s	meta.option.orgmode
+s	meta.pragma.call.orgmode
+s	variable.parameter.header-args.orgmode
+s	meta.assignment.orgmode
+s	markup.italic.orgmode
+s	markup.bold.orgmode
+s	markup.underline.orgmode
+s	markup.raw.inline.orgmode
+s	markup.underline.link.orgmode
+s	string.other.link.orgmode
+s	meta.link.orgmode
+s	markup.underline.url.orgmode
+s	string.quoted.keyword.orgmode
+s	meta.keyword.orgmode
+s	keyword.operator.checkbox.orgmode
+s	keyword.control.property.orgmode
+s	string.unquoted.propval.orgmode
+s	meta.property.orgmode
+r	
+r	(?x)⏎^(\*+)               # leading stars⏎\s*([A-Z_]{2,})?     # todo keywords⏎\s*(\[\#[A-Ca-c]\])? # priority⏎\s*(?=\s+[A-Za-z0-9]+)  # expected heading text
+r	^-{5,}(?m:$)
+r	^\s*([-+]|\s+\*)\s+(.*?)\s+::
+r	^\s*?([-+]|\s+\*|\d+[).])
+r	(?i)^#\+(BEGIN_(QUOTE|VERSE|CENTER))(?m:$)
+r	^#[^+].*(?m:$)
+r	^:(PROPERTIES):(?m:$)
+r	^:(.+):(?m:$)
+r	(?i)#\+(BEGIN_LaTeX)(?m:$)
+r	(?i)#\+(BEGIN_HTML)(?m:$)
+r	(?i)#\+(BEGIN_SRC)\s+(python)\s*(.*)(?m:$)
+r	(?i)#\+(BEGIN_SRC)\s+(ruby)\s*(.*)(?m:$)
+r	(?i)#\+(BEGIN_SRC)\s+((?:emacs-)?lisp)\s*(.*)(?m:$)
+r	(?i)#\+(BEGIN_SRC)\s+(sh)\s*(.*)(?m:$)
+r	(?i)#\+(BEGIN_(SRC|EXAMPLE))(?:\s+([\w-]+)?\s*(.*))?(?m:$)
+r	#\+(OPTIONS):
+r	#\+(CALL):\s+[A-Za-z-]+(?:\[([^\]]*)\])?\(?
+r	^#\+([a-zA-Z_-]+): ?(.*)(?m:$)
+r	(?=\s*(?m:$)\n?)
+r	(?m:$)
+r	(?i)^#\+(END_\2)(?m:$)
+r	^:(END):(?m:$)
+r	(?i)#\+(END_LaTeX)(?m:$)
+r	(?i)#\+(END_HTML)(?m:$)
+r	(?i)#\+(END_SRC)(?m:$)
+r	(?i)#\+(END_\2)(?m:$)
+r	([^\s]+):([^\s]+)
+r	\)?([^)]*)(?m:$)
+r	(\w+)=
+r	(?<=^|[.,:;\s])/[^/]+/(?=(?m:$)|[.,:;\s])
+r	(?<=^|[.,:;\s])\*[^*]+\*(?=(?m:$)|[.,:;\s])
+r	(?<=^|[.,:;\s])_[^_]+_(?=(?m:$)|[.,:;\s])
+r	(?<=^|[.,:;\s])([~=]).+?\1(?=(?m:$)|[.,:;\s])
+r	\[(?:\[([^\]]*)\])?\[([^\]]*)\]\]
+r	(?:http|ftp)s?:\/\/\S+
+r	:([^:^\s]*)(?=:)
+r	\[[ -X]\]
+r	^:([A-Za-z_]+):\s(.*)(?m:$)
+c		0				__start
+m	0			+1		
+c						__main
+i	2
+c		0				main
+m	1		1=1;2=2;3=3	+3		
+m	2	4				
+m	3		1=5;2=6	+4		
+m	4		1=5	+5		
+m	5		1=7	+6		
+m	6	8				
+m	7		1=9	+7		
+m	8		1=9	+8		
+m	9		1=7	+9		
+m	10		1=7	+10		
+m	11		1=7;2=10;3=11	+11		
+m	12		1=7;2=10;3=11	+12		
+m	13		1=7;2=10;3=11	+13		
+m	14		1=7;2=10;3=11	+14		
+m	15		1=7;3=10;4=11	+15		
+m	16		1=12	+16		
+m	17		1=12;2=11	+17		
+m	18	14	1=12;2=13			
+i	18
+c	15	16				
+m	19			<		
+i	19
+c	17					
+m	20			<		
+i	18
+c	18					
+m	20			<		
+i	20
+c	19				b	
+m	21		1=7	<		b
+c	20					
+m	22		1=9	<		
+i	21
+c	21					
+m	22		1=9	<		
+c	22					
+m	23		1=7	<		
+i	41:2
+c	23					
+m	24		1=7	<		
+i	29:2
+c	24					
+m	25		1=7	<		
+i	61:2
+c	25					
+m	25		1=7	<		
+i	73:2
+c	26					
+m	25		1=7	<		
+i	43:2
+c	27					
+m	25		1=7	<		
+i	79:2
+c	28	29			b	
+m	26		1=7	<		b
+c	30					
+m	20			<		
+m	27	33	1=31;2=32			
+c	34					
+m	28		1=11	<		
+m	29	36	1=35			
+c						inline
+m	30	37				
+m	31	38				
+m	32	39				
+m	33	40				
+m	34	43	1=41;2=42			
+m	35	44				
+c						heading-inline
+m	36	46	1=45			
+i	18
+c						list-inline
+m	37	47				
+i	18
+c						properties
+m	38	50	1=48;2=49			

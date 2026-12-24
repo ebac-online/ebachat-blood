@@ -1,0 +1,1354 @@
+s	source.js
+s	invalid.illegal.stray-bracket-end.js
+s	punctuation.definition.comment.js
+s	comment.line.shebang.js
+s	punctuation.definition.comment.begin.js
+s	punctuation.terminator.statement.empty.js
+s	keyword.control.flow.break.js
+s	keyword.control.flow.continue.js
+s	keyword.control.flow.debugger.js
+s	keyword.control.flow.return.js
+s	keyword.control.flow.throw.js
+s	comment.block.documentation.js
+s	punctuation.definition.comment.end.js
+s	comment.block.js
+s	comment.line.double-slash.js
+s	keyword.control.import-export.js
+s	keyword.control.conditional.switch.js
+s	keyword.control.loop.do-while.js
+s	keyword.control.loop.for.js
+s	keyword.control.loop.while.js
+s	keyword.control.import.with.js
+s	keyword.control.conditional.if.js
+s	keyword.control.conditional.elseif.js
+s	keyword.control.conditional.else.js
+s	keyword.control.exception.try.js
+s	keyword.control.exception.finally.js
+s	keyword.control.exception.catch.js
+s	punctuation.section.block.begin.js
+s	entity.name.label.js
+s	punctuation.separator.js
+s	storage.type.js
+s	punctuation.terminator.statement.js
+s	punctuation.definition.annotation.js
+s	meta.import.js
+s	meta.export.js
+s	meta.switch.js
+s	meta.do-while.js
+s	meta.for.js
+s	punctuation.section.group.js
+s	keyword.control.flow.await.js
+s	meta.while.js
+s	meta.with.js
+s	meta.conditional.js
+s	meta.try.js
+s	meta.finally.js
+s	meta.catch.js
+s	meta.block.js
+s	punctuation.section.block.end.js
+s	punctuation.separator.comma.js
+s	variable.label.js
+s	invalid.illegal.identifier.js
+s	storage.type.class.js
+s	meta.annotation.js
+s	punctuation.accessor.js
+s	variable.other.readwrite.js
+s	constant.other.js
+s	keyword.control.conditional.case.js
+s	keyword.control.conditional.default.js
+s	punctuation.section.group.begin.js
+s	meta.group.js
+s	keyword.operator.assignment.js
+s	meta.class.js
+s	storage.modifier.extends.js
+s	entity.name.class.js
+s	meta.function.js
+s	meta.function.declaration.js
+s	entity.name.function.js
+s	keyword.generator.asterisk.js
+s	storage.type.function.js
+s	variable.annotation.js
+s	keyword.control.flow.yield.js
+s	punctuation.definition.string.begin.js
+s	variable.function.tagged-template.js
+s	keyword.operator.word.new.js
+s	punctuation.separator.decimal.js
+s	constant.numeric.float.decimal.js
+s	constant.numeric.integer.octal.js
+s	invalid.deprecated.numeric.octal.js
+s	punctuation.definition.numeric.base.js
+s	storage.type.numeric.js
+s	constant.numeric.integer.hexadecimal.js
+s	constant.numeric.integer.binary.js
+s	constant.numeric.integer.decimal.js
+s	invalid.illegal.numeric.hexadecimal.js
+s	invalid.illegal.numeric.binary.js
+s	invalid.illegal.numeric.octal.js
+s	invalid.illegal.numeric.decimal.js
+s	keyword.operator.bitwise.js
+s	keyword.operator.logical.js
+s	keyword.operator.arithmetic.js
+s	keyword.operator.spread.js
+s	keyword.operator.js
+s	keyword.import.js
+s	constant.language.boolean.true.js
+s	constant.language.boolean.false.js
+s	constant.language.null.js
+s	punctuation.section.brackets.begin.js
+s	support.class.js
+s	variable.language.import.js
+s	punctuation.section.group.end.js
+s	support.constant.prototype.js
+s	entity.name.function.constructor.js
+s	storage.modifier.js
+s	keyword.operator.assignment.augmented.js
+s	keyword.operator.relational.js
+s	keyword.operator.comparison.js
+s	keyword.operator.comma.js
+s	keyword.operator.ternary.js
+s	meta.string.js
+s	string.regexp.js
+s	punctuation.definition.string.end.js
+s	string.quoted.single.js
+s	invalid.illegal.newline.js
+s	string.quoted.double.js
+s	string.quoted.other.js
+s	punctuation.section.interpolation.begin.js
+s	meta.mapping.js
+s	punctuation.separator.key-value.js
+s	meta.sequence.js
+s	punctuation.section.brackets.end.js
+s	meta.function-call.js
+s	meta.function-call.method.js
+s	variable.language.arguments.js
+s	variable.language.super.js
+s	variable.language.this.js
+s	variable.language.global.js
+s	constant.language.undefined.js
+s	constant.language.nan.js
+s	constant.language.infinity.js
+s	variable.function.js
+s	variable.other.dollar.only.js
+s	punctuation.dollar.js
+s	variable.other.dollar.js
+s	variable.other.constant.js
+s	punctuation.definition.variable.js
+s	keyword.operator.word.js
+s	punctuation.separator.expression.js
+s	support.class.dollar.only.js
+s	support.class.dollar.js
+s	meta.binding.name.js
+s	meta.binding.destructuring.sequence.js
+s	meta.binding.destructuring.mapping.js
+s	entity.other.inherited-class.js
+s	meta.property.object.dollar.only.js
+s	meta.property.object.dollar.js
+s	meta.property.object.js
+s	invalid.illegal.illegal-identifier.js
+s	meta.brackets.js
+s	keyword.other.js
+s	constant.character.escape.newline.js
+s	constant.character.escape.js
+s	meta.interpolation.js
+s	source.js.embedded
+s	punctuation.section.interpolation.end.js
+s	punctuation.accessor.dot.js
+s	meta.function-call.constructor.js
+s	storage.type.function.arrow.js
+s	variable.parameter.function.js
+s	meta.mapping.key.js
+s	meta.mapping.key.dollar.js
+s	support.class.builtin.js
+s	support.constant.builtin.js
+s	support.function.js
+s	support.type.object.console.js
+s	support.class.dom.js
+s	support.type.object.dom.js
+s	support.function.dom.js
+s	support.type.object.node.js
+s	support.class.node.js
+s	support.constant.node.js
+s	support.function.node.js
+s	punctuation.separator.parameter.function.js
+s	variable.language.constructor.js
+s	invalid.deprecated.js
+s	variable.language.prototype.js
+s	variable.language.target.js
+s	variable.type.dollar.only.js
+s	variable.type.dollar.js
+s	variable.type.js
+s	storage.type.accessor.js
+s	support.function.console.js
+s	support.function.builtin.js
+r	
+r	\)|\}|\]
+r	^(#!).*(?m:$)\n?
+r	(?=\S)
+r	/\*\*(?!/)
+r	/\*
+r	//
+r	\;
+r	break(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	continue(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	debugger(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	return(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	throw(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	\*/
+r	^\s*(\*)(?!/)
+r	\n
+r	import(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?!(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*)[.(])
+r	export(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	switch(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	do(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	for(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	while(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	with(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	if(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	else\s+if(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	else(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	try(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	finally(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	catch(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	\{
+r	((?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))))\s*(:)
+r	(?:const|let|var)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?=(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*)(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))))
+r	(?=(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*)(?:/\*(?:(?:[^*]|\*(?!/))*))?(?m:$))
+r	(?=class(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))
+r	(?=(?x:⏎  \s*⏎  (?:async(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*))?⏎  function(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))⏎))
+r	@
+r	(?=[.(])
+r	default(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	\(
+r	await(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	\}
+r	,
+r	(?=(?:(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))|\[|\{))
+r	(?:(?!(?x:⏎  break|case|catch|class|const|continue|debugger|default|delete|do|else|⏎  export|extends|finally|for|function|if|import|in|instanceof|new|return|⏎  super|switch|this|throw|try|typeof|var|void|while|with|yield|⏎  enum|⏎  null|true|false⏎)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))))
+r	(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))
+r	class(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?x: # Match . and .?, but not .?( or .?[⏎  \.⏎  (?! \? [\[(] )⏎  \??⏎)
+r	(?=\()
+r	\.
+r	from(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	as(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	\*
+r	case(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	\)
+r	(?x:(?=⏎  \s*⏎  (?! \+\+ | -- )⏎  (?=⏎    != |⏎    [-+*/%><=&|^\[(;,.:?] |⏎    (?:in|instanceof)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))⏎  )⏎))
+r	(?x)(?=⏎  (?:(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))) \s* \. \s*)*⏎  (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎  \s* = \s*⏎  (?:(?x:⏎  \s*⏎  (?:async(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*))?⏎  function(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))⏎)|(?x:⏎  \s*⏎  (?:async\s*)?⏎  (?:⏎    (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎    | \( ( [^()] | \( [^()]* \) )* \)⏎  )⏎  \s*⏎  =>⏎))⏎)
+r	=
+r	extends(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	function(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	async(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?=`)
+r	(?=(?:\.\?)?\()
+r	(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?!\s*[.\[\(])
+r	(?=[;})\]])
+r	yield(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	/
+r	'
+r	"
+r	(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?=\s*`)
+r	`
+r	new(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?x:⏎  # 1., 1.1, 1.1e1, 1.1e-1, 1.e1, 1.e-1 | 1e1, 1e-1⏎  (?:0|[1-9][0-9_]*) (?: (\.) [0-9_]* (?:[Ee](?:[-+]|(?![-+]))[0-9_]*)? | (?:[Ee](?:[-+]|(?![-+]))[0-9_]*) )⏎  # .1, .1e1, .1e-1⏎  | (\.) [0-9_]+ (?:[Ee](?:[-+]|(?![-+]))[0-9_]*)?⏎)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	0[0-9_]+(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(0[Xx])[\h_]*(n)?(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(0[Oo])[0-7_]*(n)?(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(0[Bb])[01_]*(n)?(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:0|[1-9][0-9_]*)(n|(?!\.))(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	0[Xx](?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))+
+r	0[Bb](?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))+
+r	0(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))+
+r	[1-9](?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))+(?:\.(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*)?
+r	~
+r	!(?!=)
+r	--
+r	\+\+
+r	\.\.\.
+r	\+|\-
+r	(?:delete|typeof|void)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	import(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	true(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	false(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	null(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?=(?x:⏎  \s*⏎  (?:async\s*)?⏎  (?:⏎    (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎    | \( ( [^()] | \( [^()]* \) )* \)⏎  )⏎  \s*⏎  =>⏎))
+r	\[
+r	(?=(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))\s*(?:\.\?)?\()
+r	(?=(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))\s*(?:\.\s*(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))\s*)+(?:\.\?)?\()
+r	(?:[\p{Lu}](?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?=\s*[\[.])
+r	(\.\?)?(\()
+r	meta(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	:
+r	(?=in(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))
+r	(?=(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))\s*\.)
+r	prototype(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?=#?(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))))
+r	(?=(?:(?!(?x:⏎  break|case|catch|class|const|continue|debugger|default|delete|do|else|⏎  export|extends|finally|for|function|if|import|in|instanceof|new|return|⏎  super|switch|this|throw|try|typeof|var|void|while|with|yield|⏎  enum|⏎  null|true|false⏎)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))))
+r	constructor(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	static(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?=(?x:⏎  \*?⏎  (?x:⏎  (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎  | '(?:[^\\']|\\.)*'⏎  | "(?:[^\\"]|\\.)*"⏎  | \[ .* \]⏎)⏎  | \#(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎))
+r	(?x)(?=⏎  (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎  \s* = \s*⏎  (?:(?x:⏎  \s*⏎  (?:async(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*))?⏎  function(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))⏎)|(?x:⏎  \s*⏎  (?:async\s*)?⏎  (?:⏎    (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎    | \( ( [^()] | \( [^()]* \) )* \)⏎  )⏎  \s*⏎  =>⏎))⏎)
+r	(\.\?)?(\[)
+r	\.(?:\?)?
+r	instanceof(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	in(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	&&|\|\||\?\?
+r	=(?![=>])
+r	(?x)⏎%=   | # assignment      right-to-left   both⏎&=   | # assignment      right-to-left   both⏎\*=  | # assignment      right-to-left   both⏎\+=  | # assignment      right-to-left   both⏎-=   | # assignment      right-to-left   both⏎/=   | # assignment      right-to-left   both⏎\^=  | # assignment      right-to-left   both⏎\|=  | # assignment      right-to-left   both⏎<<=  | # assignment      right-to-left   both⏎>>=  | # assignment      right-to-left   both⏎>>>=   # assignment      right-to-left   both
+r	(?x)⏎<<   | # bitwise-shift   left-to-right   both⏎>>>  | # bitwise-shift   left-to-right   both⏎>>   | # bitwise-shift   left-to-right   both⏎&    | # bitwise-and     left-to-right   both⏎\^   | # bitwise-xor     left-to-right   both⏎\|     # bitwise-or      left-to-right   both
+r	(?x)⏎<=   | # relational      left-to-right   both⏎>=   | # relational      left-to-right   both⏎<    | # relational      left-to-right   both⏎>      # relational      left-to-right   both
+r	(?x)⏎===  | # equality        left-to-right   both⏎!==  | # equality        left-to-right   both⏎==   | # equality        left-to-right   both⏎!=     # equality        left-to-right   both
+r	(?x)⏎/    | # division        left-to-right   both⏎%    | # modulus         left-to-right   both⏎\*   | # multiplication  left-to-right   both⏎\+   | # addition        left-to-right   both⏎-      # subtraction     left-to-right   both
+r	\?
+r	(?m:$)
+r	(?=.|\n)
+r	\'
+r	\"
+r	\$\{
+r	(?=\s*\.)
+r	(?=\s*\S)
+r	(?x)(?=⏎  (?x:⏎  (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎  | '(?:[^\\']|\\.)*'⏎  | "(?:[^\\"]|\\.)*"⏎  | \[ .* \]⏎)\s*:⏎  (?: (?:(?x:⏎  \s*⏎  (?:async(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*))?⏎  function(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))⏎)|(?x:⏎  \s*⏎  (?:async\s*)?⏎  (?:⏎    (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎    | \( ( [^()] | \( [^()]* \) )* \)⏎  )⏎  \s*⏎  =>⏎)) )⏎)
+r	(?x:(?=⏎  (?: get|set|async )(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?!\s*:)⏎  | \*⏎  | (?x:⏎  (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎  | '(?:[^\\']|\\.)*'⏎  | "(?:[^\\"]|\\.)*"⏎  | \[ .* \]⏎) \s* \(⏎))
+r	(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?=\s*(?:[},]|(?m:$)|//|/\*))
+r	(?=\[)
+r	(?=\"|')
+r	(?=[-+]?(?:\.[0-9]|0[bxo]|\d))
+r	(?=(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))))
+r	\]
+r	arguments(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	super(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	this(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	globalThis(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	undefined(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	NaN(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Infinity(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:\$(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))
+r	(?:(\$)(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))
+r	(?:[\p{Lu}](?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))
+r	(#)((?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))))
+r	(?:of|in)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?=\))
+r	;
+r	(?=,)
+r	(?=(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))|\[|'|")
+r	(?x)(?=⏎  \#? (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎  \s* = \s*⏎  (?:(?x:⏎  \s*⏎  (?:async(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?x:(?:\s+|(?:/\*(?:(?:[^*]|\*(?!/))*)\*/))*))?⏎  function(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))⏎)|(?x:⏎  \s*⏎  (?:async\s*)?⏎  (?:⏎    (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎    | \( ( [^()] | \( [^()]* \) )* \)⏎  )⏎  \s*⏎  =>⏎))⏎)
+r	(?=#?(?x:⏎  (?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))⏎  | '(?:[^\\']|\\.)*'⏎  | "(?:[^\\"]|\\.)*"⏎  | \[ .* \]⏎))
+r	(?:(?!(?x:⏎  break|case|catch|class|const|continue|debugger|default|delete|do|else|⏎  export|extends|finally|for|function|if|import|in|instanceof|new|return|⏎  super|switch|this|throw|try|typeof|var|void|while|with|yield|⏎  enum|⏎  null|true|false⏎)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))))(?!\s*[.\[\(])
+r	(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))+(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	[gimyus]
+r	[A-Za-z0-9]
+r	(?=/)
+r	\\\n
+r	\\(?:x\h\h|u\h\h\h\h|.)
+r	(?=(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))\s*\()
+r	=>
+r	Array(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	ArrayBuffer(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Atomics(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	BigInt(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Date(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	JSON(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Math(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Number(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Object(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Promise(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Proxy(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Reflect(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	String(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Symbol(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?x:⏎  (?:⏎    BigInt64|⏎    BigUint64|⏎    Float(?:32|64)|⏎    Int(?:8|16|32)|⏎    Uint(?:8|16|32|32Clamped)⏎  )⏎  Array(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))⏎)
+r	(?:Boolean|DataView|Function|Map|RegExp|Set|WeakMap|WeakSet)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:Eval|Range|Reference|Syntax|Type|URI)?Error(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:eval|isFinite|isNaN|parseFloat|parseInt|decodeURI|decodeURIComponent|encodeURI|encodeURIComponent)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	console(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	XMLHttpRequest(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:document|window|navigator)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:clearTimeout|setTimeout)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	global(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	Buffer(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	process(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:__dirname|__filename|exports)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	module(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	require(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:(?:[_$\p{L}\p{Nl}]|(?:\\u(?:\h{4}|\{\h+\})))(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))*(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\})))))(?=\s*:)
+r	(?:hasOwnProperty|isPrototypeOf|propertyIsEnumerable|toLocaleString|toString|valueOf)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	__proto__(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:__defineGetter__|__defineSetter__|__lookupGetter__)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	target(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:get|set)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))(?!\s*\()
+r	(?:warn|info|log|error|time|timeEnd|assert|count|dir|group|groupCollapsed|groupEnd|profile|profileEnd|table|trace|timeStamp)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:from|isArray|of)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	isView(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:and|add|compareExchange|exchange|isLockFree|load|or|store|sub|wait|wake|xor)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:asUintN|asIntN)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:now|parse|UTC)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:parse|stringify)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:E|LN10|LN2|LOG10E|LOG2E|PI|SQRT1_2|SQRT2)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:abs|acos|acosh|asin|asin|atan|atanh|atan2|cbrt|ceil|clz32|cos|cosh|exp|expm1|floor|fround|hypot|imul|log|log1p|log10|log2|max|min|pow|random|round|sign|sin|sinh|sqrt|tan|tanh|trunc)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:EPSILON|MAX_SAFE_INTEGER|MAX_VALUE|MIN_SAFE_INTEGER|MIN_VALUE|NEGATIVE_INFINITY|POSITIVE_INFINITY)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:isFinite|isInteger|isNaN|isSafeInteger|NaN|parseFloat|parseInt)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:assign|create|defineProperties|defineProperty|entries|freeze|fromEntries|getOwnPropertyDescriptors?|getOwnPropertyNames|getOwnPropertySymbols|getPrototypeOf|is|isExtensible|isFrozen|isSealed|keys|preventExtensions|seal|setPrototypeOf|values)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:all|race|reject|resolve|allSettled|any)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	revocable(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:apply|construct|defineProperty|deleteProperty|get|getOwnPropertyDescriptor|getPrototypeOf|has|isExtensible|ownKeys|preventExtensions|set|setPrototypeOf)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:fromCharCode|fromCodePoint|raw)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:asyncIterator|hasInstance|isConcatSpreadable|iterator|match|replace|search|species|split|toPrimitive|toStringTag|unscopeables)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:for|keyFor)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:BYTES_PER_ELEMENT)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:arch|argv|argv0|channel|config|connected|debugPort|env|execArgv|execPath|exitCode|mainModule|noDeprecation|pid|platform|ppid|release|stderr|stdin|stdout|throwDeprecation|title|traceDeprecation|version|versions)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:abort|chdir|cpuUsage|cwd|disconnect|dlopen|emitWarning|exit|getegid|geteuid|getgit|getgroups|getuid|hasUncaughtExceptionCaptureCallback|hrtime|initGroups|kill|memoryUsage|nextTick|send|setegid|seteuid|setgid|setgroups|setuid|hasUncaughtExceptionCaptureCallback|umask|uptime)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+r	(?:children|exports|filename|id|loaded|parent|paths)(?!(?:[_$\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}\x{200C}\x{200D}]|(?:\\u(?:\h{4}|\{\h+\}))))
+c		0				__start
+m	0			+1		
+c				3		__main
+i	2
+c		0		3		main
+i	4
+m	1	1				
+i	5
+c						prototype
+i	6
+c				3		comments-top-level
+m	2	3	1=2			
+c				3		statements
+m	1	1		<		
+m	3			+7		
+c						comments
+m	4	4		+8		
+m	5	4		+9		
+m	6	2		+10		
+c				3		statement
+m	7	5		<		
+i	11
+i	12
+i	13
+i	14
+i	15
+m	8	6		=16,17		
+m	9	7		=16,17		
+m	10	8		=16		
+m	11	9		=18		
+m	12	10		=18		
+i	19
+i	20
+i	21
+c	11					
+m	13	12		<		
+m	14		1=2			
+c	13					
+m	13	12		<		
+c	14					
+m	15			<		
+c				3		import-export
+m	16	15		=22		
+m	17	15		=23,24		
+c				3		conditional
+m	18	16		=25,26,27		
+m	19	17		=28,29,30		
+m	20	18		=31,30,32,33		
+m	21	19		=34,30,27		
+m	22	20		=35,30,27		
+m	23	21		=36,30,27		
+m	24	22		=36,30,27		
+m	25	23		=36,30		
+m	26	24		=37,30		
+m	27	25		=38,30		
+m	28	26		=39,30,27		
+c				3		block
+m	29	27		=40		
+c				3		label
+m	30		1=28;2=29			
+c				3		variable-declaration
+m	31	30		=16,41,42		
+c				3		expect-semicolon
+m	7	31		<		
+i	43
+c						expect-label
+m	32			=44		
+i	45
+c						restricted-production
+m	33			<		
+m	0			=21		
+c				3		function-or-class-declaration
+m	34			=46		
+m	35			=47		
+c				3		decorator
+m	36	32		+48,49,50		
+c				3		expression-statement
+m	3			=16,51,52		
+c	33			3		
+m	37			=51,53		
+m	3			=54,16,55		
+c	34					export-meta
+i	45
+c				3		export-extended
+i	15
+i	19
+m	38	15		=56		
+m	3			=16,57,58,59,60		
+c	35					switch-meta
+i	45
+c				3		switch-block
+m	29	27		=61		
+i	43
+c				3		expect-parenthesized-expression
+i	62
+i	43
+c	36					do-while-meta
+i	45
+c				3		do-while-condition
+m	21	19		=62		
+i	43
+c				3		block-scope
+i	13
+i	43
+c	37					for-meta
+i	45
+c				3		for-condition
+m	39	38		=63,64		
+i	43
+c				3		for-await
+m	40	39		<		
+i	43
+c	40					while-meta
+i	45
+c	41					with-meta
+i	45
+c	42					conditional-meta
+i	45
+c	43					try-meta
+i	45
+c	44					finally-meta
+i	45
+c	45					catch-meta
+i	45
+c	46			3		
+m	41	47		<		
+i	5
+c				3		variable-binding-list-top
+m	33			=65		
+m	42	48		+42		
+i	43
+c				3		variable-binding-top
+i	66
+m	43			=67,68		
+i	43
+c				3		else-pop
+m	3			<		
+c				3		
+m	44	49		<		
+m	45	50,49		<		
+i	43
+c				3		immediately-pop
+m	0			<		
+c				3		class
+m	46	51		=69,70,71,72		
+c						function-declaration
+m	0			=73,74,75,76,77,78,79,80		
+c	52					decorator-meta
+i	45
+c				3		decorator-expression-end
+m	47	53		+81		
+i	82
+c				3		decorator-expression-begin
+i	83
+i	52
+c				3		expression-statement-end
+m	33			=84		
+i	85
+c				3		expression-begin
+i	86
+i	87
+i	88
+i	89
+i	90
+i	91
+i	92
+i	93
+i	94
+i	95
+i	96
+i	46
+i	97
+i	66
+i	98
+i	99
+m	48					
+i	100
+i	101
+i	102
+i	43
+c				3		import-expression-end
+m	48			=103		
+m	49	53		=104		
+i	43
+c	33					import-meta
+i	45
+c				3		import-string-or-items
+i	90
+m	3			=57,105,59,106		
+c				3		
+i	19
+m	3			=21		
+c				3		import-export-from
+m	50	15		=90		
+i	43
+c				3		export-list
+m	42	48		+59,60		
+i	43
+c				3		import-export-alias
+m	51	15		=107		
+i	43
+c				3		export-item
+m	29	27		=108		
+m	44	54		<		
+m	52	55		<		
+i	43
+c	46			3		switch-block-contents
+m	41	47		<		
+m	53	56		+109,110		
+m	38	57		+109		
+i	5
+c				3		parenthesized-expression
+m	39	58		=111		
+c	59			3		for-condition-end
+m	54	38		<		
+c				3		for-condition-contents
+m	31	30		=112,68		
+m	3			=113,114,52		
+c				3		
+m	55			=42		
+i	43
+c				3		function-assignment
+m	56			=115,116		
+c				3		initializer
+m	57	60		=117		
+i	43
+c				3		variable-binding-pattern
+i	118
+i	119
+i	120
+i	43
+c	61					class-meta
+i	45
+c				3		class-body
+m	29	27		=121		
+i	43
+c				3		class-extends
+m	58	62		=122,123		
+i	43
+c				3		class-name
+m	44	63		<		
+i	43
+c	64					function-meta
+i	45
+c				3		function-declaration-expect-body
+i	124
+i	43
+c	65		1			function-declaration-meta
+i	45
+c				3		function-declaration-expect-parameters
+i	125
+i	43
+c				3		function-declaration-expect-name
+m	44	66		<		
+i	43
+c				3		function-declaration-expect-generator-star
+m	52	67		<		
+i	43
+c				3		function-declaration-expect-function-keyword
+m	59	68		<		
+i	43
+c				3		function-declaration-expect-async
+m	60	30		<		
+i	43
+c				3		
+i	83
+i	126
+c				3		left-expression-end
+i	86
+m	61			+92		
+m	62			+103		
+i	127
+i	43
+c				3		decorator-name
+m	63	69		<		
+c				3		
+m	55			=51		
+i	43
+c				3		expression-end
+i	128
+i	129
+i	130
+i	82
+c				3		expression-break
+m	64			<		
+c				3		yield-expression
+m	65	70		=131		
+c				3		await-expression
+m	40	39				
+c				3		regexp-complete
+m	66	71		=132		
+c				3		literal-string
+m	67	71		=133		
+m	68	71		=134		
+c				3		tagged-template
+m	69	72		<		
+c				3		literal-string-template
+m	70	71		=135		
+c				3		constructor
+m	71	73		=136		
+c				3		literal-number
+m	72	75	1=74;2=74	<		
+m	73	76,77		<		
+m	74	80	1=78;2=79	<		
+m	75	76	1=78;2=79	<		
+m	76	81	1=78;2=79	<		
+m	77	82	1=79	<		
+m	78	83		<		
+m	79	84		<		
+m	80	85		<		
+m	81	86		<		
+c				3		prefix-operators
+m	82	87				
+m	83	88				
+m	84	89				
+m	85	89				
+m	86	90				
+m	87	89				
+m	88	91				
+c				3		import-meta-expression
+m	89	92		=53		
+c				3		constants
+m	90	93		<		
+m	91	94		<		
+m	92	95		<		
+c				3		either-function-declaration
+m	35			=47		
+m	93			=137		
+c				3		object-literal
+m	29	27		=138		
+c				3		array-literal
+m	94	96		=139		
+c				3		literal-call
+m	95			=140,103,102		
+m	96			=141,103,142,102		
+c				3		literal-variable
+i	143
+i	144
+m	97	97		<		
+m	95			=145		
+i	146
+c				3		function-call-arguments
+m	98		1=53;2=58	=147		
+c				3		
+m	99	98		<		
+i	126
+c				3		import-list
+m	42	48		+59,106		
+i	43
+c				3		import-item
+m	29	27		=148		
+m	44	54		<		
+m	52	55		<		
+i	43
+c				3		
+m	38	15		<		
+m	45	54		<		
+i	43
+c	46			3		export-brace
+i	149
+m	41	47		<		
+m	45	54		+59		
+m	52	55		+59		
+i	43
+c				3		expect-case-colon
+m	100	29		<		
+i	43
+c						expression
+m	0			=85,52		
+c	59			3		
+m	54	99		<		
+m	3			+110		
+c				3		
+i	150
+m	3			=151,152,67		
+c				3		
+i	150
+m	3			=151		
+c				3		expression-end-no-in
+m	101			<		
+i	85
+c	65			3		function-initializer
+m	57	60		=153		
+i	43
+c				3		function-declaration-identifiers
+m	102			+154,155		
+m	103	100		<		
+m	104			=156,146		
+c						expression-no-comma
+m	0			=157,52		
+c				3		variable-binding-name
+m	105			=158		
+c				3		variable-binding-array-destructuring
+m	94	96		=159		
+c				3		variable-binding-object-destructuring
+m	29	27		=160		
+c	46			3		class-body-contents
+m	41	47		<		
+m	7	31				
+i	20
+m	106	101		+73,74,75,76		
+m	107	102		+161		
+m	108			+161		
+c				3		inherited-class-expression-end
+m	47	53		+162		
+i	82
+c				3		inherited-class-expression-begin
+i	163
+i	52
+c				3		function-block
+m	29	27		=164		
+c				3		function-declaration-parameters
+m	39	58		=165		
+c				3		object-property
+m	109			=115,156,166		
+i	167
+m	95			=168		
+i	166
+i	43
+c				3		property-access
+m	110		1=53;2=96	+169		
+m	111	53		+170		
+c				3		postfix-operators
+m	84	89				
+m	85	89				
+c				3		binary-operators
+m	112	91		+52		
+m	113	91		+52		
+m	114	88		+52		
+m	115	60		+52		
+m	116	103		+52		
+m	117	87		+52		
+m	118	104		+52		
+m	119	105		+52		
+m	120	89		+52		
+m	42	106		+52		
+c				3		ternary-operator
+m	121	107		=171,117		
+c				3		
+m	122			<		
+m	52	67		=52		
+m	3			=52		
+c	108,109					regexp
+m	66	110		=172		
+m	123			+173		
+c	108,111					
+m	124	110		<		
+m	15	112		<		
+i	174
+c	108,113					
+m	125	110		<		
+m	15	112		<		
+i	174
+c	108,114					
+m	70	110		<		
+m	126	115		+175		
+i	174
+c				3		
+m	127			=176		
+m	128			=177,178,179,180		
+c						arrow-function-declaration
+m	0			=73,181,75,182,183,80		
+c	116			3		object-literal-contents
+m	41	47		<		
+m	86	90		+117		
+m	129			+98,184,185,186,187		
+m	130			+188		
+m	131	54				
+m	132			+186,189		
+m	133			+186,90		
+m	134			+186,94		
+m	135			+186,190		
+i	149
+m	100	117		+117		
+m	57	60		+117		
+c	118			3		
+m	136	119		<		
+i	191
+c	120					call-function-meta
+i	43
+c	121					call-method-meta
+i	43
+c				3		call-path
+m	47	53		+126		
+i	43
+c				3		language-identifiers
+m	137	122		<		
+m	138	123		<		
+m	139	124		<		
+m	140	125		<		
+m	141	126		<		
+m	142	127		<		
+m	143	128		<		
+c				3		support
+i	192
+i	193
+i	194
+i	195
+c				3		call-function-name
+m	144	129,130,131		<		
+m	45	129		<		
+i	43
+c				3		literal-variable-base
+m	144	130,131		<		
+m	145	132	1=131	<		
+m	146	133		<		
+m	45	54		<		
+m	147		1=134;2=54	<		
+c	59			3		
+m	54	99		<		
+i	191
+c	46			3		import-brace
+i	149
+m	41	47		<		
+m	45	54		+59		
+m	52	55		+59		
+i	43
+c				3		comma-separator
+m	42	48				
+c				3		for-of-rest
+m	148	135		=110		
+c				3		for-oldstyle-rest
+m	149			<		
+m	150	136				
+m	3			+110		
+c				3		variable-binding-list
+i	149
+m	43			+67,68		
+i	43
+c		65		3		
+i	117
+c				3		expect-dot-accessor
+m	47	53		<		
+i	43
+c				3		function-declaration-identifiers-expect-class
+m	103	100		<		
+i	143
+m	144	137,131		<		
+m	145	138	1=131	<		
+m	45	97		<		
+i	43
+c	66					function-name-meta
+i	45
+c				3		expression-end-no-comma
+m	151			<		
+i	85
+c	139			3		
+i	102
+c	140			3		
+m	136	119		<		
+i	196
+i	152
+c	141			3		
+m	41	47		<		
+i	196
+m	152			+67,197,186,198		
+i	149
+c				3		class-field
+m	130			=188		
+m	153			=115,156,146		
+m	154			=199,200		
+i	43
+c				3		
+i	163
+i	126
+c				3		inherited-class-name
+m	155	142		<		
+c	46			3		
+m	41	47		<		
+i	5
+c				3		
+m	54	99		<		
+i	201
+c				3		object-property-base
+m	144	143,131		<		
+m	145	144	1=131	<		
+m	45	145		<		
+m	156	146		<		
+m	147		1=134;2=145	<		
+c				3		support-property
+i	202
+c				3		call-method-name
+i	167
+m	45	129		<		
+i	43
+c	147			3		
+m	136	119		<		
+m	3			+110		
+c				3		
+m	95			=141,103,142,126		
+i	126
+c				3		ternary-operator-expect-colon
+m	100	107		=117		
+i	43
+c		108,109				
+m	157	148				
+m	158					
+i	45
+c						
+m	159			<		
+i	38:2
+c				3		string-content
+m	160	149				
+m	161	150				
+c	151	152	1	3		
+m	41	153		<		
+m	3			+110		
+c				3		new-target
+m	49	154		=203		
+i	43
+c	155					constructor-meta
+i	45
+c				3		constructor-body-expect-arguments
+i	103
+i	43
+c				3		constructor-body-expect-class-end
+i	127
+i	43
+c				3		constructor-body-expect-class-begin
+m	162			=204		
+i	52
+c				3		arrow-function-expect-body
+i	124
+m	3			=205,117		
+c				3		arrow-function-expect-arrow
+m	163	156		<		
+i	43
+c				3		arrow-function-expect-parameters
+m	45	157		<		
+i	125
+i	43
+c	65					function-declaration-meta-no-clear
+i	45
+c				3		object-literal-expect-colon
+m	100	117				
+i	43
+c	158			3		object-literal-meta-key
+i	43
+c				3		method-name
+m	145	159,66	1=131	<		
+m	45	66		<		
+m	67	71		=206		
+m	68	71		=207		
+m	132			+189		
+i	43
+c						method-declaration
+m	0			=73,74,75,76,187,208,80		
+c				3		computed-property-name
+m	94	96		=209		
+c				3		bare-property-name
+m	45			<		
+c				3		expression-list
+i	86
+i	149
+m	3			+117		
+c				3		support-variable-ecma
+m	164	160		=210		
+m	165	160		=211		
+m	166	161		=212		
+m	167	160		=213		
+m	168	160		=214		
+m	169	161		=215		
+m	170	161		=216		
+m	171	160		=217		
+m	172	160		=218		
+m	173	160		=219		
+m	174	160		=220		
+m	175	161		=221		
+m	176	160		=222		
+m	177	160		=223		
+m	178	160		=224		
+m	179	160		<		
+m	180	160		<		
+m	181	162		<		
+c				3		support-variable-console
+m	182	163		=225		
+c				3		support-variable-dom
+m	183	164		<		
+m	184	165		<		
+m	185	166		<		
+c				3		support-variable-node
+m	186	167		<		
+m	187	168		<		
+m	188	169		=226		
+m	189	169		<		
+m	190	169		=227		
+m	191	170		<		
+c				3		variable-binding-spread
+m	86	90		+68		
+c				3		variable-binding-object-alias
+m	100	117		=68		
+i	43
+c				3		variable-binding-object-key
+m	192			<		
+i	90
+i	189
+i	118
+i	43
+c				3		field-initializer-or-method-declaration
+m	48			=73,74,75,76		
+m	3			=228,67		
+c				3		field-name
+m	145	159,54	1=131	<		
+m	45	54		<		
+m	67	71		=229		
+m	68	71		=230		
+m	147		1=134;2=54			
+m	132			+189		
+i	43
+c				3		function-parameter-binding-list
+m	42	171				
+i	231
+m	43			+67,232		
+i	43
+c				3		support-property-ecma
+m	106	172		<		
+m	103	100		<		
+m	193	162		<		
+m	194	173,174		<		
+m	195	173,162		<		
+c				3		
+m	196	175		<		
+i	43
+c				3		
+i	144
+m	144	176,131		<		
+m	145	177	1=131	<		
+m	45	178		<		
+i	43
+c	46					block-meta
+i	45
+c	108,111	66				
+m	124	110		<		
+m	15	112		<		
+i	174
+c	108,113	66				
+m	125	110		<		
+m	15	112		<		
+i	174
+c				3		method-declaration-expect-prefix
+m	52	67				
+m	197	179				
+i	43
+c				3		
+m	136	119		<		
+m	3			+110		
+c				3		
+m	47	53		=233		
+i	43
+c				3		
+m	47	53		=234		
+i	43
+c				3		
+m	47	53		=235		
+i	43
+c				3		
+m	47	53		=236		
+i	43
+c				3		
+m	47	53		=237		
+i	43
+c				3		
+m	47	53		=238		
+i	43
+c				3		
+m	47	53		=239		
+i	43
+c				3		
+m	47	53		=240		
+i	43
+c				3		
+m	47	53		=241		
+i	43
+c				3		
+m	47	53		=242		
+i	43
+c				3		
+m	47	53		=243		
+i	43
+c				3		
+m	47	53		=244		
+i	43
+c				3		
+m	47	53		=245		
+i	43
+c				3		
+m	47	53		=246		
+i	43
+c				3		
+m	47	53		=247		
+i	43
+c				3		
+m	47	53		=248		
+i	43
+c				3		
+m	47	53		=249		
+i	43
+c				3		
+m	47	53		=250		
+i	43
+c				3		class-field-rest
+m	42	29		+67,200		
+i	43
+c	108,111	54				
+m	124	110		<		
+m	15	112		<		
+i	174
+c	108,113	54				
+m	125	110		<		
+m	15	112		<		
+i	174
+c				3		function-parameter-binding-spread
+m	86	90		+232		
+c				3		function-parameter-binding-pattern
+i	251
+i	252
+i	253
+i	43
+c				3		
+i	254
+i	126
+i	43
+c				3		
+i	255
+i	126
+i	43
+c				3		
+i	256
+i	126
+i	43
+c				3		
+i	257
+i	126
+i	43
+c				3		
+i	258
+i	126
+i	43
+c				3		
+i	259
+i	126
+i	43
+c				3		
+i	260
+i	126
+i	43
+c				3		
+i	261
+i	126
+i	43
+c				3		
+i	262
+i	126
+i	43
+c				3		
+i	263
+i	126
+i	43
+c				3		
+i	264
+i	126
+i	43
+c				3		
+i	265
+i	126
+i	43
+c				3		
+i	266
+i	126
+i	43
+c				3		
+i	267
+i	126
+i	43
+c				3		
+i	268
+i	126
+i	43
+c				3		builtin-console-properties
+m	198	180		<		
+i	126
+c				3		
+i	269
+i	126
+i	43
+c				3		
+i	270
+i	126
+i	43
+c				3		function-parameter-binding-name
+m	44	139,157				
+m	45	50,139,157				
+c				3		function-parameter-binding-array-destructuring
+m	94	96		=271		
+c				3		function-parameter-binding-object-destructuring
+m	29	27		=272		
+c				3		support-property-ecma-array
+m	199	181		<		
+c				3		support-property-ecma-arraybuffer
+m	200	181		<		
+c				3		support-property-ecma-atomics
+m	201	181		<		
+c				3		support-property-ecma-bigint
+m	202	181		<		
+c				3		support-property-ecma-date
+m	203	181		<		
+c				3		support-property-ecma-json
+m	204	181		<		
+c				3		support-property-ecma-math
+m	205	161		<		
+m	206	181		<		
+c				3		support-property-ecma-number
+m	207	161		<		
+m	208	181		<		
+c				3		support-property-ecma-object
+m	209	181		<		
+c				3		support-property-ecma-promise
+m	210	181		<		
+c				3		support-property-ecma-proxy
+m	211	181		<		
+c				3		support-property-ecma-reflect
+m	212	181		<		
+c				3		support-property-ecma-string
+m	213	181		<		
+c				3		support-property-ecma-symbol
+m	214	161		<		
+m	215	181		<		
+c				3		support-property-ecma-typedarray
+m	216	161		<		
+c				3		support-property-node-process
+m	217	169		<		
+m	218	170		<		
+c				3		support-property-node-module
+m	219	169		<		
+m	191	170		<		
+c	140			3		
+m	136	119		<		
+i	201
+c	141			3		
+m	42	171				
+m	41	47		<		
+i	231
+m	152			+67,273,186,274		
+c				3		function-parameter-binding-object-alias
+m	100	117		=232		
+i	43
+c				3		function-parameter-binding-object-key
+m	192			<		
+i	90
+i	189
+i	251
+i	43
