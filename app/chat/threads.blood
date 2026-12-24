@@ -614,7 +614,7 @@ priv fn eb.App.threads_end(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let line = a.fmt("If you’re looking for older conversations, try searching with {searchShortcut}", [("searchShortcut", "\u{1}")])
     let (before, after) = cut(line, "\u{1}")
     for w in before.split(" ") { if !w.is_empty() { u.text(w) } }
-    for k in ["Ctrl", "Shift", "F"] { u.label(gx.div().px(5.0).py(2.0).rounded(4.0).bg(t.fg(0.08)).text_color(t.fg(0.75)).text_size(12.0).semibold().line_height(16.0), k) }
+    for k in ["Ctrl", "Shift", "F"] { u.label(gx.div().px(5.0).py(2.0).rounded(4.0).bg(t.fg(0.08)).text_color(t.fg(0.75)).text_size(12.0).semibold().line_height(16.0), eb.widgets.key_name(k)) }
     for w in after.split(" ") { if !w.is_empty() { u.text(w) } }
     u.end()
     u.end()

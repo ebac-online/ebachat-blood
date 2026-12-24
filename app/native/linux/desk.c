@@ -1,90 +1,26 @@
-// The app among the desktop's things: who it is, one copy at a time, windows of their own processes, the icon by the
-// clock, notifications, the count on the dock's button, file dialogs, starting with the system, what a crash leaves behind.
+// The app among the desktop's things: windows of their own processes, the icon by the clock, notifications, the count on the
+// dock's button, file dialogs, starting with the system.
 // Everything over D-Bus lives on one thread with a GLib loop of its own; the UI thread hands it work with `later`.
 #include "eb.h"
-#include <dirent.h>
-#include <execinfo.h>
 #include <fcntl.h>
 #include <gio/gio.h>
 #include <glib-unix.h>
-#include <signal.h>
-#include <sys/file.h>
-#include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/timerfd.h>
-#include <sys/un.h>
 
 #define NAME "EBAChat"           // what people read
 #define LINK_NAME "EBAChat Blood" // the launcher's entry: the Rust client on the same computer owns "EBAChat"
 
-static uint64_t fnv(const void *p, size_t n) { uint64_t h = 0xcbf29ce484222325ull; for (size_t i = 0; i < n; i++) h = (h ^ ((const uint8_t *)p)[i]) * 0x100000001b3ull; return h; }
-
-// ---------------------------------------------------------------- who this program is
-
-static char g_key[64] = "ebachat-blood";  // its files in the runtime folder; a copy on a session file of its own has its own
-static bool g_main_copy = true;           // of the user, not one on a session file of its own (EBACHAT_SESSION)
-static bool g_speaks = true;              // has a tray icon, notifications and sounds; a hidden test run (EB_HIDDEN) asks for them with EBACHAT_SHELL=1
-static bool g_popout;
-static int g_inbox[2] = { -1, -1 };       // sockets: of this process, and of the session's main window
-
-static void run_path(char *out, size_t cap, const char *what) { snprintf(out, cap, "%s/%s%s", g_get_user_runtime_dir(), g_key, what); }
-static bool address(struct sockaddr_un *a, const char *what) { *a = (struct sockaddr_un){ .sun_family = AF_UNIX }; char p[4096]; run_path(p, sizeof p, what); return strlen(p) < sizeof a->sun_path && strcpy(a->sun_path, p); }
-static int listen_at(const char *what) {
-    struct sockaddr_un a; int f = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
-    if (f < 0 || !address(&a, what)) { if (f >= 0) close(f); return -1; }
-    unlink(a.sun_path);
-    if (bind(f, (struct sockaddr *)&a, sizeof a)) { close(f); return -1; }
-    return f;
-}
-// No text: only asks whether anyone is there.
-static bool say(const char *what, const void *p, size_t n) {
-    struct sockaddr_un a; int f = socket(AF_UNIX, SOCK_DGRAM | SOCK_CLOEXEC, 0); struct timeval t = { 2, 0 };
-    if (f < 0) return false;
-    setsockopt(f, SOL_SOCKET, SO_SNDTIMEO, &t, sizeof t);
-    bool ok = address(&a, what) && !connect(f, (struct sockaddr *)&a, sizeof a) && (!n || send(f, p, n, MSG_NOSIGNAL) == (ssize_t)n);
-    close(f);
-    return ok;
-}
-// Held for as long as the process lives, whatever ends it.
-static bool hold(const char *what, int *f) {
-    char p[4096]; run_path(p, sizeof p, what);
-    if (*f < 0) *f = open(p, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
-    return *f < 0 || !flock(*f, LOCK_EX | LOCK_NB);
-}
-
-// Before the first window. 0: another copy runs, it has been called to the front and this one is to end.
-int32_t eb_shell_identity(int32_t popout) {
-    char own[32];
-    const char *session = getenv("EBACHAT_SESSION");
-    if (!session || !session[0]) session = getenv("EBAC_MESSENGER_SESSION");
-    const char *hidden = getenv("EB_HIDDEN"), *shell = getenv("EBACHAT_SHELL");
-    g_speaks = !hidden || !hidden[0] || (shell && shell[0]);
-    g_popout = popout != 0;
-    g_main_copy = !session || !session[0];
-    if (!g_main_copy) snprintf(g_key, sizeof g_key, "ebachat-blood-%016llx", (unsigned long long)fnv(session, strlen(session)));
-    snprintf(own, sizeof own, "-%d.sock", (int)getpid());
-    g_inbox[0] = listen_at(own);
-    // Whoever started this program lets its window come to the front, or the one that is open already.
-    const char *token = getenv("XDG_ACTIVATION_TOKEN"); char *show = g_strdup_printf("show:%s", token ? token : "");
+const char *run_dir(void) { return g_get_user_runtime_dir(); }
+// Whoever started this program lets its window come to the front, or the one that is open already.
+char *copy_words(void) {
+    const char *token = getenv("XDG_ACTIVATION_TOKEN"); char *show = NULL;
+    if (asprintf(&show, "show:%s", token ? token : "") < 0) show = NULL;
     if (token) { ui_linux_token(token); unsetenv("XDG_ACTIVATION_TOKEN"); }
     unsetenv("DESKTOP_STARTUP_ID");
-    if (popout || !g_speaks) { g_free(show); return 1; }
-    // A copy that is just ending still holds the lock for a moment; one that is starting does not listen yet.
-    static int only = -1;
-    bool first = false;
-    for (int i = 0; i < 30 && !(first = hold(".lock", &only)); i++) {
-        if (say(".sock", show, strlen(show))) { g_free(show); if (g_inbox[0] >= 0) { char p[4096]; run_path(p, sizeof p, own); unlink(p); } return 0; }
-        usleep(100000);
-    }
-    g_free(show);
-    if (first) g_inbox[1] = listen_at(".sock");
-    return 1;
+    return show;
 }
-int32_t eb_is_main_copy(void) { return g_main_copy; }
-int32_t eb_speaks(void) { return g_speaks; }
-// One window of the session tells the news: the main one, and once it is gone the first pop-out that asks.
-int32_t eb_is_teller(void) { static int f = -1; static bool mine; if (!mine) mine = hold(".news", &f); return mine; }
 
 // ---------------------------------------------------------------- the launcher's entry, starting with the system
 
@@ -127,7 +63,7 @@ int32_t eb_shortcut(int32_t on) { if (on) return put_entry(false, icon()); char 
 int32_t eb_autostart(int32_t set) {
     char *p = entry_path(true); int32_t r;
     if (set < 0) r = !access(p, F_OK);
-    else if (!g_main_copy) r = -EACCES;
+    else if (!eb_is_main_copy()) r = -EACCES;
     else if (set) r = put_entry(true, icon()) ? 1 : -(errno ? errno : EIO);
     else r = !unlink(p) || errno == ENOENT ? 0 : -errno;
     g_free(p);
@@ -144,9 +80,8 @@ static void later(GSourceFunc fn, void *arg) { if (g_running) g_main_context_inv
 static char *text(const uint8_t *s, size_t n, glong max) { char *v = g_utf8_make_valid((const char *)s, (gssize)n), *r = g_utf8_strlen(v, -1) > max ? g_utf8_substring(v, 0, max) : g_strdup(v); g_free(v); return r; }
 
 static gboolean inbox(gint fd, GIOCondition c, gpointer u) {
-    char b[8192]; ssize_t n; (void)c; (void)u;
-    while ((n = recv(fd, b, sizeof b - 1, 0)) > 0) {
-        b[n] = 0;
+    char b[8192]; (void)c; (void)u;
+    while (inbox_read(fd, b, sizeof b)) {
         if (!strncmp(b, "show:", 5)) { if (b[5]) ui_linux_token(b + 5); eb_push(EB_TRAY, 0, 1, 0, 0, NULL, 0); }
         else eb_push_text(EB_TRAY, 0, 3, b);
     }
@@ -157,6 +92,8 @@ static void watch_fd(int fd, GIOCondition c, GUnixFDSourceFunc fn) {
     GSource *s = g_unix_fd_source_new(fd, c);
     g_source_set_callback(s, G_SOURCE_FUNC(fn), NULL, NULL); g_source_attach(s, g_ctx); g_source_unref(s);
 }
+
+static void watch_inbox(int fd) { watch_fd(fd, G_IO_IN, inbox); }
 
 // ---------------------------------------------------------------- notifications
 
@@ -223,10 +160,10 @@ static gboolean note_clear(gpointer a) {
     return G_SOURCE_REMOVE;
 }
 void eb_toast(const uint8_t *id, size_t in, const uint8_t *group, size_t gn, const uint8_t *title, size_t tn, const uint8_t *body, size_t bn) {
-    Note *t = g_speaks && g_running ? malloc(sizeof(Note)) : NULL;
+    Note *t = eb_speaks() && g_running ? malloc(sizeof(Note)) : NULL;
     if (t) { *t = (Note){ text(id, in, 200), text(group, gn, 200), text(title, tn, 200), text(body, bn, 600) }; later(note_show, t); }
 }
-void eb_toast_clear(const uint8_t *group, size_t n) { char *g = g_speaks && g_running ? dup8(group, n) : NULL; if (g) later(note_clear, g); }
+void eb_toast_clear(const uint8_t *group, size_t n) { char *g = eb_speaks() && g_running ? dup8(group, n) : NULL; if (g) later(note_clear, g); }
 int32_t eb_toasts_blocked(void) { return 0; } // there is no permission here an app could ask about
 
 // Started from a menu there is no terminal to complain to.
@@ -363,7 +300,7 @@ void eb_tray_menu(const uint8_t *s, size_t n) { char *t = g_running ? dup8(s, n)
 typedef struct { char *tip; int count, state; } Badge;
 static int g_count, g_urgent;
 static void launcher(void) {
-    if (!g_bus || g_popout || !g_main_copy) return;
+    if (!g_bus || g_popout || !eb_is_main_copy()) return;
     GVariantBuilder b; g_variant_builder_init(&b, G_VARIANT_TYPE("a{sv}"));
     g_variant_builder_add(&b, "{sv}", "count", g_variant_new_int64(g_count)); g_variant_builder_add(&b, "{sv}", "count-visible", g_variant_new_boolean(g_count > 0)); g_variant_builder_add(&b, "{sv}", "urgent", g_variant_new_boolean(g_urgent));
     char *app = g_strdup_printf("application://%s.desktop", app_id());
@@ -381,7 +318,7 @@ static gboolean badge(gpointer a) {
 }
 // The label on the dock's button ("" none, only numbers fit there), the words over the icon by the clock, whether that one has its dot.
 void eb_badge(const uint8_t *label, size_t ln, const uint8_t *tip, size_t tn, int32_t state, int32_t pop) {
-    Badge *b = g_speaks && g_running ? malloc(sizeof(Badge)) : NULL; char num[8] = ""; (void)pop;
+    Badge *b = eb_speaks() && g_running ? malloc(sizeof(Badge)) : NULL; char num[8] = ""; (void)pop;
     if (!b) return;
     if (ln && ln < sizeof num) memcpy(num, label, ln);
     *b = (Badge){ text(tip, tn, 100), atoi(num), state };
@@ -389,7 +326,7 @@ void eb_badge(const uint8_t *label, size_t ln, const uint8_t *tip, size_t tn, in
 }
 void eb_badge_again(void) {}
 static gboolean urgent(gpointer a) { g_urgent = a != NULL; launcher(); return G_SOURCE_REMOVE; }
-void desk_flash(bool on) { if (g_speaks) later(urgent, on ? &g_urgent : NULL); }
+void desk_flash(bool on) { if (eb_speaks()) later(urgent, on ? &g_urgent : NULL); }
 
 // ---------------------------------------------------------------- the desktop's settings, sleep, the clock
 
@@ -442,7 +379,7 @@ static void *desk_run(void *a) {
         g_dbus_connection_signal_subscribe(g_bus, NULL, SETTINGS, "SettingChanged", PORTAL_PATH, NULL, 0, setting_news, NULL, NULL);
         static const char *keys[][2] = { { "org.freedesktop.appearance", "color-scheme" }, { "org.gnome.desktop.interface", "enable-animations" }, { "org.kde.kdeglobals.KDE", "AnimationDurationFactor" }, { "org.freedesktop.appearance", "reduced-motion" } };
         for (size_t i = 0; i < sizeof keys / sizeof *keys; i++) g_dbus_connection_call(g_bus, PORTAL, PORTAL_PATH, SETTINGS, "Read", g_variant_new("(ss)", keys[i][0], keys[i][1]), NULL, 0, -1, NULL, setting_read, keys[i]);
-        if (g_speaks && !g_popout) tray_start();
+        if (eb_speaks() && !g_popout) tray_start();
     }
     GDBusConnection *sys = g_bus_get_sync(G_BUS_TYPE_SYSTEM, NULL, &e);
     if (sys) { g_dbus_connection_set_exit_on_close(sys, FALSE); g_dbus_connection_signal_subscribe(sys, "org.freedesktop.login1", "org.freedesktop.login1.Manager", "PrepareForSleep", "/org/freedesktop/login1", NULL, 0, slept, NULL, NULL); }
@@ -451,7 +388,7 @@ static void *desk_run(void *a) {
     if (t >= 0) { clock_watch(t); watch_fd(t, G_IO_IN, clock_set); }
     GFile *zone = g_file_new_for_path("/etc/localtime"); GFileMonitor *m = g_file_monitor_file(zone, G_FILE_MONITOR_NONE, NULL, NULL);
     if (m) g_signal_connect(m, "changed", G_CALLBACK(zone_set), NULL);
-    for (int i = 0; i < 2; i++) watch_fd(g_inbox[i], G_IO_IN, inbox);
+    copies_watch(watch_inbox);
     g_main_loop_run(g_loop);
     g_main_context_pop_thread_default(g_ctx);
     return NULL;
@@ -462,7 +399,7 @@ void desk_init(void) {
 void eb_shell_start(const uint8_t *pic, size_t n) {
     (void)pic; (void)n; // icon() has its own place
     // GNOME looks for a window's entry when the window appears; a test copy registers nothing.
-    if (g_main_copy && !g_popout) { eb_shortcut(1); if (eb_autostart(-1) == 1) eb_autostart(1); }
+    if (eb_is_main_copy() && !g_popout) { eb_shortcut(1); if (eb_autostart(-1) == 1) eb_autostart(1); }
     GError *e = NULL;
     // One connection for the whole run: GNOME drops an app's notifications when their sender leaves.
     if (!(g_bus = g_bus_get_sync(G_BUS_TYPE_SESSION, NULL, &e))) { fprintf(stderr, "no session bus: %s\n", e->message); g_error_free(e); }
@@ -471,7 +408,7 @@ void eb_shell_start(const uint8_t *pic, size_t n) {
     // Started with the system, the window stays hidden if there is an icon: the panel may still be on its way.
     gchar *args = NULL; gsize len = 0; bool with_system = g_file_get_contents("/proc/self/cmdline", &args, &len, NULL) && memmem(args, len, "\0--autostart", 13);
     g_free(args);
-    for (int i = 0; with_system && !g_popout && g_bus && g_speaks && !g_tray_up && i < 50; i++) usleep(100000);
+    for (int i = 0; with_system && !g_popout && g_bus && eb_speaks() && !g_tray_up && i < 50; i++) usleep(100000);
 }
 static gboolean stop(gpointer a) {
     (void)a; g_count = g_urgent = 0; launcher();
@@ -481,10 +418,8 @@ static gboolean stop(gpointer a) {
     return G_SOURCE_REMOVE;
 }
 void eb_shell_stop(void) {
-    char p[4096], own[32]; snprintf(own, sizeof own, "-%d.sock", (int)getpid());
     if (g_running) { struct timespec t; later(stop, NULL); clock_gettime(CLOCK_REALTIME, &t); t.tv_sec += 2; if (pthread_timedjoin_np(g_thread, NULL, &t)) {} g_running = false; }
-    if (g_inbox[0] >= 0) { run_path(p, sizeof p, own); unlink(p); }
-    if (g_inbox[1] >= 0) { run_path(p, sizeof p, ".sock"); unlink(p); }
+    copies_stop();
 }
 // How long nobody has touched the computer, where the display server does not say it: GNOME's word, else -1.
 int64_t desk_idle_ms(void) {
@@ -538,11 +473,6 @@ int64_t eb_spawn(const uint8_t *args, size_t n) {
     int64_t pid = spawn(v, true);
     free(all);
     return pid;
-}
-// Says something to the app's window in that process; 0 when there is none any more.
-int32_t eb_tell(int64_t pid, const uint8_t *s, size_t n) {
-    char to[32]; snprintf(to, sizeof to, "-%d.sock", (int)pid);
-    return pid > 0 && n <= 4096 && say(to, s, n);
 }
 static gboolean main_gone(gint fd, GIOCondition c, gpointer u) { (void)c; (void)u; close(fd); eb_push_text(EB_TRAY, 0, 3, "quit"); return G_SOURCE_REMOVE; }
 // Closes this window once that process is gone.
@@ -625,51 +555,3 @@ static void pick_start(Pick v) {
 }
 void eb_pick_files(int64_t id, uint64_t host, int32_t many) { (void)host; pick_start((Pick){ .id = id, .many = many != 0 }); }
 void eb_save_as(int64_t id, uint64_t host, const uint8_t *dir, size_t dn, const uint8_t *name, size_t nn) { (void)host; pick_start((Pick){ .id = id, .dir = dn ? dup8(dir, dn) : NULL, .name = (char *)text(name, nn, 250) }); }
-
-// ---------------------------------------------------------------- what a crash leaves behind
-
-static char g_crash[4200]; static struct sigaction g_was[32];
-static size_t stamp(char *b, size_t n, time_t at) { struct tm t; localtime_r(&at, &t); return strftime(b, n, "Time: %Y-%m-%d %H:%M:%S\n", &t); }
-static void crashed(int sig, siginfo_t *i, void *u) {
-    // The memory may be broken: nothing but the stack from here on.
-    static atomic_int once; (void)u;
-    if (!atomic_exchange(&once, 1)) {
-        int f = open(g_crash, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600); char b[256]; void *fr[32];
-        size_t n = stamp(b, sizeof b, time(NULL)); n += (size_t)snprintf(b + n, sizeof b - n, "signal %d at %p\nbacktrace:\n", sig, i ? i->si_addr : NULL);
-        if (f >= 0) { if (write(f, b, n) > 0) backtrace_symbols_fd(fr, backtrace(fr, 32), f); close(f); }
-    }
-    sigaction(sig, &g_was[sig], NULL); // the fault comes again, to whoever was there before
-}
-// A trap writes its words to stderr and ends the process: with nobody reading it, they go to a file here,
-// and the next start makes `last-panic.txt` of what an ended copy left.
-void eb_crash_file(const uint8_t *dir, size_t n) {
-    char *d = dup8(dir, n), p[4400];
-    if (!d) return;
-    snprintf(g_crash, sizeof g_crash, "%.4000s/last-panic.txt", d);
-    make_parent(g_crash);
-    void *warm[2]; backtrace(warm, 2); // loads what it needs now, not in the middle of a crash
-    static const int sig[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
-    struct sigaction s = { .sa_sigaction = crashed, .sa_flags = SA_SIGINFO | SA_ONSTACK };
-    for (size_t i = 0; i < 5; i++) sigaction(sig[i], &s, &g_was[sig[i]]);
-    DIR *l = opendir(d);
-    for (struct dirent *e; l && (e = readdir(l));) {
-        if (strncmp(e->d_name, "stderr-", 7)) continue;
-        snprintf(p, sizeof p, "%.4000s/%.255s", d, e->d_name);
-        int f = open(p, O_RDONLY | O_CLOEXEC); char b[8300]; struct stat st;
-        if (f < 0) continue;
-        if (!flock(f, LOCK_EX | LOCK_NB) && !fstat(f, &st)) { // held while its owner lives
-            size_t k = stamp(b, 100, st.st_mtim.tv_sec); ssize_t got = read(f, b + k, 8192); b[k + (size_t)(got > 0 ? got : 0)] = 0;
-            if (strstr(b, "blood trap")) file_put(g_crash, (uint8_t *)b, strlen(b));
-            unlink(p);
-        }
-        close(f);
-    }
-    if (l) closedir(l);
-    struct stat st, null;
-    // A terminal, a pipe or a file is read by somebody; the journal's socket and /dev/null are not.
-    if (!fstat(2, &st) && !S_ISSOCK(st.st_mode) && !(S_ISCHR(st.st_mode) && !stat("/dev/null", &null) && st.st_rdev == null.st_rdev)) { free(d); return; }
-    snprintf(p, sizeof p, "%.4000s/stderr-%d.txt", d, (int)getpid());
-    int f = open(p, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-    if (f >= 0) { flock(f, LOCK_EX | LOCK_NB); dprintf(f, "program at %p\n", (void *)&g_was); dup2(f, 2); } // left open: it holds the lock
-    free(d);
-}

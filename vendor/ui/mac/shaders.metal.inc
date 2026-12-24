@@ -34,9 +34,22 @@ struct QuadFOut {
     float4 mask  [[color(0), index(1)]];
 };
 
-static inline QuadFOut quad_over(float4 c) {
+// ebachat patch: colours leave the shaders sRGB-encoded, so alpha blends in sRGB as in browsers (and in GPUI).
+static inline float3 ebac_encode(float3 l) {
+    l = clamp(l, float3(0.0f), float3(1.0f));
+    float3 hi = 1.055f * pow(max(l, float3(0.0031308f)), float3(1.0f / 2.4f)) - 0.055f;
+    return mix(hi, l * 12.92f, step(l, float3(0.0031308f)));
+}
+
+static inline float4 ebac_out(float4 premul) {
+    return float4(ebac_encode(premul.rgb / max(premul.a, 1e-6f)) * premul.a, premul.a);
+}
+
+static inline QuadFOut quad_encoded(float4 c) {
     return QuadFOut { c, float4(0.0f, 0.0f, 0.0f, c.a) };
 }
+
+static inline QuadFOut quad_over(float4 c) { return quad_encoded(ebac_out(c)); }
 
 static inline float2 to_ndc_pt(float2 pt, float2 viewport_pt) {
     float2 vp = max(viewport_pt, float2(1.0f));
@@ -202,11 +215,8 @@ static inline float ign_dither(float2 pixel_pos) {
 // Scale linear-space IGN dither by the local inverse sRGB OETF derivative (dL/dE) so noise
 // stays within +-0.5 sRGB LSB across the ramp instead of amplifying by 12.92x near black.
 static inline float3 ign_dither_srgb(float2 pixel_pos, float4 premul) {
-    float d = ign_dither(pixel_pos);
-    float3 unpre = premul.rgb / max(premul.a, 1e-6f);
-    float3 slope = clamp(2.27488f * pow(max(unpre, float3(0.0031308f)), float3(7.0f / 12.0f)),
-                         float3(1.0f / 12.92f), float3(1.0f));
-    return max(premul.rgb + d * slope * premul.a, float3(0.0f));
+    (void)pixel_pos;
+    return premul.rgb; // ebachat patch: flat fills stay the exact theme colour
 }
 
 vertex QuadVOut quad_vs(
@@ -219,7 +229,7 @@ vertex QuadVOut quad_vs(
     float blur = float(q.shadow.x);
     float dy   = float(q.shadow.y);
     // Only a plain rect casts a shadow: a glass quad keeps its rim light in the shadow lanes.
-    float pad  = (q.kind == 0u && blur > 0.01f && float(q.shadow.w) > 0.001f) ? (blur * 2.4f + abs(dy) + 2.0f) : 1.5f;
+    float pad  = (q.kind == 0u && blur > 0.01f && float(q.shadow.w) > 0.001f) ? (blur * 2.4f + abs(dy) + 2.0f) : (q.kind == 9u ? 3.0f * blur + 1.0f : 1.5f);
 
     float x0 = q.rect.x - pad;
     float y0 = q.rect.y - pad;
@@ -237,6 +247,114 @@ vertex QuadVOut quad_vs(
     out.pt = pt;
     out.iid = iid;
     return out;
+}
+
+// ebachat patch: GPUI's own quad (kind 8) and shadow (kind 9), from gpui's shaders
+// (Apache-2.0, Zed Industries), working in device pixels on straight sRGB colours. The same as in ../win/shaders.hlsl.
+static inline float gx_sdf(float2 ctp, float r) {
+    if (r == 0.0f) return max(ctp.x, ctp.y);
+    return length(max(float2(0.0f), ctp)) + min(0.0f, max(ctp.x, ctp.y)) - r;
+}
+
+static inline float2 gx_erf(float2 x) {
+    float2 s = sign(x);
+    float2 a = abs(x);
+    x = 1.0f + (0.278393f + (0.230389f + 0.078108f * (a * a)) * a) * a;
+    x *= x;
+    return s - s / (x * x);
+}
+
+static inline float gx_blur_along_x(float x, float y, float sigma, float corner, float2 half_size) {
+    float delta = min(half_size.y - corner - abs(y), 0.0f);
+    float curved = half_size.x - corner + sqrt(max(0.0f, corner * corner - delta * delta));
+    float2 integral = 0.5f + 0.5f * gx_erf((x + float2(-curved, curved)) * (0.70710678f / sigma));
+    return integral.y - integral.x;
+}
+
+static inline float4 gx_premul(float4 c) { return float4(c.rgb * c.a, c.a); }
+
+static inline float4 gx_over(float4 below, float4 above) {
+    float a = above.a + below.a * (1.0f - above.a);
+    return float4((above.rgb * above.a + below.rgb * below.a * (1.0f - above.a)) / max(a, 1e-6f), a);
+}
+
+static inline float gx_corner(float2 p, float4 rr) {
+    return p.x < 0.0f ? (p.y < 0.0f ? rr.x : rr.w) : (p.y < 0.0f ? rr.y : rr.z);
+}
+
+static inline float4 gx_quad(device const QuadInst &q, float2 pos, float scale) {
+    float4 bg = float4(q.fill);
+    float4 rr = float4(q.radii) * scale;
+    float4 bw = float4(q.border) * scale; // top, right, bottom, left
+    float2 half_size = q.rect.zw * scale * 0.5f;
+    float2 c = pos - q.rect.xy * scale - half_size;
+    if (abs(c.x) > half_size.x + 0.01f || abs(c.y) > half_size.y + 0.01f) discard_fragment();
+    if (all(bw == 0.0f) && all(rr == 0.0f)) return gx_premul(bg);
+    float r = gx_corner(c, rr);
+    float2 b = float2(c.x < 0.0f ? bw.w : bw.y, c.y < 0.0f ? bw.x : bw.z);
+    float2 rb = float2(b.x == 0.0f ? -0.5f : b.x, b.y == 0.0f ? -0.5f : b.y);
+    float2 corner = abs(c) - half_size;
+    float2 ctp = corner + r;
+    float2 inner_pt = corner + rb;
+    if (inner_pt.x < -0.5f && inner_pt.y < -0.5f && !(ctp.x >= 0.0f && ctp.y >= 0.0f)) return gx_premul(bg);
+    float outer = gx_sdf(ctp, r);
+    float inner;
+    if (ctp.x <= 0.0f || ctp.y <= 0.0f) {
+        inner = -max(inner_pt.x, inner_pt.y);
+    } else if (inner_pt.x > 0.0f || inner_pt.y > 0.0f) {
+        inner = -1.0f;
+    } else if (rb.x == rb.y) {
+        inner = -(outer + rb.x);
+    } else {
+        float2 er = max(float2(0.0f), float2(r, r) - rb);
+        inner = (length(ctp / er) - 1.0f) * (er.x + er.y) * -0.5f;
+    }
+    float4 col = bg;
+    if (max(inner, outer) < 0.5f) {
+        col = mix(bg, gx_over(bg, float4(q.second_ink)), saturate(0.5f - inner));
+    }
+    col.a *= saturate(0.5f - outer);
+    return gx_premul(col);
+}
+
+static inline float4 gx_shadow(device const QuadInst &q, float2 pos, float scale) {
+    float4 color = float4(q.fill);
+    float blur = float(q.shadow.x) * scale;
+    float2 half_size = q.rect.zw * scale * 0.5f;
+    float2 p = pos - q.rect.xy * scale - half_size;
+    float r = gx_corner(p, float4(q.radii) * scale);
+    float alpha;
+    if (blur == 0.0f) {
+        alpha = saturate(0.5f - gx_sdf(abs(p) - half_size + r, r));
+    } else {
+        float low = p.y - half_size.y, high = p.y + half_size.y;
+        float start = clamp(-3.0f * blur, low, high), end = clamp(3.0f * blur, low, high);
+        float st = (end - start) / 4.0f;
+        float y = start + st * 0.5f;
+        alpha = 0.0f;
+        for (int i = 0; i < 4; i++) {
+            alpha += gx_blur_along_x(p.x, p.y - y, blur, r, half_size)
+                * exp(-(y * y) / (2.0f * blur * blur)) / (2.50662827f * blur) * st;
+            y += st;
+        }
+    }
+    color.a *= alpha;
+    return gx_premul(color);
+}
+
+// Two-stop gradient along shadow.xy, a direction in unit-box space (kind 10).
+static inline float4 gx_gradient(device const QuadInst &q, float2 pos, float2 pt, float scale) {
+    float2 half_g = q.rect.zw * 0.5f;
+    float2 g = (pt - q.rect.xy - half_g) / max(q.rect.zw, float2(1e-4f));
+    if (abs(g.x) > 0.5f || abs(g.y) > 0.5f) discard_fragment();
+    float2 dir = float2(q.shadow.xy);
+    float t = saturate(dot(g, dir) / max(abs(dir.x) + abs(dir.y), 1e-4f) + 0.5f);
+    float4 gc = mix(float4(q.fill), float4(q.second_ink), t);
+    float2 gh = half_g * scale;
+    float2 gp = pos - q.rect.xy * scale - gh;
+    float r = gx_corner(gp, float4(q.radii) * scale);
+    if (r > 0.0f) gc.a *= saturate(0.5f - gx_sdf(abs(gp) - gh + r, r));
+    return gx_premul(gc);
 }
 
 fragment QuadFOut quad_fs(
@@ -261,6 +379,10 @@ fragment QuadFOut quad_fs(
         discard_fragment();
     }
 
+    if (q.kind == 8u) return quad_encoded(gx_quad(q, in.pos.xy, u.scale));
+    if (q.kind == 9u) return quad_encoded(gx_shadow(q, in.pos.xy, u.scale));
+    if (q.kind == 10u) return quad_encoded(gx_gradient(q, in.pos.xy, pt, u.scale));
+
     float2 center = q.rect.xy + q.rect.zw * 0.5f;
     float2 half_sz = q.rect.zw * 0.5f;
     float2 p = pt - center;
@@ -282,7 +404,7 @@ fragment QuadFOut quad_fs(
     if (q.kind == 1u) {
         float vc = fill_cov * clip_cov;
         if (vc <= 0.0005f) discard_fragment();
-        return QuadFOut { float4(q.fill) * vc, float4(0.0f, 0.0f, 0.0f, vc) };
+        return QuadFOut { ebac_out(float4(q.fill)) * vc, float4(0.0f, 0.0f, 0.0f, vc) };
     }
 
     // Radial Gaussian glow (kind 4): rect = center/half-extents, fill = peak premul linear sRGB, shadow.x = sigma.
@@ -483,7 +605,7 @@ fragment float4 tri_fs(
     if (!(all(t.ink_a == t.ink_b) && all(t.ink_a == t.ink_c))) {
         col.rgb = ign_dither_srgb(in.pos.xy, col);
     }
-    return col;
+    return ebac_out(col);
 }
 
 vertex GlyphVOut glyph_vs(
@@ -523,36 +645,6 @@ vertex GlyphVOut glyph_vs(
     return out;
 }
 
-static inline float txb_srgb_encode(float l) {
-    return (l <= 0.0031308f) ? (l * 12.92f) : (1.055f * pow(max(l, 0.0031308f), 1.0f / 2.4f) - 0.055f);
-}
-
-static inline float txb_srgb_decode(float c) {
-    return (c <= 0.04045f) ? (c / 12.92f) : pow(max(c + 0.055f, 0.09545f) / 1.055f, 2.4f);
-}
-
-static inline float txb_srgb_cov(float a, float ink_lin, float ink_srgb, float bg_srgb) {
-    float bg_lin = txb_srgb_decode(bg_srgb);
-    float denom = ink_lin - bg_lin;
-    if (abs(denom) < 0.02f) return a;
-    float target_lin = txb_srgb_decode(mix(bg_srgb, ink_srgb, a));
-    return saturate((target_lin - bg_lin) / denom);
-}
-
-// Linear-light *_sRGB coverage transfer: analytically solves (1 - b) * bg_lin + b * ink_lin =
-// srgb_decode(mix(bg_srgb, ink_srgb, a)) so hardware linear blending matches CoreGraphics sRGB
-// stem weight on both light backdrops (pol == 1, bg_srgb = 0.94) and dark backdrops (pol == 2,
-// bg_srgb = 0.06), including shared mid-luminance inks (#73787F) and theme accents.
-static inline float txb_text_coverage(float cov, float luminance, uint pol) {
-    float a = saturate(cov);
-    float ink_lin = saturate(luminance);
-    float ink_srgb = txb_srgb_encode(ink_lin);
-    if (pol == 1u) return txb_srgb_cov(a, ink_lin, ink_srgb, 0.94f);
-    if (pol == 2u) return txb_srgb_cov(a, ink_lin, ink_srgb, 0.06f);
-    float t = smoothstep(0.35f, 0.65f, ink_srgb);
-    return mix(txb_srgb_cov(a, ink_lin, ink_srgb, 0.94f), txb_srgb_cov(a, ink_lin, ink_srgb, 0.06f), t);
-}
-
 fragment float4 glyph_fs(
     GlyphVOut in                  [[stage_in]],
     constant FrameUniforms &u     [[buffer(1)]],
@@ -562,8 +654,7 @@ fragment float4 glyph_fs(
 ) {
     float coverage_scale = 1.0f;
     // Bits 0..15 select one of MAX_CLIPS (0xFFFF = none); bits 16..29 carry a 14-bit vertical
-    // edge feather in 1/64 pt; bits 30..31 carry backdrop polarity (0/3 auto, 1 light, 2 dark).
-    uint pol = in.clip_ix >> 30;
+    // edge feather in 1/64 pt.
     uint slot = in.clip_ix & 0xFFFFu;
     if (slot < 16384u) {
         float2 pt = frag_pt(in.pos, u.viewport_pt, target_px, u.scale);
@@ -596,13 +687,10 @@ fragment float4 glyph_fs(
         cov = mix(mix(c00, c10, in.frac.x), mix(c01, c11, in.frac.x), in.frac.y);
     }
     if (cov <= 0.002f) discard_fragment();
-    // Unpremultiply the linear run colour to judge polarity, then apply polarity-aware coverage.
+    // ebachat patch: the coverage CoreGraphics made goes into sRGB blending as it is, like GPUI's.
     float4 lin = float4(in.color);
-    float alpha = max(lin.a, 1e-6f);
-    float luminance = saturate(dot(lin.rgb / alpha, float3(0.2126f, 0.7152f, 0.0722f)));
-    float boosted = txb_text_coverage(cov, luminance, pol) * coverage_scale;
-    if (boosted <= 0.002f) discard_fragment();
-    return lin * boosted;
+    if (lin.a <= 0.0005f) discard_fragment();
+    return float4(ebac_encode(lin.rgb / lin.a), 1.0f) * (lin.a * cov * coverage_scale);
 }
 
 // One icon instance from the BGRA8 icon atlas (sRGB-premultiplied, sampled unorm so bilinear
@@ -627,12 +715,10 @@ fragment float4 icon_fs(
     if (tex.a <= 0.002f) discard_fragment();
     float4 tint = float4(in.color);
     if (tint.a > 0.001f) {
-        return tint * (tex.a * clip_cov);
+        return ebac_out(tint) * (tex.a * clip_cov);
     }
     float op = tint.a < -0.001f ? -tint.a : 1.0f;
-    float3 sr = clamp(tex.rgb / tex.a, float3(0.0f), float3(1.0f));
-    float3 lin = float3(txb_srgb_decode(sr.r), txb_srgb_decode(sr.g), txb_srgb_decode(sr.b)) * tex.a;
-    return float4(lin, tex.a) * (op * clip_cov);
+    return tex * (op * clip_cov); // sRGB-encoded and premultiplied already
 }
 
 // One stroke instance covers its curve's bounding box plus a point of feather; the fragment shader
@@ -867,7 +953,7 @@ fragment float4 stroke_fs(
     if (feather > 0.01f) {
         out_col.rgb = ign_dither_srgb(in.pos.xy, out_col);
     }
-    return out_col;
+    return ebac_out(out_col);
 }
 
 // One image instance is its rect as two triangles, its texture coordinates spread across it.
@@ -893,7 +979,7 @@ vertex ImageVOut image_vs(
     return out;
 }
 
-// The texture holds sRGB texels the sampler reads back linear, straight alpha unless bit 0 of
+// ebachat patch: the texture holds sRGB texels, read and drawn as they are, straight alpha unless bit 0 of
 // `texels` says an external texture's are premultiplied already: premultiply, then tint.
 fragment float4 image_fs(
     ImageVOut in                   [[stage_in]],

@@ -184,6 +184,7 @@ pub fn eb.App.web_came(mut a: eb.App, mut u: gx.Ui, e: eb.native.Event) needs { 
     }
 }
 priv fn eb.App.player_full(mut a: eb.App, mut u: gx.Ui, on: bool) needs { eb.Io } {
+    if eb.on_mac() { return } // WebKit gives the video a screen of its own
     if on && !a.s.web_player.fullscreen {
         a.s.web_player.fullscreen = true
         a.s.web_player.was_w = u.width

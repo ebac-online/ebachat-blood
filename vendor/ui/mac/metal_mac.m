@@ -39,7 +39,6 @@
 #include "shaders_msl.h"
 #if TARGET_OS_OSX
 #import <CommonCrypto/CommonDigest.h>
-#include "shaders_metallib.inc"
 #endif
 
 #define RING_COUNT        3
@@ -89,7 +88,7 @@ _Static_assert(MAX_CLIPS == UI_CLIP_CAP, "MAX_CLIPS must match ui_clips.h UI_CLI
 #define WIDTH_MAX_BYTES   96
 #define CTFRAME_CACHE_SIZE 128
 // Image ids are 1..MAX_IMAGES; 0 names none.
-#define MAX_IMAGES       256
+#define MAX_IMAGES       2048 // ebachat patch: was 256
 // TextRun.face slots 0..6 are the system faces; from FACE_USER on an app registers its own.
 #define FACE_MONO         4
 #define FACE_LIGHT        5
@@ -259,6 +258,8 @@ typedef struct {
 typedef struct {
     CTFontDescriptorRef desc;
     CFArrayRef          features;
+    CTFontDescriptorRef other; // ebachat patch: what stands in for the letters it lacks
+    bool                fat;   // drawn thicker: the file has no bold of its own
 } FaceSlot;
 
 typedef struct {
@@ -495,6 +496,8 @@ struct UiMetal {
     AtlasEntry                 glyph_map[GLYPH_HASH_SIZE];
     CachedFont                 fonts[FONT_CACHE_SIZE];
     FaceSlot                   faces[FACE_SLOTS];
+    uint8_t                    text_level; // ebachat patch: of the run being emitted, see atlas_lookup_or_raster
+    bool                       text_fat;
     Label                      labels[LABEL_SETS][LABEL_WAYS];
     uint64_t                   label_clock;
     WidthCacheEntry            width_cache[WIDTH_CACHE_SIZE];
@@ -804,15 +807,6 @@ static inline float srgb_to_lin(uint8_t c) {
     return s <= 0.04045f ? s / 12.92f : powf((s + 0.055f) / 1.055f, 2.4f);
 }
 
-static inline uint8_t lin_to_srgb_u8(float c) {
-    if (!(c > 0.0f)) return 0u;
-    if (c >= 1.0f) return 255u;
-    float s = c <= 0.0031308f ? c * 12.92f : 1.055f * powf(c, 1.0f / 2.4f) - 0.055f;
-    if (!(s > 0.0f)) return 0u;
-    if (s >= 1.0f) return 255u;
-    return (uint8_t)roundf(s * 255.0f);
-}
-
 static inline MTLStorageMode cpu_tex_storage_mode(id<MTLDevice> dev) {
 #if TARGET_OS_IOS
     (void)dev;
@@ -917,6 +911,8 @@ static CTFontRef with_optical_size(CTFontRef base, CGFloat pt) {
     return base;
 }
 
+static CTFontRef with_other(CTFontRef base, CGFloat pt, CTFontDescriptorRef other);
+
 // Caller holds font_mu.
 static CTFontRef get_font_locked(UiMetal *m, uint16_t size_milli, uint8_t face) {
     // A zero size is the invalid/non-positive sentinel: draw nothing, never clamp up to 6 pt.
@@ -960,6 +956,7 @@ static CTFontRef get_font_locked(UiMetal *m, uint16_t size_milli, uint8_t face) 
     if (!base) base = CTFontCreateWithName(CFSTR("Helvetica"), pt, NULL);
     if (!base) return NULL;
     if (system_face) base = with_optical_size(base, pt);
+    if (m->faces[face].other) base = with_other(base, pt, m->faces[face].other);
     if (m->faces[face].features) base = with_feature_array(base, pt, m->faces[face].features);
     // The cache always owns the face it returns: a new one takes a free slot, and a full cache
     // releases its coldest face before overwriting it, so a frame never adds an uncached +1
@@ -1059,14 +1056,18 @@ static void replace_face(UiMetal *m, uint8_t face, CTFontDescriptorRef desc) {
 
 // A descriptor for the family (or PostScript name) `name` at system weight w, or NULL when no
 // installed font matches.
-static CTFontDescriptorRef family_desc(CFStringRef name, uint8_t w) {
+static CTFontDescriptorRef family_desc(CFStringRef name, uint8_t w, bool slant) {
     CTFontDescriptorRef found = NULL;
     CFStringRef keys[2] = { kCTFontFamilyNameAttribute, kCTFontNameAttribute };
     for (int k = 0; k < 2 && !found; k++) {
         CGFloat wval = weight_trait(w);
         CFNumberRef wn = CFNumberCreate(NULL, kCFNumberCGFloatType, &wval);
-        CFMutableDictionaryRef traits = wn ? CFDictionaryCreateMutable(NULL, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks) : NULL;
+        CFMutableDictionaryRef traits = wn ? CFDictionaryCreateMutable(NULL, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks) : NULL;
         if (traits) CFDictionarySetValue(traits, kCTFontWeightTrait, wn);
+        uint32_t italic = kCTFontItalicTrait; // ebachat patch
+        CFNumberRef sn = slant ? CFNumberCreate(NULL, kCFNumberSInt32Type, &italic) : NULL;
+        if (traits && sn) CFDictionarySetValue(traits, kCTFontSymbolicTrait, sn);
+        if (sn) CFRelease(sn);
         CFMutableDictionaryRef attrs = traits ? CFDictionaryCreateMutable(NULL, 2, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks) : NULL;
         if (attrs) {
             CFDictionarySetValue(attrs, keys[k], name);
@@ -1086,8 +1087,22 @@ static CTFontDescriptorRef family_desc(CFStringRef name, uint8_t w) {
     return found;
 }
 
+// ebachat patch: a font file the app carries in itself, there for good; NULL: look on the disk.
+const uint8_t *(*ebac_ui_file)(const char *name, size_t *n) = NULL;
+
 // The first face in the font file at `path` (.ttf, .otf, .ttc), or NULL when it is not one.
 static CTFontDescriptorRef file_desc(const uint8_t *path, uint64_t len) {
+    char name[512];
+    if (ebac_ui_file && len < sizeof name) {
+        size_t n = 0;
+        memcpy(name, path, (size_t)len);
+        name[len] = 0;
+        const uint8_t *own = ebac_ui_file(name, &n);
+        CFDataRef data = own ? CFDataCreateWithBytesNoCopy(NULL, own, (CFIndex)n, kCFAllocatorNull) : NULL;
+        CTFontDescriptorRef desc = data ? CTFontManagerCreateFontDescriptorFromData(data) : NULL;
+        if (data) CFRelease(data);
+        if (desc) return desc;
+    }
     CFURLRef url = CFURLCreateFromFileSystemRepresentation(NULL, path, (CFIndex)len, false);
     if (!url) return NULL;
     CFArrayRef all = CTFontManagerCreateFontDescriptorsFromURL(url);
@@ -1102,23 +1117,88 @@ static CTFontDescriptorRef file_desc(const uint8_t *path, uint64_t len) {
     return first;
 }
 
+// ebachat patch: the same for a font that stands in for another's lacking letters: the system looks those up by name, so
+// one the app carries in itself is made known to it first.
+static CTFontDescriptorRef other_desc(const uint8_t *path, uint64_t len) {
+    char name[512];
+    size_t n = 0;
+    if (!ebac_ui_file || len >= sizeof name) return file_desc(path, len);
+    memcpy(name, path, (size_t)len);
+    name[len] = 0;
+    const uint8_t *own = ebac_ui_file(name, &n);
+    CGDataProviderRef data = own ? CGDataProviderCreateWithData(NULL, own, n, NULL) : NULL;
+    CGFontRef font = data ? CGFontCreateWithDataProvider(data) : NULL;
+    if (font) (void)CTFontManagerRegisterGraphicsFont(font, NULL); // a second time it is there already
+    CFStringRef ps = font ? CGFontCopyPostScriptName(font) : NULL;
+    CTFontDescriptorRef desc = ps ? CTFontDescriptorCreateWithNameAndSize(ps, 0.0) : NULL;
+    if (ps) CFRelease(ps);
+    if (font) CGFontRelease(font);
+    if (data) CGDataProviderRelease(data);
+    return desc ? desc : file_desc(path, len);
+}
+
+// ebachat patch: 4 added to the weight asks for the italic; "file|file" names in its second part what stands in for the
+// letters the first lacks; bold asked of an upright-weight file is made by thickening it (`fat`).
 bool ui_metal_register_face(UiMetal *m, uint32_t face, const uint8_t *spec, uint64_t spec_len, uint32_t weight) {
     if (!m || face < FACE_USER || face >= FACE_SLOTS || !spec || spec_len == 0 || spec_len > 4096) return false;
     if (memchr(spec, 0, (size_t)spec_len) != NULL) return false;
+    const uint8_t *bar = memchr(spec, '|', (size_t)spec_len);
+    uint64_t own_len = bar ? (uint64_t)(bar - spec) : spec_len;
+    uint8_t w = (uint8_t)(weight & 3u);
     // A spec with a slash is a font file; any other is a family or PostScript name.
-    bool is_path = memchr(spec, '/', (size_t)spec_len) != NULL;
-    CTFontDescriptorRef desc = NULL;
+    bool is_path = memchr(spec, '/', (size_t)own_len) != NULL;
+    CTFontDescriptorRef desc = NULL, other = NULL;
     if (is_path) {
-        desc = file_desc(spec, spec_len);
+        desc = file_desc(spec, own_len);
+        if (bar) other = other_desc(bar + 1, spec_len - own_len - 1u);
     } else {
-        CFStringRef name = CFStringCreateWithBytes(NULL, spec, (CFIndex)spec_len, kCFStringEncodingUTF8, false);
+        CFStringRef name = CFStringCreateWithBytes(NULL, spec, (CFIndex)own_len, kCFStringEncodingUTF8, false);
         if (name) {
-            desc = family_desc(name, (uint8_t)(weight > 3 ? 3 : weight));
+            desc = family_desc(name, w, (weight & 4u) != 0u);
             CFRelease(name);
         }
     }
+    bool fat = false;
+    if (desc && w == 3u) {
+        CTFontRef probe = CTFontCreateWithFontDescriptor(desc, 16.0, NULL);
+        CFDictionaryRef traits = probe ? CTFontCopyTraits(probe) : NULL;
+        CFNumberRef has = traits ? (CFNumberRef)CFDictionaryGetValue(traits, kCTFontWeightTrait) : NULL;
+        double value = 0.0;
+        fat = !has || !CFNumberGetValue(has, kCFNumberDoubleType, &value) || value < 0.25;
+        if (traits) CFRelease(traits);
+        if (probe) CFRelease(probe);
+    }
+    os_unfair_lock_lock(&m->font_mu);
+    CTFontDescriptorRef old = m->faces[face].other;
+    m->faces[face].other = other;
+    m->faces[face].fat = fat;
+    os_unfair_lock_unlock(&m->font_mu);
+    if (old) CFRelease(old);
     replace_face(m, (uint8_t)face, desc);
     return desc != NULL;
+}
+
+// ebachat patch: `base` with `other` before the system's own fonts for the letters it lacks, consuming base on success.
+static CTFontRef with_other(CTFontRef base, CGFloat pt, CTFontDescriptorRef other) {
+    if (!base || !other) return base;
+    CFMutableArrayRef list = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+    if (!list) return base;
+    CFArrayAppendValue(list, other);
+    CFArrayRef langs = CFLocaleCopyPreferredLanguages();
+    CFArrayRef rest = CTFontCopyDefaultCascadeListForLanguages(base, langs);
+    if (rest) CFArrayAppendArray(list, rest, CFRangeMake(0, CFArrayGetCount(rest)));
+    if (rest) CFRelease(rest);
+    if (langs) CFRelease(langs);
+    const void *keys[1] = { kCTFontCascadeListAttribute };
+    const void *vals[1] = { list };
+    CFDictionaryRef attrs = CFDictionaryCreate(NULL, keys, vals, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    CTFontDescriptorRef desc = attrs ? CTFontDescriptorCreateWithAttributes(attrs) : NULL;
+    CTFontRef out = desc ? CTFontCreateCopyWithAttributes(base, pt, NULL, desc) : NULL;
+    if (desc) CFRelease(desc);
+    if (attrs) CFRelease(attrs);
+    CFRelease(list);
+    if (out) { CFRelease(base); return out; }
+    return base;
 }
 
 static inline bool is_feature_ws(uint8_t b) {
@@ -1319,6 +1399,8 @@ typedef struct {
     bool rtl;
 } UiCtRun;
 
+static CFAttributedStringRef line_string(const uint8_t *text, uint64_t len, CTFontRef font);
+
 static int ui_ct_run_cmp_lo(const void *a, const void *b) {
     const UiCtRun *ra = (const UiCtRun *)a;
     const UiCtRun *rb = (const UiCtRun *)b;
@@ -1421,9 +1503,9 @@ uint64_t ui_metal_field_offsets(UiMetal *m, const uint8_t *text, uint64_t len, f
     if (!font) return 0;
     NSString *string = [[NSString alloc] initWithBytes:text length:len encoding:NSUTF8StringEncoding];
     if (!string) { CFRelease(font); return 0; }
-    NSAttributedString *attr = [[NSAttributedString alloc] initWithString:string
-        attributes:@{ (__bridge NSString *)kCTFontAttributeName: (__bridge id)font }];
-    CTLineRef line = attr ? CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)attr) : NULL;
+    CFAttributedStringRef attr = line_string(text, len, font);
+    CTLineRef line = attr ? CTLineCreateWithAttributedString(attr) : NULL;
+    if (attr) CFRelease(attr);
     if (!line) { CFRelease(font); return 0; }
 
     UiCtRun stack_runs[32];
@@ -1571,6 +1653,33 @@ cleanup:
     return done;
 }
 
+// ebachat patch: a line's text. A tab is blank: four spaces in code, one elsewhere.
+static CFAttributedStringRef line_string(const uint8_t *text, uint64_t len, CTFontRef font) {
+    CFStringRef str = CFStringCreateWithBytes(NULL, text, (CFIndex)len, kCFStringEncodingUTF8, false);
+    const void *keys[1] = { kCTFontAttributeName };
+    const void *vals[1] = { font };
+    CFDictionaryRef attrs = str ? CFDictionaryCreate(NULL, keys, vals, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks) : NULL;
+    CFAttributedStringRef out = attrs ? CFAttributedStringCreate(NULL, str, attrs) : NULL;
+    if (out && memchr(text, '\t', (size_t)len)) {
+        CFMutableAttributedStringRef mut = CFAttributedStringCreateMutableCopy(NULL, 0, out);
+        UniChar space = ' ';
+        CGGlyph g = 0;
+        CGFloat wide = (CTFontGetSymbolicTraits(font) & kCTFontMonoSpaceTrait) && CTFontGetGlyphsForCharacters(font, &space, &g, 1)
+            ? 3.0 * CTFontGetAdvancesForGlyphs(font, kCTFontOrientationHorizontal, &g, NULL, 1) : 0.0;
+        CFNumberRef kern = CFNumberCreate(NULL, kCFNumberCGFloatType, &wide);
+        for (CFIndex i = 0, n = CFStringGetLength(str); mut && kern && i < n; i++) {
+            if (CFStringGetCharacterAtIndex(str, i) != '\t') continue;
+            CFAttributedStringReplaceString(mut, CFRangeMake(i, 1), CFSTR(" "));
+            if (wide > 0.0) CFAttributedStringSetAttribute(mut, CFRangeMake(i, 1), kCTKernAttributeName, kern);
+        }
+        if (kern) CFRelease(kern);
+        if (mut) { CFRelease(out); out = mut; }
+    }
+    if (attrs) CFRelease(attrs);
+    if (str) CFRelease(str);
+    return out;
+}
+
 static uint64_t text_hash(const uint8_t *text, uint32_t len, uint16_t size_milli, uint8_t face) {
     uint64_t h = fnv1a_bytes(text, len);
     h = (h ^ size_milli) * 1099511628211uLL;
@@ -1658,7 +1767,7 @@ float ui_metal_measure_text(
         } else {
             CFStringRef fname = CFStringCreateWithBytes(NULL, family, (CFIndex)family_len, kCFStringEncodingUTF8, false);
             if (fname) {
-                desc = family_desc(fname, (uint8_t)(weight > 3u ? 3u : weight));
+                desc = family_desc(fname, (uint8_t)(weight > 3u ? 3u : weight), false);
                 CFRelease(fname);
             }
         }
@@ -1675,21 +1784,11 @@ float ui_metal_measure_text(
     }
     if (!font) return 0.0f;
 
-    CFStringRef str = CFStringCreateWithBytesNoCopy(NULL, text, (CFIndex)text_len, kCFStringEncodingUTF8, false, kCFAllocatorNull);
-    if (!str) {
-        CFRelease(font);
-        return 0.0f;
-    }
-    const void *keys[1] = { kCTFontAttributeName };
-    const void *vals[1] = { font };
-    CFDictionaryRef attrs = CFDictionaryCreate(NULL, keys, vals, 1, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-    CFAttributedStringRef astr = attrs ? CFAttributedStringCreate(NULL, str, attrs) : NULL;
+    CFAttributedStringRef astr = line_string(text, text_len, font);
     CTLineRef line = astr ? CTLineCreateWithAttributedString(astr) : NULL;
     double tw = line ? CTLineGetTypographicBounds(line, NULL, NULL, NULL) : 0.0;
     if (line) CFRelease(line);
     if (astr) CFRelease(astr);
-    if (attrs) CFRelease(attrs);
-    CFRelease(str);
     CFRelease(font);
     float out_pt = tw > 0.0 ? (float)tw : 0.0f;
 
@@ -1791,7 +1890,7 @@ uint32_t ui_metal_upload_image(UiMetal *m, uint32_t image, const uint8_t *rgba, 
         if (idle_k == RING_COUNT) idle_k = k;
     }
     if (!tex) {
-        MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm_sRGB width:w height:h mipmapped:NO];
+        MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:w height:h mipmapped:NO];
         td.usage = MTLTextureUsageShaderRead;
         td.storageMode = cpu_tex_storage_mode(m->device);
         tex = [m->device newTextureWithDescriptor:td];
@@ -1826,8 +1925,8 @@ static id<MTLTexture> surface_texture(UiMetal *m, IOSurfaceRef surf, bool linear
     if (!surf || IOSurfaceGetPlaneCount(surf) > 1) return nil;
     OSType fourcc = IOSurfaceGetPixelFormat(surf);
     MTLPixelFormat fmt;
-    if (fourcc == kCVPixelFormatType_32BGRA) fmt = linear ? MTLPixelFormatBGRA8Unorm : MTLPixelFormatBGRA8Unorm_sRGB;
-    else if (fourcc == kCVPixelFormatType_32RGBA) fmt = linear ? MTLPixelFormatRGBA8Unorm : MTLPixelFormatRGBA8Unorm_sRGB;
+    if (fourcc == kCVPixelFormatType_32BGRA) fmt = linear ? MTLPixelFormatBGRA8Unorm : MTLPixelFormatBGRA8Unorm;
+    else if (fourcc == kCVPixelFormatType_32RGBA) fmt = linear ? MTLPixelFormatRGBA8Unorm : MTLPixelFormatRGBA8Unorm;
     else return nil;
     size_t w = IOSurfaceGetWidth(surf);
     size_t h = IOSurfaceGetHeight(surf);
@@ -1893,7 +1992,7 @@ bool ui_metal_upload_external(UiMetal *m, uint32_t slot, const uint8_t *px, uint
         need > len) {
         return false;
     }
-    MTLPixelFormat fmt = order == PixelOrder_Bgra8 ? MTLPixelFormatBGRA8Unorm_sRGB : MTLPixelFormatRGBA8Unorm_sRGB;
+    MTLPixelFormat fmt = order == PixelOrder_Bgra8 ? MTLPixelFormatBGRA8Unorm : MTLPixelFormatRGBA8Unorm;
     MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:fmt width:w height:h mipmapped:NO];
     td.usage = MTLTextureUsageShaderRead;
     td.storageMode = cpu_tex_storage_mode(m->device);
@@ -2440,7 +2539,7 @@ static bool txb_ensure_raster_scratch(UiMetal *m, uint32_t gw, uint32_t gh) {
     if (nw == 0 || nh == 0) return false;
     uint8_t *buf = malloc((size_t)nw * (size_t)nh);
     if (!buf) return false;
-    CGContextRef ctx = CGBitmapContextCreate(buf, (size_t)nw, (size_t)nh, 8, (size_t)nw, m->txb_gray_space, (CGBitmapInfo)kCGImageAlphaNone);
+    CGContextRef ctx = CGBitmapContextCreate(buf, (size_t)nw, (size_t)nh, 8, (size_t)nw, m->txb_gray_space, (CGBitmapInfo)kCGImageAlphaOnly);
     if (!ctx) { free(buf); return false; }
     if (m->txb_raster_ctx) CGContextRelease(m->txb_raster_ctx);
     free(m->txb_raster_buf);
@@ -2475,8 +2574,9 @@ static const AtlasEntry *atlas_lookup_or_raster(
 ) {
     if (!m->atlas_tex) return NULL;
     if (font_id == 0u) return glyph_fallback(m);
-    // Exact collision-free 50-bit key: monotonic font_id (32) | CGGlyph (16) | subpixel bin (2).
-    uint64_t key = ((uint64_t)font_id << 18) | ((uint64_t)glyph << 2) | (uint64_t)(subbin & 3u);
+    // Exact collision-free key: monotonic font_id (32) | CGGlyph (16) | subpixel bin (2), and of the
+    // run being emitted how much its strokes thicken (3) and whether it is thickened into a bold (1).
+    uint64_t key = ((uint64_t)m->text_fat << 53) | ((uint64_t)m->text_level << 50) | ((uint64_t)font_id << 18) | ((uint64_t)glyph << 2) | (uint64_t)(subbin & 3u);
     uint64_t h = key;
     h = (h ^ (h >> 30)) * 0xbf58476d1ce4e5b9uLL;
     h = (h ^ (h >> 27)) * 0x94d049bb133111ebuLL;
@@ -2505,15 +2605,17 @@ miss:;
     CGRect bb = CTFontGetBoundingRectsForGlyphs(font, kCTFontOrientationHorizontal, &glyph, NULL, 1);
     float sc = m->scale;
     float sub_off = (float)(subbin & 3u) * 0.25f;
+    int pad = m->text_level || m->text_fat ? 2 : 1;
+    double fat_pt = m->text_fat ? CTFontGetSize(font) / 32.0 : 0.0;
     // Check before float-to-int conversion, including pathological font metrics.
     if (!isfinite(bb.origin.x) || !isfinite(bb.origin.y) ||
         !isfinite(bb.size.width) || !isfinite(bb.size.height) ||
         fabs(bb.origin.x * sc) > INT16_MAX || fabs(bb.origin.y * sc) > INT16_MAX ||
         bb.size.width * sc > GLYPH_MAX_PX - 3 || bb.size.height * sc > GLYPH_MAX_PX - 3) goto fallback;
-    int px0 = (int)floorf((float)bb.origin.x * sc + sub_off) - 1;
-    int py0 = (int)floorf((float)bb.origin.y * sc) - 1;
-    int px1 = (int)ceilf((float)(bb.origin.x + bb.size.width) * sc + sub_off) + 1;
-    int py1 = (int)ceilf((float)(bb.origin.y + bb.size.height) * sc) + 1;
+    int px0 = (int)floorf((float)bb.origin.x * sc + sub_off) - pad;
+    int py0 = (int)floorf((float)bb.origin.y * sc) - pad;
+    int px1 = (int)ceilf((float)(bb.origin.x + bb.size.width + fat_pt) * sc + sub_off) + pad;
+    int py1 = (int)ceilf((float)(bb.origin.y + bb.size.height) * sc) + pad;
     if (px0 < INT16_MIN || px0 > INT16_MAX || py1 < -INT16_MAX || py1 > INT16_MAX) goto fallback;
     int gw = px1 - px0;
     int gh = py1 - py0;
@@ -2559,10 +2661,15 @@ miss:;
     CGContextSaveGState(ctx);
     CGContextSetAllowsAntialiasing(ctx, true);
     CGContextSetShouldAntialias(ctx, true);
-    CGContextSetAllowsFontSmoothing(ctx, false);
     CGContextSetShouldSubpixelPositionFonts(ctx, true);
     CGContextSetAllowsFontSubpixelPositioning(ctx, true);
-    CGContextSetGrayFillColor(ctx, 1.0, 1.0);
+    CGContextSetAllowsFontSubpixelQuantization(ctx, false);
+    CGContextSetShouldSubpixelQuantizeFonts(ctx, false);
+    // ebachat patch: as GPUI, whose text comes out as thick as AppKit's: font smoothing thickens the
+    // strokes by the ink's lightness, for which the fill stands. Only the alpha is kept.
+    CGContextSetAllowsFontSmoothing(ctx, true);
+    CGContextSetShouldSmoothFonts(ctx, m->text_level != 0u);
+    CGContextSetGrayFillColor(ctx, m->text_level * 0.25, 1.0);
     // The persistent bitmap can be taller than this glyph. Translate the glyph into its top
     // gh rows so packed rows match the old per-glyph context bit-for-bit.
     CGContextTranslateCTM(ctx, 0.0, (CGFloat)(m->txb_raster_h - (uint32_t)gh));
@@ -2570,6 +2677,7 @@ miss:;
     CGPoint pos = CGPointMake((-(double)px0 + (double)sub_off) / sc, (-(double)py0) / sc);
     uint64_t raster_t0 = m->glyph_budget_active ? now_ns(m) : 0uLL;
     CTFontDrawGlyphs(font, &glyph, &pos, 1, ctx);
+    if (m->text_fat) { pos.x += fat_pt; CTFontDrawGlyphs(font, &glyph, &pos, 1, ctx); }
     CGContextRestoreGState(ctx);
     if (m->glyph_budget_active) {
         uint64_t raster_t1 = now_ns(m);
@@ -2674,6 +2782,20 @@ fallback:
     return &m->glyph_map[idx];
 }
 
+// ebachat patch: how much CoreGraphics' font smoothing thickens strokes of this colour, 0..4 (GPUI's
+// glyph_dilation_for_color); none when the user has turned font smoothing off.
+static uint8_t text_level(const uint8_t rgba[4]) {
+    static dispatch_once_t once;
+    static bool smooth = true;
+    dispatch_once(&once, ^{
+        Boolean set = false;
+        CFIndex v = CFPreferencesGetAppIntegerValue(CFSTR("AppleFontSmoothing"), kCFPreferencesCurrentApplication, &set);
+        smooth = !set || v != 0;
+    });
+    float light = (0.2126f * rgba[0] + 0.7152f * rgba[1] + 0.0722f * rgba[2]) / 255.0f;
+    return smooth ? (uint8_t)MIN(4.0f, floorf(4.0f * light + 0.5f)) : 0u;
+}
+
 static bool emit_glyph_inst(
     UiMetal *m,
     CTFontRef rf,
@@ -2691,8 +2813,9 @@ static bool emit_glyph_inst(
     uint32_t *out_count
 ) {
     if (!isfinite(gx_px) || !isfinite(gy_px)) return true;
-    float floor_x = floorf(gx_px);
-    uint8_t subbin = (uint8_t)floorf((gx_px - floor_x) * 4.0f) & 3u;
+    float q4 = ceilf(gx_px * 4.0f - 0.5f); // ebachat patch: nearest quarter pixel, half down, as GPUI
+    float floor_x = floorf(q4 * 0.25f);
+    uint8_t subbin = (uint8_t)(q4 - floor_x * 4.0f) & 3u;
     if (single_bin) {
         subbin = 0;
         floor_x = roundf(gx_px); // Integer placement matches the unshifted raster.
@@ -3144,21 +3267,13 @@ static CTLineRef copy_label(UiMetal *m, CTFontRef font, const TextRun *run,
         }
     }
 
-    // The caller lends its text only until present returns. A cached CTLine
-    // may keep its attributed string, so it needs a copy even on ASCII input.
-    CFStringRef str = slot
-        ? CFStringCreateWithBytes(NULL, text, len, kCFStringEncodingUTF8, false)
-        : CFStringCreateWithBytesNoCopy(NULL, text, len, kCFStringEncodingUTF8, false, kCFAllocatorNull);
-    if (!str) return NULL;
-    CFDictionaryRef attrs = font_attrs_for_ctfont(m, font);
-    CFAttributedStringRef astr = attrs ? CFAttributedStringCreate(NULL, str, attrs) : NULL;
+    CFAttributedStringRef astr = line_string(text, len, font);
     CTLineRef line = astr ? CTLineCreateWithAttributedString(astr) : NULL;
     if (line && __builtin_expect(m->trace.enabled, 0)) m->trace.cur.line_builds++;
 #ifdef UI_METAL_TEST
     if (line) m->label_builds++;
 #endif
     if (astr) CFRelease(astr);
-    CFRelease(str);
     if (!line) return NULL;
     *width = CTLineGetTypographicBounds(line, NULL, NULL, NULL);
     if (slot) {
@@ -3446,6 +3561,9 @@ static bool shape_runs_to_glyphs(
             (_Float16)(srgb_to_lin(tr->rgba[2]) * a),
             (_Float16)a,
         };
+
+        m->text_level = text_level(tr->rgba);
+        m->text_fat = m->faces[tr->face].fat;
 
         if (!cur_font || tr->size_milli != cur_size || tr->face != cur_face) {
             if (cur_font) CFRelease(cur_font);
@@ -4496,7 +4614,7 @@ static void create_offscreen_texture(UiMetal *m) {
     @autoreleasepool {
         uint32_t pw, ph;
         offscreen_target_dims(m, &pw, &ph);
-        MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm_sRGB width:pw height:ph mipmapped:NO];
+        MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:pw height:ph mipmapped:NO];
         td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
         td.storageMode = cpu_tex_storage_mode(m->device);
         m->offscreen_tex = [m->device newTextureWithDescriptor:td];
@@ -4527,7 +4645,7 @@ static bool ensure_blur_textures(UiMetal *m) {
     uint32_t h = m->height_pt > 1 ? (m->height_pt / 2u) : 1u;
     m->blur_idle_frames = 0u;
     if (m->blur_tex_a && m->blur_tex_b && m->blur_w == w && m->blur_h == h) return true;
-    MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm_sRGB width:w height:h mipmapped:NO];
+    MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm width:w height:h mipmapped:NO];
     td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     td.storageMode = MTLStorageModePrivate;
     m->blur_tex_a = [m->device newTextureWithDescriptor:td];
@@ -4576,9 +4694,12 @@ static id<MTLLibrary> source_library(id<MTLDevice> dev, const char *msl_src, siz
     }
     NSError *err = nil;
     MTLCompileOptions *opts = [[MTLCompileOptions alloc] init];
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000 // ebachat patch: older command line tools do not know the new name
     if (@available(macOS 15.0, iOS 18.0, *)) {
         opts.mathMode = MTLMathModeSafe;
-    } else {
+    } else
+#endif
+    {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
         opts.fastMathEnabled = NO;
@@ -4610,7 +4731,7 @@ static bool build_pipeline(UiMetalPipelines *p, UiPipeline pass, char *diag, siz
     }
 
     MTLRenderPipelineColorAttachmentDescriptor *color = pd.colorAttachments[0];
-    color.pixelFormat = MTLPixelFormatBGRA8Unorm_sRGB;
+    color.pixelFormat = MTLPixelFormatBGRA8Unorm; // ebachat patch: the shaders encode sRGB themselves
     if (pass != PIPE_BLUR) {
         // Premultiplied source-over except for the dual-source mask of vibrancy
         // quads (punch a hole) and the alpha of a frosted composite.
@@ -4631,22 +4752,6 @@ static bool build_pipeline(UiMetalPipelines *p, UiPipeline pass, char *diag, siz
 // a device that rejects the offline library, takes the same MSL path as live reload.
 static bool open_ui_pipelines(UiMetal *m, char *diag, size_t cap) {
     UiMetalPipelines *p = &m->pipelines;
-#if TARGET_OS_OSX
-    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-    _Static_assert(sizeof(ui_metallib_source_hash) == sizeof(digest) + 1, "Metal source digest size");
-    CC_SHA256(ui_shaders_msl, sizeof(ui_shaders_msl) - 1, digest);
-    if (memcmp(digest, ui_metallib_source_hash, sizeof(digest)) == 0) {
-        // Static bytes outlive the library; the empty destructor avoids a copy.
-        dispatch_data_t data = dispatch_data_create(ui_metallib, sizeof(ui_metallib), NULL, ^{});
-        if (data) p->library = [m->device newLibraryWithData:data error:NULL];
-        if (p->library && build_pipeline(p, PIPE_QUAD, diag, cap)) {
-#ifdef UI_METAL_TEST
-            m->used_metallib = true;
-#endif
-            return true;
-        }
-    }
-#endif
     p->library = source_library(m->device, ui_shaders_msl, sizeof(ui_shaders_msl) - 1, diag, cap);
     return p->library && build_pipeline(p, PIPE_QUAD, diag, cap);
 }
@@ -4742,7 +4847,7 @@ void ui_metal_set_overlay_layer(UiMetal *m, void *ca_metal_layer_or_null) {
     m->overlay_allocated = false;
     if (ov) {
         ov.device = m->device;
-        ov.pixelFormat = MTLPixelFormatBGRA8Unorm_sRGB;
+        ov.pixelFormat = MTLPixelFormatBGRA8Unorm;
         ov.framebufferOnly = YES;
         ov.opaque = NO;
         CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -4832,7 +4937,7 @@ bool ui_metal_register_material(
         pd.vertexFunction = vert;
         pd.fragmentFunction = frag;
         MTLRenderPipelineColorAttachmentDescriptor *color = pd.colorAttachments[0];
-        color.pixelFormat = MTLPixelFormatBGRA8Unorm_sRGB;
+        color.pixelFormat = MTLPixelFormatBGRA8Unorm;
         color.blendingEnabled = YES;
         color.sourceRGBBlendFactor = MTLBlendFactorOne;
         color.sourceAlphaBlendFactor = MTLBlendFactorOne;
@@ -5098,7 +5203,7 @@ UiMetal *ui_metal_create(void *ca_metal_layer_or_null, uint32_t width_pt, uint32
     } else if (ca_metal_layer_or_null) {
         m->layer = (__bridge CAMetalLayer *)ca_metal_layer_or_null;
         m->layer.device = m->device;
-        m->layer.pixelFormat = MTLPixelFormatBGRA8Unorm_sRGB;
+        m->layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
         // Framebuffer-only until a frame first frosts: the blur reads the drawable, and a drawable
         // still framebuffer-only skips its frost (ui_metal_render) rather than fault.
         m->layer.framebufferOnly = YES;
@@ -6497,8 +6602,7 @@ bool ui_metal_save_png(UiMetal *m, const char *path) {
         if (!px) return false;
         [m->offscreen_tex getBytes:px bytesPerRow:bpr fromRegion:MTLRegionMake2D(0, 0, w, h) mipmapLevel:0];
 
-        // Metal writes linear-premultiplied texels into BGRA8Unorm_sRGB (srgb(C_lin * a), a).
-        // Un-premultiply in linear space and encode to straight-alpha RGBA8 gamma-sRGB for PNG.
+        // The texels are sRGB-encoded and premultiplied; PNG wants them straight.
         for (size_t i = 0; i < total; i += 4u) {
             uint8_t bl = px[i + 0u];
             uint8_t gr = px[i + 1u];
@@ -6509,10 +6613,9 @@ bool ui_metal_save_png(UiMetal *m, const char *path) {
             } else if (al == 255u) {
                 px[i + 0u] = r; px[i + 1u] = gr; px[i + 2u] = bl; px[i + 3u] = 255u;
             } else {
-                float af = (float)al / 255.0f;
-                px[i + 0u] = lin_to_srgb_u8(srgb_to_lin(r)  / af);
-                px[i + 1u] = lin_to_srgb_u8(srgb_to_lin(gr) / af);
-                px[i + 2u] = lin_to_srgb_u8(srgb_to_lin(bl) / af);
+                px[i + 0u] = (uint8_t)MIN(255u, r * 255u / al);
+                px[i + 1u] = (uint8_t)MIN(255u, gr * 255u / al);
+                px[i + 2u] = (uint8_t)MIN(255u, bl * 255u / al);
                 px[i + 3u] = al;
             }
         }
@@ -6747,6 +6850,8 @@ void ui_metal_destroy(UiMetal *m) {
         m->faces[i].desc = NULL;
         if (m->faces[i].features) CFRelease(m->faces[i].features);
         m->faces[i].features = NULL;
+        if (m->faces[i].other) CFRelease(m->faces[i].other);
+        m->faces[i].other = NULL;
     }
     for (uint32_t i = 0; i < MAX_IMAGES; i++) m->images[i] = nil;
     clear_image_ring(m);

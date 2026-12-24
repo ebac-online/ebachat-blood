@@ -268,6 +268,8 @@ priv fn eb.App.has_section(a: eb.App, k: str) -> bool needs { eb.Io } {
         "theme" => a.prefs.theme_selection()
         "language" => a.prefs.languages().len() > 1
         "sync_drafts" => a.prefs.synced_drafts_allowed()
+        // A Mac's Dock always keeps the app at hand.
+        "close_to_tray" => !eb.on_mac()
         "autostart" => eb.desktop.is_main_copy()
         "mfa" => a.config_is("EnableMultifactorAuthentication") && (a.me.auth_service.is_empty() || a.me.auth_service == "ldap")
         "deactivate" => a.config_is("EnableUserDeactivation") && a.me.auth_service.is_empty()
@@ -911,7 +913,7 @@ priv fn eb.App.settings_section(a: eb.App, mut u: gx.Ui, k: str, title: str) nee
     u.el(gx.hflex().items_start())
     let head = gx.hflex().flex_1().min_w0().pr(12.0).gap(8.0)
     u.el(if open { head } else { head.semibold() })
-    u.label(gx.div().min_w0(), a.tr(title))
+    u.label(gx.div().min_w0(), eb.widgets.key_words(a.tr(title).to_owned()))
     if blocked && !open {
         u.el(gx.hflex().shrink0().h(20.0).px(5.0).gap(4.0).rounded(4.0).bg(t.dnd.alpha(0.08)).text_color(t.dnd).text_size(12.0).line_height(16.0).semibold())
         u.icon("triangle-alert", 12.0)
@@ -1120,7 +1122,7 @@ priv fn eb.App.section_fields(a: eb.App, mut u: gx.Ui, k: str) needs { eb.Io } {
     }
 }
 /// Help text; one already put into the user's language stays as it is.
-priv fn eb.App.help(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } { u.label(gx.div().line_height(20.0), a.tr(s)) }
+priv fn eb.App.help(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } { u.label(gx.div().line_height(20.0), eb.widgets.key_words(a.tr(s).to_owned())) }
 priv fn eb.App.caption(a: eb.App, mut u: gx.Ui, s: str) needs { eb.Io } { if !s.is_empty() { u.label(gx.div().mb(8.0).semibold(), a.tr(s)) } }
 priv fn eb.App.radio(a: eb.App, mut u: gx.Ui, k: str, caption: str) needs { eb.Io } {
     u.el(gx.vflex())

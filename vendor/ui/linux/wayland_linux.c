@@ -436,15 +436,16 @@ static void ptr_button(void *d, struct wl_pointer *p, uint32_t ser, uint32_t t, 
     push_button(s, down, as[button - 0x110u], wl_mods(s), s->ptr_x, s->ptr_y);
 }
 // Wayland scrolls down by positive points; the Mac's deltas run the other way, a wheel notch at 24. A touchpad's
-// own points scroll as many of ours: a notch is 78 of them (gx's step).
+// own points scroll as many of ours.
 static void ptr_axis(void *d, struct wl_pointer *p, uint32_t t, uint32_t axis, wl_fixed_t v) {
     (void)p; (void)t;
     LinuxShell *s = d;
     if (axis > 1u) return;
     int32_t notch = s->axis_notch[axis];
     s->axis_notch[axis] = 0;
-    double k = notch ? -24.0 * notch : -wl_fixed_to_double(v) * (s->axis_fine ? 24.0 / 78.0 : 2.4);
-    if (axis == WL_POINTER_AXIS_VERTICAL_SCROLL) push_scroll(s, 0, k, wl_mods(s)); else push_scroll(s, k, 0, wl_mods(s));
+    double k = notch ? -24.0 * notch : -wl_fixed_to_double(v) * (s->axis_fine ? 1.0 : 2.4);
+    uint32_t mods = wl_mods(s) | (!notch && s->axis_fine ? UI_WHEEL_PRECISE : 0u);
+    if (axis == WL_POINTER_AXIS_VERTICAL_SCROLL) push_scroll(s, 0, k, mods); else push_scroll(s, k, 0, mods);
 }
 static void ptr_frame(void *d, struct wl_pointer *p) { (void)d; (void)p; }
 static void ptr_source(void *d, struct wl_pointer *p, uint32_t source) {

@@ -243,9 +243,8 @@ pub fn with_image_sizes(md: str, images: [eb.ImageSize]) -> str {
 pub fn with_edited_mark(md: str, post: str, edit_at: i64, own: bool) -> str {
     let mine: u64 = if own { 1 } else { 0 }
     let mark = "[Edited](mm:edited/$post/$edit_at/$mine)"
-    let e = md.len()
-    while e > 0 && eb.is_space(md.byte(e - 1).to_u32()) { e -= 1 }
-    let body = md[0..e].clone()
+    let body = md.trim_end()
+    let e = body.len()
     let from = e
     while from > 0 && body.byte(from - 1) != '\n' { from -= 1 }
     let last = body[from..e].trim()
@@ -1000,5 +999,42 @@ test "sizes of linked pictures and the edited mark" {
     assert with_image_sizes("see ![x](https://a/b.png) now", im) == "see   \n![x](https://a/b.png \"640x480\")  \n now"
     assert with_image_sizes("[![x](https://a/b.png)](https://c)", im) == "[![x](https://a/b.png \"640x480\")](https://c)"
     assert with_edited_mark("hi ", "p", 5, true) == "hi [Edited](mm:edited/p/5/1)"
+    // The last byte of these letters alone would be a space (0xA0, 0x85).
+    assert with_edited_mark("У всех \n", "p", 5, true) == "У всех [Edited](mm:edited/p/5/1)" && with_edited_mark("СССР", "p", 5, true) == "СССР [Edited](mm:edited/p/5/1)"
     assert with_edited_mark("```\nx\n```", "p", 5, false) == "```\nx\n```\n\n[Edited](mm:edited/p/5/0)"
+}
+/// Letters whose last bytes alone look like something else ("х" ends with 0x85, "Р" with 0xA0, both spaces by themselves)
+/// in every place a message has: reading one may cut it nowhere but between letters.
+test "any letter anywhere in a message" {
+    let a = eb.App {}
+    a.channel_names.insert("town", "Город")
+    a.mention_words = [("всех", false)]
+    let places = ["$", "слово$", "$ \n", "**a$**", "*$*", "_$", "~~$~~", "`$`", "```\n$\n```", "```$", "> $", "> $\n\n$", "- $\n  $", "1. $", "- [ ] $", "# $", "$\n---", "| $ |\n|--|\n| $ |", "[$](https://a.b/$)", "![$](https://a/b.png)", "<$>", "https://a.b/$", "www.$.com",
+        "a@$.com", "~$", "~town$", "@$", "@bob$", "#$", "#a$", ":$:", "$:smile:$", ":)$", "\\$", "&$;", "всех$", "$всех", "[$", "$](", "$!", "a  $  \nb", "[Edited$](mm:edited/$)"]
+    let codes: Vec<u32> = [0xA0, 0x2028, 0x3000, 0x200B, 0x4E00, 0xAC00, 0x1F600]
+    for c in 0xC0..0x100 { codes.push(c.to_u32()) }
+    for c in 0x400..0x460 { codes.push(c.to_u32()) }
+    for c in codes {
+        let x = ""
+        x.push_char(std.text.Char(c))
+        for t in places {
+            let s = t.replace("$", x)
+            let p = eb.Post { id: "p", message: s.clone(), edit_at: 5 }
+            let list = a.pieces(p)
+            for i in 0..list.len() { let _ = eb.md.parse(a.piece_md(p, list[i], i + 1 == list.len()), a.entities) }
+            for kind in ["system_header_change", "system_purpose_change", "system_displayname_change"] { let _ = a.system_markdown(eb.Post { kind: kind.clone(), message: s.clone(), props: "{\"username\":\"$x\",\"old_header\":\"$x\",\"new_header\":\"a $x\",\"new_purpose\":\"$x\",\"old_displayname\":\"$x\",\"new_displayname\":\"$x\"}" }) }
+            let _ = eb.markup.strip_markdown(s)
+            let _ = eb.reply_ref.plain_markdown(s)
+            let _ = eb.reply_ref.quote_summary(s, "")
+            let _ = eb.reply_ref.split_quotes("$s\n$s", "https://a.b")
+            let _ = a.quoted_md(s)
+            let _ = eb.post_box.has_at_mention(s)
+            let _ = eb.pickers.emoji_names_in(s)
+            let _ = eb.search_terms.highlight_ranges(s, [x.clone(), "всех"])
+        }
+        for kind in ["bold", "italic", "strike", "code", "heading", "link", "quote", "ul", "ol"] {
+            let s = "и $x$x й"
+            for i in 0..s.len() { let _ = eb.paste.format_md(s, i, i, kind); let _ = eb.paste.format_md(s, i, s.len(), kind) }
+        }
+    }
 }

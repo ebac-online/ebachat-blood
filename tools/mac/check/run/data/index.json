@@ -1,0 +1,307 @@
+{
+"GET /api/v4/channels/4g5pm3qkjbrijj1aybn3oketzy/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"d1912e089b0866c5"
+],
+"GET /api/v4/channels/6p4mgno7hiy47nh5b3b1x65nwh/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"b8e6f245cc1056b3"
+],
+"GET /api/v4/channels/848bp599wfd8pbmnuyb6eqra8w/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"1fee60e0f50530c8"
+],
+"GET /api/v4/channels/848bp599wfd8pbmnuyb6eqra8w/stats": [
+200,
+"application/json",
+"3e8caede63191304"
+],
+"GET /api/v4/channels/853qw6n1x3n8mnk7q9gc4nhmcw": [
+200,
+"application/json",
+"1c313a307a8229a7"
+],
+"GET /api/v4/channels/ans83k6ugb8fzb9h5fej9hkt8o": [
+200,
+"application/json",
+"bf8ad4e211c8a920"
+],
+"GET /api/v4/channels/bbw4csxwk3gudjy1xosmgdjmqw": [
+200,
+"application/json",
+"340534dd4e1fad92"
+],
+"GET /api/v4/channels/bbw4csxwk3gudjy1xosmgdjmqw/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"6e9ff0df995a4738"
+],
+"GET /api/v4/channels/bws9z8pydpb67j3dw9z37eismr": [
+200,
+"application/json",
+"a1fd36c7bf17bd7d"
+],
+"GET /api/v4/channels/ebsnqz5p9f8n7emx7kg6waqpse/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"b25df8a688a95958"
+],
+"GET /api/v4/channels/i1ubijt6iprm5erq9uc85jas8c": [
+200,
+"application/json",
+"66e79b50e04101c3"
+],
+"GET /api/v4/channels/ipjbhepujtnhjdmqyg9fu4ej9w": [
+200,
+"application/json",
+"7c335c31305802e9"
+],
+"GET /api/v4/channels/j8j1kohexbfp3kdtbroigfogtw": [
+200,
+"application/json",
+"d3594fe9717e8b41"
+],
+"GET /api/v4/channels/rnph775thbn78qqto1kst5upxw": [
+200,
+"application/json",
+"3b3228ba7f974230"
+],
+"GET /api/v4/channels/ru5sao47u7ys8rgjqtzy47ppur": [
+200,
+"application/json",
+"08faf51a2a219ace"
+],
+"GET /api/v4/channels/s19qiyuz4intd8nx7a1n6onghw/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"6363786da7d5433f"
+],
+"GET /api/v4/channels/trchjqtchtg4tbskxicdgs5yqr/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"9968e54596e066fb"
+],
+"GET /api/v4/channels/zoc9xzyxm7do9e79ajupa44m9h/posts?per_page=60&collapsedThreads=true&collapsedThreadsExtended=true": [
+200,
+"application/json",
+"ebf4950d60b80f80"
+],
+"GET /api/v4/config/client?format=old": [
+200,
+"application/json",
+"3165b256f874b481"
+],
+"GET /api/v4/emoji?page=0&per_page=200&sort=name": [
+200,
+"application/json",
+"4d3e4906134a7553"
+],
+"GET /api/v4/files/8oti5z56wffn5fq51dpsjafxow/preview": [
+200,
+"image/jpeg",
+"e0259159ec1f9d47"
+],
+"GET /api/v4/files/99xa6nmy1jg7z8siiuyt6j8yfh/preview": [
+200,
+"image/jpeg",
+"d9ab1ecf94462d0f"
+],
+"GET /api/v4/files/ercuah5k4tgciemih5ygdxar1y/preview": [
+200,
+"image/jpeg",
+"2596424785f98c32"
+],
+"GET /api/v4/files/ktay5a5gqpg68eceouckxox78e/preview": [
+200,
+"image/jpeg",
+"5ce8dc83930ffe5b"
+],
+"GET /api/v4/files/macfilevideomacfilevideoma": [
+200,
+"video/mp4",
+"video"
+],
+"GET /api/v4/files/sd83j6hn7t8i5nn6ekza5y6o6w/preview": [
+200,
+"image/jpeg",
+"3ac50e36133ec1c0"
+],
+"GET /api/v4/files/ziesia3uft85pk4p4qh4uc7zwh/preview": [
+200,
+"image/jpeg",
+"2edf97e758d4ed9e"
+],
+"GET /api/v4/license/client?format=old": [
+200,
+"application/json",
+"fd70266bf4b27a42"
+],
+"GET /api/v4/teams/57w77dub4jrsprqsufuwzkku5c/members/me": [
+200,
+"application/json",
+"844dff3b3041526f"
+],
+"GET /api/v4/teams?page=0&per_page=200": [
+200,
+"application/json",
+"c11902c4d048a83c"
+],
+"GET /api/v4/users/3gmbwpa4itf5ppcrm83ycq3ekc/image": [
+200,
+"image/png",
+"019e1e192fa20331"
+],
+"GET /api/v4/users/3gmbwpa4itf5ppcrm83ycq3ekc/teams/57w77dub4jrsprqsufuwzkku5c/drafts": [
+200,
+"application/json",
+"d84371137fb479bf"
+],
+"GET /api/v4/users/9ishad9t5i8i3y3bk85wu9kfmh/image": [
+200,
+"image/png",
+"41a8edcdcf3a6389"
+],
+"GET /api/v4/users/gkqxu6ex6tdk9gu6o9fs9nfnfy/image": [
+200,
+"image/png",
+"aa84f62a0b4c5079"
+],
+"GET /api/v4/users/jxwxdu9r4ibb5eepc4hjigqn5a/image": [
+200,
+"image/png",
+"2292f52cdc1e7631"
+],
+"GET /api/v4/users/me": [
+200,
+"application/json",
+"cc6f73331fff91f0"
+],
+"GET /api/v4/users/me/preferences": [
+200,
+"application/json",
+"d98067c4b9f70dd8"
+],
+"GET /api/v4/users/me/teams": [
+200,
+"application/json",
+"5d509336d15e8527"
+],
+"GET /api/v4/users/me/teams/4mrwrue6jbgwzn8tfnhhfnttco/channels/members": [
+200,
+"application/json",
+"41e848740d0b537a"
+],
+"GET /api/v4/users/me/teams/57w77dub4jrsprqsufuwzkku5c/channels": [
+200,
+"application/json",
+"2ecf4cf778a62232"
+],
+"GET /api/v4/users/me/teams/57w77dub4jrsprqsufuwzkku5c/channels/categories": [
+200,
+"application/json",
+"38fe5127e1e4cb72"
+],
+"GET /api/v4/users/me/teams/57w77dub4jrsprqsufuwzkku5c/channels/members": [
+200,
+"application/json",
+"ee29a419584f6dc5"
+],
+"GET /api/v4/users/me/teams/57w77dub4jrsprqsufuwzkku5c/threads?extended=true&per_page=25": [
+200,
+"application/json",
+"0b7b17ed9417a2c2"
+],
+"GET /api/v4/users/me/teams/5xgze1trdp8n9md1fpg6dsyuky/channels/members": [
+200,
+"application/json",
+"c75aeef666d5e7d5"
+],
+"GET /api/v4/users/me/teams/dafgiknp67g59paf13qzqff9qr/channels/members": [
+200,
+"application/json",
+"44088ce960bc3f31"
+],
+"GET /api/v4/users/me/teams/mn7mtbetd7godf8urewhmka63w/channels": [
+200,
+"application/json",
+"66da0f0cc1c330f7"
+],
+"GET /api/v4/users/me/teams/mn7mtbetd7godf8urewhmka63w/channels/categories": [
+200,
+"application/json",
+"4a73c3daa2013176"
+],
+"GET /api/v4/users/me/teams/mn7mtbetd7godf8urewhmka63w/channels/members": [
+200,
+"application/json",
+"30a23079fca928f5"
+],
+"GET /api/v4/users/me/teams/pjdkfkicmp8c5fpp51g7mbtnmy/channels/members": [
+200,
+"application/json",
+"74647e5c4ad3f20c"
+],
+"GET /api/v4/users/me/teams/unread?include_collapsed_threads=true": [
+200,
+"application/json",
+"1ff0c66f91c7d493"
+],
+"GET /api/v4/users/stats": [
+200,
+"application/json",
+"704975dc16ff4148"
+],
+"GET /static/emoji/1f1e7-1f1f7.png": [
+200,
+"image/png",
+"e1f1e7-1f1"
+],
+"GET /static/emoji/1f389.png": [
+200,
+"image/png",
+"e1f389"
+],
+"GET /static/emoji/1f44d-1f3fd.png": [
+200,
+"image/png",
+"e1f44d-1f3"
+],
+"GET /static/emoji/1f468-200d-1f469-200d-1f467.png": [
+200,
+"image/png",
+"e1f468-200"
+],
+"GET /static/emoji/1f600.png": [
+200,
+"image/png",
+"e1f600"
+],
+"GET /static/emoji/1f604.png": [
+200,
+"image/png",
+"e1f604"
+],
+"POST /api/v4/roles/names": [
+200,
+"application/json",
+"396a972785d79f84"
+],
+"POST /api/v4/users/ids": [
+200,
+"application/json",
+"898ff6ba4f63d94e"
+],
+"POST /api/v4/users/status/ids": [
+200,
+"application/json",
+"9fabdfd96889c98b"
+],
+"POST /api/v4/users/usernames": [
+200,
+"application/json",
+"ecfe813ce668f63e"
+]
+}

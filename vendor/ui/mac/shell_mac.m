@@ -1,6 +1,5 @@
 // In-process native macOS Shell for ui (pkg/ui/mac/shell_mac.m):
-// - Real NSWindow (fullSizeContentView, unified transparent titlebar, native traffic lights, native
-//   full screen) titled with the caller's title, or a borderless non-activating floating NSPanel
+// - Real NSWindow (ebachat patch: with the system's own title bar; native full screen) titled with the caller's title, or a borderless non-activating floating NSPanel
 // - Carbon system-wide hotkeys, delivered as UI_EV_HOTKEY events
 // - Real NSVisualEffectView behind the leading `sidebar_w` points the host presents with (none at 0)
 // - Native glass behind the whole window (blood_ui_set_glass): NSGlassEffectView on macOS 26 and
@@ -48,6 +47,7 @@
 #define BENCH_MAX 512
 #define MAX_HOTKEYS 32
 #define UI_OVERLAY_INLINE_CAP 32u
+#define UI_IME_ANCHOR 4096u // ebachat patch: where the caret says it is, so that there is something before it to replace
 // Max lead accepted from CADisplayLink.targetTimestamp ahead of mach_absolute_time (covers 24-120 Hz
 // displays with triple buffering while rejecting stale or bogus post-sleep/mock timestamps).
 #define UI_DISPLAY_LINK_MAX_LEAD_NS 100000000uLL
@@ -130,6 +130,8 @@ typedef struct MacShell {
     // Left-button drag owner latched at LeftMouseDown (main thread only): 0 none, 1 Blood, 2 hosted sibling.
     uint8_t            left_drag_owner;
     NSView            *left_drag_sibling;
+    uint8_t            other_down;  // ebachat patch: the buttons but the left one that went down in here, a bit each
+    bool               ctrl_click;  // the left button went down as the right one
     // Native glass and frost behind the whole window, made the first time blood_ui_set_glass asks
     // for them; glass_native says glass_view is an NSGlassEffectView rather than its fallback.
     NSView            *glass_view;
@@ -222,6 +224,19 @@ static void sync_close_menu_for_key_window(NSWindow *ignoring);
 static bool            g_app_inited = false;
 static int32_t         g_launch_prev_pid = 0;
 static UiShellWake     g_wake_pending = UI_SHELL_WAKE_INIT;
+
+// ebachat patch: what a chat window needs beyond the engine, for the app's own native layer (app/native/mac).
+// Files dragged over the window: 0 gone, 1 over it, 2 dropped, at x, y in points; the data is their paths, one a line.
+typedef void (*UiMacDrop)(uint64_t host, int32_t what, int32_t x, int32_t y, const uint8_t *paths, size_t n);
+static UiMacDrop       g_on_drop = NULL;
+static bool            g_accessory = false;    // no icon in the Dock and no menu bar
+static NSEvent        *g_left_down = nil;      // the press a window is dragged by
+static uint32_t        g_last_letter = 0u;     // the last key pressed, by its Latin letter
+static bool            g_last_shift = false;
+uint32_t blood_mac_last_letter(bool *shift) { *shift = g_last_shift; return g_last_letter; }
+void blood_mac_setup(UiMacDrop on_drop, bool accessory) { g_on_drop = on_drop; g_accessory = accessory; }
+// The Edit menu's keys belong to the app's own inputs first.
+void blood_mac_edit_menu(void *menu) { g_edit_menu = (__bridge NSMenu *)menu; g_close_menu_item = nil; }
 
 _Static_assert((UI_COMMIT_COMPOSED & UI_MOD_REPEAT) == 0u, "UI_COMMIT_COMPOSED/UI_MOD_REPEAT overlap");
 
@@ -687,6 +702,20 @@ static bool dispatch_live_modal_event(MacShell **sp, HostEvent ev) {
         return inbox_push(after_s, ev);
     }
     return inbox_push(s, ev);
+}
+
+// ebachat patch: any thread; the loop looks at what else there is.
+static void post_wakeup_event(void);
+void blood_mac_wake(void) { post_wakeup_event(); }
+// Moves the window with the pointer that has just gone down in it.
+void blood_mac_drag(uint64_t host) {
+    BORROW_SHELL(s, host);
+    NSEvent *e = g_left_down;
+    if (!s || !s->window || !e || e.window != s->window || !([NSEvent pressedMouseButtons] & 1u)) return;
+    g_left_down = nil;
+    s->left_drag_owner = 0u;
+    inbox_push(s, (HostEvent){ .kind = 5u, .a = -160, .b = -160, .t_ns = shell_now_ns(s) }); // the system keeps the release to itself
+    [s->window performWindowDragWithEvent:e];
 }
 
 static void post_wakeup_event(void) {
@@ -1393,9 +1422,12 @@ static uint32_t translate_mods(NSEventModifierFlags flags);
             s->pointer_on_sibling = false;
             double inv_ui = (s->ui_scale > 0.0f) ? (1.0 / (double)s->ui_scale) : 1.0;
             NSPoint pt = [self convertPoint:e.locationInWindow fromView:nil];
+            // ebachat patch: a click with Ctrl is the right button's.
+            s->ctrl_click = (e.modifierFlags & NSEventModifierFlagControl) != 0;
+            g_left_down = s->ctrl_click ? nil : e;
             inbox_push(s, (HostEvent){
                 .kind = 4u,
-                .mods = translate_mods(e.modifierFlags),
+                .mods = s->ctrl_click ? (translate_mods(e.modifierFlags) & ~8u) | (1u << 16) : translate_mods(e.modifierFlags),
                 .a = (int32_t)lround(pt.x * inv_ui * 16.0),
                 .b = (int32_t)lround(pt.y * inv_ui * 16.0),
                 .t_ns = shell_now_ns(s),
@@ -1404,6 +1436,41 @@ static uint32_t translate_mods(NSEventModifierFlags flags);
     }
     [super mouseDown:e];
 }
+
+// ebachat patch: files dropped onto the window.
+- (void)tell:(int32_t)what drop:(id<NSDraggingInfo>)i {
+    if (!g_on_drop) return;
+    NSPoint pt = i ? [self convertPoint:i.draggingLocation fromView:nil] : NSZeroPoint;
+    NSMutableData *paths = [NSMutableData data];
+    if (what == 2) {
+        for (NSURL *u in [i.draggingPasteboard readObjectsForClasses:@[ [NSURL class] ] options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }]) {
+            const char *p = u.fileSystemRepresentation;
+            if (p) { [paths appendBytes:p length:strlen(p)]; [paths appendBytes:"\n" length:1]; }
+        }
+    }
+    g_on_drop(self.shellHandle, what == 2 && !paths.length ? 0 : what, (int32_t)lround(pt.x), (int32_t)lround(pt.y), paths.bytes, paths.length);
+}
+- (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)i { return [self draggingUpdated:i]; }
+- (NSDragOperation)draggingUpdated:(id<NSDraggingInfo>)i {
+    if (![i.draggingPasteboard canReadObjectForClasses:@[ [NSURL class] ] options:@{ NSPasteboardURLReadingFileURLsOnlyKey: @YES }]) return NSDragOperationNone;
+    [self tell:1 drop:i];
+    return NSDragOperationCopy;
+}
+- (BOOL)wantsPeriodicDraggingUpdates { return NO; }
+- (void)draggingExited:(id<NSDraggingInfo>)i { (void)i; [self tell:0 drop:nil]; }
+- (BOOL)performDragOperation:(id<NSDraggingInfo>)i { [self tell:2 drop:i]; return YES; }
+
+// The Edit menu's items say what their keys say.
+- (void)press:(int32_t)letter shift:(bool)shift {
+    BORROW_SHELL(s, self.shellHandle);
+    if (s && inbox_push(s, (HostEvent){ .kind = 7u, .mods = shift ? 3u : 1u, .a = letter, .t_ns = shell_now_ns(s) })) post_wakeup_event();
+}
+- (void)undo:(id)sender { (void)sender; [self press:'z' shift:false]; }
+- (void)redo:(id)sender { (void)sender; [self press:'z' shift:true]; }
+- (void)cut:(id)sender { (void)sender; [self press:'x' shift:false]; }
+- (void)copy:(id)sender { (void)sender; [self press:'c' shift:false]; }
+- (void)paste:(id)sender { (void)sender; [self press:'v' shift:false]; }
+- (void)selectAll:(id)sender { (void)sender; [self press:'a' shift:false]; }
 
 - (void)updateTrackingAreas {
     [super updateTrackingAreas];
@@ -1581,11 +1648,33 @@ static uint32_t translate_mods(NSEventModifierFlags flags);
 }
 
 // --- NSTextInputClient (CJK / dead-key IME; queries read committed s->ime_cursor snapshot) ---
+// ebachat patch: a text to put in place of what stands right before the caret (the accents that show when a key is held)
+// begins with as many Backspaces.
+static void replace_before(MacShell *s, NSRange r) {
+    pthread_mutex_lock(&s->mu);
+    bool here = s->ime_preedit_len == 0u && s->ime_cursor.active != 0u && r.location != NSNotFound && r.length > 0u && r.length <= 16u &&
+                r.location + r.length == (NSUInteger)s->ime_cursor.sel_start + UI_IME_ANCHOR;
+    for (NSUInteger i = 0; here && i < r.length; i++) (void)inbox_push_locked(s, (HostEvent){ .kind = 7u, .a = 127, .b = 51, .t_ns = shell_now_ns(s) });
+    pthread_mutex_unlock(&s->mu);
+}
+
 - (void)insertText:(id)string replacementRange:(NSRange)replacementRange {
-    (void)replacementRange;
     BORROW_SHELL(s, self.shellHandle);
     if (!s) return;
     NSString *str = plain_string_from_ime(string);
+    replace_before(s, replacementRange);
+    // A plain letter comes as text, as on the other systems.
+    if (str.length == 1u) {
+        uint32_t letter = first_scalar(str);
+        pthread_mutex_lock(&s->mu);
+        bool plain = s->ime_in_key && s->ime_preedit_len == 0u && !s->ime_had_preedit && letter >= 32u && letter != 127u && (letter < 0xF700u || letter > 0xF8FFu);
+        if (plain) {
+            (void)inbox_push_locked(s, (HostEvent){ .kind = 8u, .mods = s->ime_key_repeat ? UI_MOD_REPEAT : 0u, .b = (int32_t)letter, .t_ns = shell_now_ns(s) });
+            s->ime_handled_key = true;
+        }
+        pthread_mutex_unlock(&s->mu);
+        if (plain) return;
+    }
     uint8_t utf8[UI_IME_BUF_CAP];
     size_t raw_len = nsstring_to_utf8(str, utf8, UI_IME_BUF_CAP - 1u);
     uint64_t ts = shell_now_ns(s);
@@ -1659,9 +1748,9 @@ static uint32_t translate_mods(NSEventModifierFlags flags);
 }
 
 - (void)setMarkedText:(id)string selectedRange:(NSRange)selectedRange replacementRange:(NSRange)replacementRange {
-    (void)replacementRange;
     BORROW_SHELL(s, self.shellHandle);
     if (!s) return;
+    replace_before(s, replacementRange);
     NSString *str = plain_string_from_ime(string);
     uint8_t utf8[UI_IME_BUF_CAP];
     uint32_t copy_len = (uint32_t)nsstring_to_utf8(str, utf8, UI_IME_BUF_CAP - 1u);
@@ -1731,7 +1820,7 @@ static uint32_t translate_mods(NSEventModifierFlags flags);
     ImePreeditSnap snap;
     snapshot_ime_preedit(s, &snap);
     if (!snap.cursor.active && snap.len == 0u) return NSMakeRange(NSNotFound, 0);
-    NSUInteger anchor = snap.cursor.active ? (NSUInteger)snap.cursor.sel_start : 0u;
+    NSUInteger anchor = snap.cursor.active ? (NSUInteger)snap.cursor.sel_start + UI_IME_ANCHOR : 0u;
     if (snap.len > 0u) {
         NSUInteger s16 = utf8_byte_offset_to_utf16(snap.bytes, snap.len, snap.sel_start);
         NSUInteger e16 = utf8_byte_offset_to_utf16(snap.bytes, snap.len, snap.sel_end);
@@ -1747,7 +1836,7 @@ static uint32_t translate_mods(NSEventModifierFlags flags);
     ImePreeditSnap snap;
     snapshot_ime_preedit(s, &snap);
     if (snap.len == 0u) return NSMakeRange(NSNotFound, 0);
-    NSUInteger anchor = snap.cursor.active ? (NSUInteger)snap.cursor.sel_start : 0u;
+    NSUInteger anchor = snap.cursor.active ? (NSUInteger)snap.cursor.sel_start + UI_IME_ANCHOR : 0u;
     return NSMakeRange(anchor, utf8_byte_offset_to_utf16(snap.bytes, snap.len, snap.len));
 }
 
@@ -1767,7 +1856,7 @@ static uint32_t translate_mods(NSEventModifierFlags flags);
     ImePreeditSnap snap;
     snapshot_ime_preedit(s, &snap);
     if (snap.len == 0u) return nil;
-    NSUInteger anchor = snap.cursor.active ? (NSUInteger)snap.cursor.sel_start : 0u;
+    NSUInteger anchor = snap.cursor.active ? (NSUInteger)snap.cursor.sel_start + UI_IME_ANCHOR : 0u;
     NSRange inter = NSIntersectionRange(range, NSMakeRange(anchor, utf8_byte_offset_to_utf16(snap.bytes, snap.len, snap.len)));
     if (inter.length == 0u) return nil;
     uint32_t b0 = utf16_offset_to_utf8(snap.bytes, snap.len, inter.location - anchor);
@@ -1871,6 +1960,20 @@ static bool visit_pick_reopen_shell(void *ptr, void *ctx_ptr) {
     // shell_mac.m pumps AppKit with nextEventMatchingMask: rather than [NSApp run], so returning
     // NSTerminateLater would block inside AppKit's nested NSModalPanelRunLoopMode loop; returning
     // NSTerminateCancel returns immediately so Blood receives EV_QUIT(UI_QUIT_APP).
+    // ebachat patch: a session that is ending does not wait for our loop: the app is told at once, and then it is over.
+    if ([[NSAppleEventManager sharedAppleEventManager].currentAppleEvent attributeDescriptorForKeyword:kAEQuitReason] && tl_live_poll.active && !tl_live_poll.in_callback) {
+        PickReopenCtx ctx = { .handle = 0uLL, .prio = 0u };
+        (void)ui_host_table_for_each(&g_shells, visit_pick_reopen_shell, &ctx);
+        MacShell *s = borrow_shell(ctx.handle);
+        if (s) {
+            bool was = tl_live_poll.in_appkit_send;
+            tl_live_poll.in_appkit_send = true;
+            bool queued = dispatch_live_modal_event(&s, (HostEvent){ .kind = UI_INBOX_EV_QUIT, .mods = UI_QUIT_APP, .t_ns = shell_now_ns(s) });
+            tl_live_poll.in_appkit_send = was;
+            if (s) end_shell_borrow(s);
+            if (!queued) return NSTerminateNow;
+        }
+    }
     uint32_t live = fan_out_quit_app();
     return live > 0u ? NSTerminateCancel : NSTerminateNow;
 }
@@ -2204,7 +2307,7 @@ static void ensure_app_initialized(NSString *title) {
     if (g_app_inited) return;
     [NSApplication sharedApplication];
     NSWindow.allowsAutomaticWindowTabbing = NO;
-    [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+    [NSApp setActivationPolicy:g_accessory ? NSApplicationActivationPolicyAccessory : NSApplicationActivationPolicyRegular];
     g_app_delegate = [[UiAppDelegate alloc] init];
     [NSApp setDelegate:g_app_delegate];
     build_native_menus(g_app_delegate, title);
@@ -2373,12 +2476,9 @@ uint64_t blood_ui_open(uint64_t w, uint64_t h, const uint8_t *title, uint64_t ti
             win = panel;
         } else {
             NSWindowStyleMask mask = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable |
-                                     NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable |
-                                     NSWindowStyleMaskFullSizeContentView;
+                                     NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable; // ebachat patch: a title bar of its own
             win = [[NSWindow alloc] initWithContentRect:rect styleMask:mask backing:NSBackingStoreBuffered defer:NO];
             win.collectionBehavior |= NSWindowCollectionBehaviorFullScreenPrimary;
-            win.titlebarAppearsTransparent = YES;
-            win.titleVisibility = NSWindowTitleHidden;
             if (unified_toolbar) {
                 NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier:@"blood.unified"];
 #pragma clang diagnostic push
@@ -2408,7 +2508,7 @@ uint64_t blood_ui_open(uint64_t w, uint64_t h, const uint8_t *title, uint64_t ti
             win.opaque = YES;
             win.backgroundColor = [NSColor windowBackgroundColor];
         }
-        win.appearance = [NSAppearance appearanceNamed:start_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua];
+        if (s->is_panel) win.appearance = [NSAppearance appearanceNamed:start_light ? NSAppearanceNameAqua : NSAppearanceNameDarkAqua]; // ebachat patch: else the system's
         win.ignoresMouseEvents = s->ignores_mouse ? YES : NO;
         win.delegate = del;
         [win center];
@@ -2449,6 +2549,7 @@ uint64_t blood_ui_open(uint64_t w, uint64_t h, const uint8_t *title, uint64_t ti
         mv.layerContentsRedrawPolicy = NSViewLayerContentsRedrawDuringViewResize;
         mv.wantsLayer = YES;
         mv.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+        [mv registerForDraggedTypes:@[ NSPasteboardTypeFileURL ]]; // ebachat patch
         [root addSubview:mv];
 
         s->window = win;
@@ -2652,6 +2753,20 @@ static uint32_t first_scalar(NSString *str) {
     }
     if (hi >= 0xD800 && hi <= 0xDFFF) return 0;
     return hi;
+}
+
+// ebachat patch: the key's own letter, lowercase; a layout with other letters (Russian) goes by what the key types
+// with Cmd, else by the key's place.
+static uint32_t key_letter(NSEvent *e) {
+    static const char place[] = "asdfhgzxcv\0bqweryt123465=97-80]ou[ip\0lj'k;\\,/nm.\0\0`";
+    NSString *base = [e charactersByApplyingModifiers:0];
+    uint32_t ch = first_scalar(base.length ? base : e.charactersIgnoringModifiers);
+    if (ch >= 128u && ch < 0xF700u) {
+        uint32_t cmd = first_scalar([e charactersByApplyingModifiers:NSEventModifierFlagCommand]);
+        if (cmd > 32u && cmd < 127u) ch = cmd;
+        else if (e.keyCode < sizeof place - 1u && place[e.keyCode]) ch = (uint8_t)place[e.keyCode];
+    }
+    return ch >= 'A' && ch <= 'Z' ? ch + 32u : ch;
 }
 
 // Opt-in headless smoke script (enabled only when BLOOD_UI_HEADLESS_SCRIPT=1 without
@@ -3037,7 +3152,9 @@ static uint64_t blood_ui_poll_impl(
                             // drag that ended somewhere else.
                             if (dst->metal_view) {
                                 NSPoint pt = [dst->metal_view convertPoint:e.locationInWindow fromView:nil];
-                                inbox_push(dst, (HostEvent){ .kind = 5u, .a = (int32_t)lround(pt.x * inv_ui * 16.0), .b = (int32_t)lround(pt.y * inv_ui * 16.0), .t_ns = ts });
+                                inbox_push(dst, (HostEvent){ .kind = 5u, .mods = translate_mods(e.modifierFlags) | (dst->ctrl_click ? 1u << 16 : 0u), .a = (int32_t)lround(pt.x * inv_ui * 16.0), .b = (int32_t)lround(pt.y * inv_ui * 16.0), .t_ns = ts });
+                                dst->ctrl_click = false;
+                                g_left_down = nil;
                                 if (!NSPointInRect(pt, dst->metal_view.bounds)) {
                                     inbox_push(dst, (HostEvent){ .kind = 3u, .a = -16, .b = -16, .t_ns = ts });
                                 } else {
@@ -3068,8 +3185,8 @@ static uint64_t blood_ui_poll_impl(
                                 inbox_push(dst, (HostEvent){ .kind = 3u, .a = (int32_t)lround(pt.x * inv_ui * 16.0), .b = (int32_t)lround(pt.y * inv_ui * 16.0), .t_ns = ts });
                             }
                             bool precise = e.hasPreciseScrollingDeltas;
-                            // 640.0 (40 pt * 16) for discrete wheel steps (40 pt per notch at 1/16 pt fixed-point).
-                            double unit = precise ? 16.0 : 640.0;
+                            // ebachat patch: a wheel's steps are lines, three to a notch, and a notch is 24 pt on every system.
+                            double unit = precise ? 16.0 : 128.0;
                             inbox_push(dst, (HostEvent){
                                 .kind = 6u,
                                 .mods = pack_wheel_mods(e.modifierFlags, e.phase, e.momentumPhase, precise),
@@ -3078,13 +3195,38 @@ static uint64_t blood_ui_poll_impl(
                                 .t_ns = ts,
                             });
                         }
-                    } else if (t == NSEventTypeRightMouseDown || t == NSEventTypeRightMouseUp || t == NSEventTypeRightMouseDragged) {
-                        bool over_overlay = overlay_active && shell_hit_view(dst, e.locationInWindow) == dst->overlay_metal_view;
-                        if (!over_overlay) {
+                    } else if (t == NSEventTypeRightMouseDown || t == NSEventTypeRightMouseUp || t == NSEventTypeRightMouseDragged ||
+                               t == NSEventTypeOtherMouseDown || t == NSEventTypeOtherMouseUp || t == NSEventTypeOtherMouseDragged) {
+                        // ebachat patch: every button, carried in mods bits 16..17 as the engine decodes them
+                        // (BUTTON_SHIFT in window/core.blood). The side buttons are Hotkey 9001 (back), 9002 (forward).
+                        bool down = t == NSEventTypeRightMouseDown || t == NSEventTypeOtherMouseDown;
+                        bool up = t == NSEventTypeRightMouseUp || t == NSEventTypeOtherMouseUp;
+                        uint32_t button = t == NSEventTypeRightMouseDown || up || down || t == NSEventTypeRightMouseDragged ? (uint32_t)e.buttonNumber : 2u;
+                        uint8_t bit = button < 8u ? (uint8_t)(1u << button) : 0u;
+                        NSView *hit_v = (overlay_active || has_sibling) ? shell_hit_view(dst, e.locationInWindow) : nil;
+                        bool over_overlay = overlay_active && hit_v == dst->overlay_metal_view;
+                        NSPoint pt = dst->metal_view ? [dst->metal_view convertPoint:e.locationInWindow fromView:nil] : NSZeroPoint;
+                        bool inside = dst->metal_view && NSPointInRect(pt, dst->metal_view.bounds) &&
+                                      !(has_sibling && !over_overlay && hosted_sibling_for_view(dst, hit_v));
+                        bool ours = down ? inside : (dst->other_down & bit) != 0u;
+                        if (ours) {
+                            HostEvent ev = {
+                                .kind = down ? 4u : up ? 5u : 3u,
+                                .mods = translate_mods(e.modifierFlags) | (down || up ? button << 16 : 0u),
+                                .a = (int32_t)lround(pt.x * inv_ui * 16.0), .b = (int32_t)lround(pt.y * inv_ui * 16.0), .t_ns = ts,
+                            };
+                            if (down) dst->other_down |= bit; else if (up) dst->other_down &= (uint8_t)~bit;
+                            if (button < 3u) inbox_push(dst, ev);
+                            else if (down) inbox_push(dst, (HostEvent){ .kind = UI_EV_HOTKEY, .a = button == 3u ? 9001 : 9002, .t_ns = ts });
+                        }
+                        // The window comes to the front for a press of any button, as the system does it for the left one.
+                        NSWindow *front = ours && down && !dst->is_panel && dst->window && !dst->window.isKeyWindow ? dst->window : nil;
+                        if (front || (!ours && !over_overlay)) {
                             end_shell_borrow(dst);
                             dst = NULL;
                             tl_live_poll.in_appkit_send = true;
-                            [NSApp sendEvent:e];
+                            if (front) { [front makeKeyAndOrderFront:nil]; [NSApp activateIgnoringOtherApps:YES]; }
+                            else [NSApp sendEvent:e];
                             tl_live_poll.in_appkit_send = false;
                         }
                     } else if (t == NSEventTypeKeyDown && shell_key_goes_to_sibling(dst, has_sibling, overlay_active)) {
@@ -3103,6 +3245,8 @@ static uint64_t blood_ui_poll_impl(
                     } else if (t == NSEventTypeKeyDown) {
                         uint32_t mods = translate_mods(e.modifierFlags);
                         uint32_t key_mods = mods | (e.isARepeat ? UI_MOD_REPEAT : 0u);
+                        g_last_letter = key_letter(e); // ebachat patch
+                        g_last_shift = (mods & 2u) != 0u;
                         int32_t named = named_key_code(e.keyCode);
                         int32_t hw_kc = (int32_t)e.keyCode;
                         // A Cmd chord the menu bar owns (Quit, Enter Full Screen, Minimize, Close) runs there
@@ -3159,9 +3303,7 @@ static uint64_t blood_ui_poll_impl(
                         } else if ((mods & (1u | 4u | 8u)) != 0) {
                             // Cmd, Option, or Ctrl chords name the unshifted base key, lowercase, so
                             // Cmd+Shift+] is ']' and Option+E is 'e' (active IME Option input ran above).
-                            NSString *base = [e charactersByApplyingModifiers:0];
-                            uint32_t ch = first_scalar(base.length ? base : e.charactersIgnoringModifiers);
-                            if (ch >= 'A' && ch <= 'Z') ch += 32u;
+                            uint32_t ch = key_letter(e); // ebachat patch
                             if (ch >= 32u && ch < 0xF700u) inbox_push(dst, (HostEvent){ .kind = 7u, .mods = key_mods, .a = (int32_t)ch, .b = hw_kc, .t_ns = ts });
                         } else {
                             // Typed text: the character with Shift and Option applied; AppKit's private-use
@@ -3184,9 +3326,7 @@ static uint64_t blood_ui_poll_impl(
                             int32_t hw_kc = (int32_t)e.keyCode;
                             int32_t a = named;
                             if (a == 0) {
-                                NSString *base = [e charactersByApplyingModifiers:0];
-                                uint32_t ch = first_scalar(base.length ? base : e.charactersIgnoringModifiers);
-                                if (ch >= 'A' && ch <= 'Z') ch += 32u;
+                                uint32_t ch = key_letter(e);
                                 if (ch >= 32u && ch != 127u && (ch < 0xF700u || ch > 0xF8FFu)) a = (int32_t)ch;
                             }
                             inbox_push(dst, (HostEvent){ .kind = UI_EV_KEY_UP, .mods = mods, .a = a, .b = hw_kc, .t_ns = ts });

@@ -1,4 +1,6 @@
-/// EBAChat: a native Mattermost client. `native/` is the Windows layer over the system's libraries, `native/linux/` the Linux one.
+/// EBAChat: a native Mattermost client. `native/` is the Windows layer over the system's libraries, `native/linux/` the Linux one,
+/// `native/mac/` the Mac's, `native/unix/` what the last two share. The Mac's has no `macos` link here: it is built on a Mac without
+/// Blood, by the script tools/build-mac.sh packs.
 Package {
     name: "eb"
     version: "0.1.0"
@@ -11,8 +13,8 @@ Package {
     ffi: .Some { value: Ffi {
         symbols: ["eb_*"]
         linux: Link {
-            c_sources: ["native/linux/sys.c", "native/linux/net.c", "native/linux/pics.c", "native/linux/media.c", "native/linux/player.c", "native/linux/desk.c", "native/pack.c"]
-            include_dirs: ["native/linux", "native"]
+            c_sources: ["native/unix/base.c", "native/unix/copies.c", "native/unix/net.c", "native/unix/ahead.c", "native/unix/pics.c", "native/unix/poster.c", "native/unix/pdf.c", "native/linux/sys.c", "native/linux/draw.c", "native/linux/media.c", "native/linux/player.c", "native/linux/desk.c", "native/pack.c"]
+            include_dirs: ["native/linux", "native/unix", "native"]
             libs: ["gio-2.0", "gobject-2.0", "glib-2.0", "gdk_pixbuf-2.0", "rsvg-2", "cairo", "m"]
         }
         windows: Link {

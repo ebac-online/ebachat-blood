@@ -1284,7 +1284,7 @@ pub fn Ui.released(mut u: Ui, x: f32, y: f32, button: u32) {
     }
 }
 
-/// `dx`, `dy` in wheel notches. The innermost box that still goes that way moves and the ones around it
+/// `dx`, `dy` in wheel notches, or in pixels under the fingers (`fine`). The innermost box that still goes that way moves and the ones around it
 /// stay (GPUI moves them all at once: the Forward dialog slid away with its list).
 pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
     u.tip_on = false
@@ -1299,19 +1299,26 @@ pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
         let nd = u.nodes[n.to_u64()]
         if nd.act != 0 && u.acts[nd.act.to_u64() - 1].wheel != 0 {
             u.wheel = dy
+            if u.fine {
+                // A hundred of a touchpad's pixels make a notch.
+                u.fine_left += dy
+                if u.fine_left.abs() < 100.0 { return }
+                u.wheel = u.fine_left
+                u.fine_left = 0.0
+            }
             u.fire(u.acts[nd.act.to_u64() - 1].wheel)
             return
         }
         if nd.list {
             let step: f32 = 0.0
             if u.li(nd.id) is .Some(li) { step = u.lists[li].step }
-            u.list_by(nd.id, 0.0 - dy * step / u.scale)
+            u.list_by(nd.id, 0.0 - (if u.fine { dy } else { dy * step / u.scale }))
             dy = 0.0
             continue
         }
         if nd.field {
             let .Some(fi) = u.fi(nd.id) else { continue }
-            let step = u.texts[u.fields[fi].t.to_u64()].lh * 3.0
+            let step = if u.fine { u.scale } else { u.texts[u.fields[fi].t.to_u64()].lh * 3.0 }
             let y = fmax(0.0, fmin(u.fields[fi].y - dy * step, fmax(nd.ch - nd.h, 0.0)))
             if y == u.fields[fi].y { continue }
             u.fields[fi].y = y
@@ -1322,7 +1329,8 @@ pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
         if u.lays[n.to_u64()].ox != SCROLL && u.lays[n.to_u64()].oy != SCROLL { continue }
         let s = u.scroll_at(nd.id)
         if row == 0 && s.max_y <= 0.0 && s.max_x > 0.0 && u.lays[n.to_u64()].oy != SCROLL { row = nd.id }
-        let (mx, my) = s.wheel(dx, dy, u.scale)
+        let one = if u.fine { s.step } else { 1.0 }
+        let (mx, my) = s.wheel(dx / one, dy / one, u.scale)
         if !mx && !my { continue }
         if mx { dx = 0.0 }
         if my { dy = 0.0 }
@@ -1332,7 +1340,7 @@ pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
     // Nothing here goes up or down: a row wider than its box goes sideways.
     if dy != 0.0 && row != 0 {
         let s = u.scroll_at(row)
-        let _ = s.wheel(dy, 0.0, u.scale)
+        let _ = s.wheel(if u.fine { dy / s.step } else { dy }, 0.0, u.scale)
         u.scrolls.insert(row, s)
         u.dirty = true
     }
@@ -1537,6 +1545,32 @@ pub const KEY_END: i32 = 63275
 pub const KEY_PGUP: i32 = 63276
 pub const KEY_PGDN: i32 = 63277
 
+/// The letters that move the caret in every text field of a Mac, with Control: the key each stands for.
+pub fn mac_key(key: i32, m: ui.Mods) -> (i32, ui.Mods) {
+    if !m.ctrl || m.cmd || m.opt { return (key, m) }
+    let bare = ui.Mods { cmd: false, shift: m.shift, opt: false, ctrl: false }
+    let far = ui.Mods { cmd: true, shift: m.shift, opt: false, ctrl: false }
+    match key {
+        97 => (KEY_LEFT, far)
+        101 => (KEY_RIGHT, far)
+        107 => (KEY_DEL, far)
+        98 => (KEY_LEFT, bare)
+        102 => (KEY_RIGHT, bare)
+        110 => (KEY_DOWN, bare)
+        112 => (KEY_UP, bare)
+        100 => (KEY_DEL, bare)
+        104 => (KEY_BACK, bare)
+        _ => (key, m)
+    }
+}
+test "a Mac's Control letters" {
+    let ctrl = ui.Mods { cmd: false, shift: false, opt: false, ctrl: true }
+    assert mac_key(97, ctrl).0 == KEY_LEFT && mac_key(97, ctrl).1.cmd && !mac_key(97, ctrl).1.ctrl
+    assert mac_key(104, ctrl).0 == KEY_BACK && !mac_key(104, ctrl).1.cmd
+    assert mac_key(97, ui.Mods { cmd: true, shift: false, opt: false, ctrl: false }).0 == 97
+    assert mac_key(120, ctrl).1.ctrl
+}
+
 /// A key the app did not take. True when the interface used it.
 pub fn Ui.key_down(mut u: Ui, key: i32, m: ui.Mods) -> bool needs { ui.WindowHost } {
     if u.fi(u.focus) is .Some(i) { if u.edit(i, key, m) { return true } }
@@ -1565,7 +1599,30 @@ pub fn Ui.key_down(mut u: Ui, key: i32, m: ui.Mods) -> bool needs { ui.WindowHos
     false
 }
 
+/// Where the line the caret is on begins or ends, or the whole text.
+priv fn Ui.line_edge(u: Ui, i: u64, start: bool, whole: bool) -> u64 {
+    let t = u.fields[i].t.to_u64()
+    let tx = u.texts[t]
+    let at = tx.a + u.field_to_shown(i, u.fields[i].b).to_u32()
+    let (_, line) = u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), at)
+    let to = if start { 0 } else { u.fields[i].text.len() }
+    if u.fields[i].multi && !whole && !tx.hint && line < tx.l1.to_u64() {
+        let l = u.tlines[line]
+        let b = if start { l.a } else { l.b }
+        // The end of a wrapped line is before the space that wrapped it.
+        if !start && line + 1 < tx.l1.to_u64() && b > l.a && u.bytes[b.to_u64()] != '\n' { b -= 1 }
+        to = u.field_from_shown(i, (b - tx.a).to_u64())
+    }
+    to
+}
+
 priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.WindowHost } {
+    // On a Mac ⌥ goes by words, ⌘ to the ends of the line and of the text; elsewhere Ctrl goes by words.
+    let mac = eb.on_mac()
+    let word = if mac { m.opt } else { m.cmd }
+    let far = mac && m.cmd && !m.opt
+    let whole = if mac { far && (key == KEY_UP || key == KEY_DOWN) } else { m.cmd }
+    let key = if far { match key { KEY_LEFT | KEY_UP => KEY_HOME, KEY_RIGHT | KEY_DOWN => KEY_END, _ => key } } else { key }
     let k = u.focus
     let ro = u.fields[i].read_only
     let multi = u.fields[i].multi
@@ -1609,18 +1666,7 @@ priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.Wind
         u.fields[i].typed_at = 0
         u.fields[i].reveal = true
     } else if key == KEY_HOME || key == KEY_END {
-        let t = u.fields[i].t.to_u64()
-        let tx = u.texts[t]
-        let at = tx.a + u.field_to_shown(i, u.fields[i].b).to_u32()
-        let (_x, line) = u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), at)
-        let to = if key == KEY_HOME { 0 } else { u.fields[i].text.len() }
-        if multi && !m.cmd && !tx.hint && line < tx.l1.to_u64() {
-            let l = u.tlines[line]
-            let b = if key == KEY_HOME { l.a } else { l.b }
-            // The end of a wrapped line is before the space that wrapped it.
-            if key == KEY_END && line + 1 < tx.l1.to_u64() && b > l.a && u.bytes[b.to_u64()] != '\n' { b -= 1 }
-            to = u.field_from_shown(i, (b - tx.a).to_u64())
-        }
+        let to = u.line_edge(i, key == KEY_HOME, whole)
         u.fields[i].b = to
         if !m.shift { u.fields[i].a = to }
         u.fields[i].goal = -1.0
@@ -1636,7 +1682,7 @@ priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.Wind
     } else {
         if key == KEY_LEFT || key == KEY_RIGHT {
             let left = key == KEY_LEFT
-            let to = if u.fields[i].a != u.fields[i].b && !m.shift && !m.cmd { if left { u.fields[i].lo() } else { u.fields[i].hi() } } else if m.cmd {
+            let to = if u.fields[i].a != u.fields[i].b && !m.shift && !word { if left { u.fields[i].lo() } else { u.fields[i].hi() } } else if word {
                 if left { word_left(u.fields[i].text, u.fields[i].b) } else { word_right(u.fields[i].text, u.fields[i].b) }
             } else if left { u.fields[i].prev(u.fields[i].b) } else { u.fields[i].next(u.fields[i].b) }
             u.fields[i].b = to
@@ -1645,11 +1691,11 @@ priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.Wind
             u.fields[i].typed_at = 0
             u.fields[i].reveal = true
         } else if key == KEY_BACK && !ro {
-            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if m.cmd { word_left(u.fields[i].text, u.fields[i].b) } else { u.fields[i].prev(u.fields[i].b) } }
-            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !m.cmd, now); changed = true }
+            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if word { word_left(u.fields[i].text, u.fields[i].b) } else if far && u.line_edge(i, true, false) != u.fields[i].b { u.line_edge(i, true, false) } else { u.fields[i].prev(u.fields[i].b) } }
+            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !word && !far, now); changed = true }
         } else if key == KEY_DEL && !ro {
-            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if m.cmd { word_right(u.fields[i].text, u.fields[i].b) } else { u.fields[i].next(u.fields[i].b) } }
-            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !m.cmd, now); changed = true }
+            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if word { word_right(u.fields[i].text, u.fields[i].b) } else if far && u.line_edge(i, false, false) != u.fields[i].b { u.line_edge(i, false, false) } else { u.fields[i].next(u.fields[i].b) } }
+            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !word && !far, now); changed = true }
         } else if m.cmd && !m.opt && key == 97 {
             u.fields[i].a = 0
             u.fields[i].b = u.fields[i].text.len()

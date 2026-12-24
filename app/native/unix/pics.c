@@ -1,15 +1,9 @@
-// Pictures: the usual formats through the system's gdk-pixbuf, SVG through librsvg, WebP through libwebp. GIF is read
-// here, since gdk-pixbuf keeps every frame of one.
-#include "eb.h"
-#include <cairo.h>
+// Pictures. The system's own means read the usual formats, WebP and SVG (../linux/draw.c, ../mac/draw.m); GIF is read here,
+// frame after frame, since they would keep every frame of one.
+#include "unix.h"
 #include <ctype.h>
-#include <gdk-pixbuf/gdk-pixbuf.h>
-#include <librsvg/rsvg.h>
 #include <math.h>
-#include <webp/demux.h>
 
-#define MAX_SIDE 16384u
-#define MAX_PIXELS 120000000ull         // of a picture that has to be unpacked whole before it is made smaller
 #define MAX_CANVAS (64u * 1024u * 1024u) // of an animation, bytes
 #define MAX_FRAMES 10000u
 
@@ -80,22 +74,6 @@ static void gif_draw(const uint8_t *p, size_t n, const GifFrame *f, uint8_t *can
     }
 }
 
-// ---------------------------------------------------------------- WebP
-
-static struct {
-    int (*options)(WebPAnimDecoderOptions *, int); WebPAnimDecoder *(*make)(const WebPData *, const WebPAnimDecoderOptions *, int); int (*info)(const WebPAnimDecoder *, WebPAnimInfo *);
-    int (*next)(WebPAnimDecoder *, uint8_t **, int *); void (*reset)(WebPAnimDecoder *); const WebPDemuxer *(*demuxer)(const WebPAnimDecoder *); void (*drop)(WebPAnimDecoder *);
-    int (*frame)(const WebPDemuxer *, int, WebPIterator *); void (*frame_drop)(WebPIterator *); bool ok;
-} WP;
-static void webp_load(void) {
-    void *l = dlopen("libwebpdemux.so.2", RTLD_NOW);
-    const struct { const char *name; void *to; } f[] = {
-        { "WebPAnimDecoderOptionsInitInternal", &WP.options }, { "WebPAnimDecoderNewInternal", &WP.make }, { "WebPAnimDecoderGetInfo", &WP.info }, { "WebPAnimDecoderGetNext", &WP.next },
-        { "WebPAnimDecoderReset", &WP.reset }, { "WebPAnimDecoderGetDemuxer", &WP.demuxer }, { "WebPAnimDecoderDelete", &WP.drop }, { "WebPDemuxGetFrame", &WP.frame }, { "WebPDemuxReleaseIterator", &WP.frame_drop },
-    };
-    WP.ok = l != NULL;
-    for (size_t i = 0; l && i < sizeof f / sizeof *f; i++) { void *p = dlsym(l, f[i].name); WP.ok = WP.ok && p; memcpy(f[i].to, &p, sizeof p); }
-}
 static bool is_webp(const uint8_t *p, size_t n) { return n > 12 && !memcmp(p, "RIFF", 4) && !memcmp(p + 8, "WEBP", 4); }
 static bool is_gif(const uint8_t *p, size_t n) { return n > 13 && !memcmp(p, "GIF8", 4); }
 
@@ -104,11 +82,11 @@ static bool is_gif(const uint8_t *p, size_t n) { return n > 13 && !memcmp(p, "GI
 // A picture being read frame after frame. An animation keeps its file and one canvas instead of all its frames, as browsers do.
 typedef struct Gif {
     struct Gif *next; int64_t id; uint8_t *src; size_t len;
-    bool open; uint32_t frames, at, W, H, w, h; uint8_t *canvas; size_t pos; WebPAnimDecoder *webp;
+    bool open; uint32_t frames, at, W, H, w, h; uint8_t *canvas; size_t pos; Webp *webp;
 } Gif;
 
 static size_t gif_start(const uint8_t *p) { return 13 + (p[10] & 0x80 ? (size_t)(2u << (p[10] & 7)) * 3 : 0); }
-static void gif_shut(Gif *f) { if (f->webp) WP.drop(f->webp); free(f->canvas); f->webp = NULL; f->canvas = NULL; f->open = false; f->at = 0; }
+static void gif_shut(Gif *f) { if (f->webp) webp_close(f->webp); free(f->canvas); f->webp = NULL; f->canvas = NULL; f->open = false; f->at = 0; }
 static bool gif_open(Gif *f) {
     const uint8_t *p = f->src;
     if (is_gif(p, f->len)) {
@@ -117,39 +95,26 @@ static bool gif_open(Gif *f) {
         for (f->frames = 0; f->frames < MAX_FRAMES && gif_next(p, f->len, &at, &g); f->frames++)
             if (!f->frames && (!f->W || !f->H)) { f->W = g.w; f->H = g.h; }
     } else {
-        static pthread_once_t once = PTHREAD_ONCE_INIT; pthread_once(&once, webp_load);
-        WebPAnimDecoderOptions o; WebPAnimInfo i; WebPData d = { p, f->len };
-        if (!WP.ok || !is_webp(p, f->len) || !WP.options(&o, WEBP_DEMUX_ABI_VERSION)) return false;
-        o.color_mode = MODE_RGBA; o.use_threads = 0;
         // Its canvas is its own: looked at before it is made.
-        if (f->len < 30) return false;
+        if (!is_webp(p, f->len) || f->len < 30) return false;
         if (!memcmp(p + 12, "VP8X", 4)) { uint64_t W = 1 + (p[24] | p[25] << 8 | p[26] << 16), H = 1 + (p[27] | p[28] << 8 | p[29] << 16); if (W * H * 4 > MAX_CANVAS * 4ull) return false; }
-        if (!(f->webp = WP.make(&d, &o, WEBP_DEMUX_ABI_VERSION)) || !WP.info(f->webp, &i)) return false;
-        f->W = i.canvas_width; f->H = i.canvas_height; f->frames = i.frame_count < MAX_FRAMES ? i.frame_count : MAX_FRAMES;
+        if (!(f->webp = webp_open(p, f->len, &f->W, &f->H, &f->frames))) return false;
+        if (f->frames > MAX_FRAMES) f->frames = MAX_FRAMES;
     }
     return f->open = f->frames && f->W && f->H && f->W <= MAX_SIDE && f->H <= MAX_SIDE;
 }
 static void delays(Gif *f, uint8_t *out) { // all but the first, which it answers in front of them
-    GifFrame g; WebPIterator it; size_t at = f->webp ? 0 : gif_start(f->src); uint32_t d = 0;
+    GifFrame g; size_t at = f->webp ? 0 : gif_start(f->src); uint32_t d = 0;
     for (uint32_t i = 0; i < f->frames; i++) {
-        if (f->webp) { d = 100; memset(&it, 0, sizeof it); if (WP.frame(WP.demuxer(f->webp), (int)i + 1, &it)) { d = it.duration < 11 ? 100 : (uint32_t)it.duration; WP.frame_drop(&it); } }
+        if (f->webp) { d = webp_delay(f->webp, i); if (d < 11) d = 100; }
         else { gif_next(f->src, f->len, &at, &g); d = g.delay; }
         memcpy(out + i * 4, &d, 4);
     }
 }
-// Straight RGBA made smaller.
-static bool resize(const uint8_t *src, uint32_t W, uint32_t H, uint8_t *dst, uint32_t w, uint32_t h) {
-    if (w == W && h == H) { memcpy(dst, src, (size_t)w * h * 4); return true; }
-    GdkPixbuf *a = gdk_pixbuf_new_from_data(src, GDK_COLORSPACE_RGB, TRUE, 8, (int)W, (int)H, (int)W * 4, NULL, NULL), *b = gdk_pixbuf_new_from_data(dst, GDK_COLORSPACE_RGB, TRUE, 8, (int)w, (int)h, (int)w * 4, NULL, NULL);
-    if (a && b) gdk_pixbuf_scale(a, b, 0, 0, (int)w, (int)h, 0, 0, (double)w / W, (double)h / H, GDK_INTERP_BILINEAR);
-    if (a) g_object_unref(a);
-    if (b) g_object_unref(b);
-    return a && b;
-}
 // The next frame, w×h of straight RGBA at dst; without one it is only drawn onto the canvas.
 static bool gif_step(Gif *f, uint8_t *dst) {
     bool ok = true;
-    if (f->webp) { uint8_t *px = NULL; int t; ok = WP.next(f->webp, &px, &t) && px && (!dst || resize(px, f->W, f->H, dst, f->w, f->h)); }
+    if (f->webp) { uint8_t *px = NULL; ok = webp_next(f->webp, &px) && px && (!dst || resize(px, f->W, f->H, dst, f->w, f->h)); }
     else {
         size_t all = (size_t)f->W * f->H * 4; GifFrame g; uint8_t *keep = NULL;
         if (!f->canvas && !(f->canvas = calloc(all, 1))) return false;
@@ -187,8 +152,7 @@ static uint32_t orientation(const uint8_t *p, size_t n) {
     return 1;
 }
 
-typedef struct { double bw, bh; bool cover, jpeg; uint32_t W, H, w, h; } Fit; // the box is the picture's as it lies in the file
-static bool fit(Fit *f) {
+bool fit(Fit *f) {
     double k = 1.0;
     if (f->cover) { double c = f->bw / f->W > f->bh / f->H ? f->bw / f->W : f->bh / f->H; if (c > 0 && c < 1) k = c; }
     else {
@@ -200,27 +164,6 @@ static bool fit(Fit *f) {
     if (!f->h) f->h = 1;
     return (uint64_t)f->w * f->h * 4 <= MAX_CANVAS * 2ull;
 }
-static void sized(GdkPixbufLoader *l, int W, int H, gpointer a) {
-    Fit *f = a; f->W = (uint32_t)W; f->H = (uint32_t)H;
-    // 0×0: nothing is unpacked. A JPEG comes out smaller right away.
-    if (W <= 0 || H <= 0 || f->W > MAX_SIDE || f->H > MAX_SIDE || (!f->jpeg && (uint64_t)W * (uint64_t)H > MAX_PIXELS) || !fit(f)) { f->w = 0; gdk_pixbuf_loader_set_size(l, 0, 0); }
-    else gdk_pixbuf_loader_set_size(l, (int)f->w, (int)f->h);
-}
-static bool still(const uint8_t *p, size_t n, Fit *f, uint8_t **out) {
-    GdkPixbufLoader *l = gdk_pixbuf_loader_new(); *out = NULL;
-    g_signal_connect(l, "size-prepared", G_CALLBACK(sized), f);
-    bool ok = gdk_pixbuf_loader_write(l, p, n, NULL), closed = gdk_pixbuf_loader_close(l, NULL);
-    GdkPixbuf *pb = ok && closed && f->w ? gdk_pixbuf_loader_get_pixbuf(l) : NULL;
-    if (pb && gdk_pixbuf_get_width(pb) == (int)f->w && gdk_pixbuf_get_height(pb) == (int)f->h && (*out = malloc(4 + (size_t)f->w * f->h * 4))) {
-        const uint8_t *s = gdk_pixbuf_read_pixels(pb); int row = gdk_pixbuf_get_rowstride(pb), ch = gdk_pixbuf_get_n_channels(pb); uint8_t *d = *out + 4;
-        for (uint32_t y = 0; y < f->h; y++, s += row)
-            if (ch == 4) { memcpy(d, s, f->w * 4u); d += f->w * 4u; }
-            else for (uint32_t x = 0; x < f->w; x++, d += 4) { memcpy(d, s + x * 3, 3); d[3] = 255; }
-    }
-    g_object_unref(l);
-    return *out != NULL;
-}
-
 // A picture, straight RGBA, no bigger than the box. data: a u32 delay (ms) and the first frame's pixels;
 // after them, for an animation, the other frames' delays and the file itself (eb_film).
 static uint8_t *decode(const uint8_t *p, size_t n, uint32_t box_w, uint32_t box_h, int32_t flags, uint32_t *ow, uint32_t *oh, uint32_t *of, uint32_t *full_w, uint32_t *full_h, size_t *olen) {
@@ -232,7 +175,7 @@ static uint8_t *decode(const uint8_t *p, size_t n, uint32_t box_w, uint32_t box_
     Fit t = { swap ? box_h : box_w, swap ? box_w : box_h, (flags & 4) != 0, n > 2 && !memcmp(p, "\xFF\xD8", 2), 0, 0, 0, 0 };
     f.frames = 1;
     if (is_gif(p, n) || is_webp(p, n)) {
-        if (!gif_open(&f)) { if (is_gif(p, n) || WP.ok) goto end; goto plain; }
+        if (!gif_open(&f)) { if (is_gif(p, n) || webp_there()) goto end; goto plain; }
         if (flags & 1) f.frames = 1;
         t.W = f.W; t.H = f.H;
         // A canvas made to take the memory is refused.
@@ -297,7 +240,7 @@ int32_t eb_film_frame(int64_t id, uint32_t k, uint8_t *out, size_t n) {
     Gif *f = g_gifs; while (f && f->id != id) f = f->next;
     if (!f || !n || n != (size_t)f->w * f->h * 4) return 0;
     if (!f->open && (!gif_open(f) || (size_t)f->W * f->H * 4 > MAX_CANVAS)) { gif_shut(f); return 0; }
-    if (k < f->at) { f->at = 0; if (f->webp) WP.reset(f->webp); else { f->pos = gif_start(f->src); if (f->canvas) memset(f->canvas, 0, (size_t)f->W * f->H * 4); } }
+    if (k < f->at) { f->at = 0; if (f->webp) webp_rewind(f->webp); else { f->pos = gif_start(f->src); if (f->canvas) memset(f->canvas, 0, (size_t)f->W * f->H * 4); } }
     while (f->at <= k) if (!gif_step(f, f->at == k ? out : NULL)) return 0;
     return 1;
 }
@@ -313,52 +256,6 @@ static bool is_svg(const uint8_t *p, size_t n) {
     static const char *const heads[] = { "<?xml", "<svg", "<!--", "<!doctype svg" };
     for (int k = 0; k < 4; k++) { size_t m = strlen(heads[k]); if (n - i >= m && !strncasecmp((const char *)p + i, heads[k], m)) return true; }
     return false;
-}
-static RsvgHandle *svg_open(const uint8_t *p, size_t n) {
-    if (n > (2u << 20)) return NULL;
-    char *s = dup8(p, n);
-    if (!s) return NULL;
-    // Pictures inside a drawing are never read, embedded ones either: a small file could unpack into gigabytes.
-    for (size_t i = 1; i + 5 < n; i++) if (s[i] == 'i' && !memcmp(s + i, "image", 5) && strchr("<:/", s[i - 1])) s[i] = 'I';
-    RsvgHandle *h = rsvg_handle_new_from_data((const guint8 *)s, n, NULL);
-    free(s);
-    if (h) rsvg_handle_set_dpi(h, 96);
-    return h;
-}
-// The document's own size: its width and height, else its viewBox, else 300×150.
-bool eb_svg_size(const uint8_t *svg, size_t n, float *w, float *h) {
-    RsvgHandle *r = svg_open(svg, n); gboolean hw, hh, hv; RsvgLength lw, lh; RsvgRectangle v;
-    *w = 300; *h = 150;
-    if (!r) return false;
-    rsvg_handle_get_intrinsic_dimensions(r, &hw, &lw, &hh, &lh, &hv, &v);
-    g_object_unref(r);
-    if (hw && hh && lw.unit == RSVG_UNIT_PX && lh.unit == RSVG_UNIT_PX && lw.length > 0 && lh.length > 0) { *w = (float)lw.length; *h = (float)lh.length; }
-    else if (hv && v.width > 0 && v.height > 0) { *w = (float)v.width; *h = (float)v.height; }
-    return true;
-}
-// A cairo picture's pixels as straight RGBA.
-static void take(cairo_surface_t *s, uint32_t w, uint32_t h, uint8_t *out) {
-    cairo_surface_flush(s);
-    const uint8_t *p = cairo_image_surface_get_data(s); int row = cairo_image_surface_get_stride(s);
-    for (uint32_t y = 0; y < h; y++) for (uint32_t x = 0; x < w; x++, out += 4) {
-        uint32_t v; memcpy(&v, p + (size_t)y * (size_t)row + x * 4u, 4);
-        uint32_t a = v >> 24, r = v >> 16 & 255, g = v >> 8 & 255, b = v & 255;
-        if (a && a < 255) { r = (r * 255 + a / 2) / a; g = (g * 255 + a / 2) / a; b = (b * 255 + a / 2) / a; }
-        out[0] = (uint8_t)r; out[1] = (uint8_t)g; out[2] = (uint8_t)b; out[3] = (uint8_t)a;
-    }
-}
-// Draws the document fitted into w×h, straight RGBA. False when it isn't an SVG that can be drawn.
-bool eb_svg_draw(const uint8_t *svg, size_t n, uint32_t w, uint32_t h, uint8_t *out) {
-    if (!w || !h || w > 8192 || h > 8192) return false;
-    RsvgHandle *r = svg_open(svg, n);
-    if (!r) return false;
-    cairo_surface_t *s = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, (int)w, (int)h); cairo_t *c = cairo_create(s);
-    RsvgRectangle v = { 0, 0, w, h };
-    bool ok = rsvg_handle_render_document(r, c, &v, NULL) && cairo_status(c) == CAIRO_STATUS_SUCCESS;
-    cairo_destroy(c);
-    if (ok) take(s, w, h, out);
-    cairo_surface_destroy(s); g_object_unref(r);
-    return ok;
 }
 int32_t eb_svg(const uint8_t *p, size_t n, uint32_t w, uint32_t h, uint8_t *out, size_t cap) { return cap >= (size_t)w * h * 4 && eb_svg_draw(p, n, w, h, out); }
 
@@ -394,8 +291,8 @@ static int64_t poster_ms(const Buf *b) {
     size_t n = (size_t)(b->p[4] << 8 | b->p[5]);
     if (n < 2 + sizeof tag || n - 2 >= sizeof t || b->len < 4 + n) return 0;
     memcpy(t, b->p + 6, n - 2);
-    double s = strncmp(t, tag, sizeof tag - 1) ? 0 : g_ascii_strtod(t + sizeof tag - 1, NULL);
-    return s > 0 && s < 1e9 ? (int64_t)(s * 1000) : 0;
+    long long s = 0; int ms = 0; // the way poster.c writes it, whatever the locale makes of a point
+    return strncmp(t, tag, sizeof tag - 1) || sscanf(t + sizeof tag - 1, "%9lld.%3d", &s, &ms) < 1 || s < 0 || ms < 0 ? 0 : s * 1000 + ms;
 }
 static void pic_show(int64_t id, const Pic *j, const Buf *b, int64_t status, int64_t err) {
     uint32_t w = 0, h = 0, n = 1, W = 0, H = 0; size_t len = 0; uint8_t *px = NULL;
@@ -490,13 +387,6 @@ void eb_fetch_files(const uint8_t *list, size_t n) { char *l = dup8(list, n); if
 
 // ---------------------------------------------------------------- PNG
 
-static bool png_make(const uint8_t *rgba, uint32_t w, uint32_t h, Buf *png) {
-    GdkPixbuf *b = gdk_pixbuf_new_from_data(rgba, GDK_COLORSPACE_RGB, TRUE, 8, (int)w, (int)h, (int)w * 4, NULL, NULL); gchar *p = NULL; gsize n = 0;
-    if (b && gdk_pixbuf_save_to_buffer(b, &p, &n, "png", NULL, NULL)) buf_add(png, p, n);
-    g_free(p);
-    if (b) g_object_unref(b);
-    return png->len > 0;
-}
 bool pic_to_png(const uint8_t *p, size_t n, Buf *png) {
     uint32_t w, h, k, W, H; size_t len; uint8_t *px = decode(p, n, 0, 0, 1, &w, &h, &k, &W, &H, &len);
     bool ok = px && png_make(px + 4, w, h, png);
@@ -508,63 +398,5 @@ int32_t eb_png_write(const uint8_t *path, size_t pn, const uint8_t *rgba, size_t
     Buf png = { 0 }; char *to = dup8(path, pn);
     bool ok = to && w && h && w <= 32767 && h <= 32767 && n >= (size_t)w * h * 4 && png_make(rgba, w, h, &png) && file_put(to, png.p, png.len);
     free(to); free(png.p);
-    return ok;
-}
-
-// The app's picture for the tray: ARGB in bytes, with the red dot of unread messages if asked.
-uint8_t *icon_argb(const Buf *png, int side, bool dot) {
-    GInputStream *in = g_memory_input_stream_new_from_data(png->p, (gssize)png->len, NULL); GdkPixbuf *b = gdk_pixbuf_new_from_stream_at_scale(in, side, side, FALSE, NULL, NULL); g_object_unref(in);
-    uint8_t *out = b ? malloc((size_t)side * (size_t)side * 4) : NULL;
-    if (out) {
-        const uint8_t *s = gdk_pixbuf_read_pixels(b); int row = gdk_pixbuf_get_rowstride(b), ch = gdk_pixbuf_get_n_channels(b);
-        float u = (float)side / 1024.0f, r = 210 * u, cut = r + 44 * u;
-        for (int y = 0; y < side; y++) for (int x = 0; x < side; x++) {
-            const uint8_t *q = s + y * row + x * ch; uint8_t *o = out + ((size_t)y * (size_t)side + (size_t)x) * 4;
-            float d = hypotf((float)x + 0.5f - 814 * u, (float)y + 0.5f - 210 * u), da = ch == 4 ? q[3] / 255.0f : 1, a = 0;
-            if (dot) { float c = d - cut + 0.5f; da *= c < 0 ? 0 : c > 1 ? 1 : c; a = r - d + 0.5f; a = a < 0 ? 0 : a > 1 ? 1 : a; }
-            float oa = a + da * (1 - a); static const float red[] = { 224, 30, 90 };
-            o[0] = (uint8_t)lroundf(oa * 255);
-            for (int i = 0; i < 3; i++) o[1 + i] = oa <= 0 ? 0 : (uint8_t)lroundf((red[i] * a + (float)q[i] * da * (1 - a)) / oa);
-        }
-    }
-    if (b) g_object_unref(b);
-    return out;
-}
-
-// ---------------------------------------------------------------- emoji by the system's font
-
-// Where the ink of an emoji lies: the picture takes the middle of its place in the text, whatever font is here.
-int32_t eb_emoji_box(uint32_t cp, float em, float *out, size_t n) { (void)cp; (void)em; (void)out; (void)n; return 0; }
-
-// An emoji as the system's font colours it, from the left edge of w×h with its baseline at `base`; `ink` (0xRRGGBB) for what has no colours.
-int32_t eb_emoji_draw(const uint8_t *s, size_t n, float em, uint32_t w, uint32_t h, float base, uint32_t ink, uint8_t *out, size_t size) {
-    static struct {
-        void *(*layout)(cairo_t *); void (*text)(void *, const char *, int); void *(*desc)(const char *); void (*abs_size)(void *, double); void (*set_desc)(void *, const void *);
-        void (*free_desc)(void *); int (*baseline)(void *); void (*pixel_size)(void *, int *, int *); void (*show)(cairo_t *, void *); bool tried, ok;
-    } P; // librsvg brings Pango along
-    if (!P.tried) {
-        void *l = dlopen("libpangocairo-1.0.so.0", RTLD_NOW); // the others are what it needs itself
-        const struct { const char *name; void *to; } f[] = {
-            { "pango_cairo_create_layout", &P.layout }, { "pango_layout_set_text", &P.text }, { "pango_font_description_from_string", &P.desc }, { "pango_font_description_set_absolute_size", &P.abs_size },
-            { "pango_layout_set_font_description", &P.set_desc }, { "pango_font_description_free", &P.free_desc }, { "pango_layout_get_baseline", &P.baseline }, { "pango_layout_get_pixel_size", &P.pixel_size }, { "pango_cairo_show_layout", &P.show },
-        };
-        P.tried = true; P.ok = l != NULL;
-        for (size_t i = 0; l && i < sizeof f / sizeof *f; i++) { void *p = dlsym(l, f[i].name); P.ok = P.ok && p; memcpy(f[i].to, &p, sizeof p); }
-    }
-    if (!P.ok || !n || !w || !h || w > 1024 || h > 1024 || size < (size_t)w * h * 4) return 0;
-    cairo_surface_t *sf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, (int)w, (int)h); cairo_t *c = cairo_create(sf);
-    void *l = P.layout(c), *d = P.desc("emoji"); int tw = 0, th = 0;
-    P.abs_size(d, em * 1024.0); P.set_desc(l, d); P.free_desc(d);
-    P.text(l, (const char *)s, (int)(n < 192 ? n : 192));
-    P.pixel_size(l, &tw, &th);
-    double up = P.baseline(l) / 1024.0, k = tw > (int)w ? (double)w / tw : 1; // the text had a narrower place for it: a font without this emoji measured it
-    cairo_set_source_rgb(c, (ink >> 16 & 255) / 255.0, (ink >> 8 & 255) / 255.0, (ink & 255) / 255.0);
-    cairo_translate(c, 0, base); cairo_scale(c, k, k); cairo_translate(c, 0, -up);
-    P.show(c, l);
-    g_object_unref(l);
-    bool ok = cairo_status(c) == CAIRO_STATUS_SUCCESS;
-    cairo_destroy(c);
-    if (ok) take(sf, w, h, out);
-    cairo_surface_destroy(sf);
     return ok;
 }

@@ -80,11 +80,22 @@ pub fn eb.App.show_badge(mut a: eb.App, mut u: gx.Ui, n: i64, dot: bool, news: b
     let label = if n > 99 { "99+" } else if n > 0 { "$n" } else if dot { "•" } else { "" }
     let tip = if n > 0 { a.tr("You have been mentioned").to_owned() } else if dot { a.tr("You have unread channels").to_owned() } else { APP_NAME.clone() }
     eb.native.Sys.badge(label, tip, if n > 0 { 2 } else if dot { 1 } else { 0 }, if grew && eb.native.Sys.animations() != 0 { 1 } else { 0 })
-    eb.native.Sys.tray_menu("${a.tr("Open")}\n${a.tr("Settings")}\n${a.tr("Exit")}")
+    if !eb.on_mac() { eb.native.Sys.tray_menu("${a.tr("Open")}\n${a.tr("Settings")}\n${a.tr("Exit")}") }
     let lit = a.s.desktop.lit
     let on = flash_after(mut lit, was, n, eb.native.Sys.win(u.host, eb.native.W_IS_FRONT, 0) != 0, news)
     a.s.desktop.lit = lit
     if on >= 0 { let _ = eb.native.Sys.win(u.host, eb.native.W_FLASH, on.to_i64()) }
+}
+/// The words of a Mac's menu bar, in the order native/mac/desk.m takes them.
+priv const MAC_MENU: [str; 18] = [
+    "Settings", "Services", "Hide {app}", "Hide Others", "Show All", "Quit {app}", "Edit", "Undo", "Redo", "Cut", "Copy", "Paste", "Select All",
+    "Window", "Minimize", "Zoom", "Enter Full Screen", "Close"
+]
+pub fn eb.App.mac_menu(a: eb.App) needs { eb.Io } {
+    if !eb.on_mac() { return }
+    let all: Vec<str> = []
+    for w in MAC_MENU { all.push(a.fmt(w, [("app", APP_NAME)])) }
+    eb.native.Sys.tray_menu(std.text.join(all, "\n"))
 }
 /// The window has come to the front: it stops flashing by itself.
 pub fn eb.App.window_seen(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.s.desktop.lit = -1 }
@@ -104,7 +115,8 @@ test "the taskbar button lights up for news alone" {
 // ---- The window, the tray -----------------------------------------------------------------------
 
 /// Closing the window only hides it. A pop-out closes for good: nothing would bring it back.
-pub fn eb.App.hides_to_tray(a: eb.App) -> bool needs { eb.Io } { !a.popout && a.session.close_to_tray != 0 && eb.native.Sys.tray_up() != 0 }
+/// On a Mac that is what closing a window means: the Dock keeps the app.
+pub fn eb.App.hides_to_tray(a: eb.App) -> bool needs { eb.Io } { !a.popout && (a.session.close_to_tray != 0 || eb.on_mac()) && eb.native.Sys.tray_up() != 0 }
 pub fn eb.App.hide_window(a: eb.App, u: gx.Ui) needs { eb.Io } {
     // The window's own flag may already say hidden; the system's word is the last.
     let _ = ui.WindowHost.set_visible(u.host, 0)
@@ -150,7 +162,7 @@ pub fn native_event(mut u: gx.Ui, mut a: eb.App, e: eb.native.Event) -> bool nee
             match e.f[2] {
                 1 => { a.show_window(u); u.dirty = true }
                 2 => a.open_tray_menu(mut u, e.f[3].to_f32(), e.f[4].to_f32())
-                // On Linux the panel draws the menu itself.
+                // On Linux the panel draws the menu itself, on a Mac it is the menu bar.
                 4 => eb.tray.update(mut u, mut a, eb.Reply {}, .Settings)
                 5 => eb.tray.update(mut u, mut a, eb.Reply {}, .Exit)
                 _ => a.window_told(mut u, eb.native.text(e.data))

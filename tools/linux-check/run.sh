@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the Linux system layer (app/native/linux) in the image of tools/linux.Dockerfile, no windows, about a minute:
+# Checks the Linux system layer (app/native/linux and unix) in the image of tools/linux.Dockerfile, no windows, about a minute:
 # `docker build -t ebachat-linux -f tools/linux.Dockerfile tools`, then `bash tools/linux-check/run.sh`.
 if [ ! -d /p ]; then
     cd "$(dirname "$0")/../.." || exit 1
@@ -10,9 +10,8 @@ mkdir -p /t /o /tmp/c /tmp/dl /tmp/x /tmp/cache; mkdir -m 700 /tmp/run; export X
 W="-std=gnu2x -g -O1 -Wall -Wextra -Wno-missing-field-initializers"
 F="$(pkg-config --cflags --libs gio-unix-2.0 gdk-pixbuf-2.0 librsvg-2.0 cairo harfbuzz freetype2 fontconfig wayland-client wayland-cursor xcb xcb-randr xkbcommon) -lm -ldl -lpthread"
 cd /p/vendor/ui/linux; for f in shell_linux protocols_linux vulkan_linux text_linux; do gcc $W -I. -Ithird_party -I../mac -c $f.c $F -o /o/$f.o & done
-cd /p/app/native/linux; for f in sys net pics media player desk; do gcc $W -I.. -I. -c $f.c $F -o /o/app_$f.o & done
-gcc $W -c ../pack.c -o /o/app_pack.o & wait
-H=/p/tools/linux-check; for p in net desk more; do gcc $W -I/p/app/native -I/p/app/native/linux $H/$p.c /o/*.o $F -o /tmp/x/$p 2>&1 | grep error & done; gcc $W $H/desktop.c $F -o /tmp/x/desktop 2>&1 | grep error; wait
+cd /p/app/native; for f in linux/*.c unix/*.c pack.c; do gcc $W -I. -Iunix -Ilinux -c $f $F -o /o/app_$(basename $f .c).o & done; wait
+H=/p/tools/linux-check; for p in net desk more; do gcc $W -I/p/app/native -I/p/app/native/unix -I/p/app/native/linux $H/$p.c /o/*.o $F -o /tmp/x/$p 2>&1 | grep error & done; gcc $W $H/desktop.c $F -o /tmp/x/desktop 2>&1 | grep error; wait
 cp -r /p/assets /tmp/x/; cp /p/assets/icon.png /tmp/cache/; echo hi > "/tmp/a b.txt"
 printf '#!/bin/sh\necho "xdg-open $1" >> /tmp/opened\n' > /tmp/x/xdg-open; chmod +x /tmp/x/xdg-open
 

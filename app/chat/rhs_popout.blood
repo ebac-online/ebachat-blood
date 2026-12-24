@@ -79,7 +79,7 @@ pub fn eb.App.window_told(mut a: eb.App, mut u: gx.Ui, what: str) needs { eb.Io 
     let rest = if c < what.len() { what[c + 1..what.len()].clone() } else { "" }
     u.dirty = true
     match what[0..c] {
-        "quit" => if a.popout { a.close_window(mut u) }
+        "quit" => if a.popout { a.close_window(mut u) } else if eb.on_mac() { a.exit_app(mut u) }
         "kid" => {
             let pid: i64 = 0
             for b in std.bytes.of_str(rest) { if b >= 48 && b < 58 && pid < 4294967296 { pid = pid * 10 + (b - 48).to_i64() } }

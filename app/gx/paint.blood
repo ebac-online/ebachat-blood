@@ -570,7 +570,7 @@ priv fn Ui.paint_fixed(mut u: Ui, nd: Node, r: f32, alpha: f32, col: Color, c: C
 
 /// Hands the painted frame to the window.
 pub fn Ui.present(mut u: Ui) needs { ui.WindowHost } {
-    let _ = ui.WindowHost.present_frame(u.host, u.p.quads, u.p.tris, u.p.icons, u.p.runs, u.bytes, u.p.strokes, u.p.images, u.p.clips, if u.ticking { 1 } else { 0 }, 0)
+    let _ = ui.WindowHost.present_frame(u.host, u.p.quads, u.p.tris, u.p.icons, u.p.runs, u.bytes, u.p.strokes, u.p.images, u.p.clips, (if u.ticking { 1 } else { 0 }) | (if u.in_step { ui.PRESENT_SYNC_TX } else { 0 }), 0)
 }
 
 test "emoji end where they end" {

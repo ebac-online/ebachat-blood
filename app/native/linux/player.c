@@ -1,11 +1,8 @@
-// A video or a sound played in the window: film.h's decoders, the file read ahead block by block, the pictures handed over by the
-// clock the sound keeps. Three threads a player: one fetches, one decodes, one shows and sounds; the window's never waits.
+// A video or a sound played in the window: film.h's decoders, the file read ahead (../unix/ahead.c), the pictures handed over by
+// the clock the sound keeps. Two threads a player: one decodes, one shows and sounds; the window's never waits.
 #include "eb.h"
 #include <math.h>
 
-#define BLOCK ((int64_t)512 << 10)
-#define BLOCKS 32    // kept of the file
-#define AHEAD 12     // read before they are needed
 #define PICS_MAX 90  // decoded and waiting, when the file has its sound and pictures far apart
 #define PICS_BYTES ((size_t)256 << 20)
 #define SOUND_MAX (FILM_HZ * 20)
@@ -16,12 +13,10 @@ enum { PAUSED, PLAYING, WAITING, ENDED };
 typedef struct { double at; uint8_t *px; int w, h; } Pic;
 typedef struct Player {
     struct Player *next;
-    int64_t id; char *url, *headers; int refs;
+    int64_t id; int refs; Ahead *file;
     pthread_mutex_t mu; pthread_cond_t go;
     // What the window asks for.
     bool closed, playing; double seek; float volume; int box_w, box_h;
-    // The file.
-    struct { int64_t ix; uint8_t *p; size_t n; uint64_t used; } block[BLOCKS]; int64_t size, want; uint64_t tick; bool cut;
     // Decoded and not shown yet.
     Pic pic[PICS_MAX]; int pics; int16_t *ring; size_t ring_at, ring_n; double ring_time, pic_time; bool video, sound, over, fresh; unsigned turn;
     // Where it is.
@@ -33,8 +28,8 @@ static void clear(Player *p) { for (int i = 0; i < p->pics; i++) free(p->pic[i].
 static void drop(Player *p) {
     pthread_mutex_lock(&g_mu); bool last = !--p->refs; pthread_mutex_unlock(&g_mu);
     if (!last) return;
-    clear(p); for (int i = 0; i < BLOCKS; i++) free(p->block[i].p);
-    pthread_mutex_destroy(&p->mu); pthread_cond_destroy(&p->go); free(p->ring); free(p->url); free(p->headers); free(p);
+    clear(p); ahead_drop(p->file);
+    pthread_mutex_destroy(&p->mu); pthread_cond_destroy(&p->go); free(p->ring); free(p);
 }
 static Player *find(int64_t id) { // locked; done() it
     pthread_mutex_lock(&g_mu);
@@ -54,46 +49,7 @@ static void wait_ms(Player *p, int ms) {
 static double now_at(const Player *p) { return p->running ? p->pos + (double)(mono_ms() - p->stamp) / 1000 : p->pos; }
 static void state(Player *p, int s) { p->state = s; eb_push(EB_FILM, p->id, SAY_STATE, s, (int64_t)(now_at(p) * 1000), NULL, 0); }
 
-// ---------------------------------------------------------------- the file
-
-static int have(const Player *p, int64_t ix) { for (int i = 0; i < BLOCKS; i++) if (p->block[i].p && p->block[i].ix == ix) return i; return -1; }
-static void *fetcher(void *a) {
-    Player *p = a; int bad = 0;
-    pthread_mutex_lock(&p->mu);
-    while (!p->closed) {
-        int64_t ix = p->want, end = p->want + AHEAD;
-        while (ix < end && have(p, ix) >= 0) ix++;
-        if (ix == end || p->cut || (p->size && ix * BLOCK >= p->size)) { pthread_cond_wait(&p->go, &p->mu); continue; }
-        pthread_mutex_unlock(&p->mu);
-        uint8_t *b = NULL; size_t n = 0; uint64_t total = 0;
-        bool ok = http_part(p->id, p->url, p->headers, (uint64_t)(ix * BLOCK), (uint64_t)BLOCK, 30000, &b, &n, &total) == 206 && n;
-        pthread_mutex_lock(&p->mu);
-        if (ok) {
-            int to = 0; bad = 0;
-            for (int i = 0; i < BLOCKS; i++) { if (!p->block[i].p) { to = i; break; } if (p->block[i].used < p->block[to].used) to = i; }
-            free(p->block[to].p);
-            p->block[to].ix = ix; p->block[to].p = b; p->block[to].n = n; p->block[to].used = ++p->tick;
-            if (total) p->size = (int64_t)total;
-        } else { free(b); if (++bad > 3) p->cut = true; else if (!p->closed) wait_ms(p, 400 * bad); }
-        pthread_cond_broadcast(&p->go);
-    }
-    pthread_mutex_unlock(&p->mu);
-    drop(p);
-    return NULL;
-}
-static int file_read(void *o, int64_t at, uint8_t *to, int n) {
-    Player *p = o; int64_t ix = at / BLOCK; int i;
-    pthread_mutex_lock(&p->mu);
-    if (p->want != ix) { p->want = ix; pthread_cond_broadcast(&p->go); }
-    while ((i = have(p, ix)) < 0 && !p->closed && !p->cut && !(p->size && at >= p->size)) pthread_cond_wait(&p->go, &p->mu);
-    int k = i < 0 ? (p->closed || p->cut ? -1 : 0) : 0;
-    if (i >= 0) {
-        size_t off = (size_t)(at - ix * BLOCK), left = p->block[i].n > off ? p->block[i].n - off : 0;
-        k = left < (size_t)n ? (int)left : n; memcpy(to, p->block[i].p + off, (size_t)k); p->block[i].used = ++p->tick;
-    }
-    pthread_mutex_unlock(&p->mu);
-    return k;
-}
+static int file_read(void *o, int64_t at, uint8_t *to, int n) { return ahead_read(((Player *)o)->file, at, to, n); }
 
 // ---------------------------------------------------------------- decoding
 
@@ -113,7 +69,7 @@ static void sound_in(Player *p, const int16_t *s, size_t n, double at) {
 static void *decoder(void *a) {
     Player *p = a; FilmFile file = { p, 0, file_read }; uint8_t probe; int w = 0, h = 0, sound = 0; double secs = 0, from = 0;
     Film *f = NULL;
-    if (film_ready() && file_read(p, 0, &probe, 1) == 1) { pthread_mutex_lock(&p->mu); file.size = p->size; pthread_mutex_unlock(&p->mu); f = FILM.open(&file); }
+    if (film_ready() && file_read(p, 0, &probe, 1) == 1) { file.size = ahead_size(p->file); f = FILM.open(&file); }
     if (f) FILM.about(f, &w, &h, &sound, &secs);
     pthread_mutex_lock(&p->mu);
     p->ring = f && sound ? malloc((size_t)SOUND_MAX * 2 * 4) : NULL;
@@ -210,14 +166,15 @@ static void *shower(void *a) {
 void eb_film_open(int64_t id, const uint8_t *u, size_t un, const uint8_t *hd, size_t hn, int32_t w, int32_t h) {
     Player *p = calloc(1, sizeof(Player)); pthread_condattr_t c;
     if (!p) return;
-    p->id = id; p->url = dup8(u, un); p->headers = dup8(hd, hn); p->refs = 1; p->seek = -1; p->volume = 1; p->box_w = w; p->box_h = h;
+    char *url = dup8(u, un), *headers = dup8(hd, hn);
+    p->id = id; p->file = url && headers ? ahead_open(id, url, headers) : NULL; free(url); free(headers); p->refs = 1; p->seek = -1; p->volume = 1; p->box_w = w; p->box_h = h;
     pthread_mutex_init(&p->mu, NULL); pthread_condattr_init(&c); pthread_condattr_setclock(&c, CLOCK_MONOTONIC); pthread_cond_init(&p->go, &c); pthread_condattr_destroy(&c);
     pthread_mutex_lock(&g_mu); p->next = g_players; g_players = p; pthread_mutex_unlock(&g_mu);
-    void *(*const run[])(void *) = { fetcher, decoder, shower };
-    for (int i = 0; i < 3; i++) {
+    void *(*const run[])(void *) = { decoder, shower };
+    for (int i = 0; i < 2; i++) {
         pthread_t t;
         pthread_mutex_lock(&g_mu); p->refs++; pthread_mutex_unlock(&g_mu);
-        if (!p->url || !p->headers || pthread_create(&t, NULL, run[i], p)) { drop(p); eb_push(EB_FILM, id, SAY_FAILED, 0, 0, NULL, 0); return; }
+        if (!p->file || pthread_create(&t, NULL, run[i], p)) { drop(p); eb_push(EB_FILM, id, SAY_FAILED, 0, 0, NULL, 0); return; }
         pthread_detach(t);
     }
 }
@@ -225,7 +182,7 @@ void eb_film_open(int64_t id, const uint8_t *u, size_t un, const uint8_t *hd, si
 void eb_film_do(int64_t id, int32_t what, double a) {
     Player *p = find(id);
     if (!p) return;
-    if (what < 3) p->cut = false; // the network may be back
+    if (what < 3) ahead_again(p->file);
     switch (what) {
         case 1: if (a != 0 && p->state == ENDED) { p->seek = 0; p->state = PAUSED; } p->playing = a != 0; break;
         case 2: p->seek = a > 0 ? a : 0; if (p->state == ENDED) p->state = PAUSED; break;
@@ -248,6 +205,6 @@ void eb_film_close(int64_t id) {
     pthread_mutex_unlock(&g_mu);
     if (!p) return;
     pthread_mutex_lock(&p->mu); p->closed = true; pthread_cond_broadcast(&p->go); pthread_mutex_unlock(&p->mu);
-    eb_cancel(id);
+    ahead_close(p->file); eb_cancel(id);
     drop(p);
 }

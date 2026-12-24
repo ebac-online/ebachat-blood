@@ -203,7 +203,7 @@ priv fn eb.App.arrived(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 
 /// The window is going away for good.
 pub fn eb.App.close_window(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
-    if a.signed_in && a.hides_to_tray() {
+    if (a.signed_in || eb.on_mac()) && a.hides_to_tray() {
         a.hide_window(u)
         return
     }
@@ -215,6 +215,8 @@ pub fn eb.App.close_window(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 pub fn eb.App.exit_app(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.signed_in { a.commit_drafts_on_exit(mut u) }
     a.save_session()
+    // Quit in the menu of a window of its own means the whole app too.
+    if a.popout && eb.on_mac() { let _ = eb.native.Sys.tell(a.s.rhs_popout.main, "quit") }
     a.tell_popouts("quit")
     a.quit = true
 }
@@ -289,6 +291,7 @@ pub fn eb.App.apply_locale(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let code = if a.me.locale.is_empty() { "en" } else { a.me.locale.clone() }
     if a.lang.code != code {
         a.lang = eb.Lang.load(code)
+        a.mac_menu()
         a.invalidate_posts(mut u)
     }
     if a.me.locale.is_empty() { return }

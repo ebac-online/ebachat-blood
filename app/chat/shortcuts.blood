@@ -67,7 +67,7 @@ pub fn eb.App.open_shortcuts(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 pub fn eb.App.key_chips(a: eb.App, mut u: gx.Ui, keys: str, gap: f32) needs { eb.Io } {
     u.el(gx.hflex().shrink0().gap(gap))
     for k in keys.split("|") {
-        u.label(gx.div().px(5.0).py(2.0).rounded(4.0).bg(a.t.fg(0.08)).text_size(12.0).line_height(16.0).semibold().text_color(a.t.fg(0.75)), k.trim())
+        u.label(gx.div().px(5.0).py(2.0).rounded(4.0).bg(a.t.fg(0.08)).text_size(12.0).line_height(16.0).semibold().text_color(a.t.fg(0.75)), eb.widgets.key_name(k.trim()))
     }
     u.end()
 }
@@ -88,6 +88,14 @@ priv fn eb.App.shortcut_section(a: eb.App, mut u: gx.Ui, title: str, lines: [str
 }
 priv fn eb.App.shortcut_line(a: eb.App, mut u: gx.Ui, line: str) needs { eb.Io } {
     let p = a.tr(line).to_owned().split("\t")
+    if eb.on_mac() {
+        match line {
+            "Back in history:\tAlt|Left" => p[1] = "Ctrl|["
+            "Forward in history:\tAlt|Right" => p[1] = "Ctrl|]"
+            "View channel info:\tCtrl|Alt|I" => p[1] = "Ctrl|Shift|I"
+            _ => {}
+        }
+    }
     u.el(gx.hflex().items_start().py(10.0).gap(4.0).border_b(1.0).border_color(a.t.fg(0.08)))
     u.label(gx.div().flex_1().min_w0().mr(5.0), p[0].trim())
     u.el(gx.hflex().shrink0().gap(12.0))

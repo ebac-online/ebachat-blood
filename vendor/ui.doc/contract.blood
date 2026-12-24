@@ -46,6 +46,10 @@ pub fn Document.new(move text: str, limit: HistoryLimit) -> Document {
     Document { text: move text, newlines, rev: 0, history: History.new(limit), last_delta: .None }
 }
 
+/// The document's text (as in 0.0.22, whose packages may not read each other's `priv` fields).
+@inline
+pub fn Document.text(doc: Document) -> view str from { doc } { doc.text }
+
 /// Current document revision (0 for the initial text, incremented on every applied edit).
 @inline
 pub fn Document.rev(doc: Document) -> u64 { doc.rev }

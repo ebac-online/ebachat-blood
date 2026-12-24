@@ -298,9 +298,7 @@ pub fn eb.App.system_markdown(a: eb.App, p: eb.Post) -> Option<str> {
 fn block(v: str) -> str { "  \n$v  \n" }
 /// Empty lines stay empty lines in Markdown.
 fn lines_of(s: str) -> str {
-    let e = s.len()
-    while e > 0 && eb.is_space(s.byte(e - 1).to_u32()) { e -= 1 }
-    let own = s[0..e].clone()
+    let own = s.trim_end()
     let out: Vec<str> = []
     for l in own.split("\n") { out.push(if l.trim().is_empty() { "&nbsp;  " } else { l.clone() }) }
     std.text.join(out, "\n")

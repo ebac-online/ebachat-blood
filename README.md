@@ -1,10 +1,10 @@
 # EBAChat на Blood
 
-Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.20, под Windows и Linux. Экран рисует свой слой поверх Direct3D 12 или Vulkan (`vendor/ui`), сервер и данные те же, что у оригинала.
+Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.22, под Windows, Linux и macOS. Экран рисует свой слой поверх Direct3D 12, Vulkan или Metal (`vendor/ui`), сервер и данные те же, что у оригинала.
 
 ## Запуск
 
-Клиент — один файл: `ebachat-blood.exe` под Windows, `ebachat-blood` под Linux. Шрифты, значки, переводы, звуки, декодеры и словари лежат внутри него, рядом ничего не нужно, докачивать тоже. Чьи это работы и на каких условиях, покажет `ebachat-blood --licenses`.
+Клиент — один файл: `ebachat-blood.exe` под Windows, `ebachat-blood` под Linux, приложение `EBAChat.app` на маке. Шрифты, значки, переводы, звуки, декодеры и словари лежат внутри него, рядом ничего не нужно, докачивать тоже. Чьи это работы и на каких условиях, покажет `ebachat-blood --licenses`.
 
 Живёт отдельно от Rust-клиента: своя сессия, свой кеш (`%LOCALAPPDATA%\ebachat-blood`), свой ярлык «EBAChat Blood», поэтому войти нужно один раз заново.
 
@@ -20,22 +20,28 @@ $env:EBACHAT_SESSION = "$PWD\.blood\test-session.json"; .\ebachat-blood.exe
 
 От системы нужны драйвер Vulkan и библиотеки, которые есть в любом GNOME или KDE: GLib, GdkPixbuf, librsvg, Cairo, HarfBuzz, FreeType, Fontconfig, libcurl, xkbcommon, Wayland, XCB; для звука libpulse-simple (её понимает и PipeWire) или ALSA.
 
+### macOS
+
+`EBAChat.app` одно на Apple Silicon и Intel, macOS 13 и новее. Подписи Apple у него нет, поэтому на чужом маке первый запуск — правой кнопкой, «Открыть». Сессия лежит в `~/.ebachat-blood.json`, кеш в `~/Library/Caches/ebachat-blood`. Красная кнопка прячет окно, клик в Dock возвращает его, Cmd+Q выходит.
+
+Проверено на Intel-маке с macOS 13.7; на Apple Silicon ещё не запускалась.
+
 ### Что чем сделано
 
-| | Windows | Linux |
-|---|---|---|
-| Кадр на карточке видео | FFmpeg внутри | тот же FFmpeg внутри |
-| Видео и звук в окне | WebView2, часть Windows 11 | свой плеер на том же FFmpeg |
-| PDF | Windows.Data.Pdf, часть Windows | PDFium внутри |
-| Правописание | словари Windows | Hunspell и словари внутри: русский, английский, португальский, испанский |
-| Токен | диспетчер учётных данных | связка ключей (Secret Service); если её нет, файл сессии, закрытый от других |
-| HTML-файлы | WebView2 | кодом, как у оригинала под Linux |
+| | Windows | Linux | macOS |
+|---|---|---|---|
+| Кадр на карточке видео | FFmpeg внутри | тот же FFmpeg внутри | тот же FFmpeg внутри |
+| Видео и звук в окне | WebView2, часть Windows 11 | свой плеер на том же FFmpeg | WebKit, часть macOS |
+| PDF | Windows.Data.Pdf, часть Windows | PDFium внутри | PDFKit, часть macOS |
+| Правописание | словари Windows | Hunspell и словари внутри: русский, английский, португальский, испанский | словари macOS |
+| Токен | диспетчер учётных данных | связка ключей (Secret Service); если её нет, файл сессии, закрытый от других | файл сессии, закрытый от других, как у оригинала |
+| HTML-файлы | WebView2 | кодом, как у оригинала под Linux | WebKit |
 
-Кадр на карточке и плеер под Linux понимают H.264, HEVC, VP8 и VP9 в MP4, MOV, MKV и WebM. Остальное под Linux открывается в системном плеере. Значку в трее под GNOME нужно расширение AppIndicator.
+На маке и Linux файл для плеера читается наперёд (`app/native/unix/ahead.c`): плеер просит его маленькими кусками, и поход на сервер за каждым остановил бы картинку. Кадр на карточке и плеер под Linux понимают H.264, HEVC, VP8 и VP9 в MP4, MOV, MKV и WebM. Остальное под Linux открывается в системном плеере. Значку в трее под GNOME нужно расширение AppIndicator.
 
 ## Сборка
 
-Нужны Blood 0.0.20, clang 16+ и Windows SDK. В Git Bash:
+Нужны Blood 0.0.22, clang 16+ и Windows SDK. В Git Bash:
 
 ```sh
 . tools/env.sh                                  # Blood и clang в PATH
@@ -57,6 +63,15 @@ bash tools/linux-check/run.sh                                           # про
 
 На самом Linux вместо `tools/clang-linux.c` нужна обёртка `clang` с флагами `pkg-config --cflags gio-unix-2.0 gdk-pixbuf-2.0 librsvg-2.0 cairo harfbuzz freetype2`, указанная в `BLOOD_CC`: пакету Blood нельзя ссылаться на папки вне себя.
 
+Версия для мака собирается в два приёма. Здесь, на Windows, компилируется всё на Blood под оба процессора и складывается в архив с исходниками системной части:
+
+```sh
+bash tools/mac/check.sh        # проверка типов системной части без мака
+bash tools/build-mac.sh        # dist/ebachat-mac.zip
+```
+
+На маке архив распаковывают и запускают `bash build.sh`: нужны только инструменты командной строки Xcode, Blood там не нужен. Скрипт собирает `EBAChat.app`, проверяет его без окон и звука и складывает отчёт в `ebachat-report.zip`; подробности в `ПРОЧТИ.txt` внутри архива. Сборки Blood под разные системы запускать по очереди: новая вытесняет ту, что уже идёт.
+
 Чужие библиотеки уже собраны и лежат в репозитории: `app/native/film.lib`, `assets/linux`, `assets/spell`. `bash tools/libs.sh` скачивает исходники FFmpeg, Hunspell, PDFium и словари по контрольным суммам и собирает их заново; это нужно для новой версии или после правки `app/native/film.c`.
 
 ## Устройство
@@ -66,7 +81,7 @@ bash tools/linux-check/run.sh                                           # про
 | `app/gx` | слой интерфейса: стили как у GPUI, раскладка, текст, поля ввода, рисование |
 | `app/core` | модель, JSON, Markdown, кеши, события сервера |
 | `app/chat` | экраны, по файлу на модуль оригинала (`src/chat/*.rs`) |
-| `app/native` | окно, сеть, видео, WebView2, трей и уведомления на C и C++; `linux` — то же для Linux |
+| `app/native` | окно, сеть, видео, WebView2, трей и уведомления на C и C++; `linux` и `mac` — то же для Linux и мака, `unix` — общее у них |
 | `vendor/ui` | движок окна и текста Blood с правками, помеченными `ebachat patch` |
 | `assets` | шрифты, значки, эмодзи, переводы, словари: из оригинала |
 

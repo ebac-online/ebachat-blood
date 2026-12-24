@@ -215,15 +215,15 @@ pub fn eb.App.render_global_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         a.team_header(mut u, gx.hflex().ml(8.0).w(a.lhs_w() - 32.0).min_w0())
         u.el(gx.hflex().gap(4.0).mr(12.0))
         a.bar_btn(mut u, "arrow-left", a.hist_pos > 1, false)
-        u.tip(eb.widgets.tip_keys("Back", ["Alt", "←"]))
+        u.tip(eb.widgets.tip_keys("Back", if eb.on_mac() { ["Ctrl", "["] } else { ["Alt", "←"] }))
         u.on_click(.Header(.Back))
         u.end()
         a.bar_btn(mut u, "arrow-right", a.hist_pos < a.history.len(), false)
-        u.tip(eb.widgets.tip_keys("Forward", ["Alt", "→"]))
+        u.tip(eb.widgets.tip_keys("Forward", if eb.on_mac() { ["Ctrl", "]"] } else { ["Alt", "→"] }))
         u.on_click(.Header(.Forward))
         u.end()
         a.bar_btn(mut u, "clock", a.history.len() > 1, false)
-        u.tip(eb.widgets.tip_keys("History", ["Ctrl", "H"]))
+        u.tip(eb.widgets.tip_keys("History", ["Ctrl", if eb.on_mac() { "Y" } else { "H" }]))
         u.on_click(.Header(.History))
         u.end()
         u.end()
@@ -244,7 +244,7 @@ pub fn eb.App.render_global_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if !mobile && w >= 320.0 {
         u.el(gx.hflex().shrink0().gap(3.0))
         for k in ["Ctrl", "G"] {
-            u.label(gx.div().h(18.0).min_w(18.0).px(5.0).flex().items_center().justify_center().rounded(4.0).bg(fg.alpha(0.1)).text_size(11.0).font_weight(500).text_color(fg.alpha(0.64)), k)
+            u.label(gx.div().h(18.0).min_w(18.0).px(5.0).flex().items_center().justify_center().rounded(4.0).bg(fg.alpha(0.1)).text_size(11.0).font_weight(500).text_color(fg.alpha(0.64)), eb.widgets.key_name(k))
         }
         u.end()
     }

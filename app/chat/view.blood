@@ -245,7 +245,7 @@ priv fn eb.App.composer_key_(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, code: i
     if code == gx.KEY_TAB && plain { return a.ac_key(mut u, pane, "tab") }
     if code == gx.KEY_DOWN && ctrl { return a.key_history(mut u, pane, false) }
     if code == gx.KEY_BACK && plain { return a.quote_box_back(mut u, pane) }
-    if code == gx.KEY_SPACE && ctrl { a.open_spell_fixes(mut u, pane); return true }
+    if (code == gx.KEY_SPACE && (ctrl || m.ctrl)) || (eb.on_mac() && ctrl && code == 59) { a.open_spell_fixes(mut u, pane); return true }
     if ctrl {
         match code {
             117 => { a.attach(mut u, pane); return true }
@@ -283,8 +283,9 @@ priv fn eb.App.shortcut(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> b
         match k {
             gx.KEY_UP => if m.shift { a.step_unread_channel(mut u, -1) } else { a.step_channel(mut u, -1) }
             gx.KEY_DOWN => if m.shift { a.step_unread_channel(mut u, 1) } else { a.step_channel(mut u, 1) }
-            gx.KEY_LEFT => if !m.shift { a.go_history(mut u, true) } else { return false }
-            gx.KEY_RIGHT => if !m.shift { a.go_history(mut u, false) } else { return false }
+            // On a Mac these go by words.
+            gx.KEY_LEFT => if !m.shift && !eb.on_mac() { a.go_history(mut u, true) } else { return false }
+            gx.KEY_RIGHT => if !m.shift && !eb.on_mac() { a.go_history(mut u, false) } else { return false }
             _ => return false
         }
         return true
@@ -309,6 +310,7 @@ priv fn eb.App.shortcut(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> b
             109 => a.toggle_mentions(mut u)
             108 => a.focus_message_box(mut u)
             101 => a.toggle_emoji_key(mut u)
+            105 if eb.on_mac() => a.toggle_channel_info(mut u)
             61 | 43 => a.set_zoom(mut u, eb.zoom_step(a.session.zoom, true))
             _ => return false
         }
@@ -321,7 +323,10 @@ priv fn eb.App.shortcut(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> b
         103 => a.open_search_panel(mut u)
         102 => a.search_this_channel(mut u)
         46 => a.toggle_rhs(mut u)
-        104 => a.open_history_menu(mut u)
+        104 if !eb.on_mac() => a.open_history_menu(mut u)
+        121 if eb.on_mac() => a.open_history_menu(mut u)
+        91 if eb.on_mac() => a.go_history(mut u, true)
+        93 if eb.on_mac() => a.go_history(mut u, false)
         61 | 43 => a.set_zoom(mut u, eb.zoom_step(a.session.zoom, true))
         45 => a.set_zoom(mut u, eb.zoom_step(a.session.zoom, false))
         48 => a.set_zoom(mut u, 100)

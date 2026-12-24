@@ -1,6 +1,6 @@
 // What the program carries in itself (the folder `assets`, and under Linux the libraries it can't expect to find there), put
-// after its own end by tools/pack.py: the packed files, an index, and 16 bytes that say where the index is. A development
-// build has nothing there and reads the project's folder.
+// after its own end by tools/pack.py, on a Mac into a file of its bundle: the packed files, an index, and 16 bytes that say
+// where the index is. A development build has nothing there and reads the project's folder.
 #ifndef _WIN32
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
@@ -10,6 +10,10 @@
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#ifdef __APPLE__
+#include <limits.h>
+#include <mach-o/dyld.h>
+#endif
 #else
 #include <windows.h>
 #endif
@@ -107,8 +111,19 @@ static BOOL CALLBACK open_self(PINIT_ONCE a, PVOID b, PVOID *c) {
 }
 static void ready(void) { static INIT_ONCE once = INIT_ONCE_STATIC_INIT; InitOnceExecuteOnce(&once, open_self, NULL, NULL); }
 #else
+static int open_own(void) {
+#ifdef __APPLE__
+    // A signed program ends where its signature does: the pack is a file of the bundle's.
+    char raw[PATH_MAX], own[PATH_MAX + 32]; uint32_t n = sizeof raw;
+    if (_NSGetExecutablePath(raw, &n) || !realpath(raw, own)) return -1;
+    strcpy(strrchr(own, '/'), "/../Resources/assets.pack");
+    return open(own, O_RDONLY | O_CLOEXEC);
+#else
+    return open("/proc/self/exe", O_RDONLY | O_CLOEXEC);
+#endif
+}
 static void open_self(void) {
-    int f = open("/proc/self/exe", O_RDONLY | O_CLOEXEC); struct stat st;
+    int f = open_own(); struct stat st;
     if (f >= 0 && !fstat(f, &st)) { void *p = mmap(NULL, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, f, 0); if (p != MAP_FAILED) find_pack(p, (uint64_t)st.st_size); }
     if (f >= 0) close(f);
 }

@@ -91,7 +91,7 @@ fn script_for(base: str) -> str {
 }
 /// A token or an id as the server makes them: nothing in it can end a cookie or a header.
 fn is_token(s: str) -> bool {
-    for i in 0..s.len() { if !eb.alnum(s.byte(i).to_u32()) { return false } }
+    for i in 0..s.len() { if s.byte(i) >= 128 || !eb.alnum(s.byte(i).to_u32()) { return false } }
     !s.is_empty()
 }
 /// The session's cookies for `web_window`; None when a value could not be one.

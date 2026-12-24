@@ -19,7 +19,11 @@ fn handle(mut u: gx.Ui, mut a: App, e: ui.engine.HostEvent) needs { Io } {
     match e.kind {
         // With a mark the whole desktop has gone (Linux): there is no tray to hide in.
         EV_QUIT => if e.mods != 0 { a.exit_app(mut u) } else { a.close_window(mut u) }
-        EV_KEY => { u.keyed = true; a.key_pressed(mut u, e.a, ui.engine.mac_mods(e.mods)) }
+        EV_KEY => {
+            u.keyed = true
+            let (k, m) = if on_mac() && u.focus != 0 { gx.mac_key(e.a, ui.engine.mac_mods(e.mods)) } else { (e.a, ui.engine.mac_mods(e.mods)) }
+            a.key_pressed(mut u, k, m)
+        }
         // The mouse's side buttons; a dialog lies over what they would turn.
         EV_HOTKEY => if a.signed_in && a.modal == .None && !a.switcher_on { if e.a == 9001 { a.go_history(mut u, true) } else if e.a == 9002 { a.go_history(mut u, false) } }
         EV_TEXT => {
@@ -35,6 +39,8 @@ fn handle(mut u: gx.Ui, mut a: App, e: ui.engine.HostEvent) needs { Io } {
         EV_PREEDIT | EV_COMMIT => { u.keyed = true; ime(mut u, mut a, e.kind == EV_COMMIT, std.num.max(e.a, 0).to_u64()) }
         // The web view takes the keyboard without the window leaving the front: `ACTIVE` says when it does.
         EV_FOCUS | EV_BLUR => {}
+        // A click on the Mac's Dock icon.
+        EV_REOPEN => { a.show_window(u); u.dirty = true }
         EV_MOVE | EV_DOWN | EV_UP => {
             if a.autoscroll_on && a.autoscroll_input(mut u, match e.kind { EV_MOVE => 0, EV_DOWN => 1, _ => 2 }, (e.mods >> 16) & 3, e.a.to_f32() / 16.0 / u.zoom, e.b.to_f32() / 16.0 / u.zoom) { return }
             if e.kind == EV_DOWN && ((e.mods >> 16) & 3) == 0 && !a.selection.is_empty() {
@@ -164,13 +170,66 @@ fn sooner(a: u64, b: u64) -> u64 { if a == 0 || (b != 0 && b < a) { b } else { a
 /// How long to sleep until `next`, a minute at most.
 fn wait_ms(next: u64, now: u64) -> u64 { if next == 0 { 60000 } else if next > now { std.num.min((next - now) / NS + 1, 60000) } else { 0 } }
 
+/// What the loop keeps between its turns.
+struct Loop { u: gx.Ui, a: App, drawn: u64 = 0, touched: u64 = 0 }
+
+/// One turn: the window's events, what the system's side has brought, what is due, and a drawing when it is time.
+fn turn(mut u: gx.Ui, mut a: App, mut drawn: u64, mut touched: u64, ev: [ui.engine.HostEvent]) needs { Io } {
+    u.now = ui.WindowHost.now_ns()
+    a.now = u.now
+    a.now_ms = eb.native.Sys.now_ms()
+    for e in ev {
+        // The screen's own beat (1) is nobody's hand.
+        if e.kind != 1 { touched = u.now }
+        handle(mut u, mut a, e)
+        drain(mut u, mut a)
+    }
+    while eb.native.next() is .Some(e) {
+        native_event(mut u, mut a, e)
+        drain(mut u, mut a)
+    }
+    while a.net.due(u.now) is .Some(m) {
+        update(mut u, mut a, Reply {}, m.clone())
+        drain(mut u, mut a)
+    }
+    if a.ws_tick(u.now) { u.dirty = true }
+    if a.save_session_at != 0 && a.save_session_at <= u.now { a.save_session_at = 0; a.save_session() }
+    if u.wake != 0 && u.now >= u.wake { u.dirty = true }
+    if (u.dirty || u.ticking) && draw_due(a, u, drawn, touched) <= u.now {
+        if eb.native.Sys.win(u.host, eb.native.W_IS_VISIBLE, 0) != 0 { draw(mut u, mut a); drawn = u.now }
+        else {
+            // Nobody sees it, but the badge, the title and what is read go on.
+            a.settle(mut u)
+            drain(mut u, mut a)
+            u.dirty = false
+            u.ticking = false
+            u.wake = 0
+        }
+    }
+}
+/// A Mac keeps the program to itself while a window's edge is dragged, a menu is open or the session ends: the loop stands
+/// still and the engine calls here, with an event at a time. `id`: the box the loop has left itself in.
+@c_fn("eb_live")
+pub fn live(host: u64, e: ui.engine.HostEvent, id: u64) -> u64 needs { ui.WindowHost, eb.native.Sys } {
+    let s: Loop = std.hot.box_take<Loop>(id)
+    s.u.in_step = true
+    turn(mut s.u, mut s.a, mut s.drawn, mut s.touched, [e])
+    s.u.in_step = false
+    std.hot.box_put<Loop>(id, move s)
+    1
+}
+extern service Live {
+    @c_symbol("eb_live")
+    fn live_sym() -> std.ffi.CFn<ui.LiveEventCAbi>
+}
+
 test "waiting" {
     assert sooner(0, 0) == 0 && sooner(0, 5) == 5 && sooner(5, 0) == 5 && sooner(5, 3) == 3 && sooner(3, 5) == 3
     assert wait_ms(0, 9 * NS) == 60000 && wait_ms(9 * NS, 9 * NS) == 0 && wait_ms(1, 9 * NS) == 0 && wait_ms(10 * NS, 9 * NS) == 2 && wait_ms(100000 * NS, 0) == 60000
 }
 
 pub fn main() -> u8 needs { std.sys.Env } {
-    provide { ui.WindowHost, eb.native.Sys } {
+    provide { ui.WindowHost, eb.native.Sys, Live } {
         eb.native.Sys.init()
         eb.native.Sys.crash_file(cache_root())
         if has_arg("--licenses") {
@@ -202,52 +261,28 @@ pub fn main() -> u8 needs { std.sys.Env } {
         a.emojis = EmojiTable.load()
         a.entities = load_entities()
         a.lang = Lang.load(if a.session.locale.is_empty() { "en" } else { a.session.locale })
-        a.emojis = EmojiTable.load()
+        a.mac_menu()
         if a.session.token.is_empty() { a.s.login.expired = !a.session.user_id.is_empty(); a.open_login(mut u) } else { a.start(mut u) }
         if !a.starts_hidden() { let _ = ui.WindowHost.set_visible(host, 1) }
 
         let zero = ui.engine.HostEvent { kind: 0, mods: 0, a: 0, b: 0, t_ns: 0 }
         let ev = std.Vec.filled<ui.engine.HostEvent>(64, zero)
-        let drawn: u64 = 0
-        let touched: u64 = 0
-        while !a.quit {
+        let s = Loop { u: move u, a: move a }
+        let id: u64 = 0
+        while !s.a.quit {
             let now = ui.WindowHost.now_ns()
             // Until the drawing that is due, the wake that asked for it has nothing more to say.
-            let next = if u.dirty { 0 } else { u.wake }
-            next = sooner(next, a.net.wake())
-            next = sooner(next, a.save_session_at)
-            if u.dirty || u.ticking { next = sooner(next, std.num.max(draw_due(a, u, drawn, touched), 1)) }
-            let n = ui.WindowHost.poll(host, wait_ms(next, now), mut ev)
-            u.now = ui.WindowHost.now_ns()
-            a.now = u.now
-            a.now_ms = eb.native.Sys.now_ms()
-            if n > 0 { touched = u.now }
-            for i in 0..n {
-                handle(mut u, mut a, ev[i])
-                drain(mut u, mut a)
-            }
-            while eb.native.next() is .Some(e) {
-                native_event(mut u, mut a, e)
-                drain(mut u, mut a)
-            }
-            while a.net.due(u.now) is .Some(m) {
-                update(mut u, mut a, Reply {}, m.clone())
-                drain(mut u, mut a)
-            }
-            if a.ws_tick(u.now) { u.dirty = true }
-            if a.save_session_at != 0 && a.save_session_at <= u.now { a.save_session_at = 0; a.save_session() }
-            if u.wake != 0 && u.now >= u.wake { u.dirty = true }
-            if (u.dirty || u.ticking) && draw_due(a, u, drawn, touched) <= u.now {
-                if eb.native.Sys.win(host, eb.native.W_IS_VISIBLE, 0) != 0 { draw(mut u, mut a); drawn = u.now }
-                else {
-                    // Nobody sees it, but the badge, the title and what is read go on.
-                    a.settle(mut u)
-                    drain(mut u, mut a)
-                    u.dirty = false
-                    u.ticking = false
-                    u.wake = 0
-                }
-            }
+            let next = if s.u.dirty { 0 } else { s.u.wake }
+            next = sooner(next, s.a.net.wake())
+            next = sooner(next, s.a.save_session_at)
+            if s.u.dirty || s.u.ticking { next = sooner(next, std.num.max(draw_due(s.a, s.u, s.drawn, s.touched), 1)) }
+            let n: u64 = 0
+            if on_mac() {
+                if id == 0 { id = std.hot.box_new<Loop>(move s) } else { std.hot.box_put<Loop>(id, move s) }
+                n = ui.WindowHost.poll_live(host, wait_ms(next, now), mut ev, .Some(Live.live_sym()), id)
+                s = std.hot.box_take<Loop>(id)
+            } else { n = ui.WindowHost.poll(host, wait_ms(next, now), mut ev) }
+            turn(mut s.u, mut s.a, mut s.drawn, mut s.touched, ev[0..n])
         }
         eb.native.Sys.shell_stop()
         let _ = ui.WindowHost.close(host)

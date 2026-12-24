@@ -45,6 +45,7 @@ typedef struct {
 
 typedef struct {
     uint16_t   font; // 1 + index into `fonts`
+    uint16_t   other; // asked first for the letters it lacks, 0 none
     uint32_t   weight; // 0..3, | 4 italic
     bool       mono;
     FcFontSet *else_; // Fontconfig's order of fonts for the letters it lacks
@@ -166,8 +167,8 @@ static uint16_t font_for(UiText *t, uint32_t slot, uint32_t cp, bool emoji) {
     uint64_t key = (uint64_t)cp << 10 | (uint64_t)emoji << 9 | slot << 1 | 1u;
     uint32_t at = (uint32_t)(key * 0x9E3779B97F4A7C15ull >> 52) & (LACK_CAP - 1);
     if (t->lack_key[at] == key) return t->lack_font[at];
-    uint16_t got = 0;
-    if (!s->else_) {
+    uint16_t got = !emoji && s->other && has_char(t, s->other, cp) ? s->other : 0;
+    if (!got && !s->else_) {
         FcPattern *p = wanted(NULL, s->weight, s->mono);
         FcResult r;
         if (p) { s->else_ = FcFontSort(NULL, p, FcTrue, NULL, &r); FcPatternDestroy(p); }
@@ -261,12 +262,15 @@ static bool find_file(const char *name, char out[PATH_MAX]) {
 }
 
 // `weight`: 0 regular, 1 medium, 2 semibold, 3 bold; 4 more asks for the italic. A file gets the weight it lacks here.
+// "file|file" names in its second part what stands in for the letters the first lacks.
 bool ui_text_register_face(UiText *t, uint32_t face, const uint8_t *spec, uint64_t spec_len, uint32_t weight) {
     char name[512], path[PATH_MAX];
     if (!t || face < UI_FACE_USER || face >= UI_FACE_SLOTS || !spec || !spec_len || spec_len >= sizeof name || memchr(spec, 0, spec_len)) return false;
     memcpy(name, spec, spec_len);
     name[spec_len] = 0;
     Slot s = { .weight = weight & 7 };
+    char *bar = strchr(name, '|');
+    if (bar) { *bar = 0; if (find_file(bar + 1, path)) s.other = add_font(t, path, 0, false, false); }
     if (strchr(name, '/')) {
         if (find_file(name, path)) {
             s.font = add_font(t, path, 0, false, false);

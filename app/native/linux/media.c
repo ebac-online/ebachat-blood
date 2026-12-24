@@ -1,10 +1,8 @@
-// Sounds, videos' posters, PDF, spelling and the token. The libraries that do the work are in the program itself (assets/linux,
+// Sounds, PDF, spelling and the token. The libraries that do the work are in the program itself (assets/linux,
 // tools/libs.sh) and are loaded when they are first needed; only the sound's way out is the system's own.
 // What somebody sent is read on the pool: a file these can't make sense of gives no picture.
 #include "eb.h"
-#include "../film.h"
 #include <ctype.h>
-#include <gdk-pixbuf/gdk-pixbuf.h>
 #include <gio/gio.h>
 #include <math.h>
 
@@ -92,152 +90,26 @@ static void film_load(void) {
 FilmLib FILM;
 bool film_ready(void) { ONCE(film_load); return FILM.ok; }
 
-#define TIMEOUT_MS 20000               // past it the video counts as failed
-#define READ_MAX ((uint64_t)64 << 20)  // the most of one video read for its poster
-#define PART_MIN ((uint64_t)256 << 10) // after a jump
-#define PART_MAX ((uint64_t)4 << 20)   // while it is read through
-
-typedef struct { int64_t id; char *url, *headers, *cache; uint32_t w, h; } Poster;
-typedef struct { const Poster *p; int64_t deadline; uint64_t size, spent; uint8_t *part; uint64_t part_at; size_t part_len; } Remote;
-// The server's file with Range requests, all within one deadline and READ_MAX bytes.
-static bool fetch(Remote *r, uint64_t at) {
-    int64_t now = mono_ms(); uint64_t total = 0, ask = r->part && at == r->part_at + r->part_len ? (uint64_t)r->part_len * 2 : PART_MIN; uint8_t *p = NULL; size_t len = 0;
-    if (ask > PART_MAX) ask = PART_MAX;
-    if (now >= r->deadline || r->spent >= READ_MAX) return false;
-    if (http_part(r->p->id, r->p->url, r->p->headers, at, ask, (int32_t)(r->deadline - now), &p, &len, &total) != 206 || !len) { free(p); return false; }
-    free(r->part); r->part = p; r->part_at = at; r->part_len = len; r->spent += len;
-    if (total) r->size = total;
-    return true;
-}
-static int remote_read(void *o, int64_t at, uint8_t *to, int n) {
-    Remote *r = o; uint64_t from = (uint64_t)at;
-    if (!(r->part && from >= r->part_at && from < r->part_at + r->part_len) && !fetch(r, from)) return -1;
-    size_t left = (size_t)(r->part_at + r->part_len - from), k = (size_t)n < left ? (size_t)n : left;
-    memcpy(to, r->part + (from - r->part_at), k);
-    return (int)k;
-}
-// w×h pixels as a JPEG, with the video's length in a comment before everything else.
-static uint8_t *encode(uint8_t *px, double secs, int w, int h, size_t *len) {
-    for (size_t i = 0, n = (size_t)w * (size_t)h; i < n; i++) memmove(px + i * 3, px + i * 4, 3);
-    GdkPixbuf *b = gdk_pixbuf_new_from_data(px, GDK_COLORSPACE_RGB, FALSE, 8, w, h, w * 3, NULL, NULL); gchar *p = NULL; gsize n = 0; uint8_t *out = NULL; char note[64] = "";
-    if (b && gdk_pixbuf_save_to_buffer(b, &p, &n, "jpeg", NULL, "quality", "80", NULL) && n > 4) {
-        char num[32]; g_ascii_formatd(num, sizeof num, "%.3f", secs);
-        size_t m = secs > 0 && secs < 1e9 ? (size_t)snprintf(note, sizeof note, "\xff\xfe..ebachat-duration=%s", num) : 0;
-        if (m) { note[2] = 0; note[3] = (char)(m - 2); }
-        if ((out = malloc(n + m))) { memcpy(out, p, 2); memcpy(out + 2, note, m); memcpy(out + 2 + m, p + 2, n - 2); *len = n + m; }
-    }
-    g_free(p);
-    if (b) g_object_unref(b);
-    return out;
-}
-static uint8_t *poster(const Poster *p, size_t *len) {
-    Remote r = { .p = p, .deadline = mono_ms() + TIMEOUT_MS }; uint8_t *jpeg = NULL; double secs = 0;
-    if (film_ready() && fetch(&r, 0)) { // which says how long the file is, too
-        FilmFile f = { &r, (int64_t)r.size, remote_read }; uint8_t *px = FILM.poster(&f, (int)p->w, (int)p->h, 0, &secs);
-        if (px) jpeg = encode(px, secs, (int)p->w, (int)p->h, len);
-        FILM.free(px);
-    }
-    free(r.part);
-    return jpeg;
-}
-static void poster_free(Poster *p) { free(p->url); free(p->headers); free(p->cache); free(p); }
-static void poster_job(void *a) {
-    Poster *p = a; size_t len = 0;
-    uint8_t *jpeg = p->url && p->headers ? poster(p, &len) : NULL;
-    pic_made(p->id, p->cache, jpeg, len);
-    poster_free(p);
-}
-// A frame of the video at url, cut to w×h and kept at cache; comes back as a picture (EB_PIC), its length before it (EB_FRAME).
-void eb_poster(int64_t id, const uint8_t *u, size_t un, const uint8_t *hd, size_t hn, const uint8_t *cache, size_t cn, uint32_t w, uint32_t h) {
-    Poster *p = calloc(1, sizeof(Poster));
-    if (!p) return;
-    *p = (Poster){ id, dup8(u, un), dup8(hd, hn), dup8(cache, cn), w ? w : 1, h ? h : 1 };
-    if (!eb_run(1, poster_job, p)) { poster_free(p); eb_push(EB_PIC_FAILED, id, 0, 0, 0, NULL, 0); }
-}
-
 // ---------------------------------------------------------------- PDF
 
-#define MAX_PAGES 2000
-// PDFium does one thing at a time, whatever the document: g_pdfium is held around every call of it.
 static struct { void (*init)(void); void *(*open)(const char *, const char *); void (*close)(void *); int (*pages)(void *); int (*size)(void *, int, float *); void *(*page)(void *, int); void (*page_close)(void *);
     void *(*bitmap)(int, int, int, void *, int); void (*bitmap_free)(void *); void (*render)(void *, void *, int, int, int, int, int, int); bool ok; } PF;
-static pthread_mutex_t g_pdfium = PTHREAD_MUTEX_INITIALIZER;
 static void pdfium_load(void) {
     PF.ok = LIB(own_lib("libpdfium.so"), { "FPDF_InitLibrary", &PF.init }, { "FPDF_LoadDocument", &PF.open }, { "FPDF_CloseDocument", &PF.close }, { "FPDF_GetPageCount", &PF.pages }, { "FPDF_GetPageSizeByIndexF", &PF.size },
                 { "FPDF_LoadPage", &PF.page }, { "FPDF_ClosePage", &PF.page_close }, { "FPDFBitmap_CreateEx", &PF.bitmap }, { "FPDFBitmap_Destroy", &PF.bitmap_free }, { "FPDF_RenderPageBitmap", &PF.render });
     if (PF.ok) PF.init();
 }
-typedef struct Pdf { int64_t id; int refs; char *path; void *doc; atomic_bool shut; struct Pdf *next; } Pdf;
-static pthread_mutex_t g_pdf_mu = PTHREAD_MUTEX_INITIALIZER;
-static Pdf *g_pdfs;
-static Pdf *pdf_find(int64_t id) { // held until pdf_drop
-    pthread_mutex_lock(&g_pdf_mu);
-    Pdf *p = g_pdfs;
-    while (p && p->id != id) p = p->next;
-    if (p) p->refs++;
-    pthread_mutex_unlock(&g_pdf_mu);
-    return p;
-}
-static void pdf_drop(Pdf *p) {
-    pthread_mutex_lock(&g_pdf_mu); bool last = !--p->refs; pthread_mutex_unlock(&g_pdf_mu);
-    if (last) { if (p->doc) { pthread_mutex_lock(&g_pdfium); PF.close(p->doc); pthread_mutex_unlock(&g_pdfium); } free(p->path); free(p); }
-}
-static void pdf_open_job(void *a) {
-    Pdf *p = a; int n = 0; float *sizes = NULL;
-    ONCE(pdfium_load);
-    pthread_mutex_lock(&g_pdfium);
-    if (PF.ok && (p->doc = PF.open(p->path, NULL))) n = PF.pages(p->doc);
-    if (n > MAX_PAGES) n = MAX_PAGES;
-    if (n > 0) sizes = malloc((size_t)n * 8);
-    for (int i = 0; sizes && i < n && !p->shut; i++) {
-        float *s = sizes + i * 2;
-        // A page whose size makes no sense gets US Letter's.
-        if (!PF.size(p->doc, i, s) || !(s[0] > 0 && s[1] > 0 && s[0] < 1e6f && s[1] < 1e6f)) { s[0] = 612; s[1] = 792; }
-    }
-    pthread_mutex_unlock(&g_pdfium);
-    // A copy that won't open is downloaded again next time, not kept failing; one in use stays through the clean-ups.
-    if (sizes) file_age(p->path, true); else if (PF.ok) unlink(p->path);
-    eb_push(EB_PDF, p->id, 1, sizes ? n : 0, 0, (uint8_t *)sizes, sizes ? (size_t)n * 8 : 0);
-    pdf_drop(p);
-}
-typedef struct { Pdf *pdf; uint32_t page, w, h; } Draw;
-static void pdf_page_job(void *a) {
-    Draw *d = a; Pdf *p = d->pdf; uint8_t *px = NULL; size_t size = (size_t)d->w * d->h * 4; bool ok = false;
-    pthread_mutex_lock(&g_pdfium);
-    void *page = !p->shut && p->doc ? PF.page(p->doc, (int)d->page) : NULL;
-    if (page && (px = malloc(size))) {
-        memset(px, 255, size); // white paper
-        void *b = PF.bitmap((int)d->w, (int)d->h, 3, px, (int)d->w * 4); // FPDFBitmap_BGRx
-        if ((ok = b != NULL)) { PF.render(b, page, 0, 0, (int)d->w, (int)d->h, 0, 0x01 | 0x10); PF.bitmap_free(b); } // FPDF_ANNOT, FPDF_REVERSE_BYTE_ORDER
-        for (size_t i = 3; i < size; i += 4) px[i] = 255;
-    }
+bool doc_there(void) { ONCE(pdfium_load); return PF.ok; }
+void *doc_open(const char *path, int *pages) { void *d = doc_there() ? PF.open(path, NULL) : NULL; if (d) *pages = PF.pages(d); return d; }
+bool doc_size(void *d, int page, float wh[2]) { return PF.size(d, page, wh); }
+void doc_close(void *d) { PF.close(d); }
+bool doc_draw(void *d, int n, int w, int h, uint8_t *px) {
+    void *page = PF.page(d, n), *b = page ? PF.bitmap(w, h, 3, px, w * 4) : NULL; size_t size = (size_t)w * (size_t)h * 4; // FPDFBitmap_BGRx
+    memset(px, 255, size); // white paper
+    if (b) { PF.render(b, page, 0, 0, w, h, 0, 0x01 | 0x10); PF.bitmap_free(b); } // FPDF_ANNOT, FPDF_REVERSE_BYTE_ORDER
+    for (size_t i = 3; i < size; i += 4) px[i] = 255;
     if (page) PF.page_close(page);
-    bool shut = p->shut;
-    pthread_mutex_unlock(&g_pdfium);
-    if (!ok || shut) { free(px); px = NULL; }
-    if (!shut) eb_push(EB_PDF, p->id, 2, d->page, ((int64_t)d->h << 32) | d->w, px, px ? size : 0);
-    pdf_drop(p); free(d);
-}
-// Opens the PDF at path. EB_PDF comes back with 1, how many pages (0: it can't be read) and their sizes in points.
-void eb_pdf_open(int64_t id, const uint8_t *path, size_t n) {
-    Pdf *p = calloc(1, sizeof(Pdf));
-    if (!p) return;
-    p->id = id; p->path = dup8(path, n); p->refs = 2; // the list's and the job's
-    pthread_mutex_lock(&g_pdf_mu); p->next = g_pdfs; g_pdfs = p; pthread_mutex_unlock(&g_pdf_mu);
-    if (!p->path || !eb_run(0, pdf_open_job, p)) { pdf_drop(p); eb_push(EB_PDF, id, 1, 0, 0, NULL, 0); }
-}
-// Draws a page w×h: EB_PDF with 2, the page, w | h << 32 and its RGBA, nothing when it can't be drawn.
-void eb_pdf_page(int64_t id, uint32_t page, uint32_t w, uint32_t h) {
-    Pdf *p = pdf_find(id); Draw *d = p && w && h && w <= 32767 && h <= 32767 && (uint64_t)w * h <= 1u << 26 ? malloc(sizeof(Draw)) : NULL;
-    if (d) { *d = (Draw){ p, page, w, h }; if (eb_run(0, pdf_page_job, d)) return; free(d); }
-    if (p) pdf_drop(p);
-}
-void eb_pdf_close(int64_t id) {
-    pthread_mutex_lock(&g_pdf_mu);
-    Pdf *p = NULL;
-    for (Pdf **q = &g_pdfs; *q; q = &(*q)->next) if ((*q)->id == id) { p = *q; *q = p->next; p->shut = true; break; }
-    pthread_mutex_unlock(&g_pdf_mu);
-    if (p) pdf_drop(p);
+    return b != NULL;
 }
 
 // ---------------------------------------------------------------- spelling

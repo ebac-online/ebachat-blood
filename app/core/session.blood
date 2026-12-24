@@ -71,8 +71,9 @@ pub fn folder(which: i32) -> str needs { Io } {
     std.text.from_utf8_lossy(b[0..n.to_u64()])
 }
 /// A path written with `/`, the way this system writes it.
-pub fn sys_path(p: str) -> str { if on_linux() { p.clone() } else { p.replace("/", "\\") } }
+pub fn sys_path(p: str) -> str { if std.os.target_os() != 2 { p.clone() } else { p.replace("/", "\\") } }
 pub fn on_linux() -> bool { std.os.target_os() == 0 }
+pub fn on_mac() -> bool { std.os.target_os() == 1 }
 pub fn read_file(path: str) -> Vec<u8> needs { Io } {
     let none: Vec<u8> = []
     let n = eb.native.Sys.file_read(path, mut none)

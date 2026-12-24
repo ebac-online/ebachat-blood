@@ -1,12 +1,12 @@
 // The network: requests and the websocket, over the system's libcurl.
-#include "eb.h"
+#include "unix.h"
 #include <ctype.h>
 #include <curl/curl.h>
 #include <fcntl.h>
-#include <glib.h>
 #include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
+#include <sys/random.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 
@@ -26,8 +26,9 @@ static struct {
 #define set(h, o, v) C.easy_setopt(h, o, v)
 static pthread_once_t g_once = PTHREAD_ONCE_INIT;
 static void curl_load(void) {
-    void *l = dlopen("libcurl.so.4", RTLD_NOW);
-    if (!l) l = dlopen("libcurl-gnutls.so.4", RTLD_NOW);
+    static const char *const names[] = { "libcurl.so.4", "libcurl-gnutls.so.4", "/usr/lib/libcurl.4.dylib" };
+    void *l = NULL;
+    for (int i = 0; i < 3 && !l; i++) l = dlopen(names[i], RTLD_NOW);
     if (!l) { fprintf(stderr, "EBAChat needs libcurl: %s\n", dlerror()); return; }
     const struct { const char *name; void *to; } f[] = {
         { "curl_easy_init", &C.easy_init }, { "curl_easy_reset", &C.easy_reset }, { "curl_easy_cleanup", &C.easy_cleanup }, { "curl_easy_setopt", &C.easy_setopt },
@@ -134,9 +135,12 @@ static bool home_internal(void) {
 // The last word is the address the connection really goes to; through a proxy that is the proxy's own.
 static curl_socket_t open_socket(void *p, curlsocktype what, struct curl_sockaddr *a) {
     if (what == CURLSOCKTYPE_IPCXN && ((Req *)p)->guard && internal_ip(&a->addr)) { errno = EACCES; return CURL_SOCKET_BAD; }
-    return socket(a->family, a->socktype | SOCK_CLOEXEC, a->protocol);
+    int f = socket(a->family, a->socktype, a->protocol);
+    if (f >= 0) fcntl(f, F_SETFD, FD_CLOEXEC);
+    return f;
 }
-static bool has_proxy(void) {
+static bool has_proxy(const char *url) {
+    char own[512]; if (proxy_of(url, own, sizeof own)) return true;
     static const char *const v[] = { "http_proxy", "https_proxy", "HTTPS_PROXY", "all_proxy", "ALL_PROXY" };
     for (size_t i = 0; i < sizeof v / sizeof *v; i++) { const char *s = getenv(v[i]); if (s && s[0]) return true; }
     return false;
@@ -207,7 +211,7 @@ static size_t body_in(char *p, size_t k, size_t n, void *a) {
     if (now - r->said > 80) { r->said = now; eb_push(EB_PROGRESS, r->id, (int64_t)r->got, (int64_t)r->want, 0, NULL, 0); }
     return len;
 }
-static int still(void *a, curl_off_t dt, curl_off_t dn, curl_off_t ut, curl_off_t un) { (void)dt; (void)dn; (void)ut; (void)un; return ((Req *)a)->cancelled; }
+static int given_up(void *a, curl_off_t dt, curl_off_t dn, curl_off_t ut, curl_off_t un) { (void)dt; (void)dn; (void)ut; (void)un; return ((Req *)a)->cancelled; }
 
 static char *url_part(CURLU *u, CURLUPart w) { char *s = NULL; return C.url_get(u, w, &s, w == CURLUPART_PORT ? CURLU_DEFAULT_PORT : 0) ? NULL : s; }
 static bool same_origin(const char *a, const char *b) {
@@ -237,6 +241,7 @@ static struct curl_slist *lines(const char *headers, struct curl_slist *l) {
 static void common(CURL *h, const char *url) {
     set(h, CURLOPT_URL, url); set(h, CURLOPT_NOSIGNAL, 1L); set(h, CURLOPT_USERAGENT, "EBAChat"); set(h, CURLOPT_CONNECTTIMEOUT_MS, 15000L);
     set(h, CURLOPT_SSLVERSION, (long)CURL_SSLVERSION_TLSv1_2); set(h, CURLOPT_TCP_KEEPALIVE, 1L);
+    char proxy[512]; if (proxy_of(url, proxy, sizeof proxy)) set(h, CURLOPT_PROXY, proxy);
 }
 
 // One request, redirects followed by hand: the token goes only to the server it is for.
@@ -253,7 +258,7 @@ void http_run(Req *r, Resp *out) {
             char *host = host_of(url); bool in = !host || internal_host(host);
             free(host);
             if (in) { out->err = CURLE_REMOTE_ACCESS_DENIED; break; }
-            r->guard = !has_proxy();
+            r->guard = !has_proxy(url);
         }
         C.easy_reset(h);
         common(h, url);
@@ -280,7 +285,7 @@ void http_run(Req *r, Resp *out) {
         set(h, CURLOPT_LOW_SPEED_LIMIT, 1L); set(h, CURLOPT_LOW_SPEED_TIME, (long)(r->timeout_ms + 999) / 1000);
         set(h, CURLOPT_HEADERFUNCTION, head_in); set(h, CURLOPT_HEADERDATA, r);
         set(h, CURLOPT_WRITEFUNCTION, body_in); set(h, CURLOPT_WRITEDATA, r);
-        set(h, CURLOPT_NOPROGRESS, 0L); set(h, CURLOPT_XFERINFOFUNCTION, still); set(h, CURLOPT_XFERINFODATA, r);
+        set(h, CURLOPT_NOPROGRESS, 0L); set(h, CURLOPT_XFERINFOFUNCTION, given_up); set(h, CURLOPT_XFERINFODATA, r);
         set(h, CURLOPT_OPENSOCKETFUNCTION, open_socket); set(h, CURLOPT_OPENSOCKETDATA, r);
         char *part = NULL;
         if (r->save) { // a part of its own per download: the same file may be fetched twice at once
@@ -391,7 +396,7 @@ static void ws_frame(Buf *b, int op, const uint8_t *p, size_t n) {
     if (n < 126) h[1] = (uint8_t)(0x80 | n);
     else if (n < 65536) { h[1] = 0x80 | 126; h[2] = (uint8_t)(n >> 8); h[3] = (uint8_t)n; k = 4; }
     else { h[1] = 0x80 | 127; for (int i = 0; i < 8; i++) h[2 + i] = (uint8_t)((uint64_t)n >> (56 - 8 * i)); k = 10; }
-    uint32_t mask = g_random_int(); memcpy(h + k, &mask, 4);
+    if (getentropy(h + k, 4)) return;
     size_t at = b->len + k + 4;
     if (!buf_add(b, h, k + 4) || !buf_add(b, p, n)) return;
     for (size_t i = 0; i < n; i++) b->p[at + i] ^= h[k + (i & 3)];
@@ -411,12 +416,20 @@ static bool ws_flush(Ws *w, CURL *h, bool *more) {
     pthread_mutex_unlock(&w->mu);
     return ok;
 }
+static void base64(const uint8_t *p, size_t n, char *out) {
+    static const char abc[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for (size_t i = 0; i < n; i += 3) {
+        uint32_t v = (uint32_t)p[i] << 16 | (i + 1 < n ? (uint32_t)p[i + 1] << 8 : 0) | (i + 2 < n ? p[i + 2] : 0);
+        *out++ = abc[v >> 18]; *out++ = abc[v >> 12 & 63]; *out++ = i + 1 < n ? abc[v >> 6 & 63] : '='; *out++ = i + 2 < n ? abc[v & 63] : '=';
+    }
+    *out = 0;
+}
 static char *ws_hello(Ws *w, char accept[32]) {
-    uint8_t raw[16]; for (int i = 0; i < 4; i++) { uint32_t v = g_random_int(); memcpy(raw + i * 4, &v, 4); }
-    char *key = g_base64_encode(raw, 16), *text = NULL; guint8 sum[20]; gsize sn = 20;
-    GChecksum *c = g_checksum_new(G_CHECKSUM_SHA1);
-    g_checksum_update(c, (guchar *)key, -1); g_checksum_update(c, (const guchar *)"258EAFA5-E914-47DA-95CA-C5AB0DC85B11", -1); g_checksum_get_digest(c, sum, &sn); g_checksum_free(c);
-    char *want = g_base64_encode(sum, 20); snprintf(accept, 32, "%s", want); g_free(want);
+    uint8_t raw[16], sum[20]; char key[32], both[80], *text = NULL;
+    if (getentropy(raw, 16)) return NULL;
+    base64(raw, 16, key);
+    int bn = snprintf(both, sizeof both, "%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11", key);
+    sha1(both, (size_t)bn, sum); base64(sum, 20, accept);
     CURLU *u = C.url();
     if (u && !C.url_set(u, CURLUPART_URL, w->url, 0)) {
         char *host = url_part(u, CURLUPART_HOST), *port = url_part(u, CURLUPART_PORT), *path = url_part(u, CURLUPART_PATH), *q = url_part(u, CURLUPART_QUERY);
@@ -426,7 +439,6 @@ static char *ws_hello(Ws *w, char accept[32]) {
         C.free(host); C.free(port); C.free(path); C.free(q);
     }
     if (u) C.url_cleanup(u);
-    g_free(key);
     return text;
 }
 // Whole frames at the head of `in`: messages go to the app. False when the connection is to end.
@@ -515,11 +527,16 @@ void eb_ws_close(void) {
     if (w) { w->closed = true; ws_poke(w); ws_drop(w); }
     pthread_mutex_unlock(&g_ws_mu);
 }
+static bool own_pipe(int p[2]) {
+    if (pipe(p)) return false;
+    for (int i = 0; i < 2; i++) { fcntl(p[i], F_SETFD, FD_CLOEXEC); fcntl(p[i], F_SETFL, O_NONBLOCK); }
+    return true;
+}
 // One connection at a time: opening a new one ends the last.
 void eb_ws_open(int64_t id, const uint8_t *u, size_t un, const uint8_t *hd, size_t hn) {
     eb_ws_close();
     Ws *w = calloc(1, sizeof(Ws)); pthread_t t;
-    if (!w || pipe2(w->wake, O_CLOEXEC | O_NONBLOCK)) { free(w); eb_push(EB_WS_CLOSED, id, CURLE_OUT_OF_MEMORY, 0, 0, NULL, 0); return; }
+    if (!w || !own_pipe(w->wake)) { free(w); eb_push(EB_WS_CLOSED, id, CURLE_OUT_OF_MEMORY, 0, 0, NULL, 0); return; }
     w->id = id; w->url = dup8(u, un); w->headers = dup8(hd, hn); pthread_mutex_init(&w->mu, NULL); w->refs = 2; // the thread's and g_ws'
     pthread_mutex_lock(&g_ws_mu); g_ws = w; pthread_mutex_unlock(&g_ws_mu);
     if (!pthread_create(&t, NULL, ws_thread, w)) { pthread_detach(t); return; }

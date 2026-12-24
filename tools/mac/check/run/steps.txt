@@ -1,0 +1,50 @@
+wait 4500
+shot 1-channel
+menu
+click 900 720
+type Привет, мак! Hello
+wait 400
+shot 2-typed
+key 0 c a
+key 51 _ 
+key 40 c k
+wait 700
+shot 3-find
+key 53
+wait 300
+key 43 c ,
+wait 900
+shot 4-settings
+key 53
+wait 400
+key 44 c /
+wait 600
+shot 5-keys
+key 53
+wait 400
+size 820 600
+wait 700
+shot 6-small
+size 1280 820
+wait 700
+shot 7-back
+click 540 565
+wait 3500
+shot 8-video
+web 8-video-page
+wait 900
+play
+wait 8000
+played
+web 8-video-end
+wait 900
+key 53
+wait 700
+shot 9-closed
+close
+seen 0
+reopen
+wait 700
+seen 1
+shot 10-again
+quit

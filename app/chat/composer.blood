@@ -1077,7 +1077,7 @@ pub fn eb.App.render_edit(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.end()
     u.el(gx.div().min_w0().text_size(12.0).text_color(t.fg(0.75)))
     if a.has_submit_error(mut u, .Edit) { a.submit_error_el(mut u, .Edit) } else {
-        u.text(eb.untag(a.fmt("<strong>{key}ENTER</strong> to Save, <strong>ESC</strong> to Cancel", [("key", if a.prefs.ctrl_enter_mode() == "all" { "CTRL+" } else { "" })])))
+        u.text(eb.untag(a.fmt("<strong>{key}ENTER</strong> to Save, <strong>ESC</strong> to Cancel", [("key", if a.prefs.ctrl_enter_mode() == "all" { if eb.on_mac() { "⌘" } else { "CTRL+" } } else { "" })])))
     }
     u.end()
     u.end()

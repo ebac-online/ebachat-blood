@@ -984,7 +984,7 @@ priv fn eb.App.find_channel_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.on_click(.Sidebar(.Find))
     u.icon("search", 16.0)
     u.label(gx.div().flex_1().truncate(), a.tr("Find channel"))
-    u.label(gx.div().text_size(11.0).text_color(t.sidebar_text.alpha(0.48)), "Ctrl+K")
+    u.label(gx.div().text_size(11.0).text_color(t.sidebar_text.alpha(0.48)), if eb.on_mac() { "⌘K" } else { "Ctrl+K" })
     u.end()
 }
 priv fn eb.App.unread_filter_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {

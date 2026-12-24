@@ -1,9 +1,11 @@
-"""Puts `assets` into a program: tools/pack.py <windows|linux> <program> [<where to, else the same file>]. app/native/pack.c reads it."""
+"""Puts `assets` into a program: tools/pack.py <windows|linux> <program> [<where to, else the same file>]. app/native/pack.c reads it.
+tools/pack.py mac <file>: a file of its own, for the bundle."""
 import lzma, os, struct, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets")
 # Only one system's: the other's program does without. The icons' sources are for people.
 SKIP = {"windows": ("linux/", "spell/", "icon-src/", "icon.ico", "icon-unread.ico"), "linux": ("icon-src/", "icon.ico", "icon-unread.ico")}
+SKIP["mac"] = SKIP["windows"]
 LZMA = [{"id": lzma.FILTER_LZMA1, "preset": 9 | lzma.PRESET_EXTREME, "lc": 3, "lp": 0, "pb": 2}]
 
 
@@ -29,6 +31,10 @@ def pack(system):
 
 def main():
     system, program = sys.argv[1:3]
+    if system == "mac":
+        with open(program, "wb") as h:
+            h.write(pack(system))
+        return
     with open(program, "rb") as h:
         own = h.read()
     if own[-4:] == b"EBPK":  # packed before: that goes

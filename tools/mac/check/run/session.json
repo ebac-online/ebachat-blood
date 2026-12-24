@@ -1,0 +1,35 @@
+{
+ "server": "http://127.0.0.1:8098",
+ "token": "replay",
+ "team_id": "57w77dub4jrsprqsufuwzkku5c",
+ "channel_id": "848bp599wfd8pbmnuyb6eqra8w",
+ "team_channels": {
+  "57w77dub4jrsprqsufuwzkku5c": "848bp599wfd8pbmnuyb6eqra8w"
+ },
+ "user_id": "3gmbwpa4itf5ppcrm83ycq3ekc",
+ "theme": "{\"type\":\"Denim\",\"sidebarBg\":\"#1e325c\",\"sidebarText\":\"#ffffff\",\"sidebarUnreadText\":\"#ffffff\",\"sidebarTextHoverBg\":\"#28427b\",\"sidebarTextActiveBorder\":\"#5d89ea\",\"sidebarTextActiveColor\":\"#ffffff\",\"sidebarHeaderBg\":\"#192a4d\",\"sidebarHeaderTextColor\":\"#ffffff\",\"sidebarTeamBarBg\":\"#162545\",\"onlineIndicator\":\"#3db887\",\"awayIndicator\":\"#ffbc1f\",\"dndIndicator\":\"#d24b4e\",\"mentionBg\":\"#ffffff\",\"mentionColor\":\"#1e325c\",\"centerChannelBg\":\"#ffffff\",\"centerChannelColor\":\"#3f4350\",\"newMessageSeparator\":\"#cc8f00\",\"linkColor\":\"#1c58d9\",\"buttonBg\":\"#1c58d9\",\"buttonColor\":\"#ffffff\",\"errorTextColor\":\"#d24b4e\",\"mentionHighlightBg\":\"#ffd470\",\"mentionHighlightLink\":\"#1b1d22\",\"mentionBj\":\"#ffffff\",\"codeTheme\":\"github\"}",
+ "locale": "en",
+ "no_status_prompt": false,
+ "window": {
+  "x": 60,
+  "y": 60,
+  "w": 1280,
+  "h": 820,
+  "maximized": false
+ },
+ "lhs_width": 0.0,
+ "rhs_width": 0.0,
+ "threads_width": 0.0,
+ "view": "",
+ "rhs": "",
+ "rhs_expanded": false,
+ "threads_unread_tab": false,
+ "zoom": 100,
+ "recent_searches": [],
+ "history": [],
+ "hist_pos": 1,
+ "browse_hide_joined": false,
+ "browse_show_archived": false,
+ "bg_fps": 10,
+ "bg_hover": true
+}
