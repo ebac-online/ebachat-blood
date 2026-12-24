@@ -1006,14 +1006,14 @@ static uint32_t shape_utf16(
                     UINT32 actual = 0u;
                     HRESULT hrg = t->analyzer->lpVtbl->GetGlyphs(
                         t->analyzer, wstr + rstart, rlen, run_face, FALSE, FALSE,
-                        &sink.runs[si].sa, L"", NULL, g_features, &rlen_f, 1u,
+                        &sink.runs[si].sa, L"", NULL, (const void **)g_features, &rlen_f, 1u,
                         max_g, t->sh_cmap, t->sh_tprops, t->sh_gids, t->sh_gprops, &actual
                     );
                     if (SUCCEEDED(hrg) && actual > 0u) {
                         HRESULT hrp = t->analyzer->lpVtbl->GetGlyphPlacements(
                             t->analyzer, wstr + rstart, t->sh_cmap, t->sh_tprops, rlen,
                             t->sh_gids, t->sh_gprops, actual, run_face, run_em_quant,
-                            FALSE, FALSE, &sink.runs[si].sa, L"", g_features, &rlen_f, 1u,
+                            FALSE, FALSE, &sink.runs[si].sa, L"", (const void **)g_features, &rlen_f, 1u,
                             t->sh_advs, t->sh_offs
                         );
                         if (SUCCEEDED(hrp)) {
