@@ -10,6 +10,9 @@ pub struct State {
     lit: i64 = -1
     /// When a notification last made its sound.
     rang: u64 = 0
+    /// How many notifications this run has shown, and the channels and threads the last of them are in.
+    told: u64 = 0
+    told_of: Vec<str> = []
 }
 pub enum Msg { Tidy, Prefetch }
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
@@ -35,10 +38,42 @@ priv fn tells(a: eb.App) -> bool needs { eb.Io } { eb.native.Sys.is_teller() != 
 
 /// Shows a notification; a click on it opens the post `id`. `group` is the channel or the thread.
 pub fn eb.App.notify(mut a: eb.App, mut u: gx.Ui, id: str, group: str, title: str, body: str) needs { eb.Io } {
-    if tells(a) { eb.native.Sys.toast(id, group, title, body) }
+    if !tells(a) { return }
+    a.s.desktop.told += 1
+    if !a.s.desktop.told_of.contains(group) { a.s.desktop.told_of.push(group.clone()) }
+    if a.s.desktop.told_of.len() > 64 { let _ = a.s.desktop.told_of.remove(0) catch { std.NotFound { .. } => "" } }
+    eb.native.Sys.toast(id, group, title, body)
 }
-/// Takes the notifications of a channel or a thread away: they have been read.
-pub fn eb.App.clear_notifications(a: eb.App, group: str) needs { eb.Io } { eb.native.Sys.toast_clear(group) }
+/// Takes the notifications of a channel or a thread away: they have been read, here or on another device.
+pub fn eb.App.clear_notifications(mut a: eb.App, group: str) needs { eb.Io } {
+    if group.is_empty() { return }
+    a.s.desktop.told_of = a.s.desktop.told_of.filter { x => x != group }
+    eb.native.Sys.toast_clear(group)
+}
+/// Takes away those of what the counts just loaded show read: the event of the reading may have been missed.
+/// `told`: how many had been shown before the load. The counts may be older than one shown since: the next load does it.
+pub fn eb.App.clear_read_notifications(mut a: eb.App, told: u64) needs { eb.Io } {
+    if a.s.desktop.told != told { return }
+    for g in a.s.desktop.told_of.clone() { if a.group_read(g) { a.clear_notifications(g) } }
+}
+/// Is this channel or thread read? What isn't loaded, another team's, is not known to be.
+fn eb.App.group_read(a: eb.App, group: str) -> bool {
+    if a.channels.get(group) is .Some(c) {
+        if a.members.get(group) is .Some(m) { if m.msg_count_root >= c.total_msg_count_root && m.mention_count_root == 0 { return true } }
+    }
+    for t in a.threads { if t.id == group { return t.unread_replies == 0 } }
+    false
+}
+test "what the loaded counts show read needs no notification" {
+    let a = eb.App {}
+    for x in [("read", 5i64, 0i64), ("unread", 4, 0), ("mention", 5, 1)] {
+        a.channels.put(x.0, eb.Channel { id: x.0.clone(), total_msg_count_root: 5 })
+        a.members.put(x.0, eb.Member { channel_id: x.0.clone(), msg_count_root: x.1, mention_count_root: x.2 })
+    }
+    a.threads = [eb.UserThread { id: "root" }, eb.UserThread { id: "new", unread_replies: 2 }]
+    assert a.group_read("read") && a.group_read("root")
+    for g in ["unread", "mention", "new", "elsewhere"] { assert !a.group_read(g) }
+}
 /// Many messages at once ring once.
 pub fn eb.App.notification_sound(mut a: eb.App, name: str) needs { eb.Io } {
     if !tells(a) || (a.s.desktop.rang != 0 && a.now - std.num.min(a.s.desktop.rang, a.now) < 3000000000) { return }

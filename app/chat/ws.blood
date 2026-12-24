@@ -124,6 +124,7 @@ priv fn eb.App.on_ws(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
             }
             if ids.is_empty() { ids.push((r.data("channel_id"), 0)) }
             for x in ids {
+                a.clear_notifications(x.0)
                 if a.members.find(x.0) is .Some(i) {
                     if a.channels.get(x.0) is .Some(c) {
                         let at = if x.1 > 0 { x.1 } else { c.last_post_at }

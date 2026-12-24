@@ -10,6 +10,8 @@ struct Load {
     open_default: bool = false
     /// For another team, to have it at hand.
     snap: bool = false
+    /// How many notifications had been shown when it began.
+    told: u64 = 0
     left: u64 = 3
     ok: bool = true
     channels: Vec<eb.Channel> = []
@@ -411,7 +413,7 @@ pub fn eb.App.load_sidebar(mut a: eb.App, mut u: gx.Ui, open_default: bool) need
     if a.team_id.is_empty() { return }
     let no = a.s.sidebar.sync.started()
     let team = a.team_id.clone()
-    a.ask_team(Load { no, team, open_default })
+    a.ask_team(Load { no, team, open_default, told: a.s.desktop.told })
 }
 pub fn eb.App.load_categories(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.team_id.is_empty() { return }
@@ -441,6 +443,7 @@ priv fn eb.App.load_step(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
         if a.channels.get(a.channel_id) is .Some(open) { if open.delete_at != 0 && !channels.has(open.id) { channels.put(open.id, open.to_owned()) } }
         a.channels = channels
         a.members = members
+        a.clear_read_notifications(l.told)
     }
     let dm: Vec<str> = []
     let names: Vec<str> = []

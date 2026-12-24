@@ -323,7 +323,7 @@ static LRESULT CALLBACK shell_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case M_TOAST: { Note *n = (Note *)lp; show_toast(*n); delete n; return 0; }
         case M_CLEAR: {
             W *g = (W *)lp; W k = hex(*g); delete g;
-            for (size_t i = g_shown.size(); i-- > 0;) if (g_shown[i].group == k) g_shown.erase(g_shown.begin() + i);
+            for (size_t i = g_shown.size(); i-- > 0;) if (g_shown[i].group == k) { g_notifier->Hide(g_shown[i].toast.Get()); g_shown.erase(g_shown.begin() + i); } // from the screen too
             if (auto hist = history()) hist->RemoveGroupWithId(HStringReference(k.c_str()).Get(), HStringReference(g_id.c_str()).Get());
             return 0; }
         case M_SETTING: ask_setting(); return 0;

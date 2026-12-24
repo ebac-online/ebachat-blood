@@ -29,7 +29,8 @@ pub struct State {
     unread_by_hand: str = ""
 }
 pub enum Msg {
-    Loaded(str)
+    /// A team, and how many notifications had been shown when it was asked for.
+    Loaded(str, u64)
     /// A further page: team, the Unreads tab's.
     More(str, bool)
     Refresh
@@ -58,7 +59,7 @@ pub enum Msg {
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
     u.dirty = true
     match m {
-        .Loaded(team) => {
+        .Loaded(team, told) => {
             if a.threads_team != team { return }
             a.threads_loading = false
             if !r.ok { a.fail(mut u, r); return }
@@ -69,6 +70,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             let page = threads_in(n)
             page_end(mut a.s.threads.all, page)
             a.take_threads(mut u, page, true)
+            a.clear_read_notifications(told)
             // One that came unread while it was open.
             if a.active { a.read_open_thread(mut u) }
         }
@@ -196,7 +198,7 @@ pub fn eb.App.load_threads(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         a.threads_team = team.clone()
     }
     a.threads_loading = true
-    a.get_or("/users/me/teams/$team/threads?extended=true&per_page=$PAGE", .Threads(.Loaded(team)))
+    a.get_or("/users/me/teams/$team/threads?extended=true&per_page=$PAGE", .Threads(.Loaded(team, a.s.desktop.told)))
 }
 /// Can the open tab go further down now?
 priv fn eb.App.may_load_more(a: eb.App) -> bool {
@@ -315,6 +317,8 @@ fn drop_thread(mut threads: Vec<eb.UserThread>, mut totals: Totals, id: str) -> 
 
 /// A thread was updated, read or unfollowed, here or in another client. What can't be placed asks for the list again.
 pub fn eb.App.on_thread_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    // In any team.
+    if r.what == "thread_read_changed" && eb.ws.number(r, "unread_replies", 0) == 0 { a.clear_notifications(r.data("thread_id")) }
     let team = r.cast("team_id")
     if !team.is_empty() && team != a.team_id { return }
     // The answer on its way may be older than this.

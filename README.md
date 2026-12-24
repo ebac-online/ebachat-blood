@@ -1,6 +1,6 @@
 # EBAChat на Blood
 
-Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.22, под Windows, Linux и macOS. Экран рисует свой слой поверх Direct3D 12, Vulkan или Metal (`vendor/ui`), сервер и данные те же, что у оригинала.
+Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.22, под Windows, Linux и macOS. Экран рисует свой слой поверх Direct3D 12, Vulkan или Metal (`vendor/ui`), сервер и данные те же, что у оригинала. Сверено с его `main` по `f5154e8` (24.12.2026).
 
 ## Запуск
 
