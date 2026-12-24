@@ -53,6 +53,7 @@ jobs:
         run: tar -xf base.tar; rm base.tar
       - if: matrix.what == 'tests'
         run: . tools/env.sh; blood check; blood test --all-reaching
+        timeout-minutes: 10 # it takes one; Blood waits for ever when a C file does not compile
       - if: matrix.what == 'mac'
         run: bash tools/build-mac.sh
       - if: matrix.what != 'tests' && matrix.what != 'mac'

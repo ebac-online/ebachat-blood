@@ -24,7 +24,7 @@ static void key(NSWindow *w, unsigned short code, NSString *mods, NSString *text
         characters:text charactersIgnoringModifiers:text isARepeat:NO keyCode:code] atStart:NO];
 }
 static void mouse(NSWindow *w, NSEventType t, double x, double y) {
-    [NSApp postEvent:[NSEvent mouseEventWithType:t location:NSMakePoint(x, w.contentView.bounds.size.height - y) modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:w.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
+    [NSApp postEvent:[NSEvent mouseEventWithType:t location:NSMakePoint(x, y < 0 ? -y : w.contentView.bounds.size.height - y) modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:w.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
 }
 // Plays the video that is open, without its sound, and tells later how it went; and whether the window's thread was held up.
 static int64_t g_beat, g_held; static bool g_beats;

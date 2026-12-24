@@ -45,7 +45,7 @@ $env:EBACHAT_SESSION = "$PWD\test-session.json"; .\ebachat-blood-windows.exe
 
 `EBAChat.app` одно на Apple Silicon и Intel, macOS 13 и новее. Перенести его в «Программы»: из «Загрузок» он работает, но обновиться сам не может. Подписи Apple у него нет, поэтому первый запуск система остановит: «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть» (до macOS 15 хватает правой кнопки и «Открыть»). Сессия лежит в `~/.ebachat-blood.json`, кеш в `~/Library/Caches/ebachat-blood`. Красная кнопка прячет окно, клик в Dock возвращает его, Cmd+Q выходит.
 
-Проверено на Intel-маке с macOS 13.7; на Apple Silicon ещё не запускалась.
+Проверено на Intel-маке с macOS 13.7; на Apple Silicon каждая сборка запускается и проверяется на GitHub (macOS 15).
 
 ### Android
 

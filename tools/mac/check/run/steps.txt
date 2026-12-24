@@ -28,7 +28,7 @@ shot 6-small
 size 1280 820
 wait 700
 shot 7-back
-click 540 565
+click 540 -250
 wait 3500
 shot 8-video
 web 8-video-page
