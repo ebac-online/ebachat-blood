@@ -142,7 +142,7 @@ pub fn eb.App.open_player(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { e
     // Almost black, with a tint of the theme.
     let c = a.t.center_bg
     let (red, green, blue) = (tenth(c.r), tenth(c.g), tenth(c.b))
-    eb.native.Sys.web_open(id, u.host, PAGE.replace("__BG__", "rgb($red,$green,$blue)"), a.net.url("/files/${f.id}"), a.net.auth(), f.mime_type, data_dir(), blue * 65536 + green * 256 + red)
+    eb.native.Sys.web_open(id, u.host, PAGE.replace("__BG__", "rgb($red,$green,$blue)"), a.net.url("/files/${f.id}"), a.net.auth(), f.mime_type, "", data_dir(), blue * 65536 + green * 256 + red)
 }
 pub fn eb.App.close_player(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let _ = a.leave_player_fullscreen(mut u)

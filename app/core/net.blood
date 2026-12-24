@@ -11,7 +11,7 @@ pub struct Reply {
     message: str = ""
     /// The request got lost on the way.
     lost: bool = false
-    /// Lost after being asked again: the banner says it, not the error bar.
+    /// Lost after being asked again.
     unreached: bool = false
     doc: std.json.Doc = std.json.Doc.new()
     headers: str = ""
@@ -261,6 +261,8 @@ pub fn App.answer(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> Opt
     r.headers = std.text.from_utf8_lossy(e.data[0..head])
     if head < e.data.len() { js.parse(mut r.doc, e.data[head..e.data.len()]) }
     r.ok = r.status >= 200 && r.status < 300 && e.f[3] == 0
+    // The server is there again: the bar that said otherwise goes by itself.
+    if r.ok { a.net_error = false }
     if !r.ok {
         r.lost = lost && !cancelled
         r.unreached = r.lost && q.again
@@ -325,19 +327,41 @@ priv fn App.ws_lost(mut a: App, now: u64) needs { Io } {
     let ms: u64 = if f > 7 { std.num.min(3000 * f * f, 30000) } else { 3000 }
     a.net.ws.retry = now + (ms + (now / 1000) % 2000) * 1000000
 }
-/// Keeps the connection going; called every turn of the loop. True: it was just found dead.
-pub fn App.ws_tick(mut a: App, now: u64) -> bool needs { Io } {
+/// It went away, and why. `silent`: nothing answers at all, not even a ping.
+priv fn App.ws_closed(mut a: App, mut r: Reply, now: u64, why: str, silent: bool) needs { Io } {
+    a.ws_lost(now)
+    r.what = "closed"
+    r.status = a.net.ws.fails.to_i64()
+    r.ask = ((a.net.ws.retry - now) / 1000000).to_i64()
+    r.message = why.clone()
+    r.lost = silent
+}
+/// What a connection is that said nothing for `quiet` ns, `gap` ns after the last look at it: 0 fine, 1 to be made anew,
+/// 2 swallowed by the network, as our ping went unanswered. After a sleep (looks are 5 s apart) nobody knows whether the
+/// ping was, and Windows counts the sleep: made anew without a word.
+fn silence(quiet: u64, pinged: bool, gap: u64) -> u8 {
+    if quiet < 60000000000 { 0 } else if pinged && gap < 15000000000 { 2 } else { 1 }
+}
+test "a sleep is no silence of the network" {
+    assert silence(59000000000, true, 5000000000) == 0
+    assert silence(61000000000, true, 5000000000) == 2
+    assert silence(3600000000000, false, 3600000000000) == 1 && silence(3600000000000, true, 3570000000000) == 1
+}
+/// Keeps the connection going; called every turn of the loop. True: it was just found dead, as `r` tells.
+pub fn App.ws_tick(mut a: App, mut r: Reply, now: u64) -> bool needs { Io } {
     if !a.net.ws.wanted { return false }
     if a.net.ws.state == 0 {
         if now >= a.net.ws.retry { a.ws_connect(now) }
         return false
     }
     if a.net.ws.state != 2 || now < a.net.ws.checked + 5000000000 { return false }
+    let gap = now - a.net.ws.checked
     a.net.ws.checked = now
     let quiet = now - std.num.min(a.net.ws.heard, now)
-    if quiet >= 60000000000 {
+    let dead = silence(quiet, a.net.ws.pinged, gap)
+    if dead != 0 {
         eb.native.Sys.ws_close()
-        a.ws_lost(now)
+        a.ws_closed(mut r, now, if dead == 2 { "no answer to ping" } else { "asleep" }, dead == 2)
         return true
     }
     if quiet >= 30000000000 && !a.net.ws.pinged {
@@ -375,11 +399,8 @@ pub fn App.ws_came(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> bo
     }
     if e.f[0] == eb.native.WS_CLOSED {
         if a.net.ws.state == 0 { return false }
-        a.ws_lost(now)
-        r.what = "closed"
-        r.status = a.net.ws.fails.to_i64()
-        r.ask = ((a.net.ws.retry - now) / 1000000).to_i64()
-        r.message = "error ${e.f[2]}"
+        let why = "error ${e.f[2]}"
+        a.ws_closed(mut r, now, why, false)
         return true
     }
     a.net.ws.heard = now

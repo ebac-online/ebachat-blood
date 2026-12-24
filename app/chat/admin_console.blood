@@ -1,16 +1,18 @@
 /// Mattermost's own web pages this client has no screens for, the System Console and a team's Integrations,
-/// in a window of their own: the system's web view, signed in with the session's cookies and private, so
-/// nothing stays when it closes. Without a web view they open in the browser.
-/// Ported from `src/chat/admin_console.rs`; the window itself is `native/web.cpp`.
+/// in the main window in place of the chat, under the top bar: the system's web view, signed in with the session's
+/// cookies and private, so nothing stays when it closes. Without a web view they open in the browser.
+/// Ported from `src/chat/admin_console.rs` as merge request 228 has it; the view itself is `native/web.cpp`.
 namespace eb.admin_console
 
 pub struct State {
-    /// The open window's web view, 0 for none.
+    /// The open web view, 0 for none.
     id: i64 = 0
     /// What it opens with, while the session's CSRF token is looked for.
     url: str = ""
     title: str = ""
     csrf: Vec<str> = []
+    /// Where the chat was when it opened: anywhere else, and the chat is back.
+    place: str = ""
 }
 pub enum Msg { Sessions, Tried }
 
@@ -28,18 +30,18 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             a.s.admin_console.csrf = found
         }
         // The last one tried is this session's when the server took it.
-        .Tried => if r.ok { a.console_window(u, a.s.admin_console.csrf.get_cloned(0) ?? ""); return } else {
+        .Tried => if r.ok { a.console_view(mut u, a.s.admin_console.csrf.get_cloned(0) ?? ""); return } else {
             let _ = a.s.admin_console.csrf.remove(0) catch { std.NotFound { .. } => "" }
         }
     }
     // The server doesn't say which session is ours: a harmless request, signed in by cookie, does.
-    let .Some(c) = a.s.admin_console.csrf.get_cloned(0) else { a.console_window(u, ""); return }
+    let .Some(c) = a.s.admin_console.csrf.get_cloned(0) else { a.console_view(mut u, ""); return }
     a.post_as("Cookie: MMAUTHTOKEN=${a.net.token}\r\nX-CSRF-Token: $c\r\n", "/users/status/ids", eb.js.of_strs([a.me.id.clone()]), .AdminConsole(.Tried))
 }
 pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
 pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
 
-/// Leaving the page for the client's own part of Mattermost closes the window instead: this app is that part.
+/// Leaving the page for the client's own part of Mattermost closes it instead: this app is that part.
 const SCRIPT: str = "try { localStorage.setItem('__landingPageSeen__', 'true'); localStorage.setItem('hideNotificationPermissionRequestBanner', 'true'); } catch (e) {}
 (function () {
 if (window.__ebachatConsole) { return; }
@@ -94,7 +96,7 @@ fn is_token(s: str) -> bool {
     for i in 0..s.len() { if s.byte(i) >= 128 || !eb.alnum(s.byte(i).to_u32()) { return false } }
     !s.is_empty()
 }
-/// The session's cookies for `web_window`; None when a value could not be one.
+/// The session's cookies for `web_open`; None when a value could not be one.
 fn cookies(base: str, token: str, user: str, csrf: str) -> Option<str> {
     let host = eb.host_of(base)
     if host.is_empty() || !is_token(token) || !is_token(user) || !(csrf.is_empty() || is_token(csrf)) { return .None }
@@ -104,13 +106,38 @@ fn cookies(base: str, token: str, user: str, csrf: str) -> Option<str> {
     .Some(if csrf.is_empty() { out } else { "$out\nMMCSRF=$csrf" })
 }
 
-/// The session ended, or its window was closed.
+/// The chat is back, or the session ended.
 pub fn eb.App.close_console(mut a: eb.App) needs { eb.Io } {
     if a.s.admin_console.id != 0 { eb.native.Sys.web_close(a.s.admin_console.id) }
     a.s.admin_console = State {}
 }
-pub fn eb.App.open_system_console(mut a: eb.App, mut u: gx.Ui, path: str) needs { eb.Io } { a.open_web_page(u, "/admin_console$path", "System Console") }
-pub fn eb.App.open_integrations(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.open_web_page(u, "/${a.team_name()}/integrations", "Integrations") }
+/// It stands in place of the chat, which nobody sees meanwhile.
+pub fn eb.App.console_on(a: eb.App) -> bool { a.s.admin_console.id != 0 }
+priv fn eb.App.console_place(a: eb.App) -> str { "${a.team_id} ${a.channel_id} ${match a.view { .Channel => "", .Threads => "threads", .Drafts => "drafts" }} ${eb.restore.rhs_key(a.rhs)}" }
+/// Before every drawing: the chat is back when the client went somewhere. Until then nothing is typed into its boxes, which a
+/// closed menu or dialog gives the keyboard to.
+pub fn eb.App.settle_console(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.console_on() { return }
+    if a.console_place() != a.s.admin_console.place { a.close_console() } else if a.focused_pane(u).is_some() { u.focus_on(0) }
+}
+/// The box the web view stands in.
+pub fn eb.App.render_console(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.el(gx.div().flex().flex_1().min_h0().w_full().pt(eb.widgets.CARD_GAP))
+    u.el(gx.div().size_full().bg(gx.WHITE))
+    u.set_id(gx.id("console-box"))
+    u.end()
+    u.end()
+}
+/// Puts it where its box was just drawn, and out of sight while a menu or a dialog is over it: the system draws it over everything.
+pub fn eb.App.place_console(a: eb.App, u: gx.Ui) needs { eb.Io } {
+    if !a.console_on() { return }
+    let k = u.scale
+    let r: (f32, f32, f32, f32) = (0.0, 0.0, 0.0, 0.0)
+    if !u.covered { r = u.rect_of(gx.id("console-box")) ?? r }
+    eb.native.Sys.web_place(a.s.admin_console.id, std.f32.round(r.0 * k).to_i32(), std.f32.round(r.1 * k).to_i32(), std.f32.round(r.2 * k).to_i32(), std.f32.round(r.3 * k).to_i32())
+}
+pub fn eb.App.open_system_console(mut a: eb.App, mut u: gx.Ui, path: str) needs { eb.Io } { a.open_web_page("/admin_console$path", "System Console") }
+pub fn eb.App.open_integrations(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.open_web_page("/${a.team_name()}/integrations", "Integrations") }
 /// May this user open the team's Integrations, as Mattermost's product menu decides?
 pub fn eb.App.may_manage_integrations(a: eb.App) -> bool {
     let bots = a.team_can("manage_bots") || a.team_can("manage_others_bots")
@@ -122,35 +149,37 @@ pub fn eb.App.may_manage_integrations(a: eb.App) -> bool {
     }
     !a.team_name().is_empty() && on && manage
 }
-/// An open window goes to the page and comes forward; the first one waits for the session's CSRF token.
-priv fn eb.App.open_web_page(mut a: eb.App, u: gx.Ui, page: str, title: str) needs { eb.Io } {
-    let waiting = a.s.admin_console.id == 0 && !a.s.admin_console.url.is_empty()
+/// The page waits for the session's CSRF token; one that is open gives way to it.
+priv fn eb.App.open_web_page(mut a: eb.App, page: str, title: str) needs { eb.Io } {
+    let waiting = !a.console_on() && !a.s.admin_console.url.is_empty()
+    if a.console_on() { a.close_console() }
     a.s.admin_console.url = "${a.net.base}$page"
     a.s.admin_console.title = a.tr(title).to_owned()
-    if a.s.admin_console.id != 0 { a.console_window(u, ""); return }
+    // A window of a thread has no room for it.
+    if eb.on_linux() || a.popout { a.console_in_browser(); return }
     if !waiting { a.get_or("/users/${a.me.id}/sessions", .AdminConsole(.Sessions)) }
 }
-priv fn eb.App.console_window(mut a: eb.App, u: gx.Ui, csrf: str) needs { eb.Io } {
-    let s = a.s.admin_console
+priv fn eb.App.console_view(mut a: eb.App, mut u: gx.Ui, csrf: str) needs { eb.Io } {
+    let url = a.s.admin_console.url.clone()
     let .Some(c) = cookies(a.net.base, a.net.token, a.me.id, csrf) else { a.console_in_browser(); return }
-    let id = s.id
-    if id == 0 { id = a.net.next; a.net.next += 1 }
-    eb.native.Sys.web_window(id, u.host, s.url, a.net.base, s.title, c, script_for(a.net.base), eb.web_player.data_dir())
-    a.s.admin_console.id = id
-    a.s.admin_console.csrf = []
+    let id = a.net.next
+    a.net.next += 1
+    a.s.admin_console = State { id, url: url.clone(), title: a.s.admin_console.title.clone(), place: a.console_place() }
+    u.focus_on(0)
+    u.dirty = true
+    eb.native.Sys.web_open(id, u.host, a.net.base, url, script_for(a.net.base), "", c, eb.web_player.data_dir(), 0xffffff)
 }
 priv fn eb.App.console_in_browser(mut a: eb.App) needs { eb.Io } {
     let url = a.s.admin_console.url.clone()
     a.close_console()
     let _ = eb.native.Sys.open(url, 0)
 }
-/// What the window says: 1 it failed, 2 the page's word, 3 a link away from the server, 5 it was closed.
+/// What the page says: 1 it failed, 2 its word, 3 a link away from the server.
 pub fn eb.App.console_said(mut a: eb.App, mut u: gx.Ui, what: i64, text: str) needs { eb.Io } {
     match what {
         1 => a.console_in_browser()
-        2 => if text == "ebachat:leave-console" { a.close_console(); let _ = eb.native.Sys.win(u.host, eb.native.W_SHOW, 1) }
+        2 => if text == "ebachat:leave-console" { a.close_console(); u.focus_on(eb.Pane.Center.box()); a.back_in_sight(mut u) }
         3 => eb.links.open_plain(text, a.net.base)
-        5 => a.close_console()
         _ => {}
     }
 }

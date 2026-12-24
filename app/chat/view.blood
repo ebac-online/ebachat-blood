@@ -75,9 +75,10 @@ pub fn eb.App.settle(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.restore_place(mut u)
     a.watch_lists(mut u)
     a.remember_place()
+    a.settle_console(mut u)
     if a.rhs_window && a.rhs is .None { a.quit = true }
     if !(a.mobile() || a.rhs_window) { a.drawer = false }
-    let title = if a.rhs_window { a.rhs_window_title() } else {
+    let title = if a.console_on() { a.s.admin_console.title.clone() } else if a.rhs_window { a.rhs_window_title() } else {
         match a.view {
             .Threads => a.tr("Threads").to_owned()
             .Drafts => a.tr("Drafts").to_owned()
@@ -106,10 +107,6 @@ pub fn eb.App.frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.s.web_player.fullscreen { a.render_lightbox(mut u); return }
     let t = a.t
     let narrow = a.mobile() || a.rhs_window
-    let pane = a.thread_pane()
-    let has_rhs = !(a.rhs is .None)
-    let center = !a.rhs_window && !(a.rhs_expanded && has_rhs && !pane) && !(pane && a.vw <= 1020.0)
-    let over = has_rhs && a.rhs_over() && !a.rhs_window
     let bar = a.teams.len() > 1 && !a.rhs_window
 
     let root = gx.vflex().size_full().relative().text_color(t.center_text).bg(if narrow { t.center_bg } else { t.sidebar_bg })
@@ -127,6 +124,22 @@ pub fn eb.App.frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.window_buttons(mut u, t.sidebar_header_text.alpha(0.72), t.sidebar_header_text.alpha(0.12), .Widgets(.Close))
     u.end()
 
+    if a.console_on() { a.render_console(mut u) } else { a.chat_body(mut u, bar) }
+    u.end()
+    u.end()
+    a.render_overlays(mut u)
+    a.render_dragged(mut u)
+    a.render_tip(mut u)
+    u.end()
+}
+/// Everything under the top bar: the channel list, the channel, the right side.
+priv fn eb.App.chat_body(a: eb.App, mut u: gx.Ui, bar: bool) needs { eb.Io } {
+    let t = a.t
+    let narrow = a.mobile() || a.rhs_window
+    let pane = a.thread_pane()
+    let has_rhs = !(a.rhs is .None)
+    let center = !a.rhs_window && !(a.rhs_expanded && has_rhs && !pane) && !(pane && a.vw <= 1020.0)
+    let over = has_rhs && a.rhs_over() && !a.rhs_window
     u.el(gx.div().flex().relative().flex_1().min_h0())
     if !narrow {
         u.el(gx.div().w(a.lhs_w()).h_full().shrink0())
@@ -172,12 +185,6 @@ pub fn eb.App.frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         u.end()
         u.end()
     }
-    u.end()
-    u.end()
-    u.end()
-    a.render_overlays(mut u)
-    a.render_dragged(mut u)
-    a.render_tip(mut u)
     u.end()
 }
 
@@ -367,6 +374,7 @@ pub fn eb.App.escape(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     else if a.switcher_on { a.switcher_on = false }
     else if a.search_on { a.search_on = false }
     else if a.modal != .None { a.modal = .None }
+    else if a.console_on() { return }
     else if a.clear_channel_selection(mut u) {}
     else if a.rhs_unseen.is_some() { a.rhs_unseen = .None; return }
     else if a.editing.is_some() { a.cancel_edit(mut u); return }

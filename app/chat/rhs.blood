@@ -269,8 +269,6 @@ priv fn eb.App.ask_results(mut a: eb.App, terms: str, next: Next, have: u64, mov
         a.post_again_or(if team.is_empty() { "/posts/search" } else { "/teams/$team/posts/search" }, body, .Rhs(m))
     }
 }
-/// A failed search always says so: somebody waits for it.
-pub fn eb.App.waited_failed(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } { if r.unreached { a.show_error(r) } else { a.fail(mut u, r) } }
 
 pub fn eb.App.search(mut a: eb.App, mut u: gx.Ui, title: str, terms: str) needs { eb.Io } {
     a.s.channel_info.back = ""
@@ -300,7 +298,7 @@ pub fn eb.App.search(mut a: eb.App, mut u: gx.Ui, title: str, terms: str) needs 
 }
 priv fn eb.App.shows_list(a: eb.App, list: str) -> bool { if a.rhs is .Results { terms, .. } { terms == list } else { false } }
 priv fn eb.App.results_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, list: str) needs { eb.Io } {
-    if !r.ok { a.waited_failed(mut u, r); return }
+    if !r.ok { a.fail(mut u, r); return }
     // Another list was opened meanwhile.
     if !a.shows_list(list) { return }
     let .Some(n) = r.root() else { return }
@@ -367,7 +365,7 @@ pub fn eb.App.more_results(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.ask_results(list, next, have, .More(list.clone(), next))
 }
 priv fn eb.App.more_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, list: str, asked: Next) needs { eb.Io } {
-    if !r.ok { a.waited_failed(mut u, r); return }
+    if !r.ok { a.fail(mut u, r); return }
     let .Some(n) = r.root() else { return }
     if !a.shows_list(list) { return }
     let l = eb.PostList.read(n)

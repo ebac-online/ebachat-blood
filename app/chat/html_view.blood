@@ -37,7 +37,7 @@ pub fn eb.App.open_html(mut a: eb.App, mut u: gx.Ui, html: str) needs { eb.Io } 
     let id = a.net.next
     a.net.next += 1
     a.s.html_view = State { id }
-    eb.native.Sys.web_open(id, u.host, sealed(html), "", SCRIPT, "", eb.web_player.data_dir(), 0xffffff)
+    eb.native.Sys.web_open(id, u.host, sealed(html), "", SCRIPT, "", "", eb.web_player.data_dir(), 0xffffff)
 }
 pub fn eb.App.close_html(mut a: eb.App) needs { eb.Io } {
     if a.s.html_view.id != 0 { eb.native.Sys.web_close(a.s.html_view.id) }

@@ -21,7 +21,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
     match m {
         .Part(no, n, before) => {
             if no != a.s.reactions.no { return }
-            if !r.ok { a.waited_failed(mut u, r); return }
+            if !r.ok { a.fail(mut u, r); return }
             let .Some(root) = r.root() else { return }
             let l = eb.PostList.read(root)
             let me = a.me.id.clone()

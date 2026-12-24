@@ -17,7 +17,6 @@ class H(http.server.BaseHTTPRequestHandler):
         if p=='/redir': return s.out(302,b'',{'Location':'/hello'})
         if p=='/away': return s.out(302,b'',{'Location':'http://localhost:%d/tok'%s.server.server_port})
         if p=='/tok': return s.out(200,('auth=%s'%s.headers.get('Authorization')).encode())
-        if p=='/cookie': return s.out(200,b'<meta charset=utf-8><body style="font:40px sans-serif">'+s.headers.get('Cookie','none').encode()+b'<p id=j></p>',{'Content-Type':'text/html'})
         if p=='/loop': return s.out(302,b'',{'Location':'/loop'})
         if p=='/slow': time.sleep(5); return s.out(200,b'late')
         if p=='/404': return s.out(404,b'{"message":"no"}')

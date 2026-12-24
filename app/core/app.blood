@@ -380,12 +380,10 @@ pub fn human_size(b: i64) -> str {
 
 // ---- Errors -------------------------------------------------------------------------------------
 
-/// A request failed: the bar says so, unless it is the connection's fault or the session ended.
+/// A request failed: the bar says so (the yellow one when it never got there), unless the session ended.
 pub fn App.fail(mut a: App, mut u: gx.Ui, r: Reply) needs { Io } {
     a.note(r.words())
-    let up = a.ready
     a.ready = true
-    if up && r.unreached { return }
     if r.status == 401 {
         if a.session.token.is_empty() || a.checking_session { return }
         a.checking_session = true

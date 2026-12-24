@@ -41,6 +41,29 @@ wait 900
 key 53
 wait 700
 shot 9-closed
+click 1258 20
+wait 600
+shot 11-menu
+click 1150 386
+wait 3000
+view open
+js document.body.innerText.includes('the server sees: MMAUTHTOKEN=replay')
+js document.body.innerText.includes('scripts see: MMUSERID=')
+shot 11-console
+web 11-console-page
+click 640 20
+wait 600
+view hidden
+shot 11-covered
+key 53
+wait 600
+view open
+click 300 300
+wait 300
+js (document.querySelector('a').click(), true)
+wait 1500
+view gone
+shot 11-left
 close
 seen 0
 reopen

@@ -1,6 +1,6 @@
 # EBAChat на Blood
 
-Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.22, под Windows, Linux и macOS. Экран рисует свой слой поверх Direct3D 12, Vulkan или Metal (`vendor/ui`), сервер и данные те же, что у оригинала. Сверено с его `main` по `f5154e8` (24.12.2026).
+Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.22, под Windows, Linux и macOS. Экран рисует свой слой поверх Direct3D 12, Vulkan или Metal (`vendor/ui`), сервер и данные те же, что у оригинала. Сверено с его `main` по `f5154e8` (24.12.2026) и с запросами на слияние, которые тогда ещё не влили: !184, !201, !218, !228.
 
 ## Запуск
 
@@ -36,6 +36,7 @@ $env:EBACHAT_SESSION = "$PWD\.blood\test-session.json"; .\ebachat-blood.exe
 | Правописание | словари Windows | Hunspell и словари внутри: русский, английский, португальский, испанский | словари macOS |
 | Токен | диспетчер учётных данных | связка ключей (Secret Service); если её нет, файл сессии, закрытый от других | файл сессии, закрытый от других, как у оригинала |
 | HTML-файлы | WebView2 | кодом, как у оригинала под Linux | WebKit |
+| System Console и Integrations | в окне вместо чата, WebView2 | в браузере | в окне вместо чата, WebKit |
 
 На маке и Linux файл для плеера читается наперёд (`app/native/unix/ahead.c`): плеер просит его маленькими кусками, и поход на сервер за каждым остановил бы картинку. Кадр на карточке и плеер под Linux понимают H.264, HEVC, VP8 и VP9 в MP4, MOV, MKV и WebM. Остальное под Linux открывается в системном плеере. Значку в трее под GNOME нужно расширение AppIndicator.
 

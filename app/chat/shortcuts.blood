@@ -158,6 +158,7 @@ pub fn eb.App.toggle_channel_info(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.rhs is .Info { a.close_rhs(mut u); return }
     if !a.channel_id.is_empty() { a.rhs = .Info; u.dirty = true }
 }
-pub fn eb.App.focus_message_box(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+pub fn eb.App.focus_message_box(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    a.close_console()
     u.focus_on(if a.rhs_expanded && a.rhs is .Thread(_) { eb.Pane.Rhs.box() } else { eb.Pane.Center.box() })
 }

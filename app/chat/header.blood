@@ -311,7 +311,7 @@ priv fn eb.App.count_btn(a: eb.App, mut u: gx.Ui, glyph: str, n: i64, on: bool, 
     u.text("$n")
 }
 /// The header's words on one line, 12 px.
-priv fn header_look() -> eb.markup.Look { eb.markup.Look { kind: 1, size: 12.0, lh: 12.0 * 1.618034 } }
+priv fn header_look() -> eb.markup.Look { eb.markup.Look { group: gx.id("header-text"), kind: 1, size: 12.0, lh: 12.0 * 1.618034 } }
 
 pub fn eb.App.render_channel_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let t = a.t
@@ -440,7 +440,7 @@ pub fn eb.App.render_header_popover(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.el(gx.div().w(b.2 + 18.0).min_w(200.0).max_h(600.0).scroll_y().px(8.0).py(6.0).rounded(4.0).border_1().border_color(a.t.fg(0.16)).bg(a.t.center_bg).shadow_lg().text_size(12.0).text_color(a.t.center_text))
     u.scrolls(k)
     u.occlude()
-    a.md(mut u, "header-full-${c.id}", c.header, eb.markup.Look { size: 12.0, lh: 12.0 * 1.618034 })
+    a.md(mut u, "header-full-${c.id}", c.header, eb.markup.Look { group: k, size: 12.0, lh: 12.0 * 1.618034 })
     u.end()
     u.end()
 }

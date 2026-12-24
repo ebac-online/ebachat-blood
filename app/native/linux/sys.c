@@ -217,13 +217,8 @@ int64_t eb_os_name(uint8_t *out, size_t n) {
 // Pages of the web: Linux has no web view that every system has, so the app shows its own word for it (a card that opens
 // the file in the system's player, the page's code) or opens the browser.
 void eb_web_open(int64_t id, uint64_t host, const uint8_t *page, size_t pn, const uint8_t *url, size_t un, const uint8_t *headers, size_t hn, const uint8_t *mime, size_t mn,
-                 const uint8_t *dir, size_t dn, uint32_t bg) {
-    (void)host; (void)page; (void)pn; (void)url; (void)un; (void)headers; (void)hn; (void)mime; (void)mn; (void)dir; (void)dn; (void)bg;
-    eb_push(EB_WEB, id, 1, 0, 0, NULL, 0);
-}
-void eb_web_window(int64_t id, uint64_t host, const uint8_t *url, size_t un, const uint8_t *base, size_t bn, const uint8_t *title, size_t tn, const uint8_t *cookies, size_t cn,
-                   const uint8_t *script, size_t sn, const uint8_t *dir, size_t dn) {
-    (void)host; (void)url; (void)un; (void)base; (void)bn; (void)title; (void)tn; (void)cookies; (void)cn; (void)script; (void)sn; (void)dir; (void)dn;
+                 const uint8_t *cookies, size_t cn, const uint8_t *dir, size_t dn, uint32_t bg) {
+    (void)host; (void)page; (void)pn; (void)url; (void)un; (void)headers; (void)hn; (void)mime; (void)mn; (void)cookies; (void)cn; (void)dir; (void)dn; (void)bg;
     eb_push(EB_WEB, id, 1, 0, 0, NULL, 0);
 }
 void eb_web_place(int64_t id, int32_t x, int32_t y, int32_t w, int32_t h) { (void)id; (void)x; (void)y; (void)w; (void)h; }

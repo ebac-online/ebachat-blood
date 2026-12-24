@@ -329,6 +329,10 @@ static bool home_internal(void) {
     return in;
 }
 
+// How long the server's name may take, and its taking the connection: a read is tried three times, so a network that swallows
+// everything must not hold each try for long.
+enum { NAME_MS = 5000, CONNECT_MS = 10000 };
+
 // One request, redirects followed by hand: the token goes only to the server it is for.
 static void http_run(Req *r, Resp *out) {
     InitOnceExecuteOnce(&g_http_once, http_init, NULL, NULL);
@@ -347,7 +351,7 @@ static void http_run(Req *r, Resp *out) {
         DWORD off = WINHTTP_DISABLE_REDIRECTS | WINHTTP_DISABLE_COOKIES;
         WinHttpSetOption(h, WINHTTP_OPTION_DISABLE_FEATURE, &off, sizeof off);
         if (r->plain) { off = 0; WinHttpSetOption(h, WINHTTP_OPTION_DECOMPRESSION, &off, sizeof off); }
-        WinHttpSetTimeouts(h, 15000, 15000, r->timeout_ms, r->timeout_ms);
+        WinHttpSetTimeouts(h, NAME_MS, CONNECT_MS, r->timeout_ms, r->timeout_ms);
         if (!req_attach(r, h)) { WinHttpCloseHandle(h); WinHttpCloseHandle(con); out->err = ERROR_WINHTTP_OPERATION_CANCELLED; break; }
         if (with_headers && r->headers && r->headers[0])
             WinHttpAddRequestHeaders(h, r->headers, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE);
@@ -535,7 +539,7 @@ static unsigned __stdcall ws_thread(void *p) {
     WinHttpSetOption(req, WINHTTP_OPTION_UPGRADE_TO_WEB_SOCKET, NULL, 0);
     DWORD off = WINHTTP_DISABLE_REDIRECTS; // the token goes out right after the handshake: only to our server
     WinHttpSetOption(req, WINHTTP_OPTION_DISABLE_FEATURE, &off, sizeof off);
-    WinHttpSetTimeouts(req, 15000, 15000, 15000, 15000);
+    WinHttpSetTimeouts(req, NAME_MS, CONNECT_MS, CONNECT_MS, CONNECT_MS);
     if (w->headers && w->headers[0]) WinHttpAddRequestHeaders(req, w->headers, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE);
     if (!WinHttpSendRequest(req, NULL, 0, NULL, 0, 0, 0) || !WinHttpReceiveResponse(req, NULL)) { err = GetLastError(); goto done; }
     HINTERNET ws = WinHttpWebSocketCompleteUpgrade(req, 0);

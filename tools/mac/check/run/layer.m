@@ -3,7 +3,6 @@
 // user's words alone.
 #import "eb.h"
 #import <UserNotifications/UserNotifications.h>
-#import <WebKit/WebKit.h>
 #define main net_main
 #include "../../../linux-check/net.c"
 #undef main
@@ -11,7 +10,6 @@
 bool eb_svg_draw(const uint8_t *, size_t, uint32_t, uint32_t, uint8_t *); bool eb_svg_size(const uint8_t *, size_t, float *, float *);
 void eb_pdf_open(int64_t, const uint8_t *, size_t); void eb_pdf_page(int64_t, uint32_t, uint32_t, uint32_t); void eb_pdf_close(int64_t);
 int32_t eb_spell_ok(const uint8_t *, size_t); int64_t eb_spell_suggest(const uint8_t *, size_t, uint8_t *, size_t);
-void eb_web_window(int64_t, uint64_t, const uint8_t *, size_t, const uint8_t *, size_t, const uint8_t *, size_t, const uint8_t *, size_t, const uint8_t *, size_t, const uint8_t *, size_t); void eb_web_close(int64_t);
 int32_t eb_dark_system(void); int32_t eb_animations(void); int64_t eb_idle_ms(void); int32_t eb_shell_identity(int32_t);
 static const char *g_to;
 static void png(const char *name, const uint8_t *p, uint32_t w, uint32_t h) { char path[1024]; snprintf(path, sizeof path, "%s/%s.png", g_to, name); eb_png_write(S(path), p, (size_t)w * h * 4, w, h); }
@@ -52,17 +50,6 @@ static void spelling(void) {
     for (int i = 0; i < 7; i++) { double t0 = CACurrentMediaTime(); int y = eb_spell_ok(S(words[i])); int64_t n = eb_spell_suggest(S(words[i]), t, sizeof t); for (int64_t k = 0; k < n; k++) if (t[k] == '\n') t[k] = ' '; printf("     %s: %d, %.*s(%.1f ms)\n", words[i], y, (int)n, t, (CACurrentMediaTime() - t0) * 1000); }
     ok(eb_spell_ok(S("hello")) == 1 && eb_spell_ok(S("heloqx")) == 0, "spelling");
 }
-static void console(void) {
-    static const char cookies[] = "127.0.0.1\n/\n0\nMMAUTHTOKEN=s3cret\nMMUSERID=me";
-    eb_web_window(90, 0, S(B "/cookie"), S(B), S("Console"), S(cookies), S("window.addEventListener('DOMContentLoaded', () => { document.getElementById('j').textContent = 'scripts see: ' + document.cookie; window.chrome.webview.postMessage('ready'); })"), S(""));
-    bool y = false; while (!y && want(EB_WEB, 90, 9000)) y = v[2] == 2 && !strcmp((char *)d, "ready");
-    ok(y, "a page of the server in its own window"); if (!y) { eb_web_close(90); return; }
-    __block int left = 2; WKWebView *view = nil; for (NSWindow *w in NSApp.windows) if ([w.contentView isKindOfClass:[WKWebView class]]) view = (WKWebView *)w.contentView;
-    [view evaluateJavaScript:@"document.body.innerText" completionHandler:^(NSString *s, NSError *e) { (void)e; ok([s containsString:@"MMAUTHTOKEN=s3cret"] && [s containsString:@"scripts see: MMUSERID=me"], "signed in, and no script sees the token"); printf("     %s\n", [s stringByReplacingOccurrencesOfString:@"\n" withString:@" | "].UTF8String); left--; }];
-    [view takeSnapshotWithConfiguration:nil completionHandler:^(NSImage *i, NSError *e) { (void)e; NSBitmapImageRep *b = i ? [NSBitmapImageRep imageRepWithData:i.TIFFRepresentation] : nil; ok([[b representationUsingType:NSBitmapImageFileTypePNG properties:@{}] writeToFile:[@(g_to) stringByAppendingString:@"/console.png"] atomically:YES], "its picture"); left--; }];
-    for (int i = 0; i < 100 && left; i++) turn(0.05);
-    eb_web_close(90);
-}
 static void the_rest(void) {
     __block bool told = false; Buf mp3 = { 0 };
     ok(asset_get("sounds/bing.mp3", &mp3) && [[NSSound alloc] initWithData:[NSData dataWithBytes:mp3.p length:mp3.len]].duration > 0.3, "a notification's sound opens"); free(mp3.p);
@@ -75,7 +62,7 @@ int main(int n, char **a) {
     setvbuf(stdout, NULL, _IOLBF, 0); g_to = getenv("EB_SHOTS"); if (n < 2 || !g_to) return 2;
     @autoreleasepool {
         [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory]; (void)eb_shell_identity(0);
-        net_main(); icons(a[1]); emoji(); pdf(); spelling(); the_rest(); console();
+        net_main(); icons(a[1]); emoji(); pdf(); spelling(); the_rest();
     }
     printf("all: %d bad\n", bad); fflush(stdout); _exit(bad != 0);
 }

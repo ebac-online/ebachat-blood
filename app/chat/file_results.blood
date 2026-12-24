@@ -31,7 +31,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
     match m {
         .None => {}
         .Found(list, page) => {
-            if !r.ok { a.waited_failed(mut u, r); return }
+            if !r.ok { a.fail(mut u, r); return }
             if a.s.file_results.list != list { return }
             let .Some(n) = r.root() else { return }
             let order = eb.js.strs(n, "order")

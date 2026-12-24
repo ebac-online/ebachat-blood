@@ -1,23 +1,23 @@
-// The system's web view (WebKit) over the window: the preview's player and HTML pages; and in a window of its own: the
-// server's System Console and Integrations. The same protocol as ../web.cpp. Everything here runs on the main thread; only
+// The system's web view (WebKit) over the window: the preview's player and HTML pages, the server's System Console and
+// Integrations in place of the chat. The same protocol as ../web.cpp. Everything here runs on the main thread; only
 // the player's file is read on the pool.
 #import "eb.h"
 #import <WebKit/WebKit.h>
 #include "rules.h"
 
-enum { SAID_FAILED = 1, SAID_MESSAGE, SAID_LINK, SAID_DOWNLOAD, SAID_CLOSED };
+enum { SAID_FAILED = 1, SAID_MESSAGE, SAID_LINK, SAID_DOWNLOAD };
 #define HOME "ebac://localhost/"
 #define CHUNK (2ull << 20) // the most one answer carries; the page asks again from where it ended. Mostly it asks for far less,
                            // over and over while it plays: that is why the file is read ahead
 
-@interface EbWeb : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKURLSchemeHandler, WKDownloadDelegate, NSWindowDelegate> {
+@interface EbWeb : NSObject <WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKURLSchemeHandler, WKDownloadDelegate> {
 @public
     int64_t ident; bool player, console, opened;
     NSString *page;             // the player's own page, or the HTML shown as it is; the console's server
     NSString *url, *headers;    // the player's file and how to ask for it; the page never sees either
     Ahead *film;                // the player's file, read ahead
     NSString *mime, *at;        // at: the address of the HTML page, once it is known; the server's as the browser writes it
-    WKWebView *view; NSWindow *window; // window: the console's own
+    WKWebView *view;
     NSMutableSet<id<WKURLSchemeTask>> *asks; // WebKit stops hearing about the others
     NSMutableDictionary<NSValue *, NSString *> *files;
 }
@@ -117,19 +117,19 @@ static void part_job(void *a) {
 
 - (void)ask:(NSString *)text cancel:(bool)cancel then:(void (^)(BOOL))done {
     NSAlert *a = [NSAlert new];
-    if (!console || !eb_speaks()) { done(NO); return; }
-    a.messageText = window.title; a.informativeText = text ?: @"";
+    if (!console || !eb_speaks() || !view.window) { done(NO); return; }
+    a.messageText = view.title.length ? view.title : view.window.title; a.informativeText = text ?: @"";
     [a addButtonWithTitle:[[NSBundle bundleForClass:[NSApplication class]] localizedStringForKey:@"OK" value:@"OK" table:@"Common"]];
     if (cancel) [a addButtonWithTitle:[[NSBundle bundleForClass:[NSApplication class]] localizedStringForKey:@"Cancel" value:@"Cancel" table:@"Common"]];
-    [a beginSheetModalForWindow:window completionHandler:^(NSModalResponse r) { done(r == NSAlertFirstButtonReturn); }];
+    [a beginSheetModalForWindow:view.window completionHandler:^(NSModalResponse r) { done(r == NSAlertFirstButtonReturn); }];
 }
 - (void)webView:(WKWebView *)v runJavaScriptAlertPanelWithMessage:(NSString *)m initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(void))done { [self ask:m cancel:false then:^(BOOL ok) { (void)ok; done(); }]; }
 - (void)webView:(WKWebView *)v runJavaScriptConfirmPanelWithMessage:(NSString *)m initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(BOOL))done { [self ask:m cancel:true then:done]; }
 - (void)webView:(WKWebView *)v runOpenPanelWithParameters:(WKOpenPanelParameters *)p initiatedByFrame:(WKFrameInfo *)f completionHandler:(void (^)(NSArray<NSURL *> *))done {
-    if (!console || !eb_speaks()) { done(nil); return; }
+    if (!console || !eb_speaks() || !view.window) { done(nil); return; }
     NSOpenPanel *o = [NSOpenPanel openPanel];
     o.allowsMultipleSelection = p.allowsMultipleSelection; o.canChooseDirectories = p.allowsDirectories;
-    [o beginSheetModalForWindow:window completionHandler:^(NSModalResponse r) { done(r == NSModalResponseOK ? o.URLs : nil); }];
+    [o beginSheetModalForWindow:view.window completionHandler:^(NSModalResponse r) { done(r == NSModalResponseOK ? o.URLs : nil); }];
 }
 - (void)webView:(WKWebView *)v navigationAction:(WKNavigationAction *)a didBecomeDownload:(WKDownload *)d { d.delegate = self; }
 - (void)webView:(WKWebView *)v navigationResponse:(WKNavigationResponse *)r didBecomeDownload:(WKDownload *)d { d.delegate = self; }
@@ -151,7 +151,6 @@ static void part_job(void *a) {
     if (eb_speaks()) [NSWorkspace.sharedWorkspace activateFileViewerSelectingURLs:@[ [NSURL fileURLWithPath:to] ]]; // nothing else says it is there
 }
 - (void)download:(WKDownload *)d didFailWithError:(NSError *)e resumeData:(NSData *)r { [files removeObjectForKey:[NSValue valueWithNonretainedObject:d]]; [self ask:e.localizedDescription cancel:false then:^(BOOL ok) { (void)ok; }]; }
-- (BOOL)windowShouldClose:(NSWindow *)w { say(ident, SAID_CLOSED, nil); return NO; } // the app closes it
 @end
 
 // ---- The view ----
@@ -172,20 +171,23 @@ static void make_view(EbWeb *w, NSRect at, NSString *script) {
 static NSView *metal_view(NSWindow *w) { for (NSView *v in w.contentView.subviews) if ([v isKindOfClass:NSClassFromString(@"UiMetalView")]) return v; return nil; }
 
 // Opens a web view over the window, a pixel in its corner until it is placed. With a url: the player's page, which plays that
-// file as ebac://localhost/media. Without: page is HTML to show, and headers a script to run in it.
+// file as ebac://localhost/media. Without: page is HTML to show, and headers a script to run in it. With cookies, as `sign_in`
+// reads them: the url is a page of the server at `page`, and headers a script for every page there.
+static void sign_in(EbWeb *w, NSString *cookies);
 void eb_web_open(int64_t id, uint64_t host, const uint8_t *page, size_t pn, const uint8_t *url, size_t un, const uint8_t *headers, size_t hn, const uint8_t *mime, size_t mn,
-    const uint8_t *dir, size_t dn, uint32_t bg) {
+    const uint8_t *cookies, size_t cn, const uint8_t *dir, size_t dn, uint32_t bg) {
     NSWindow *win = win_of(host); EbWeb *w = [EbWeb new];
     (void)dir; (void)dn; // WebKit keeps its things where the system says, and these leave nothing
     if (!win) { say(id, SAID_FAILED, nil); return; }
     if (!g_webs) g_webs = [NSMutableArray array];
-    w->ident = id; w->player = un != 0; w->page = posting(ns(page, pn)); w->url = ns(url, un); w->headers = ns(headers, hn); w->mime = ns(mime, mn);
+    w->ident = id; w->console = cn != 0; w->player = un && !cn; w->page = posting(ns(page, pn)); w->url = ns(url, un); w->headers = ns(headers, hn); w->mime = ns(mime, mn);
     if (w->player) w->film = ahead_open(id, w->url.UTF8String, w->headers.UTF8String);
     make_view(w, NSMakeRect(0, 0, 1, 1), w->player ? nil : w->headers);
     w->view.underPageBackgroundColor = [NSColor colorWithSRGBRed:(bg & 255) / 255.0 green:(bg >> 8 & 255) / 255.0 blue:(bg >> 16 & 255) / 255.0 alpha:1];
     [g_webs addObject:w];
     [win.contentView addSubview:w->view];
-    if (w->player) [w->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@HOME]]]; else [w->view loadHTMLString:w->page baseURL:nil];
+    if (w->console) { if (w->url.length < w->page.length) say(id, SAID_FAILED, nil); else sign_in(w, ns(cookies, cn)); }
+    else if (w->player) [w->view loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@HOME]]]; else [w->view loadHTMLString:w->page baseURL:nil];
     [win makeFirstResponder:w->view];
 }
 
@@ -212,50 +214,26 @@ static void sign_in(EbWeb *w, NSString *cookies) {
     }];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 10 * (int64_t)NSEC_PER_SEC), dispatch_get_main_queue(), ^{ EbWeb *it = find(id); if (it && !it->opened) say(id, SAID_FAILED, nil); });
 }
-static void show(NSWindow *w) {
-    if (!eb_speaks()) { w.alphaValue = 0; w.ignoresMouseEvents = YES; [w orderFrontRegardless]; return; } // a test run's is not seen
-    if ([w isMiniaturized]) [w deminiaturize:nil];
-    [w makeKeyAndOrderFront:nil]; [NSApp activateIgnoringOtherApps:YES];
+// Gives the keyboard back to the app's part of the window.
+static void unfocus(EbWeb *w) {
+    NSWindow *over = w->view.window; NSResponder *f = over.firstResponder;
+    if ([f isKindOfClass:[NSView class]] && [(NSView *)f isDescendantOf:w->view]) [over makeFirstResponder:metal_view(over)];
 }
-// A page of the server in a window of its own, 1280 by 860 in the middle of the app's screen. `base` is where the server is,
-// `cookies` as `sign_in` reads them, `script` runs in every page. With an id that is open: that window goes to the page.
-void eb_web_window(int64_t id, uint64_t host, const uint8_t *url, size_t un, const uint8_t *base, size_t bn, const uint8_t *title, size_t tn, const uint8_t *cookies, size_t cn,
-    const uint8_t *script, size_t sn, const uint8_t *dir, size_t dn) {
-    EbWeb *w = find(id); (void)dir; (void)dn;
-    if (w) {
-        w->url = ns(url, un); w->window.title = ns(title, tn);
-        if (w->opened) go(w);
-        show(w->window);
-        return;
-    }
-    if (!g_webs) g_webs = [NSMutableArray array];
-    w = [EbWeb new];
-    w->ident = id; w->console = true; w->url = ns(url, un); w->page = ns(base, bn);
-    [g_webs addObject:w];
-    if (w->url.length < w->page.length) { say(id, SAID_FAILED, nil); return; }
-    NSRect s = (win_of(host).screen ?: NSScreen.mainScreen).visibleFrame; NSWindowStyleMask mask = NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable;
-    NSSize f = [NSWindow frameRectForContentRect:NSMakeRect(0, 0, 1280, 860) styleMask:mask].size;
-    f = NSMakeSize(MIN(f.width, s.size.width), MIN(f.height, s.size.height));
-    w->window = [[NSWindow alloc] initWithContentRect:[NSWindow contentRectForFrameRect:NSMakeRect(round(NSMidX(s) - f.width / 2), round(NSMidY(s) - f.height / 2), f.width, f.height) styleMask:mask] styleMask:mask backing:NSBackingStoreBuffered defer:NO];
-    w->window.releasedWhenClosed = NO; w->window.title = ns(title, tn); w->window.delegate = w; w->window.minSize = NSMakeSize(400, 300);
-    make_view(w, NSMakeRect(0, 0, 100, 100), ns(script, sn));
-    w->window.contentView = w->view;
-    show(w->window);
-    [w->window makeFirstResponder:w->view];
-    sign_in(w, ns(cookies, cn));
-}
-
-// Puts it over a part of the window, in its pixels. While a video fills the screen the view is in a window of WebKit's.
+// Puts it over a part of the window, in its pixels; no width: out of sight. While a video fills the screen the view is in a window of WebKit's.
 void eb_web_place(int64_t id, int32_t x, int32_t y, int32_t w, int32_t h) {
     EbWeb *v = find(id); NSView *over = v->view.superview;
-    if (!v || v->console || !over || v->view.fullscreenState != WKFullscreenStateNotInFullscreen) return;
-    CGFloat k = over.window.backingScaleFactor, all = over.bounds.size.height; NSRect r = NSMakeRect(x / k, y / k, MAX(w, 1) / k, MAX(h, 1) / k);
+    if (!v || !over || v->view.fullscreenState != WKFullscreenStateNotInFullscreen) return;
+    if (v->view.hidden != (w <= 0)) { if (w <= 0) unfocus(v); v->view.hidden = w <= 0; }
+    if (w <= 0) return;
+    CGFloat k = over.window.backingScaleFactor, all = over.bounds.size.height; NSRect r = NSMakeRect(x / k, y / k, w / k, MAX(h, 1) / k);
     if (!over.flipped) r.origin.y = all - NSMaxY(r);
     if (!NSEqualRects(r, v->view.frame)) v->view.frame = r;
 }
 void eb_web_script(int64_t id, const uint8_t *js, size_t n) { [find(id)->view evaluateJavaScript:posting(ns(js, n)) completionHandler:nil]; }
 
-// Let go: out of sight at once, gone a moment later, as the original did.
+// Let go: the keyboard back to the window and out of sight at once, gone a moment later. AppKit watches the chain of who gets
+// the keys for the Touch Bar and looks at it again only on a later turn: a view, or a window, gone before that ends the app
+// (NSRangeException, _NSTouchBarFinderObservation).
 void eb_web_close(int64_t id) {
     EbWeb *w = find(id);
     if (!w) return;
@@ -265,18 +243,14 @@ void eb_web_close(int64_t id) {
     NSWindow *over = w->view.window; bool full = w->view.fullscreenState != WKFullscreenStateNotInFullscreen;
     [w->view pauseAllMediaPlaybackWithCompletionHandler:nil];
     if (full) [w->view closeAllMediaPresentationsWithCompletionHandler:nil];
-    if (w->console) { if (w->window.attachedSheet) [w->window endSheet:w->window.attachedSheet]; [w->window orderOut:nil]; }
-    else {
-        NSResponder *f = over.firstResponder;
-        if (!full && [f isKindOfClass:[NSView class]] && [(NSView *)f isDescendantOf:w->view]) [over makeFirstResponder:metal_view(over)];
-        w->view.hidden = YES;
-    }
+    if (w->console && over.attachedSheet) [over endSheet:over.attachedSheet];
+    if (!full) unfocus(w);
+    w->view.hidden = YES;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (full ? 1500 : 500) * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
         WKUserContentController *c = w->view.configuration.userContentController;
         [c removeScriptMessageHandlerForName:@"eb"]; [c removeAllUserScripts];
-        w->view.navigationDelegate = nil; w->view.UIDelegate = nil; w->window.delegate = nil;
+        w->view.navigationDelegate = nil; w->view.UIDelegate = nil;
         [w->view stopLoading]; [w->view removeFromSuperview];
-        [w->window close];
-        w->view = nil; w->window = nil;
+        w->view = nil;
     });
 }

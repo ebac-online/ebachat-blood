@@ -63,7 +63,7 @@ pub struct Look {
     kind: u8 = 0
     size: f32 = 14.0
     lh: f32 = 22.652475
-    /// Texts of one group can be selected together; 0: not selectable, 1: those of no list.
+    /// Texts of one group can be selected together, so each pane has its own; 0: not selectable, 1: those of a dialog.
     group: u64 = 1
     /// Whose text it is, for `Ui.selected_of`.
     owner: u64 = 0

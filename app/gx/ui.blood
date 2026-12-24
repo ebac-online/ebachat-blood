@@ -256,6 +256,8 @@ pub struct Ui {
     tip_x: f32 = 0.0
     tip_y: f32 = 0.0
     tip_on: bool = false
+    /// A menu or a dialog is over the window (`overlay.render_overlays`).
+    covered: bool = false
     /// The text selection.
     sel: Sel = Sel {}
     selecting: bool = false

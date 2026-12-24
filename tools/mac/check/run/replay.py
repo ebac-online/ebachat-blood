@@ -36,6 +36,7 @@ def spread(b, size):
 
 
 films, started = {}, time.time()
+CONSOLE = "<!doctype html><title>System Console</title><p>the server sees: %s<p id=j></p><a href='/test/channels/dev'>Back</a><script>j.textContent = 'scripts see: ' + document.cookie</script>"
 
 
 class One(http.server.BaseHTTPRequestHandler):
@@ -109,6 +110,8 @@ class One(http.server.BaseHTTPRequestHandler):
             return self.out(r.status, kind, data)
         if name == "PUT /api/v4/users/me/patch":  # a time zone other than the recorded one
             name = "GET /api/v4/users/me"
+        if self.path == "/admin_console":
+            return self.out(200, "text/html", (CONSOLE % self.headers.get("Cookie", "")).encode())
         hit = kept.get(name) or next((v for k, v in kept.items() if k.split("?")[0] == name.split("?")[0]), None)
         if hit:
             return self.out(hit[0], hit[1], open(os.path.join(folder, hit[2]), "rb").read())

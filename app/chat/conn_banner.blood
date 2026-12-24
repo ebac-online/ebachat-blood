@@ -26,12 +26,17 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
 pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
 pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
 
-/// The websocket closed ("closed": how often in a row in `status`, the wait in `ask`, ms) or said hello.
+/// Does a lost connection raise the bar? The second time in a row, or at once when the network swallows everything: a server
+/// that restarts closes the connection and is back at the first try, unseen.
+fn bar_due(fails: i64, silent: bool) -> bool { fails >= BAR_AFTER_FAILS || silent }
+test "a silent network raises the bar at once" { assert !bar_due(1, false) && bar_due(2, false) && bar_due(1, true) }
+
+/// The websocket closed ("closed": how often in a row in `status`, the wait in `ask`, ms; `lost`: it went silent) or said hello.
 pub fn eb.App.conn_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
     if r.what == "closed" {
         if r.status == 1 || r.status == BAR_AFTER_FAILS { a.note("websocket: ${r.message} (${r.status} in a row)") }
         a.conn_retry_at = a.now + r.ask.to_u64() * 1000000
-        if r.status >= BAR_AFTER_FAILS && !a.conn_error {
+        if bar_due(r.status, r.lost) && !a.conn_error {
             a.conn_error = true
             a.later(1000, .ConnBanner(.Tick))
         }

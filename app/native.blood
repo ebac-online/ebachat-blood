@@ -23,11 +23,12 @@ pub extern service Sys {
     fn pdf_page(id: i64, page: u32, w: u32, h: u32) = "eb_pdf_page"
     fn pdf_close(id: i64) = "eb_pdf_close"
     /// With a url: `page` plays that file as `/media`. Without: `page` is HTML to show, `headers` a script run in it.
-    fn web_open(id: i64, host: u64, page: [u8], url: [u8], headers: [u8], mime: [u8], data_dir: [u8], bg: u32) = "eb_web_open"
+    /// With cookies (the host, the folder, 1 for https, then name=value, a line each): `url` is a page of the server at `page`,
+    /// `headers` a script for every page there.
+    fn web_open(id: i64, host: u64, page: [u8], url: [u8], headers: [u8], mime: [u8], cookies: [u8], data_dir: [u8], bg: u32) = "eb_web_open"
+    /// Without a width it is out of sight.
     fn web_place(id: i64, x: i32, y: i32, w: i32, h: i32) = "eb_web_place"
     fn web_script(id: i64, js: [u8]) = "eb_web_script"
-    /// A page of the server in a window of its own; an open one (`id`) goes to it. `cookies`: the host, the folder, 1 for https, then name=value, a line each.
-    fn web_window(id: i64, host: u64, url: [u8], base: [u8], title: [u8], cookies: [u8], script: [u8], data_dir: [u8]) = "eb_web_window"
     fn web_close(id: i64) = "eb_web_close"
     fn pic_mem(id: i64, bytes: [u8], box_w: u32, box_h: u32, flags: i32) = "eb_pic_mem"
     /// An animation's file, played as picture `id` w×h big, none to let it go; then its frames in turn: 0 when one can't be read.

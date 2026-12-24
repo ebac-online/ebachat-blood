@@ -204,7 +204,7 @@ priv fn eb.App.info_header(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io
     }
     u.el(gx.hflex().group(HEADER).mb(12.0).items_start())
     u.el(gx.div().flex_1().min_w0())
-    a.md(mut u, "info-header-${c.id}", c.header, eb.markup.Look { lh: 20.0 })
+    a.md(mut u, "info-header-${c.id}", c.header, eb.markup.Look { group: eb.info_about.TEXTS, lh: 20.0 })
     u.end()
     u.el(gx.div().shrink0().size(24.0).mt(-2.0).flex().items_center().justify_center().rounded(4.0).pointer().text_color(t.fg(0.64)).invisible().by_group(HEADER).hover_show())
     u.on_click(.ChannelInfo(.Header(c.id.clone())))
@@ -216,7 +216,9 @@ priv fn eb.App.info_header(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io
     u.end()
 }
 priv fn eb.App.info_id(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { eb.Io } {
-    u.label(gx.div().mb(12.0).text_size(11.0).line_height(16.0).text_color(a.t.fg(0.75)), "${a.tr("ID:")} ${c.id}")
+    u.el(gx.div().mb(12.0).text_size(11.0).line_height(16.0).text_color(a.t.fg(0.75)))
+    eb.info_about.words(mut u, "id", "${a.tr("ID:")} ${c.id}")
+    u.end()
 }
 /// A line of the list; `count`: -2 for a line without one, -1 for one not known yet.
 priv fn eb.App.info_item(a: eb.App, mut u: gx.Ui, glyph: str, label: str, count: i64, move m: Msg) needs { eb.Io } {

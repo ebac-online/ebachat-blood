@@ -1,9 +1,8 @@
-// The system's web view (WebView2) inside the window: the preview's player and HTML pages; and in a window of its own: the
-// server's System Console and Integrations. Everything here runs on the UI
+// The system's web view (WebView2) inside the window: the preview's player and HTML pages, the server's System Console and
+// Integrations in place of the chat. Everything here runs on the UI
 // thread, which WebView2 calls back through the window's message loop; only the player's file is read on the pool.
 #include <windows.h>
 #include <shlwapi.h>
-#include <dwmapi.h>
 #include <stdio.h>
 #include "ebwin.h"
 #include "webview2.h"
@@ -12,7 +11,7 @@ extern "C" void *ui_win_hwnd_for_host(uint64_t host);
 
 namespace {
 
-enum { SAID_FAILED = 1, SAID_MESSAGE, SAID_LINK, SAID_DOWNLOAD, SAID_CLOSED };
+enum { SAID_FAILED = 1, SAID_MESSAGE, SAID_LINK, SAID_DOWNLOAD };
 
 // A callback object around a lambda, for any of WebView2's one-method handlers.
 template <class I, class F, class M = decltype(&I::Invoke)> struct On;
@@ -73,10 +72,11 @@ struct Web {
     wchar_t *url, *headers;     // the player's file and how to ask for it; the page never sees either
     wchar_t *mime;
     wchar_t *at;                // the address of the HTML page, once it is known; the server's as the browser writes it
-    wchar_t *cookies;           // a server's page in its own window (box): its session's cookies, `headers` a script, `page` the server
+    wchar_t *cookies;           // a server's page: its session's cookies, `headers` a script, `page` the server
     wchar_t *data;
     COLORREF bg;
     RECT where;
+    POINT at_screen;            // where the box was when the browser last heard of it
     ICoreWebView2Environment10 *env;
     ICoreWebView2Controller *ctl;
     ICoreWebView2 *view;
@@ -217,11 +217,13 @@ void destroy(Web *w) {
 void CALLBACK gone(HWND h, UINT, UINT_PTR p, DWORD) { KillTimer(h, p); destroy((Web *)p); }
 
 void place(Web *w) {
-    if (w->cookies) { RECT c; GetClientRect(w->box, &c); if (w->ctl) w->ctl->SetBounds(c); return; }
     RECT r = w->where, in = { 0, 0, r.right - r.left, r.bottom - r.top };
     if (w->ctl) w->ctl->SetBounds(in);
     SetWindowPos(w->box, NULL, r.left, r.top, in.right, in.bottom, SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOZORDER);
 }
+
+// The keyboard goes back to the app's window.
+void unfocus(Web *w) { HWND f = GetFocus(); if (w->parent && (f == w->box || IsChild(w->box, f))) SetFocus(w->parent); }
 
 // Past its first navigation (ours) an HTML page may only move within itself.
 bool stays(const wchar_t *to, const wchar_t *page) {
@@ -326,37 +328,20 @@ void made(Web *w, ICoreWebView2Controller *ctl) {
 
 void start(Web *w);
 
-LRESULT CALLBACK window_proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-    Web *w = find((int64_t)GetWindowLongPtrW(h, GWLP_USERDATA));
-    switch (m) {
-        case WM_SIZE: if (w) { place(w); if (w->ctl) w->ctl->SetIsVisible(wp != SIZE_MINIMIZED); } return 0;
-        case WM_MOVE: if (w && w->ctl) w->ctl->NotifyParentWindowPositionChanged(); return 0;
-        case WM_SETFOCUS: if (w && w->ctl) w->ctl->MoveFocus(0); return 0;
-        case WM_DPICHANGED: { RECT *r = (RECT *)lp; SetWindowPos(h, NULL, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE); return 0; }
-        case WM_CLOSE: if (w) { say(w->id, SAID_CLOSED, NULL); return 0; } break;
-    }
-    return DefWindowProcW(h, m, wp, lp);
-}
-// To the front; a test copy takes nobody's keyboard.
-void show(HWND h) {
-    if (!eb_is_main_copy()) { ShowWindow(h, SW_SHOWNOACTIVATE); return; }
-    ShowWindow(h, IsIconic(h) ? SW_RESTORE : SW_SHOW);
-    SetForegroundWindow(h);
-}
 void classes(HINSTANCE me) {
     if (g_post) return;
     WNDCLASSW c = { 0, post_proc, 0, 0, me, NULL, NULL, NULL, NULL, L"ebac-web-post" }, b = { CS_HREDRAW | CS_VREDRAW, box_proc, 0, 0, me, NULL, NULL, NULL, NULL, L"ebac-web" };
-    WNDCLASSW d = { 0, window_proc, 0, 0, me, LoadIconW(me, MAKEINTRESOURCEW(1)), LoadCursorW(NULL, IDC_ARROW), (HBRUSH)GetStockObject(WHITE_BRUSH), NULL, L"ebac-web-window" };
-    RegisterClassW(&c); RegisterClassW(&b); RegisterClassW(&d);
+    RegisterClassW(&c); RegisterClassW(&b);
     g_post = CreateWindowExW(0, L"ebac-web-post", L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, me, NULL);
 }
 
 } // namespace
 
 // Opens a web view over the window, a pixel in its corner until it is placed. With a url: the player's page, which plays that file
-// as http://ebac.localhost/media. Without: page is HTML to show, and headers a script to run in it.
+// as http://ebac.localhost/media. Without: page is HTML to show, and headers a script to run in it. With cookies, as `sign_in`
+// reads them: the url is a page of the server at `page`, and headers a script for every page there.
 extern "C" void eb_web_open(int64_t id, uint64_t host, const uint8_t *page, size_t pn, const uint8_t *url, size_t un, const uint8_t *headers, size_t hn, const uint8_t *mime, size_t mn,
-    const uint8_t *data, size_t dn, uint32_t bg) {
+    const uint8_t *cookies, size_t cn, const uint8_t *data, size_t dn, uint32_t bg) {
     Web *w = (Web *)calloc(1, sizeof(Web));
     if (!w) return;
     HINSTANCE me = GetModuleHandleW(NULL);
@@ -364,51 +349,13 @@ extern "C" void eb_web_open(int64_t id, uint64_t host, const uint8_t *page, size
     w->id = id; w->parent = (HWND)ui_win_hwnd_for_host(host); w->bg = bg;
     w->page = eb_wide(page, pn); w->page_len = w->page ? wcslen(w->page) : 0;
     if (un) w->url = eb_wide(url, un);
+    if (cn) w->cookies = eb_wide(cookies, cn);
     w->headers = eb_wide(headers, hn); w->mime = eb_wide(mime, mn); w->data = eb_wide(data, dn);
     w->where = { 0, 0, 1, 1 };
     w->box = CreateWindowExW(0, L"ebac-web", L"", WS_CHILD | WS_CLIPCHILDREN | WS_VISIBLE, 0, 0, 1, 1, w->parent, NULL, me, NULL);
     w->next = g_webs; g_webs = w;
-    if (!w->box || !w->page || !w->headers || !w->mime || (un && !w->url)) { say(id, SAID_FAILED, NULL); return; }
+    if (!w->box || !w->page || !w->headers || !w->mime || (un && !w->url) || (cn && (!w->cookies || !w->url || wcslen(w->url) < wcslen(w->page)))) { say(id, SAID_FAILED, NULL); return; }
     SetWindowPos(w->box, HWND_TOP, 0, 0, 0, 0, SWP_ASYNCWINDOWPOS | SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
-    start(w);
-}
-
-// A page of the server in a window of its own, 1280 by 860 in the middle of the app's screen. `base` is where the server is,
-// `cookies` as `sign_in` reads them, `script` runs in every page. With an id that is open: that window goes to the page.
-extern "C" void eb_web_window(int64_t id, uint64_t host, const uint8_t *url, size_t un, const uint8_t *base, size_t bn, const uint8_t *title, size_t tn, const uint8_t *cookies, size_t cn,
-    const uint8_t *script, size_t sn, const uint8_t *data, size_t dn) {
-    wchar_t *name = eb_wide(title, tn);
-    if (Web *w = find(id)) {
-        wchar_t *to = eb_wide(url, un);
-        if (to && w->view && w->at) w->view->Navigate(to);
-        else if (to) { free(w->url); w->url = to; to = NULL; } // still opening: it starts there
-        SetWindowTextW(w->box, name ? name : L"");
-        show(w->box);
-        free(to); free(name);
-        return;
-    }
-    Web *w = (Web *)calloc(1, sizeof(Web));
-    if (!w) { free(name); return; }
-    HINSTANCE me = GetModuleHandleW(NULL);
-    classes(me);
-    w->id = id; w->bg = RGB(255, 255, 255);
-    w->url = eb_wide(url, un); w->page = eb_wide(base, bn); w->cookies = eb_wide(cookies, cn); w->headers = eb_wide(script, sn); w->data = eb_wide(data, dn);
-    MONITORINFO mi = { sizeof mi };
-    HMONITOR on = MonitorFromWindow((HWND)ui_win_hwnd_for_host(host), MONITOR_DEFAULTTOPRIMARY);
-    GetMonitorInfoW(on, &mi);
-    UINT dpi = GetDpiForWindow((HWND)ui_win_hwnd_for_host(host));
-    if (!dpi) dpi = 96;
-    RECT r = { 0, 0, MulDiv(1280, dpi, 96), MulDiv(860, dpi, 96) }, a = mi.rcWork;
-    AdjustWindowRectExForDpi(&r, WS_OVERLAPPEDWINDOW, FALSE, 0, dpi);
-    LONG ww = min(r.right - r.left, a.right - a.left), wh = min(r.bottom - r.top, a.bottom - a.top);
-    w->box = CreateWindowExW(0, L"ebac-web-window", name ? name : L"", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN, (a.left + a.right - ww) / 2, (a.top + a.bottom - wh) / 2, ww, wh, NULL, NULL, me, NULL);
-    free(name);
-    w->next = g_webs; g_webs = w;
-    if (!w->box || !w->url || !w->page || !w->cookies || !w->headers || wcslen(w->url) < wcslen(w->page)) { say(id, SAID_FAILED, NULL); return; }
-    SetWindowLongPtrW(w->box, GWLP_USERDATA, (LONG_PTR)id);
-    BOOL dark = eb_dark_system();
-    DwmSetWindowAttribute(w->box, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, &dark, sizeof dark);
-    show(w->box);
     start(w);
 }
 
@@ -436,11 +383,22 @@ void start(Web *w) {
 }
 } // namespace
 
-// Puts it over a part of the window, in its pixels.
+// Puts it over a part of the window, in its pixels; no width: out of sight.
 extern "C" void eb_web_place(int64_t id, int32_t x, int32_t y, int32_t w, int32_t h) {
     Web *v = find(id);
-    RECT r = { x, y, x + (w > 1 ? w : 1), y + (h > 1 ? h : 1) };
-    if (!v || !memcmp(&r, &v->where, sizeof r)) return;
+    if (!v || !v->box) return;
+    bool shown = GetWindowLongW(v->box, GWL_STYLE) & WS_VISIBLE;
+    if (shown != (w > 0)) {
+        if (shown) unfocus(v);
+        ShowWindow(v->box, shown ? SW_HIDE : SW_SHOWNA);
+    }
+    if (w <= 0) return;
+    // Its lists and menus are windows of their own and stand where it was last said to be.
+    POINT p = { 0, 0 };
+    ClientToScreen(v->box, &p);
+    if (v->ctl && (p.x != v->at_screen.x || p.y != v->at_screen.y)) { v->at_screen = p; v->ctl->NotifyParentWindowPositionChanged(); }
+    RECT r = { x, y, x + w, y + (h > 1 ? h : 1) };
+    if (!memcmp(&r, &v->where, sizeof r)) return;
     v->where = r;
     place(v);
 }
@@ -455,8 +413,7 @@ extern "C" void eb_web_close(int64_t id) {
     for (Web **p = &g_webs; *p; p = &(*p)->next) if ((*p)->id == id) {
         Web *w = *p; *p = w->next;
         eb_cancel(id);
-        HWND f = GetFocus();
-        if (w->parent && w->box && (f == w->box || IsChild(w->box, f))) SetFocus(w->parent);
+        if (w->box) unfocus(w);
         if (w->ctl) w->ctl->SetIsVisible(FALSE);
         if (w->box) ShowWindow(w->box, SW_HIDE);
         if (!w->ctl || !SetTimer(g_post, (UINT_PTR)w, 500, gone)) destroy(w);

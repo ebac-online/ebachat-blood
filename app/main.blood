@@ -73,6 +73,11 @@ fn App.focus_changed(mut a: App, mut u: gx.Ui, on: bool) needs { Io } {
     if !on { let _ = a.autoscroll_stop(mut u); a.drag_end(mut u) }
     if !on || !a.signed_in { return }
     a.window_seen(mut u)
+    a.back_in_sight(mut u)
+}
+/// The chat is before somebody's eyes again: what is open is read.
+pub fn App.back_in_sight(mut a: App, mut u: gx.Ui) needs { Io } {
+    if !a.active || a.console_on() { return }
     if a.view == .Channel && !a.channel_id.is_empty() { a.mark_viewed(mut u) }
     a.read_open_thread(mut u)
 }
@@ -144,6 +149,7 @@ fn draw(mut u: gx.Ui, mut a: App) needs { Io } {
         if !u.finish() { break }
     }
     a.place_web(u)
+    a.place_console(u)
     a.fit_film(u)
     u.paint(if a.signed_in { a.t.sidebar_bg } else { gx.WHITE })
     // A window without the system's frame has no shadow either: a line keeps it apart from what is behind it.
@@ -192,7 +198,8 @@ fn turn(mut u: gx.Ui, mut a: App, mut drawn: u64, mut touched: u64, ev: [ui.engi
         update(mut u, mut a, Reply {}, m.clone())
         drain(mut u, mut a)
     }
-    if a.ws_tick(u.now) { u.dirty = true }
+    let r = Reply {}
+    if a.ws_tick(mut r, u.now) { update(mut u, mut a, r, .Ws(.Event)) }
     if a.save_session_at != 0 && a.save_session_at <= u.now { a.save_session_at = 0; a.save_session() }
     if u.wake != 0 && u.now >= u.wake { u.dirty = true }
     if (u.dirty || u.ticking) && draw_due(a, u, drawn, touched) <= u.now {

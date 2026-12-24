@@ -239,7 +239,7 @@ static struct curl_slist *lines(const char *headers, struct curl_slist *l) {
     return l;
 }
 static void common(CURL *h, const char *url) {
-    set(h, CURLOPT_URL, url); set(h, CURLOPT_NOSIGNAL, 1L); set(h, CURLOPT_USERAGENT, "EBAChat"); set(h, CURLOPT_CONNECTTIMEOUT_MS, 15000L);
+    set(h, CURLOPT_URL, url); set(h, CURLOPT_NOSIGNAL, 1L); set(h, CURLOPT_USERAGENT, "EBAChat"); set(h, CURLOPT_CONNECTTIMEOUT_MS, 10000L); // the name, too: a read is tried three times
     set(h, CURLOPT_SSLVERSION, (long)CURL_SSLVERSION_TLSv1_2); set(h, CURLOPT_TCP_KEEPALIVE, 1L);
     char proxy[512]; if (proxy_of(url, proxy, sizeof proxy)) set(h, CURLOPT_PROXY, proxy);
 }
@@ -505,7 +505,7 @@ static void *ws_thread(void *a) {
         if (gone) { err = CURLE_RECV_ERROR; break; }
         int64_t now = mono_ms();
         if (up && now - pinged > 30000) { pinged = now; ws_say(w, 9, NULL, 0); continue; }
-        if (now - heard > (up ? 75000 : 15000)) { err = CURLE_OPERATION_TIMEDOUT; break; } // no word, not even to our pings
+        if (now - heard > (up ? 75000 : 10000)) { err = CURLE_OPERATION_TIMEDOUT; break; } // no word, not even to our pings
         pthread_mutex_lock(&w->mu); more = w->out.len > 0; pthread_mutex_unlock(&w->mu);
         struct pollfd p[2] = { { fd, (short)(POLLIN | (more ? POLLOUT : 0)), 0 }, { w->wake[0], POLLIN, 0 } };
         poll(p, 2, up ? 5000 : 1000);

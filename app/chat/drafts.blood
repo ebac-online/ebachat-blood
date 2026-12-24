@@ -163,7 +163,7 @@ priv fn eb.App.draft_card(a: eb.App, mut u: gx.Ui, k: str) needs { eb.Io } {
     if root.is_empty() { a.priority_tag(mut u, d.priority) }
     u.end()
     u.el(gx.div().w_full().text_size(14.0).text_color(t.center_text))
-    a.md(mut u, "draft:$k", d.message, eb.markup.Look {})
+    a.md(mut u, "draft:$k", d.message, eb.markup.Look { group: gx.id("drafts") })
     u.end()
     let files = a.key_files(k)
     if !files.is_empty() {

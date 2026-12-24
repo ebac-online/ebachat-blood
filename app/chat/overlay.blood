@@ -920,6 +920,7 @@ priv fn eb.App.render_toast(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 }
 
 pub fn eb.App.render_overlays(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let below = u.nodes.len()
     if a.autoscroll_on { a.render_autoscroll(mut u) }
     a.render_emoji_page(mut u)
     a.render_error_page(mut u)
@@ -927,14 +928,16 @@ pub fn eb.App.render_overlays(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.render_create_team(mut u)
     a.render_prepare(mut u)
     a.render_mfa_setup(mut u)
-    // Not over a team page: Mattermost shows them in the channels only.
-    if !a.team_page() {
+    // Not over a team page or the System Console: Mattermost shows them in the channels only.
+    if !a.team_page() && !a.console_on() {
         a.render_checklist(mut u)
         a.render_tour(mut u)
     }
     a.render_mark_all_read_toast(mut u)
     a.render_modal(mut u)
+    let toast = u.nodes.len()
     a.render_toast(mut u)
+    toast = u.nodes.len() - toast
     a.render_switcher(mut u)
     a.render_search(mut u)
     a.render_lightbox(mut u)
@@ -950,6 +953,7 @@ pub fn eb.App.render_overlays(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.render_profile(mut u)
     a.render_header_popover(mut u)
     a.render_emoji(mut u)
+    u.covered = u.nodes.len() - below > toast
     a.render_link_status(mut u)
 }
 

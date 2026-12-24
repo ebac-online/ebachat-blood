@@ -126,8 +126,8 @@ pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { e
 
 // ---- What is on screen --------------------------------------------------------------------------
 
-/// The channel's messages are on screen: Threads and Drafts keep the open channel behind them.
-pub fn eb.App.shows_channel(a: eb.App, ch: str) -> bool { a.view == .Channel && !a.rhs_window && !ch.is_empty() && a.channel_id == ch }
+/// The channel's messages are on screen: Threads, Drafts and the System Console keep the open channel behind them.
+pub fn eb.App.shows_channel(a: eb.App, ch: str) -> bool { a.view == .Channel && !a.console_on() && !a.rhs_window && !ch.is_empty() && a.channel_id == ch }
 /// A post of this channel changes nothing on screen but the channel list.
 pub fn eb.App.post_off_screen(a: eb.App, ch: str) -> bool {
     a.view == .Channel && !a.rhs_window && !a.shows_channel(ch) && match a.rhs { .None | .Info | .Members => true, _ => false }
@@ -136,6 +136,7 @@ pub fn eb.App.post_off_screen(a: eb.App, ch: str) -> bool {
 pub fn eb.App.set_view(mut a: eb.App, mut u: gx.Ui, view_: eb.View) needs { eb.Io } {
     if (view_ == .Threads || a.view == .Threads) && a.rhs is .Thread(_) { a.rhs = .None; a.rhs_expanded = false }
     a.view = view_
+    a.close_console()
     u.dirty = true
 }
 /// The thread stands beside the Threads list, not on the right.
@@ -406,7 +407,7 @@ fn step_index(at: Option<u64>, open: bool, len: u64, down: bool) -> Option<u64> 
 pub fn eb.App.step_thread(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
     if code != gx.KEY_DOWN && code != gx.KEY_UP { return false }
     let over = a.menu.is_some() || a.modal != .None || a.emoji_on || a.switcher_on || a.profile.is_some() || a.search_on || a.lightbox_on
-    if a.view != .Threads || m.cmd || m.ctrl || m.opt || m.shift || over || u.focus != 0 { return false }
+    if a.view != .Threads || a.console_on() || m.cmd || m.ctrl || m.opt || m.shift || over || u.focus != 0 { return false }
     let ids = a.shown_threads()
     let at: Option<u64> = .None
     let open = a.rhs is .Thread(_)
@@ -419,7 +420,7 @@ pub fn eb.App.step_thread(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) ->
 }
 /// Somebody types in the Threads view and no input has the keyboard: the open thread's reply box takes it.
 pub fn eb.App.type_into_reply(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
-    if a.view != .Threads || !(a.rhs is .Thread(_)) || a.menu.is_some() || a.modal != .None || a.lightbox_on || u.focus != 0 { return false }
+    if a.view != .Threads || a.console_on() || !(a.rhs is .Thread(_)) || a.menu.is_some() || a.modal != .None || a.lightbox_on || u.focus != 0 { return false }
     u.focus_on(eb.Pane.Rhs.box())
     true
 }
@@ -428,7 +429,7 @@ pub fn eb.App.type_into_reply(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io
 
 /// The first two lines of a thread's message. Its links do nothing: a click opens the thread.
 pub fn eb.App.thread_preview(a: eb.App, mut u: gx.Ui, th: eb.UserThread) needs { eb.Io } {
-    a.md(mut u, "th-${th.id}", th.post.message, eb.markup.Look { lines: 2, live: false })
+    a.md(mut u, "th-${th.id}", th.post.message, eb.markup.Look { group: gx.id("threads"), lines: 2, live: false })
 }
 priv fn eb.App.thread_card(a: eb.App, mut u: gx.Ui, th: eb.UserThread) needs { eb.Io } {
     let t = a.t

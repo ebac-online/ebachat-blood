@@ -60,6 +60,13 @@ static void next(void) {
         if (!v) note([@"FAIL no web view to " stringByAppendingString:what]);
         [v evaluateJavaScript:over ? PLAYED : PLAY completionHandler:^(id r, NSError *e) { note([NSString stringWithFormat:over ? @"%@ %@" : @"     page says: %@ %@", r, e.localizedDescription ?: @""]); if (over) note([NSString stringWithFormat:@"     %d parts asked for, the window's thread held up for %lld ms at most", asks, (long long)held]); }];
         g_beats = !over; g_beat = g_held = 0; if (!over) beat();
+    } else if ([what isEqualToString:@"view"]) { // open, hidden or gone: the web view over the window
+        NSView *v = web(w.contentView); NSString *is = !v ? @"gone" : v.hidden ? @"hidden" : @"open";
+        note([NSString stringWithFormat:@"%@ the web view is %@ %@", [is isEqualToString:one] ? @"ok  " : @"FAIL", is, v ? NSStringFromRect(v.frame) : @""]);
+    } else if ([what isEqualToString:@"js"]) { // what is true on its page
+        WKWebView *v = (WKWebView *)web(w.contentView); NSString *js = [l substringFromIndex:3];
+        if (!v) note([@"FAIL no web view for " stringByAppendingString:js]);
+        [v evaluateJavaScript:js completionHandler:^(id r, NSError *e) { note([NSString stringWithFormat:@"%@ %@ %@", [r isKindOfClass:[NSNumber class]] && [r boolValue] ? @"ok  " : @"FAIL", js, e.localizedDescription ?: @""]); }];
     } else if ([what isEqualToString:@"key"]) key(w, (unsigned short)one.integerValue, two, a.count > 3 ? a[3] : @"");
     else if ([what isEqualToString:@"type"]) { NSString *t = [l substringFromIndex:5]; [t enumerateSubstringsInRange:NSMakeRange(0, t.length) options:NSStringEnumerationByComposedCharacterSequences usingBlock:^(NSString *c, NSRange r, NSRange e, BOOL *stop) { (void)r; (void)e; (void)stop; key(w, [c isEqualToString:@" "] ? 49 : 200, @"", c); }]; }
     else if ([what isEqualToString:@"move"]) mouse(w, NSEventTypeMouseMoved, one.doubleValue, two.doubleValue);

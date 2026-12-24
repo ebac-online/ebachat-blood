@@ -117,7 +117,9 @@ pub fn eb.App.render_info_about(a: eb.App, mut u: gx.Ui, c: eb.Channel) needs { 
     u.el(gx.vflex())
     u.el(gx.div().mb(12.0))
     u.el(gx.hflex().group(NAME).items_start())
-    u.label(gx.div().flex_1().min_w0().heading().text_size(20.0).line_height(20.0).semibold(), c.display_name)
+    u.el(gx.div().flex_1().min_w0().heading().text_size(20.0).line_height(20.0).semibold())
+    words(mut u, "name", c.display_name)
+    u.end()
     if edit { a.about_pencil(mut u, NAME, "Rename channel", .InfoAbout(.Rename(c.id.clone()))) }
     u.end()
     u.end()
@@ -182,7 +184,7 @@ priv fn eb.App.line_limited(a: eb.App, mut u: gx.Ui, k: str, text: str) needs { 
     u.el(if tall && !open { s.max_h(LIMIT_H).overflow_hidden() } else { s })
     u.el(gx.div().relative().w_full().shrink0())
     u.set_id(probe)
-    a.md(mut u, k, text, eb.markup.Look { lh: 20.0 })
+    a.md(mut u, k, text, eb.markup.Look { group: TEXTS, lh: 20.0 })
     u.end()
     u.end()
     if tall {
@@ -193,13 +195,22 @@ priv fn eb.App.line_limited(a: eb.App, mut u: gx.Ui, k: str, text: str) needs { 
     }
     u.end()
 }
+/// The texts of Info, selected together as on Mattermost's page.
+pub const TEXTS: u64 = 0x1f0
+/// A line of it that is no markdown.
+pub fn words(mut u: gx.Ui, k: str, s: str) needs { eb.Io } {
+    u.rich_begin()
+    u.span(s)
+    u.selectable(TEXTS, gx.id("info-text-$k"))
+    u.rich_end()
+}
 /// "ID: id" with a copy button while the pointer is over it.
 priv fn eb.App.copy_row(a: eb.App, mut u: gx.Ui, below: f32, id: str, label: str, value: str, group: u8) needs { eb.Io } {
     let t = a.t
     let k = "$id:$value"
     let copied = a.link_copied == k
     u.el(gx.hflex().group(group).py(4.0).mb(below).text_size(11.0).line_height(16.0).text_color(t.fg(0.75)))
-    u.text("${a.tr(label)} $value")
+    words(mut u, id, "${a.tr(label)} $value")
     let s = gx.div().ml(4.0).pointer().text_color(t.fg(0.64))
     u.el(if copied { s } else { s.invisible().by_group(group).hover_show() })
     u.on_click(.InfoAbout(.Copy(k, value.clone())))
