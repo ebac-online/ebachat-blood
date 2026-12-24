@@ -787,6 +787,7 @@ pub fn eb.App.render_login(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.end()
     u.el(gx.hflex().absolute().top(0.0).left(0.0).right(0.0).h(36.0).justify_end())
     u.on_down(.Widgets(.Caption))
+    u.on_right(.Widgets(.CaptionMenu))
     a.window_buttons(mut u, TEXT.alpha(0.72), TEXT.alpha(0.06), .Widgets(.Close))
     u.end()
     u.end()

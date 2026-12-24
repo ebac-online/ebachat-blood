@@ -1,5 +1,5 @@
 /// The system around the window: notifications, sounds, the tray, starting with the system.
-/// Ported from `src/desktop.rs`; the system's side of it is `native/shell.cpp`.
+/// Ported from `src/desktop.rs`; the system's side of it is `native/shell.cpp`, on Linux `native/linux/desk.c`.
 namespace eb.desktop
 
 pub struct State {
@@ -51,9 +51,9 @@ pub fn eb.App.play_sound(a: eb.App, name: str) needs { eb.Io } {
     let known = false
     for s in SOUNDS { known = known || s == file }
     if !known { file = "bing" }
-    eb.native.Sys.sound("assets\\sounds\\$file.mp3")
+    eb.native.Sys.sound("sounds/$file.mp3")
 }
-/// Windows shows no notifications of this app.
+/// The system shows no notifications of this app.
 pub fn eb.App.notifications_blocked(a: eb.App) -> bool needs { eb.Io } { eb.native.Sys.toasts_blocked() != 0 }
 
 // ---- The badge ----------------------------------------------------------------------------------
@@ -80,6 +80,7 @@ pub fn eb.App.show_badge(mut a: eb.App, mut u: gx.Ui, n: i64, dot: bool, news: b
     let label = if n > 99 { "99+" } else if n > 0 { "$n" } else if dot { "•" } else { "" }
     let tip = if n > 0 { a.tr("You have been mentioned").to_owned() } else if dot { a.tr("You have unread channels").to_owned() } else { APP_NAME.clone() }
     eb.native.Sys.badge(label, tip, if n > 0 { 2 } else if dot { 1 } else { 0 }, if grew && eb.native.Sys.animations() != 0 { 1 } else { 0 })
+    eb.native.Sys.tray_menu("${a.tr("Open")}\n${a.tr("Settings")}\n${a.tr("Exit")}")
     let lit = a.s.desktop.lit
     let on = flash_after(mut lit, was, n, eb.native.Sys.win(u.host, eb.native.W_IS_FRONT, 0) != 0, news)
     a.s.desktop.lit = lit
@@ -113,10 +114,10 @@ pub fn eb.App.show_window(a: eb.App, u: gx.Ui) needs { eb.Io } {
     let _ = ui.WindowHost.set_visible(u.host, 1)
     let _ = eb.native.Sys.win(u.host, eb.native.W_SHOW, 1)
 }
-/// Started with Windows, the app waits in the tray, unless there is something to do in its window.
+/// Started with the system, the app waits in the tray, unless there is something to do in its window.
 pub fn eb.App.starts_hidden(a: eb.App) -> bool needs { eb.Io, std.sys.Env } { a.hides_to_tray() && !a.session.token.is_empty() && eb.has_arg("--autostart") }
 
-/// The user's own copy, not one started for a test: only it starts with Windows.
+/// The user's own copy, not one started for a test: only it starts with the system.
 pub fn is_main_copy() -> bool needs { eb.Io } { eb.native.Sys.is_main_copy() != 0 }
 pub fn autostart_enabled() -> bool needs { eb.Io } { eb.native.Sys.autostart(-1) == 1 }
 /// "" or what went wrong.
@@ -133,10 +134,10 @@ pub fn reveal(path: str) needs { eb.Io } { let _ = eb.native.Sys.open(path, 1) }
 /// The first free name for a file in the downloads folder: "(1) name" and on. The name must be a safe one.
 pub fn download_path(name: str) -> str needs { eb.Io } {
     let dir = eb.folder(2)
-    let path = "$dir\\$name"
+    let path = eb.sys_path("$dir/$name")
     let i: u32 = 1
     while i < 10000 && eb.native.Sys.exists(path) != 0 {
-        path = "$dir\\($i) $name"
+        path = eb.sys_path("$dir/($i) $name")
         i += 1
     }
     path
@@ -149,6 +150,9 @@ pub fn native_event(mut u: gx.Ui, mut a: eb.App, e: eb.native.Event) -> bool nee
             match e.f[2] {
                 1 => { a.show_window(u); u.dirty = true }
                 2 => a.open_tray_menu(mut u, e.f[3].to_f32(), e.f[4].to_f32())
+                // On Linux the panel draws the menu itself.
+                4 => eb.tray.update(mut u, mut a, eb.Reply {}, .Settings)
+                5 => eb.tray.update(mut u, mut a, eb.Reply {}, .Exit)
                 _ => a.window_told(mut u, eb.native.text(e.data))
             }
         }
@@ -169,8 +173,8 @@ pub fn native_event(mut u: gx.Ui, mut a: eb.App, e: eb.native.Event) -> bool nee
 /// Called once at the start, before the window shows.
 pub fn eb.App.desktop_start(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     // Toasts show the picture from here, where nothing moves it.
-    let icon = "${eb.cache_root()}\\icon.png"
-    if !a.popout && eb.native.Sys.exists(icon) == 0 { let _ = eb.native.Sys.file_write(icon, eb.asset("icon.png"), 0) }
+    let icon = eb.sys_path("${eb.cache_root()}/icon.png")
+    if !a.popout && !eb.on_linux() && eb.native.Sys.exists(icon) == 0 { let _ = eb.native.Sys.file_write(icon, eb.asset("icon.png"), 0) }
     eb.native.Sys.shell_start(icon)
     if a.popout { return }
     a.tidy_cache()
@@ -187,11 +191,11 @@ pub fn eb.App.tell_expired(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 /// 30 days, whole pictures for 7, and the oldest pictures beyond 500 MB.
 fn eb.App.tidy_cache(mut a: eb.App) needs { eb.Io } {
     let root = eb.cache_root()
-    if !a.net.base.is_empty() { eb.native.Sys.cache_tidy_later("${eb.images_dir(a.net.base)}\\full", 7, 1099511627776) }
-    eb.native.Sys.cache_tidy_later("$root\\images", 30, 524288000)
-    eb.native.Sys.cache_tidy_later("$root\\posts", 30, 1099511627776)
+    if !a.net.base.is_empty() { eb.native.Sys.cache_tidy_later(eb.sys_path("${eb.images_dir(a.net.base)}/full"), 7, 1099511627776) }
+    eb.native.Sys.cache_tidy_later(eb.sys_path("$root/images"), 30, 524288000)
+    eb.native.Sys.cache_tidy_later(eb.sys_path("$root/posts"), 30, 1099511627776)
     // Videos and sounds opened in the system's player.
-    eb.native.Sys.cache_tidy_later("$root\\media", 7, 1099511627776)
+    eb.native.Sys.cache_tidy_later(eb.sys_path("$root/media"), 7, 1099511627776)
     a.later(86400000, .Desktop(.Tidy))
 }
 /// Every emoji's file, so that a message or the picker never waits for one.

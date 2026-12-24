@@ -387,7 +387,7 @@ typedef struct IDWriteFactory3Vtbl {
     HRESULT (STDMETHODCALLTYPE *CreateRenderingParams)(IDWriteFactory3 *This, IDWriteRenderingParams **out); // 10 (ebachat patch)
     void   *slot11_CreateMonitorRenderingParams;                                                       // 11
     void   *slot12_CreateCustomRenderingParams;                                                        // 12
-    void   *slot13_RegisterFontFileLoader;                                                             // 13
+    HRESULT (STDMETHODCALLTYPE *RegisterFontFileLoader)(IDWriteFactory3 *This, void *loader);          // 13 (ebachat patch)
     void   *slot14_UnregisterFontFileLoader;                                                           // 14
     void   *slot15_CreateTextFormat;                                                                   // 15
     void   *slot16_CreateTypography;                                                                   // 16
@@ -419,6 +419,25 @@ typedef struct IDWriteFactory3Vtbl {
     HRESULT (STDMETHODCALLTYPE *CreateFontCollectionFromFontSet)(IDWriteFactory3 *This, IDWriteFontSet *set, IDWriteFontCollection1 **out); // 37
 } IDWriteFactory3Vtbl;
 struct IDWriteFactory3 { const IDWriteFactory3Vtbl *lpVtbl; };
+
+// ebachat patch: fonts out of memory (Windows 10 1703, as IDWriteFontSetBuilder1 above).
+static const GUID UI_IID_IDWriteFactory5 = {
+    0x958DB99A, 0xBE2A, 0x4F09, { 0xAF, 0x7D, 0x65, 0x18, 0x98, 0x03, 0xD1, 0xD3 }
+};
+typedef struct IDWriteInMemoryFontFileLoader IDWriteInMemoryFontFileLoader;
+typedef struct IDWriteInMemoryFontFileLoaderVtbl {
+    DW_IUNKNOWN_VTBL(IDWriteInMemoryFontFileLoader);
+    void   *slot03_CreateStreamFromKey;                                                                // 3
+    HRESULT (STDMETHODCALLTYPE *CreateInMemoryFontFileReference)(IDWriteInMemoryFontFileLoader *This, IDWriteFactory3 *factory, const void *data, UINT32 size, IUnknown *owner, IDWriteFontFile **out); // 4
+} IDWriteInMemoryFontFileLoaderVtbl;
+struct IDWriteInMemoryFontFileLoader { const IDWriteInMemoryFontFileLoaderVtbl *lpVtbl; };
+typedef struct IDWriteFactory5 IDWriteFactory5;
+typedef struct IDWriteFactory5Vtbl {
+    DW_IUNKNOWN_VTBL(IDWriteFactory5);
+    void   *slots03_43[41];
+    HRESULT (STDMETHODCALLTYPE *CreateInMemoryFontFileLoader)(IDWriteFactory5 *This, IDWriteInMemoryFontFileLoader **out); // 44
+} IDWriteFactory5Vtbl;
+struct IDWriteFactory5 { const IDWriteFactory5Vtbl *lpVtbl; };
 
 // Exported by dwrite.lib.
 HRESULT WINAPI DWriteCreateFactory(DWRITE_FACTORY_TYPE factoryType, REFIID iid, IUnknown **factory);

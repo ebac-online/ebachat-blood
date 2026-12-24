@@ -25,6 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "ebwin.h"
+#include "pack.h"
 #pragma comment(linker, "/SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup") // no console window next to the app's
 #pragma comment(lib, "app/native/icons.lib") // icons.rc, compiled: llvm-rc /FO icons.res icons.rc, renamed so the linker takes it
 void eb_mark_window(HWND h);
@@ -1132,7 +1133,7 @@ static LRESULT hook(HWND h, UINT msg, WPARAM wp, LPARAM lp, bool *handled) {
 }
 
 // Before the first window: the app's title bar replaces the system's.
-void eb_init(void) { ebac_win_hook = hook; }
+void eb_init(void) { ebac_win_hook = hook; ebac_ui_file = pack_font; }
 
 // A window opened: main 1 for the app's first one, whose thread the results wake.
 void eb_window(uint64_t host, int32_t main) {
@@ -1250,6 +1251,8 @@ int64_t eb_clip_files(uint8_t *out, size_t n) {
     return got;
 }
 
+void eb_no_window(void) { MessageBoxW(NULL, L"EBAChat can't open its window: it needs a video driver with Direct3D 12.", L"EBAChat", MB_ICONERROR); }
+void eb_tray_menu(const uint8_t *labels, size_t n) { (void)labels; (void)n; } // the app draws that menu itself here
 // A copied picture (a screenshot), written as a PNG at path. 1 when there was one.
 int32_t eb_clip_picture(const uint8_t *path, size_t pn) {
     int32_t ok = 0; UINT png = RegisterClipboardFormatW(L"PNG");
@@ -1480,20 +1483,45 @@ int64_t eb_spell_suggest(const uint8_t *word, size_t n, uint8_t *out, size_t cap
 }
 void eb_spell_add(const uint8_t *word, size_t n) { spell_init(); wchar_t *w = eb_wide(word, n); if (w && g_spell_n) ISpellChecker_Add(g_spell[0], w); free(w); }
 
-static void sound_job(void *p) {
-    wchar_t cmd[MAX_PATH + 64], name[32]; swprintf_s(name, 32, L"ebs%lu", GetCurrentThreadId());
-    swprintf_s(cmd, MAX_PATH + 64, L"open \"%s\" type mpegvideo alias %s", (wchar_t *)p, name);
-    if (!mciSendStringW(cmd, NULL, 0, NULL)) { swprintf_s(cmd, MAX_PATH + 64, L"play %s wait", name); mciSendStringW(cmd, NULL, 0, NULL); swprintf_s(cmd, MAX_PATH + 64, L"close %s", name); mciSendStringW(cmd, NULL, 0, NULL); }
-    free(p);
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Weverything"
+#define MINIMP3_IMPLEMENTATION
+#define MINIMP3_ONLY_MP3
+#include "minimp3.h" // github.com/lieff/minimp3, CC0, untouched
+#pragma clang diagnostic pop
+int64_t eb_asset(const uint8_t *name, size_t n, uint8_t *out, size_t cap);
+#define SOUND_MAX (48000 * 10) // ten seconds: these are short
+// A notification's sound, an MP3 of ours, as the WAV Windows plays from memory. A second one ends the first.
+static void sound_job(void *a) {
+    char *name = a; int64_t len = eb_asset((uint8_t *)name, strlen(name), NULL, 0);
+    uint8_t *f = len > 0 ? malloc((size_t)len) : NULL; int16_t *wav = f ? malloc(44 + (SOUND_MAX + MINIMP3_MAX_SAMPLES_PER_FRAME) * 4) : NULL, *pcm = wav ? wav + 22 : NULL;
+    mp3dec_t *d = malloc(sizeof *d); mp3dec_frame_info_t i; int hz = 0, ch = 0; uint32_t got = 0; // moments
+    if (wav && d && eb_asset((uint8_t *)name, strlen(name), f, (size_t)len) == len) {
+        mp3dec_init(d);
+        for (int64_t at = 0; at < len && got < SOUND_MAX; at += i.frame_bytes) {
+            int n = mp3dec_decode_frame(d, f + at, (int)(len - at), pcm + (size_t)got * (ch ? ch : 1), &i);
+            if (!i.frame_bytes || (n && hz && (i.hz != hz || i.channels != ch))) break;
+            if (n) { hz = i.hz; ch = i.channels; got += (uint32_t)n; }
+        }
+        if (got) {
+            uint32_t body = got * (uint32_t)ch * 2; struct { char riff[4]; uint32_t all; char wave[8]; uint32_t head; uint16_t pcm, channels; uint32_t hz, second; uint16_t moment, bits; char data[4]; uint32_t body; } h =
+                { "RIFF", 36 + body, "WAVEfmt ", 16, 1, (uint16_t)ch, (uint32_t)hz, (uint32_t)(hz * ch * 2), (uint16_t)(ch * 2), 16, "data", body };
+            _Static_assert(sizeof h == 44, "a WAV's head"); memcpy(wav, &h, 44);
+            PlaySoundW((const wchar_t *)wav, NULL, SND_MEMORY | SND_SYNC | SND_NODEFAULT);
+        }
+    }
+    free(d); free(wav); free(f); free(name);
 }
-// MCI wants a whole path.
-void eb_sound(const uint8_t *path, size_t n) {
-    if (!eb_speaks()) return;
-    wchar_t *p = eb_wide(path, n), *w = p ? malloc(MAX_PATH * sizeof(wchar_t)) : NULL;
-    DWORD k = w ? GetFullPathNameW(p, MAX_PATH, w, NULL) : 0;
-    free(p);
-    if (!k || k >= MAX_PATH || wcschr(w, L'"') || !eb_run(0, sound_job, w)) free(w);
+void eb_sound(const uint8_t *name, size_t n) {
+    char *s = eb_speaks() && n < 200 ? calloc(1, n + 1) : NULL;
+    if (s) { memcpy(s, name, n); if (!eb_run(0, sound_job, s)) free(s); }
 }
+
+// Linux's player in the window; here the browser's own does it.
+void eb_film_open(int64_t id, const uint8_t *u, size_t un, const uint8_t *h, size_t hn, int32_t w, int32_t hh) { (void)id; (void)u; (void)un; (void)h; (void)hn; (void)w; (void)hh; }
+void eb_film_do(int64_t id, int32_t what, double a) { (void)id; (void)what; (void)a; }
+void eb_film_box(int64_t id, int32_t w, int32_t h) { (void)id; (void)w; (void)h; }
+void eb_film_close(int64_t id) { (void)id; }
 
 // Opens an address or a file the system's way (verb "open"), or shows the file in its folder.
 int32_t eb_open(const uint8_t *what, size_t n, int32_t reveal) {
@@ -1580,16 +1608,6 @@ void eb_save_as(int64_t id, uint64_t host, const uint8_t *dir, size_t dn, const 
 
 // ---------------------------------------------------------------- files
 
-static wchar_t assets[MAX_PATH];
-static BOOL CALLBACK assets_init(PINIT_ONCE o, PVOID p, PVOID *c) {
-    (void)o; (void)p; (void)c;
-    GetModuleFileNameW(NULL, assets, MAX_PATH - 8);
-    PathRemoveFileSpecW(assets);
-    PathAppendW(assets, L"assets");
-    if (!PathIsDirectoryW(assets)) wcscpy(assets, L"assets"); // a development run, from the project's folder
-    return TRUE;
-}
-
 static int64_t read_into(const wchar_t *path, uint8_t *out, size_t n) {
     HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, 0, NULL);
     if (f == INVALID_HANDLE_VALUE) return -1;
@@ -1602,11 +1620,10 @@ static int64_t read_into(const wchar_t *path, uint8_t *out, size_t n) {
 
 // The size of a file of ours (its bytes too, when they fit in out); -1 when there is none.
 int64_t eb_asset(const uint8_t *name, size_t n, uint8_t *out, size_t cap) {
-    static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
-    InitOnceExecuteOnce(&once, assets_init, NULL, NULL);
-    wchar_t *w = eb_wide(name, n), path[MAX_PATH * 2];
+    if (pack_there()) return pack_get((const char *)name, n, out, cap);
+    wchar_t *w = eb_wide(name, n), path[MAX_PATH * 2]; // a development build, from the project's folder
     if (!w) return -1;
-    _snwprintf(path, MAX_PATH * 2, L"%s\\%s", assets, w); path[MAX_PATH * 2 - 1] = 0;
+    _snwprintf(path, MAX_PATH * 2, L"assets\\%s", w); path[MAX_PATH * 2 - 1] = 0;
     free(w);
     return read_into(path, out, cap);
 }

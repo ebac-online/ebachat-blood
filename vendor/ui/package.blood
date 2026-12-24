@@ -1,6 +1,6 @@
 /// `ui`: the retained UI toolkit, over the pure routing, document, handoff and render kernels; `tests`
 /// holds its tests; runnable examples live in the nested `ui.examples` package under `examples/`.
-/// `ffi` is the native host: `blood build` of any program in or depending on `ui` compiles `mac/*.m` (ARC only) on macOS, `linux/*.c` (Wayland/X11 + wgpu/Vulkan + HarfBuzz/FreeType) on Linux, or `win/*.c` (Win32/DirectComposition + D3D12 + DirectWrite + IMM32 + UIA) on Windows.
+/// `ffi` is the native host: `blood build` of any program in or depending on `ui` compiles `mac/*.m` (ARC only) on macOS, `linux/*.c` (Wayland/X11 + Vulkan + HarfBuzz/FreeType) on Linux, or `win/*.c` (Win32/DirectComposition + D3D12 + DirectWrite + IMM32 + UIA) on Windows.
 Package {
     name: "ui"
     caps: []
@@ -22,26 +22,23 @@ Package {
             c_flags: ["-std=c2x", "-fobjc-arc"]
             frameworks: ["AppKit", "Metal", "QuartzCore", "CoreText", "CoreGraphics", "ImageIO", "UniformTypeIdentifiers", "Carbon", "CoreVideo", "IOSurface"]
         }
-        // Optional Linux desktop libraries emitted via ELF `.deplibs` (`UI_LINUX_DEP_LIB`) only
-        // when their headers exist via `__has_include`. `optional=<lib>` allowlists `.deplibs`
-        // entries without forcing `-l<lib>` on headless builds where the headers/libs are absent.
+        // ebachat patch: our Vulkan renderer in place of wgpu-native. The libraries are plain ones, as a
+        // cross build doesn't link those named `optional=<lib>`; Vulkan itself is opened at run time.
         linux: Link {
-            c_sources: ["linux/shell_linux.c", "linux/wgpu_linux.c", "linux/text_linux.c", "linux/a11y_linux.c", "linux/protocols_linux.c"]
+            c_sources: ["linux/shell_linux.c", "linux/vulkan_linux.c", "linux/text_linux.c", "linux/a11y_linux.c", "linux/protocols_linux.c"]
             include_dirs: ["linux", "linux/third_party", "mac"]
-            c_flags: ["-std=c2x", "-I/usr/include/freetype2", "-I/usr/include/harfbuzz", "-I/usr/local/include"]
+            c_flags: ["-std=c2x"]
             libs: [
                 "m",
-                "optional=wayland-client",
-                "optional=xkbcommon",
-                "optional=xcb",
-                "optional=xcb-randr",
-                "optional=wgpu_native",
-                "optional=harfbuzz",
-                "optional=fontconfig",
-                "optional=freetype",
-                "optional=dbus-1",
+                "wayland-client",
+                "wayland-cursor",
+                "xkbcommon",
+                "xcb",
+                "xcb-randr",
+                "harfbuzz",
+                "fontconfig",
+                "freetype",
             ]
-            ld_flags: ["-L/usr/local/lib", "-Wl,-rpath,/usr/local/lib"]
         }
         // Zero-external-DLL Windows native desktop shell: owned D3D12 + DirectWrite + Win32/DComp + UIA.
         windows: Link {

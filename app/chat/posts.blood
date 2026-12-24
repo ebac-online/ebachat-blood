@@ -526,7 +526,7 @@ pub fn eb.App.pump_prefetch(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 /// The cache file of a channel's posts (of "start", of "t-<thread>"); "" when there is none.
 pub fn eb.App.posts_file(a: eb.App, ch: str) -> str needs { eb.Io } {
     if a.session.user_id.is_empty() || !cache_name_ok(ch) { return "" }
-    "${eb.cache_root()}\\posts\\${gx.id("${a.session.server} ${a.session.user_id}")}\\$ch.json"
+    eb.sys_path("${eb.cache_root()}/posts/${gx.id("${a.session.server} ${a.session.user_id}")}/$ch.json")
 }
 /// Names from the server become file names: nothing but letters, digits and dashes.
 pub fn cache_name_ok(name: str) -> bool {

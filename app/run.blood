@@ -24,12 +24,13 @@ fn fonts(host: u64) needs { ui.WindowHost } {
     ]
     // The weight is also that of the letters a font lacks (Cyrillic in Metropolis): 2 is semibold.
     for f in set { let _ = ui.WindowHost.font(host, f.0.to_u64(), "${dir}${f.1}", f.2) }
-    let _ = ui.WindowHost.font(host, gx.FACE_HEAD_ELSE.to_u64(), "Segoe UI", 2)
+    let _ = ui.WindowHost.font(host, gx.FACE_HEAD_ELSE.to_u64(), if on_linux() { "${dir}OpenSans-SemiBold.ttf" } else { "Segoe UI" }, 2)
     // There is no bold italic: the italic thickened, as DirectWrite makes it for GPUI. 3 is bold, 4 more italic.
     let _ = ui.WindowHost.font(host, gx.FACE_BOLD_ITALIC.to_u64(), "${dir}OpenSans-Italic.ttf", 3)
-    let _ = ui.WindowHost.font(host, gx.FACE_MONO.to_u64(), "Consolas", 0)
-    let _ = ui.WindowHost.font(host, gx.FACE_MONO_BOLD.to_u64(), "Consolas", 3)
-    let _ = ui.WindowHost.font(host, gx.FACE_MONO_ITALIC.to_u64(), "Consolas", 4)
+    let mono = if on_linux() { "monospace" } else { "Consolas" }
+    let _ = ui.WindowHost.font(host, gx.FACE_MONO.to_u64(), mono, 0)
+    let _ = ui.WindowHost.font(host, gx.FACE_MONO_BOLD.to_u64(), mono, 3)
+    let _ = ui.WindowHost.font(host, gx.FACE_MONO_ITALIC.to_u64(), mono, 4)
 }
 
 fn feed(mut u: gx.Ui, e: ui.engine.HostEvent) needs { ui.WindowHost } {

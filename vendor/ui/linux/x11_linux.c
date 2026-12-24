@@ -3,6 +3,9 @@
 #include "shell_linux.h"
 
 #if UI_LINUX_HAS_SHELL
+#include <dlfcn.h>
+#include <sys/uio.h>
+#include <xcb/xcbext.h>
 #ifndef UI_LINUX_SHELL_UNITY
 UI_LINUX_DEP_LIB("xcb");
 #if UI_LINUX_HAS_XRANDR
@@ -107,6 +110,7 @@ static inline size_t x11_format_wm_class(const char *inst, char buf[512]) {
 static void x11_apply_min_size(LinuxShell *s) {
     uint32_t hints[18];
     x11_pack_size_hints(s->min_w_pt, s->min_h_pt, effective_scale(s), hints);
+    if (s->put) hints[0] |= 1u; // USPosition: the window opens where it is
     xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, s->xwin,
                         XCB_ATOM_WM_NORMAL_HINTS, XCB_ATOM_WM_SIZE_HINTS, 32u, 18u, hints);
     xcb_flush(s->xcb);
@@ -117,210 +121,210 @@ UI_LINUX_INTERNAL void sync_x11_min_size(LinuxShell *s) {
     x11_apply_min_size(s);
 }
 
-#define X11_CLIP_MAX             (4u * 1024u * 1024u)
-#define X11_CLIP_TIMEOUT_NS      100000000uLL
-#define X11_CLIP_HARD_TIMEOUT_NS 500000000uLL
-#define X11_CLIP_PEND_TTL_NS     1000000000uLL
+#define X11_CLIP_MAX (64u * 1024u * 1024u)
 
-typedef struct X11ClipState {
-    const LinuxShell *owner;
-    xcb_atom_t        atom_clipboard;
-    xcb_atom_t        atom_targets;
-    xcb_atom_t        atom_utf8;
-    xcb_atom_t        atom_text_plain_utf8;
-    xcb_atom_t        atom_text_plain;
-    xcb_atom_t        atom_prop;
-    xcb_atom_t        atom_incr;
-    uint8_t          *buf;
-    size_t            len;
-    bool              owns_sel;
-    bool              has_local;
-    uint8_t          *pend;
-    size_t            pend_len;
-    uint64_t          pend_ns;
-    bool              reading;
-    bool              read_done;
-    bool              read_ok;
-    bool              read_incr;
-    xcb_atom_t        read_target;
-    uint8_t          *read_buf;
-    size_t            read_len;
-    size_t            read_cap;
-} X11ClipState;
+typedef struct X11Clip {
+    xcb_atom_t   clipboard, targets, prop, incr, utf8;
+    bool         reading, done, ok, in_parts;
+    xcb_atom_t   sel, target;
+    uint8_t     *buf;
+    size_t       len, cap;
+    // A drag over the window (XDND): who drags, and where the pointer was last.
+    xcb_atom_t   dnd_aware, dnd_enter, dnd_position, dnd_status, dnd_leave, dnd_drop, dnd_finished, dnd_selection, dnd_types, dnd_copy, uri_list;
+    xcb_window_t dnd_from;
+    bool         files;
+    double       dnd_x, dnd_y;
+} X11Clip;
 
-static pthread_mutex_t g_x11_clip_mu = PTHREAD_MUTEX_INITIALIZER;
-static X11ClipState    g_x11_clip[UI_MAX_WINDOWS];
+static xcb_atom_t intern(xcb_connection_t *c, const char *name);
 
-UI_LINUX_INTERNAL uint64_t x11_clipboard_read(LinuxShell *s, uint8_t *out, uint64_t cap);
-UI_LINUX_INTERNAL uint64_t x11_clipboard_write(LinuxShell *s, const uint8_t *text, size_t len);
-
-static X11ClipState *x11_clip_find(const LinuxShell *s) {
-    if (!s) return NULL;
-    pthread_mutex_lock(&g_x11_clip_mu);
-    X11ClipState *found = NULL;
-    for (uint32_t i = 0u; i < UI_MAX_WINDOWS; i++) {
-        if (g_x11_clip[i].owner == s) { found = &g_x11_clip[i]; break; }
+static bool x11_clip_append(X11Clip *c, const uint8_t *src, size_t n) {
+    if (n > X11_CLIP_MAX - c->len) return false;
+    if (c->len + n > c->cap) {
+        size_t cap = (c->len + n) * 2u + 4096u;
+        uint8_t *p = realloc(c->buf, cap);
+        if (!p) return false;
+        c->buf = p; c->cap = cap;
     }
-    pthread_mutex_unlock(&g_x11_clip_mu);
-    return found;
-}
-
-static X11ClipState *x11_clip_acquire(const LinuxShell *s) {
-    if (!s) return NULL;
-    pthread_mutex_lock(&g_x11_clip_mu);
-    X11ClipState *slot = NULL;
-    for (uint32_t i = 0u; i < UI_MAX_WINDOWS; i++) {
-        if (g_x11_clip[i].owner == s) { slot = &g_x11_clip[i]; break; }
-        if (!slot && g_x11_clip[i].owner == NULL) slot = &g_x11_clip[i];
-    }
-    if (slot) {
-        free(slot->buf);
-        free(slot->pend);
-        free(slot->read_buf);
-        memset(slot, 0, sizeof(*slot));
-        slot->owner = s;
-    }
-    pthread_mutex_unlock(&g_x11_clip_mu);
-    return slot;
-}
-
-static void x11_clip_release(const LinuxShell *s) {
-    if (!s) return;
-    pthread_mutex_lock(&g_x11_clip_mu);
-    for (uint32_t i = 0u; i < UI_MAX_WINDOWS; i++) {
-        if (g_x11_clip[i].owner == s) {
-            free(g_x11_clip[i].buf);
-            free(g_x11_clip[i].pend);
-            free(g_x11_clip[i].read_buf);
-            memset(&g_x11_clip[i], 0, sizeof(g_x11_clip[i]));
-            break;
-        }
-    }
-    pthread_mutex_unlock(&g_x11_clip_mu);
-}
-
-static void x11_clip_clear_pend(X11ClipState *cs) {
-    free(cs->pend);
-    cs->pend = NULL;
-    cs->pend_len = 0u;
-    cs->pend_ns = 0uLL;
-}
-
-static uint64_t x11_clip_copy_out(const uint8_t *src, size_t slen, uint8_t *out, uint64_t cap) {
-    if (!src || slen == 0u) return 0uLL;
-    if (!out || cap == 0uLL) return (uint64_t)slen;
-    if ((uint64_t)slen > cap) return 0uLL;
-    memcpy(out, src, slen);
-    if ((uint64_t)slen < cap) out[slen] = 0u;
-    return (uint64_t)slen;
-}
-
-static bool x11_clip_append(X11ClipState *cs, const uint8_t *src, size_t n) {
-    if (n == 0u) return true;
-    if (n > X11_CLIP_MAX - cs->read_len) return false;
-    size_t need = cs->read_len + n;
-    if (need > cs->read_cap) {
-        size_t ncap = cs->read_cap > 0u ? cs->read_cap : 4096u;
-        while (ncap < need) {
-            if (ncap >= X11_CLIP_MAX / 2u) { ncap = X11_CLIP_MAX; break; }
-            ncap *= 2u;
-        }
-        uint8_t *nbuf = realloc(cs->read_buf, ncap);
-        if (!nbuf) return false;
-        cs->read_buf = nbuf;
-        cs->read_cap = ncap;
-    }
-    memcpy(cs->read_buf + cs->read_len, src, n);
-    cs->read_len = need;
+    memcpy(c->buf + c->len, src, n);
+    c->len += n;
     return true;
 }
-
-static void x11_clip_read_prop(LinuxShell *s, X11ClipState *cs, xcb_atom_t prop) {
+// A piece of what another program answered, or all of it.
+static void x11_clip_read_prop(LinuxShell *s, X11Clip *c, xcb_atom_t prop) {
     xcb_get_property_reply_t *r = xcb_get_property_reply(
-        s->xcb,
-        xcb_get_property(s->xcb, 1, s->xwin, prop, XCB_GET_PROPERTY_TYPE_ANY, 0u, (X11_CLIP_MAX + 3u) / 4u),
-        NULL
-    );
-    if (!r) {
-        cs->read_done = true;
-        cs->read_ok = false;
-        return;
-    }
-    if (!cs->read_incr && cs->atom_incr != XCB_ATOM_NONE && r->type == cs->atom_incr) {
-        cs->read_incr = true;
-        free(r);
-        xcb_flush(s->xcb);
-        return;
-    }
-    int vlen = xcb_get_property_value_length(r);
-    if (r->format != 8u || vlen < 0) {
-        free(r);
-        cs->read_done = true;
-        cs->read_ok = false;
-        return;
-    }
-    if (cs->read_incr && vlen == 0) {
-        free(r);
-        cs->read_done = true;
-        cs->read_ok = true;
-        return;
-    }
-    bool ok = (r->bytes_after == 0u) && x11_clip_append(cs, (const uint8_t *)xcb_get_property_value(r), (size_t)vlen);
-    free(r);
-    if (!ok) {
-        cs->read_done = true;
-        cs->read_ok = false;
-        return;
-    }
-    if (!cs->read_incr) {
-        cs->read_done = true;
-        cs->read_ok = true;
+        s->xcb, xcb_get_property(s->xcb, 1, s->xwin, prop, XCB_GET_PROPERTY_TYPE_ANY, 0u, X11_CLIP_MAX / 4u), NULL);
+    if (r && !c->in_parts && c->incr != XCB_ATOM_NONE && r->type == c->incr) {
+        c->in_parts = true;
     } else {
-        xcb_flush(s->xcb);
+        int n = r ? xcb_get_property_value_length(r) : -1;
+        bool ok = n >= 0 && r->bytes_after == 0u && x11_clip_append(c, xcb_get_property_value(r), (size_t)n);
+        if (!ok || !c->in_parts || n == 0) { c->done = true; c->ok = ok; }
     }
+    free(r);
+    xcb_flush(s->xcb);
 }
-
-static bool x11_clip_is_text_target(const X11ClipState *cs, xcb_atom_t tgt) {
-    if (tgt == XCB_ATOM_NONE) return false;
-    return tgt == cs->atom_utf8
-        || tgt == cs->atom_text_plain_utf8
-        || tgt == cs->atom_text_plain
-        || tgt == XCB_ATOM_STRING;
+// What the owner of a selection gives in one format; NULL when it has none or stays silent for a second.
+static uint8_t *x11_sel_get(LinuxShell *s, xcb_atom_t sel, xcb_atom_t target, xcb_timestamp_t t, size_t *n) {
+    X11Clip *c = s->x11_clip;
+    *n = 0;
+    if (!c || c->reading || sel == XCB_ATOM_NONE || target == XCB_ATOM_NONE) return NULL;
+    c->reading = true;
+    c->done = c->ok = c->in_parts = false;
+    c->sel = sel; c->target = target; c->buf = NULL; c->len = c->cap = 0;
+    xcb_delete_property(s->xcb, s->xwin, c->prop);
+    xcb_convert_selection(s->xcb, s->xwin, sel, target, c->prop, t);
+    xcb_flush(s->xcb);
+    size_t had = 0;
+    uint64_t end = mono_ns() + 1000000000uLL;
+    while (!c->done && !s->dead) {
+        pump_x11(s);
+        if (c->done) break;
+        if (c->len > had) { had = c->len; end = mono_ns() + 1000000000uLL; }
+        uint64_t now = mono_ns();
+        if (now >= end) break;
+        struct pollfd f = { .fd = xcb_get_file_descriptor(s->xcb), .events = POLLIN };
+        if (poll(&f, 1, (int)((end - now) / 1000000uLL) + 1) > 0 && (f.revents & (POLLHUP | POLLERR | POLLNVAL))) shell_die(s);
+    }
+    c->reading = false;
+    uint8_t *p = c->buf;
+    c->buf = NULL;
+    if (!c->done || !c->ok || !c->len) { free(p); return NULL; }
+    *n = c->len;
+    return p;
 }
-
-static void x11_clip_handle_request(LinuxShell *s, X11ClipState *cs, const xcb_selection_request_event_t *sr) {
-    if (!sr || sr->requestor == XCB_WINDOW_NONE) return;
-    xcb_selection_notify_event_t notify;
-    memset(&notify, 0, sizeof(notify));
-    notify.response_type = XCB_SELECTION_NOTIFY;
-    notify.time = sr->time;
-    notify.requestor = sr->requestor;
-    notify.selection = sr->selection;
-    notify.target = sr->target;
-    notify.property = XCB_ATOM_NONE;
-    if (cs && cs->owns_sel && cs->atom_clipboard != XCB_ATOM_NONE && sr->selection == cs->atom_clipboard) {
-        xcb_atom_t prop = sr->property != XCB_ATOM_NONE ? sr->property : sr->target;
-        if (sr->target == cs->atom_targets && cs->atom_targets != XCB_ATOM_NONE) {
-            xcb_atom_t cand[5] = {
-                cs->atom_targets, cs->atom_utf8, cs->atom_text_plain_utf8, cs->atom_text_plain, XCB_ATOM_STRING,
-            };
-            xcb_atom_t atoms[5];
-            uint32_t na = 0u;
-            for (uint32_t i = 0u; i < 5u; i++) {
-                if (cand[i] != XCB_ATOM_NONE) atoms[na++] = cand[i];
-            }
-            xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, sr->requestor, prop, XCB_ATOM_ATOM, 32u, na, atoms);
-            notify.property = prop;
-        } else if (x11_clip_is_text_target(cs, sr->target) && cs->buf && cs->len > 0u) {
-            uint64_t max_bytes = (uint64_t)xcb_get_maximum_request_length(s->xcb) * 4uLL;
-            if (max_bytes > 1024uLL && (uint64_t)cs->len <= max_bytes - 1024uLL) {
-                xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, sr->requestor, prop, sr->target, 8u, (uint32_t)cs->len, cs->buf);
-                notify.property = prop;
+static uint8_t *x11_clip_get(LinuxShell *s, const char *const *mimes, size_t *n) {
+    X11Clip *c = s->x11_clip;
+    if (!c) return NULL;
+    pump_x11(s);
+    const ClipItem *v;
+    if (clip_items(&v)) { // ours: nobody has taken the clipboard since
+        for (; *mimes; mimes++) {
+            const ClipItem *it = clip_item(*mimes);
+            uint8_t *p = it ? malloc(it->n) : NULL;
+            if (p) { memcpy(p, it->p, it->n); *n = it->n; return p; }
+        }
+        return NULL;
+    }
+    size_t tn = 0;
+    xcb_atom_t *has = (xcb_atom_t *)x11_sel_get(s, c->clipboard, c->targets, XCB_CURRENT_TIME, &tn);
+    uint8_t *p = NULL;
+    for (; has && !p && *mimes; mimes++) {
+        xcb_atom_t want = intern(s->xcb, *mimes);
+        for (size_t i = 0; i < tn / sizeof *has; i++) if (has[i] == want) { p = x11_sel_get(s, c->clipboard, want, XCB_CURRENT_TIME, n); break; }
+    }
+    free(has);
+    return p;
+}
+UI_LINUX_INTERNAL bool x11_offer_clip(LinuxShell *s) {
+    X11Clip *c = s->x11_clip;
+    const ClipItem *v;
+    if (!c || c->clipboard == XCB_ATOM_NONE) return false;
+    xcb_set_selection_owner(s->xcb, clip_items(&v) ? s->xwin : XCB_WINDOW_NONE, c->clipboard, s->x11_time);
+    if (xcb_flush(s->xcb) <= 0) { shell_die(s); return false; }
+    return true;
+}
+// Another program pastes what was copied here.
+// ponytail: one piece, so what the server takes in one request (16 MB as a rule) is the most.
+static void x11_clip_handle_request(LinuxShell *s, X11Clip *c, const xcb_selection_request_event_t *q) {
+    xcb_selection_notify_event_t a;
+    memset(&a, 0, sizeof a);
+    a.response_type = XCB_SELECTION_NOTIFY;
+    a.time = q->time; a.requestor = q->requestor; a.selection = q->selection; a.target = q->target;
+    xcb_atom_t prop = q->property != XCB_ATOM_NONE ? q->property : q->target;
+    const ClipItem *v;
+    uint32_t n = clip_items(&v);
+    if (c && n && q->selection == c->clipboard) {
+        if (q->target == c->targets) {
+            xcb_atom_t list[16] = { c->targets };
+            uint32_t k = 1;
+            for (uint32_t i = 0; i < n; i++) list[k++] = intern(s->xcb, v[i].mime);
+            if (clip_item("text/plain")) { list[k++] = c->utf8; list[k++] = intern(s->xcb, "text/plain"); list[k++] = XCB_ATOM_STRING; }
+            xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, q->requestor, prop, XCB_ATOM_ATOM, 32u, k, list);
+            a.property = prop;
+        } else {
+            xcb_get_atom_name_reply_t *r = xcb_get_atom_name_reply(s->xcb, xcb_get_atom_name(s->xcb, q->target), NULL);
+            char name[64] = "";
+            if (r && xcb_get_atom_name_name_length(r) < (int)sizeof name) memcpy(name, xcb_get_atom_name_name(r), (size_t)xcb_get_atom_name_name_length(r));
+            free(r);
+            const ClipItem *it = name[0] ? clip_item(name) : NULL;
+            if (it && it->n + 1024u <= (uint64_t)xcb_get_maximum_request_length(s->xcb) * 4u) {
+                xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, q->requestor, prop, q->target, 8u, (uint32_t)it->n, it->p);
+                a.property = prop;
             }
         }
     }
-    xcb_send_event(s->xcb, 0, sr->requestor, XCB_EVENT_MASK_NO_EVENT, (const char *)&notify);
+    xcb_send_event(s->xcb, 0, q->requestor, XCB_EVENT_MASK_NO_EVENT, (const char *)&a);
     xcb_flush(s->xcb);
+}
+
+void x11_set_icon(LinuxShell *s, const uint8_t *argb, int side) {
+    size_t n = (size_t)side * (size_t)side;
+    uint32_t *v = malloc((n + 2) * 4);
+    if (!v) return;
+    v[0] = v[1] = (uint32_t)side;
+    for (size_t i = 0; i < n; i++) v[i + 2] = (uint32_t)argb[i * 4] << 24 | (uint32_t)argb[i * 4 + 1] << 16 | (uint32_t)argb[i * 4 + 2] << 8 | argb[i * 4 + 3];
+    xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, s->xwin, intern(s->xcb, "_NET_WM_ICON"), XCB_ATOM_CARDINAL, 32u, (uint32_t)(n + 2), v);
+    xcb_flush(s->xcb);
+    free(v);
+}
+
+// ---- Files dropped on the window (XDND 5) -------------------------------------------------------
+
+static void x11_send_to(LinuxShell *s, xcb_window_t to, xcb_atom_t type, const uint32_t v[5]) {
+    xcb_client_message_event_t m;
+    memset(&m, 0, sizeof m);
+    m.response_type = XCB_CLIENT_MESSAGE; m.format = 32; m.window = to; m.type = type;
+    memcpy(m.data.data32, v, 5u * sizeof *v);
+    xcb_send_event(s->xcb, 0, to, XCB_EVENT_MASK_NO_EVENT, (const char *)&m);
+    xcb_flush(s->xcb);
+}
+static bool x11_dnd_message(LinuxShell *s, const xcb_client_message_event_t *m) {
+    X11Clip *c = s->x11_clip;
+    const uint32_t *v = m->data.data32;
+    if (!c || m->format != 32 || m->type == XCB_ATOM_NONE) return false;
+    if (m->type == c->dnd_enter) {
+        c->dnd_from = v[0];
+        c->files = v[2] == c->uri_list || v[3] == c->uri_list || v[4] == c->uri_list;
+        if (v[1] & 1u) { // more than three formats: they are in a property of the window dragged from
+            xcb_get_property_reply_t *r = xcb_get_property_reply(s->xcb, xcb_get_property(s->xcb, 0, c->dnd_from, c->dnd_types, XCB_ATOM_ATOM, 0, 256), NULL);
+            const xcb_atom_t *a = r ? xcb_get_property_value(r) : NULL;
+            for (int i = 0; r && i < xcb_get_property_value_length(r) / 4; i++) if (a[i] == c->uri_list) c->files = true;
+            free(r);
+        }
+    } else if (m->type == c->dnd_position) {
+        xcb_translate_coordinates_reply_t *r = xcb_translate_coordinates_reply(
+            s->xcb, xcb_translate_coordinates(s->xcb, s->xroot, s->xwin, (int16_t)(v[2] >> 16), (int16_t)(v[2] & 0xFFFFu)), NULL);
+        if (r) { c->dnd_x = r->dst_x / (double)effective_scale(s); c->dnd_y = r->dst_y / (double)effective_scale(s); }
+        free(r);
+        x11_send_to(s, v[0], c->dnd_status, (uint32_t[5]){ s->xwin, c->files ? 1u : 0u, 0u, 0u, c->files ? c->dnd_copy : XCB_ATOM_NONE });
+        if (c->files) desk_drop(s, 1, c->dnd_x, c->dnd_y, NULL, 0);
+    } else if (m->type == c->dnd_leave) {
+        if (c->files) desk_drop(s, 0, 0, 0, NULL, 0);
+        c->files = false;
+    } else if (m->type == c->dnd_drop) {
+        size_t n = 0;
+        bool files = c->files;
+        uint8_t *p = files ? x11_sel_get(s, c->dnd_selection, c->uri_list, v[2], &n) : NULL;
+        if (files) desk_drop(s, p ? 2 : 0, c->dnd_x, c->dnd_y, p, n);
+        x11_send_to(s, v[0], c->dnd_finished, (uint32_t[5]){ s->xwin, p ? 1u : 0u, p ? c->dnd_copy : XCB_ATOM_NONE, 0u, 0u });
+        free(p);
+        c->files = false;
+    } else return false;
+    return true;
+}
+static void x11_clip_open(LinuxShell *s) {
+    X11Clip *c = s->x11_clip = calloc(1, sizeof *c);
+    if (!c) return;
+    const struct { xcb_atom_t *to; const char *name; } v[] = {
+        { &c->clipboard, "CLIPBOARD" }, { &c->targets, "TARGETS" }, { &c->prop, "BLOOD_UI_CLIPBOARD" }, { &c->incr, "INCR" }, { &c->utf8, "UTF8_STRING" },
+        { &c->dnd_aware, "XdndAware" }, { &c->dnd_enter, "XdndEnter" }, { &c->dnd_position, "XdndPosition" }, { &c->dnd_status, "XdndStatus" },
+        { &c->dnd_leave, "XdndLeave" }, { &c->dnd_drop, "XdndDrop" }, { &c->dnd_finished, "XdndFinished" }, { &c->dnd_selection, "XdndSelection" },
+        { &c->dnd_types, "XdndTypeList" }, { &c->dnd_copy, "XdndActionCopy" }, { &c->uri_list, "text/uri-list" },
+    };
+    for (size_t i = 0; i < sizeof v / sizeof *v; i++) *v[i].to = intern(s->xcb, v[i].name);
+    uint32_t version = 5;
+    if (!s->ignores_mouse) xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, s->xwin, c->dnd_aware, XCB_ATOM_ATOM, 32u, 1u, &version);
 }
 
 static xcb_atom_t intern(xcb_connection_t *c, const char *name) {
@@ -969,6 +973,23 @@ static xkb_keysym_t x11_lookup_core_keysym(const LinuxShell *s, xcb_keycode_t de
                                 xkb_keysym_to_lower, xkb_keysym_to_upper, override_out);
 }
 
+// The desktop's scale: Xft.dpi among the X resources, which GNOME, KDE and Xfce all set.
+static float x11_scale(LinuxShell *s) {
+    xcb_get_property_reply_t *r = xcb_get_property_reply(
+        s->xcb, xcb_get_property(s->xcb, 0, s->xroot, XCB_ATOM_RESOURCE_MANAGER, XCB_ATOM_STRING, 0, 16384), NULL);
+    int n = r ? xcb_get_property_value_length(r) : 0;
+    char *v = n > 0 ? malloc((size_t)n + 1u) : NULL;
+    float dpi = 96.0f;
+    if (v) {
+        memcpy(v, xcb_get_property_value(r), (size_t)n);
+        v[n] = 0;
+        const char *at = strncmp(v, "Xft.dpi:", 8) == 0 ? v : strstr(v, "\nXft.dpi:");
+        if (at) dpi = (float)atoi(strchr(at, ':') + 1 + strspn(strchr(at, ':') + 1, " \t"));
+    }
+    free(v); free(r);
+    return dpi >= 96.0f && dpi <= 480.0f ? dpi / 96.0f : 1.0f;
+}
+
 UI_LINUX_INTERNAL bool open_x11(LinuxShell *s) {
     int screen_num = 0;
     s->xcb = xcb_connect(NULL, &screen_num);
@@ -985,9 +1006,10 @@ UI_LINUX_INTERNAL bool open_x11(LinuxShell *s) {
     s->xscr_h = scr->height_in_pixels;
     s->x11_min_kc = setup->min_keycode;
     s->x11_max_kc = setup->max_keycode;
+    s->scale = x11_scale(s);
     x11_init_xkb_ext(s);
     s->xkb_rules_names = intern(s->xcb, "_XKB_RULES_NAMES");
-    if (!s->no_key && s->xkb_rules_names != XCB_ATOM_NONE) {
+    if (!s->no_key) {
         // Per-client mask: `setxkbmap` writes `_XKB_RULES_NAMES` after map notification fires.
         uint32_t root_mask = XCB_EVENT_MASK_PROPERTY_CHANGE;
         xcb_change_window_attributes(s->xcb, s->xroot, XCB_CW_EVENT_MASK, &root_mask);
@@ -1000,7 +1022,8 @@ UI_LINUX_INTERNAL bool open_x11(LinuxShell *s) {
     uint32_t ev_mask = XCB_EVENT_MASK_EXPOSURE | XCB_EVENT_MASK_STRUCTURE_NOTIFY | XCB_EVENT_MASK_PROPERTY_CHANGE;
     if (!s->no_key) ev_mask |= XCB_EVENT_MASK_KEY_PRESS | XCB_EVENT_MASK_KEY_RELEASE | XCB_EVENT_MASK_FOCUS_CHANGE;
     if (!s->ignores_mouse) {
-        ev_mask |= XCB_EVENT_MASK_BUTTON_PRESS | XCB_EVENT_MASK_BUTTON_RELEASE | XCB_EVENT_MASK_POINTER_MOTION;
+        ev_mask |= XCB_EVENT_MASK_BUTTON_PRESS | XCB_EVENT_MASK_BUTTON_RELEASE | XCB_EVENT_MASK_POINTER_MOTION
+                 | XCB_EVENT_MASK_ENTER_WINDOW | XCB_EVENT_MASK_LEAVE_WINDOW;
     }
     bool override_redirect = s->no_key || s->is_overlay;
     // XCB value list entries must match ascending numeric order of XCB_CW_* bitmasks:
@@ -1015,7 +1038,8 @@ UI_LINUX_INTERNAL bool open_x11(LinuxShell *s) {
     }
     vals[vi++] = ev_mask;
     s->xwin = xcb_generate_id(s->xcb);
-    xcb_create_window(s->xcb, XCB_COPY_FROM_PARENT, s->xwin, scr->root, 0, 0, (uint16_t)s->w_pt, (uint16_t)s->h_pt, 0,
+    xcb_create_window(s->xcb, XCB_COPY_FROM_PARENT, s->xwin, scr->root, 0, 0,
+                      (uint16_t)lroundf((float)s->w_pt * s->scale), (uint16_t)lroundf((float)s->h_pt * s->scale), 0,
                       XCB_WINDOW_CLASS_INPUT_OUTPUT, scr->root_visual, mask, vals);
     uint32_t tlen = (uint32_t)strlen(s->title);
     xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, s->xwin, XCB_ATOM_WM_NAME, XCB_ATOM_STRING, 8, tlen, s->title);
@@ -1030,16 +1054,13 @@ UI_LINUX_INTERNAL bool open_x11(LinuxShell *s) {
     s->net_full = intern(s->xcb, "_NET_WM_STATE_FULLSCREEN");
     s->net_above = intern(s->xcb, "_NET_WM_STATE_ABOVE");
     s->net_workarea = intern(s->xcb, "_NET_WORKAREA");
-    X11ClipState *cs = x11_clip_acquire(s);
-    if (cs) {
-        cs->atom_clipboard = intern(s->xcb, "CLIPBOARD");
-        cs->atom_targets = intern(s->xcb, "TARGETS");
-        cs->atom_utf8 = utf8_str;
-        cs->atom_text_plain_utf8 = intern(s->xcb, "text/plain;charset=utf-8");
-        cs->atom_text_plain = intern(s->xcb, "text/plain");
-        cs->atom_prop = intern(s->xcb, "BLOOD_UI_CLIPBOARD");
-        cs->atom_incr = intern(s->xcb, "INCR");
-    }
+    s->net_max_v = intern(s->xcb, "_NET_WM_STATE_MAXIMIZED_VERT");
+    s->net_max_h = intern(s->xcb, "_NET_WM_STATE_MAXIMIZED_HORZ");
+    s->net_hidden = intern(s->xcb, "_NET_WM_STATE_HIDDEN");
+    s->net_active = intern(s->xcb, "_NET_ACTIVE_WINDOW");
+    s->net_extents = intern(s->xcb, "_NET_FRAME_EXTENTS");
+    s->wm_change_state = intern(s->xcb, "WM_CHANGE_STATE");
+    x11_clip_open(s);
     if (s->wm_protocols != XCB_ATOM_NONE && s->wm_delete != XCB_ATOM_NONE) {
         xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, s->xwin, s->wm_protocols, XCB_ATOM_ATOM, 32, 1, &s->wm_delete);
     }
@@ -1070,8 +1091,18 @@ UI_LINUX_INTERNAL bool open_x11(LinuxShell *s) {
 }
 
 // X11's core modifier mask: Shift 1, Control 4, Mod1 (Alt) 8, Mod4 (Super) 64.
+static uint32_t x11_mods(uint16_t state) {
+    return ((state & 4u) ? MOD_PRIMARY : 0u) | ((state & 1u) ? MOD_SHIFT : 0u) | ((state & 8u) ? MOD_ALT : 0u) | ((state & 64u) ? MOD_SUPER : 0u);
+}
+static void x11_tell_mods(LinuxShell *s) {
+    uint32_t m = xkb_mods(s->xkb_st);
+    if (m == s->last_mods) return;
+    s->last_mods = m;
+    ui_linux_push(s, (HostEvent){ .kind = EV_MODS, .mods = m, .t_ns = mono_ns() });
+}
+static void x11_read_state(LinuxShell *s);
 UI_LINUX_INTERNAL void pump_x11(LinuxShell *s) {
-    X11ClipState *cs = x11_clip_find(s);
+    X11Clip *cs = s->x11_clip;
     xcb_generic_event_t *ev;
     bool exposed = false;
     while ((ev = xcb_poll_for_event(s->xcb)) != NULL) {
@@ -1082,17 +1113,21 @@ UI_LINUX_INTERNAL void pump_x11(LinuxShell *s) {
             if (s->wm_protocols != XCB_ATOM_NONE && s->wm_delete != XCB_ATOM_NONE
                 && cm->type == s->wm_protocols && cm->data.data32[0] == s->wm_delete) {
                 ui_linux_push(s, (HostEvent){ .kind = EV_QUIT, .t_ns = mono_ns() });
+            } else {
+                (void)x11_dnd_message(s, cm);
             }
         } else if (type == XCB_CONFIGURE_NOTIFY) {
             const xcb_configure_notify_event_t *cn = (const xcb_configure_notify_event_t *)ev;
             uint32_t nw = 0u, nh = 0u;
             // Keep WM_NORMAL_HINTS PMinSize advisory: ConfigureNotify carries the real X11 drawable
-            // size, so clamping up would diverge the wgpu swapchain on tiling WMs or small displays.
+            // size, so clamping up would diverge the swapchain on tiling WMs or small displays.
             if (x11_configure_size_pt(cn->width, cn->height, effective_scale(s), &nw, &nh)) {
                 set_size(s, nw, nh);
             }
+            s->moved = true;
         } else if (type == XCB_KEY_PRESS) {
             const xcb_key_press_event_t *kp = (const xcb_key_press_event_t *)ev;
+            s->x11_time = kp->time;
             bool is_rep = x11_repeat_consume_press(
                 &s->x11_has_rel, s->x11_last_rel_detail, s->x11_last_rel_time,
                 synthetic, (uint8_t)kp->detail, (uint32_t)kp->time, (uint32_t)XCB_CURRENT_TIME);
@@ -1110,18 +1145,22 @@ UI_LINUX_INTERNAL void pump_x11(LinuxShell *s) {
                 bool core_override = false;
                 xkb_keysym_t core_sym = x11_lookup_core_keysym(s, kp->detail, kp->state, xkb_sym, &core_override);
                 if (core_override) {
+                    s->last_kc = 0; // the key was given another meaning than its layout has
                     if (core_sym != XKB_KEY_NoSymbol) {
                         key_down_sym_repeat(s, core_sym, xkb_keysym_to_utf32(core_sym), is_rep);
                     }
                 } else {
                     key_down_repeat(s, kp->detail, is_rep);
                 }
+                (void)xkb_state_update_key(s->xkb_st, kp->detail, XKB_KEY_DOWN);
+                x11_tell_mods(s);
             }
         } else if (type == XCB_KEY_RELEASE) {
             const xcb_key_release_event_t *kr = (const xcb_key_release_event_t *)ev;
             x11_repeat_record_release(
                 &s->x11_has_rel, &s->x11_last_rel_detail, &s->x11_last_rel_time,
                 s->no_key, synthetic, (uint8_t)kr->detail, (uint32_t)kr->time, (uint32_t)XCB_CURRENT_TIME);
+            if (!s->no_key && s->xkb_st) { (void)xkb_state_update_key(s->xkb_st, kr->detail, XKB_KEY_UP); x11_tell_mods(s); }
         } else if (type == XCB_FOCUS_IN || type == XCB_FOCUS_OUT) {
             s->x11_has_rel = false;
             // A keyboard grab (a menu, a WM drag) or the pointer's own focus moves no window focus.
@@ -1132,43 +1171,55 @@ UI_LINUX_INTERNAL void pump_x11(LinuxShell *s) {
         } else if (type == XCB_MOTION_NOTIFY) {
             if (!s->ignores_mouse) {
                 const xcb_motion_notify_event_t *mn = (const xcb_motion_notify_event_t *)ev;
-                push_point(s, EV_MOVE, mn->event_x / effective_scale(s), mn->event_y / effective_scale(s));
+                s->x11_time = mn->time;
+                s->hovered = true;
+                ui_linux_push(s, (HostEvent){ .kind = EV_MOVE, .mods = x11_mods(mn->state), .a = clamp_fp16(mn->event_x / (double)effective_scale(s)),
+                                              .b = clamp_fp16(mn->event_y / (double)effective_scale(s)), .t_ns = mono_ns() });
             }
+        } else if (type == XCB_ENTER_NOTIFY) {
+            s->hovered = true;
+        } else if (type == XCB_LEAVE_NOTIFY) {
+            // A button held keeps the pointer ours, wherever it goes.
+            if (((const xcb_leave_notify_event_t *)ev)->mode == XCB_NOTIFY_MODE_NORMAL && !s->btn_down) push_leave(s);
         } else if (type == XCB_BUTTON_PRESS || type == XCB_BUTTON_RELEASE) {
             if (!s->ignores_mouse) {
                 const xcb_button_press_event_t *bp = (const xcb_button_press_event_t *)ev;
-                if (bp->detail == 1) {
-                    push_point(s, type == XCB_BUTTON_PRESS ? EV_DOWN : EV_UP, bp->event_x / effective_scale(s), bp->event_y / effective_scale(s));
-                } else if (type == XCB_BUTTON_PRESS && (bp->detail == 4 || bp->detail == 5)) {
-                    ui_linux_push(s, (HostEvent){ .kind = EV_SCROLL, .b = (bp->detail == 4 ? 24 : -24) * 16, .t_ns = mono_ns() });
+                bool down = type == XCB_BUTTON_PRESS;
+                uint32_t mods = x11_mods(bp->state);
+                s->x11_time = bp->time;
+                if (bp->detail >= 4 && bp->detail <= 7) { // the wheel: up, down, left, right
+                    if (down) push_scroll(s, bp->detail == 6 ? 24 : bp->detail == 7 ? -24 : 0, bp->detail == 4 ? 24 : bp->detail == 5 ? -24 : 0, mods);
+                } else {
+                    static const uint32_t as[10] = { 9u, 0u, 2u, 1u, 9u, 9u, 9u, 9u, 3u, 4u }; // 1 left, 2 middle, 3 right, 8 back, 9 forward
+                    if (bp->detail < 10 && as[bp->detail] < 9u) push_button(s, down, as[bp->detail], mods, bp->event_x / (double)effective_scale(s), bp->event_y / (double)effective_scale(s));
                 }
             }
         } else if (type == XCB_SELECTION_CLEAR) {
             const xcb_selection_clear_event_t *sc = (const xcb_selection_clear_event_t *)ev;
-            if (cs && cs->atom_clipboard != XCB_ATOM_NONE && sc->selection == cs->atom_clipboard) {
-                cs->owns_sel = false;
-                cs->has_local = false;
-                free(cs->buf);
-                cs->buf = NULL;
-                cs->len = 0u;
-                x11_clip_clear_pend(cs);
-            }
+            if (cs && sc->selection == cs->clipboard) clip_lost();
         } else if (type == XCB_SELECTION_REQUEST) {
             x11_clip_handle_request(s, cs, (const xcb_selection_request_event_t *)ev);
         } else if (type == XCB_SELECTION_NOTIFY) {
             const xcb_selection_notify_event_t *sn = (const xcb_selection_notify_event_t *)ev;
-            if (cs && cs->reading && sn->selection == cs->atom_clipboard && sn->requestor == s->xwin && sn->target == cs->read_target) {
-                if (sn->property == XCB_ATOM_NONE) {
-                    cs->read_done = true;
-                    cs->read_ok = false;
-                } else {
-                    x11_clip_read_prop(s, cs, sn->property);
-                }
+            if (cs && cs->reading && sn->selection == cs->sel && sn->requestor == s->xwin && sn->target == cs->target) {
+                if (sn->property == XCB_ATOM_NONE) cs->done = true; else x11_clip_read_prop(s, cs, sn->property);
             }
         } else if (type == XCB_PROPERTY_NOTIFY) {
             const xcb_property_notify_event_t *pn = (const xcb_property_notify_event_t *)ev;
-            if (cs && cs->reading && cs->read_incr && pn->window == s->xwin && pn->atom == cs->atom_prop && pn->state == XCB_PROPERTY_NEW_VALUE) {
-                x11_clip_read_prop(s, cs, cs->atom_prop);
+            if (cs && cs->reading && cs->in_parts && pn->window == s->xwin && pn->atom == cs->prop && pn->state == XCB_PROPERTY_NEW_VALUE) {
+                x11_clip_read_prop(s, cs, cs->prop);
+            } else if (pn->window == s->xwin && pn->atom == s->net_state && s->net_state != XCB_ATOM_NONE) {
+                x11_read_state(s);
+            } else if (pn->window == s->xroot && pn->atom == XCB_ATOM_RESOURCE_MANAGER) {
+                float k = x11_scale(s);
+                if (k != s->scale) {
+                    s->scale = k;
+                    sync_x11_min_size(s);
+                    configure_x11_window_size(s); // as big in points as it was
+                    resize_gpu_for_shell(s);
+                    desk_tell(s, UI_LINUX_PLACED, s->maximized, s->minimized, 1, NULL, 0);
+                    exposed = true;
+                }
             } else if (!s->no_key && s->xkb_ctx && s->xkb_rules_names != XCB_ATOM_NONE
                        && pn->window == s->xroot && pn->atom == s->xkb_rules_names
                        && pn->state == XCB_PROPERTY_NEW_VALUE) {
@@ -1230,155 +1281,86 @@ UI_LINUX_INTERNAL void pump_x11(LinuxShell *s) {
         free(ev);
     }
     if (exposed) ui_linux_request_repaint(s);
+    if (s->moved) { s->moved = false; desk_tell(s, UI_LINUX_PLACED, s->maximized, s->minimized, 0, NULL, 0); }
 }
 
-UI_LINUX_INTERNAL uint64_t x11_clipboard_write(LinuxShell *s, const uint8_t *text, size_t len) {
-    if (!s || !s->xcb || !s->xwin || (len > 0u && !text) || len > X11_CLIP_MAX) return 0uLL;
-    if (xcb_connection_has_error(s->xcb)) { shell_die(s); return 0uLL; }
-    X11ClipState *cs = x11_clip_find(s);
-    if (!cs) return 0uLL;
-    if (len == 0u) {
-        ui_linux_scrub(cs->buf, cs->len);
-        free(cs->buf);
-        cs->buf = NULL;
-        cs->len = 0u;
-        cs->has_local = false;
-        cs->owns_sel = false;
-        x11_clip_clear_pend(cs);
-        if (cs->atom_clipboard == XCB_ATOM_NONE) return 0uLL;
-        xcb_set_selection_owner(s->xcb, XCB_WINDOW_NONE, cs->atom_clipboard, XCB_CURRENT_TIME);
-        if (xcb_flush(s->xcb) <= 0 || xcb_connection_has_error(s->xcb)) {
-            shell_die(s);
-            return 0uLL;
-        }
-        return 1uLL;
-    }
-    uint8_t *dup = malloc(len);
-    if (!dup) return 0uLL;
-    memcpy(dup, text, len);
-    free(cs->buf);
-    cs->buf = dup;
-    cs->len = len;
-    cs->has_local = true;
-    cs->owns_sel = false;
-    x11_clip_clear_pend(cs);
-    if (cs->atom_clipboard != XCB_ATOM_NONE) {
-        xcb_set_selection_owner(s->xcb, s->xwin, cs->atom_clipboard, XCB_CURRENT_TIME);
-        xcb_flush(s->xcb);
-        xcb_get_selection_owner_reply_t *own = xcb_get_selection_owner_reply(
-            s->xcb, xcb_get_selection_owner(s->xcb, cs->atom_clipboard), NULL
-        );
-        cs->owns_sel = (own != NULL && own->owner == s->xwin);
-        free(own);
-    }
-    return 1uLL;
+UI_LINUX_INTERNAL void x11_root_message(LinuxShell *s, xcb_atom_t type, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
+    if (!s->xcb || type == XCB_ATOM_NONE) return;
+    xcb_client_message_event_t m;
+    memset(&m, 0, sizeof m);
+    m.response_type = XCB_CLIENT_MESSAGE; m.format = 32; m.window = s->xwin; m.type = type;
+    m.data.data32[0] = a; m.data.data32[1] = b; m.data.data32[2] = c; m.data.data32[3] = d;
+    xcb_send_event(s->xcb, 0, s->xroot, XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT | XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY, (const char *)&m);
+    xcb_flush(s->xcb);
 }
-
-UI_LINUX_INTERNAL uint64_t x11_clipboard_read(LinuxShell *s, uint8_t *out, uint64_t cap) {
-    if (!s || !s->xcb || !s->xwin) return 0uLL;
-    if (xcb_connection_has_error(s->xcb)) { shell_die(s); return 0uLL; }
-    X11ClipState *cs = x11_clip_find(s);
-    if (!cs || cs->reading) return 0uLL;
-    pump_x11(s);
-    if (s->dead || xcb_connection_has_error(s->xcb)) { shell_die(s); return 0uLL; }
-    if (cs->owns_sel) return x11_clip_copy_out(cs->buf, cs->len, out, cap);
-    if (out && cap > 0uLL && cs->pend && cs->pend_len > 0u) {
-        bool fresh = (mono_ns() - cs->pend_ns) <= X11_CLIP_PEND_TTL_NS;
-        uint64_t ret = fresh ? x11_clip_copy_out(cs->pend, cs->pend_len, out, cap) : 0uLL;
-        x11_clip_clear_pend(cs);
-        if (fresh) return ret;
-    } else if (cs->pend) {
-        x11_clip_clear_pend(cs);
+// Whether the window is maximized, fullscreen or minimized, as the window manager has it.
+static void x11_read_state(LinuxShell *s) {
+    xcb_get_property_reply_t *r = xcb_get_property_reply(s->xcb, xcb_get_property(s->xcb, 0, s->xwin, s->net_state, XCB_ATOM_ATOM, 0, 64), NULL);
+    if (!r || !ui_shell_core_is_visible(&s->core)) { free(r); return; } // a hidden window has none, and is to come back as it was
+    const xcb_atom_t *a = xcb_get_property_value(r);
+    bool v = false, h = false, full = false, hidden = false;
+    for (int i = 0; i < xcb_get_property_value_length(r) / 4; i++) {
+        v |= a[i] == s->net_max_v; h |= a[i] == s->net_max_h; full |= a[i] == s->net_full; hidden |= a[i] == s->net_hidden;
     }
-    if (cs->atom_clipboard == XCB_ATOM_NONE || cs->atom_prop == XCB_ATOM_NONE) {
-        return cs->has_local ? x11_clip_copy_out(cs->buf, cs->len, out, cap) : 0uLL;
+    free(r);
+    if ((v && h) == s->maximized && full == s->fullscreen && hidden == s->minimized) return;
+    if (s->minimized && !hidden) ui_linux_request_repaint(s);
+    s->maximized = v && h; s->fullscreen = full; s->minimized = hidden;
+    desk_tell(s, UI_LINUX_PLACED, s->maximized, s->minimized, 0, NULL, 0);
+}
+// Where the window's frame is, in points.
+static void x11_position(LinuxShell *s, float *x, float *y) {
+    xcb_translate_coordinates_reply_t *t = xcb_translate_coordinates_reply(s->xcb, xcb_translate_coordinates(s->xcb, s->xwin, s->xroot, 0, 0), NULL);
+    xcb_get_property_reply_t *r = xcb_get_property_reply(s->xcb, xcb_get_property(s->xcb, 0, s->xwin, s->net_extents, XCB_ATOM_CARDINAL, 0, 4), NULL);
+    const uint32_t *f = r && xcb_get_property_value_length(r) >= 16 ? xcb_get_property_value(r) : NULL; // left, right, top, bottom
+    if (t && !s->maximized && !s->fullscreen) { s->win_x = t->dst_x - (f ? (int32_t)f[0] : 0); s->win_y = t->dst_y - (f ? (int32_t)f[2] : 0); }
+    free(t); free(r);
+    *x = (float)s->win_x / effective_scale(s); *y = (float)s->win_y / effective_scale(s);
+}
+// ponytail: a place no screen shows any more is told by the root window's bounds, not by each screen's.
+static void x11_put(LinuxShell *s, float x, float y, float w) {
+    float k = effective_scale(s);
+    int32_t px = (int32_t)lroundf(x * k), py = (int32_t)lroundf(y * k);
+    if (px + (int32_t)(w * k) < 80 || py < -40 || px > (int32_t)s->xscr_w - 80 || py > (int32_t)s->xscr_h - 60) return;
+    s->put = true;
+    s->win_x = px; s->win_y = py;
+    const uint32_t v[2] = { (uint32_t)px, (uint32_t)py };
+    xcb_configure_window(s->xcb, s->xwin, XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y, v);
+    x11_apply_min_size(s);
+}
+// The user's cursors come from libXcursor, which every desktop has, over a connection of its own: a cursor may be
+// used by any program once it is there. Without it, the server's plain ones.
+UI_LINUX_INTERNAL void x11_set_cursor(LinuxShell *s) {
+    static const char *const name[] = { "left_ptr", "hand2", "xterm", "sb_h_double_arrow", "sb_v_double_arrow", "bottom_right_corner", "bottom_left_corner" };
+    static const uint16_t glyph[] = { 68, 60, 152, 108, 116, 14, 12 };
+    uint32_t i = s->cursor < 7u ? s->cursor : 0u;
+    static void *dpy;
+    static unsigned long (*load)(void *, const char *);
+    static int (*sync_x)(void *, int);
+    static bool tried;
+    if (!tried) {
+        tried = true;
+        void *x = dlopen("libX11.so.6", RTLD_NOW), *c = dlopen("libXcursor.so.1", RTLD_NOW);
+        void *(*open_display)(const char *) = x ? (void *(*)(const char *))dlsym(x, "XOpenDisplay") : NULL;
+        sync_x = x ? (int (*)(void *, int))dlsym(x, "XSync") : NULL;
+        load = c ? (unsigned long (*)(void *, const char *))dlsym(c, "XcursorLibraryLoadCursor") : NULL;
+        dpy = open_display && sync_x && load ? open_display(NULL) : NULL;
     }
-    xcb_get_selection_owner_reply_t *own = xcb_get_selection_owner_reply(
-        s->xcb, xcb_get_selection_owner(s->xcb, cs->atom_clipboard), NULL
-    );
-    xcb_window_t owner_win = own ? own->owner : XCB_WINDOW_NONE;
-    free(own);
-    if (owner_win == s->xwin) return x11_clip_copy_out(cs->buf, cs->len, out, cap);
-    if (owner_win == XCB_WINDOW_NONE) {
-        return cs->has_local ? x11_clip_copy_out(cs->buf, cs->len, out, cap) : 0uLL;
+    if (!s->x11_cursor[i] && dpy) { s->x11_cursor[i] = (uint32_t)load(dpy, name[i]); sync_x(dpy, 0); }
+    if (!s->x11_cursor[i]) {
+        xcb_font_t font = xcb_generate_id(s->xcb);
+        s->x11_cursor[i] = xcb_generate_id(s->xcb);
+        xcb_open_font(s->xcb, font, 6, "cursor");
+        xcb_create_glyph_cursor(s->xcb, s->x11_cursor[i], font, font, glyph[i], (uint16_t)(glyph[i] + 1u), 0, 0, 0, 0xFFFF, 0xFFFF, 0xFFFF);
+        xcb_close_font(s->xcb, font);
     }
-    // Another client owns CLIPBOARD; discard any local fallback so stale text is never pasted.
-    if (cs->has_local) {
-        cs->has_local = false;
-        free(cs->buf);
-        cs->buf = NULL;
-        cs->len = 0u;
-    }
-    xcb_atom_t targets[3] = { cs->atom_utf8, cs->atom_text_plain_utf8, XCB_ATOM_STRING };
-    int xfd = xcb_get_file_descriptor(s->xcb);
-    for (uint32_t ti = 0u; ti < 3u; ti++) {
-        xcb_atom_t tgt = targets[ti];
-        if (tgt == XCB_ATOM_NONE) continue;
-        xcb_delete_property(s->xcb, s->xwin, cs->atom_prop);
-        free(cs->read_buf);
-        cs->read_buf = NULL;
-        cs->read_len = 0u;
-        cs->read_cap = 0u;
-        cs->reading = true;
-        cs->read_done = false;
-        cs->read_ok = false;
-        cs->read_incr = false;
-        cs->read_target = tgt;
-        xcb_convert_selection(s->xcb, s->xwin, cs->atom_clipboard, tgt, cs->atom_prop, XCB_CURRENT_TIME);
-        xcb_flush(s->xcb);
-        uint64_t start_ns = mono_ns();
-        uint64_t deadline = start_ns + X11_CLIP_TIMEOUT_NS;
-        uint64_t hard_end = start_ns + X11_CLIP_HARD_TIMEOUT_NS;
-        size_t last_len = 0u;
-        bool last_incr = false;
-        for (;;) {
-            pump_x11(s);
-            if (xcb_connection_has_error(s->xcb)) { shell_die(s); break; }
-            if (cs->read_done) break;
-            uint64_t now = mono_ns();
-            if (cs->read_incr && (!last_incr || cs->read_len > last_len)) {
-                last_incr = true;
-                last_len = cs->read_len;
-                uint64_t ext = now + X11_CLIP_TIMEOUT_NS;
-                deadline = ext < hard_end ? ext : hard_end;
-            }
-            if (now >= deadline) break;
-            int rem = (int)((deadline - now + 999999uLL) / 1000000uLL);
-            if (rem > 50) rem = 50;
-            struct pollfd pfd = { .fd = xfd, .events = POLLIN };
-            int pr = poll(&pfd, 1, rem);
-            if (pr < 0 && errno == EINTR) continue;
-            if (pr < 0 || (pfd.revents & (POLLHUP | POLLERR | POLLNVAL))) {
-                if (pr > 0) shell_die(s);
-                break;
-            }
-        }
-        cs->reading = false;
-        if (cs->read_ok) break;
-        if (!cs->read_done) break; // Timed out; avoid compounding waits across targets.
-    }
-    uint8_t *got = cs->read_buf;
-    size_t got_len = cs->read_ok ? cs->read_len : 0u;
-    cs->read_buf = NULL;
-    cs->read_len = 0u;
-    cs->read_cap = 0u;
-    if (!got || got_len == 0u) {
-        free(got);
-        return 0uLL;
-    }
-    if (!out || cap == 0uLL) {
-        cs->pend = got;
-        cs->pend_len = got_len;
-        cs->pend_ns = mono_ns();
-        return (uint64_t)got_len;
-    }
-    uint64_t ret = x11_clip_copy_out(got, got_len, out, cap);
-    free(got);
-    return ret;
+    xcb_change_window_attributes(s->xcb, s->xwin, XCB_CW_CURSOR, &s->x11_cursor[i]);
+    xcb_flush(s->xcb);
 }
 
 UI_LINUX_INTERNAL void teardown_x11(LinuxShell *s) {
-    x11_clip_release(s);
+    free(s->x11_clip);
+    s->x11_clip = NULL;
     free(s->x11_syms);
     s->x11_syms = NULL;
     s->x11_has_xkb = false;
@@ -1428,8 +1410,24 @@ UI_LINUX_INTERNAL void x11_wait(LinuxShell *s, int timeout) {
 }
 
 UI_LINUX_INTERNAL void x11_set_visible(LinuxShell *s) {
-    if (!ui_shell_core_is_visible(&s->core)) xcb_unmap_window(s->xcb, s->xwin);
-    else xcb_map_window(s->xcb, s->xwin);
+    if (!ui_shell_core_is_visible(&s->core)) {
+        float x, y;
+        x11_position(s, &x, &y);
+        xcb_unmap_window(s->xcb, s->xwin);
+    } else {
+        // The window manager forgets a hidden window: it is told again where and how it was.
+        if (s->maximized) {
+            const xcb_atom_t st[2] = { s->net_max_v, s->net_max_h };
+            xcb_change_property(s->xcb, XCB_PROP_MODE_REPLACE, s->xwin, s->net_state, XCB_ATOM_ATOM, 32, 2, st);
+        }
+        if (s->win_x || s->win_y) {
+            const uint32_t v[2] = { (uint32_t)s->win_x, (uint32_t)s->win_y };
+            s->put = true;
+            x11_apply_min_size(s);
+            xcb_configure_window(s->xcb, s->xwin, XCB_CONFIG_WINDOW_X | XCB_CONFIG_WINDOW_Y, v);
+        }
+        xcb_map_window(s->xcb, s->xwin);
+    }
     xcb_flush(s->xcb);
 }
 
@@ -1479,8 +1477,7 @@ UI_LINUX_INTERNAL uint64_t x11_toggle_fullscreen(LinuxShell *s) {
                    XCB_EVENT_MASK_SUBSTRUCTURE_REDIRECT | XCB_EVENT_MASK_SUBSTRUCTURE_NOTIFY,
                    (const char *)&cm);
     xcb_flush(s->xcb);
-    s->fullscreen = !s->fullscreen;
-    return 1;
+    return 1; // `x11_read_state` hears of it
 }
 
 UI_LINUX_INTERNAL uint64_t fill_x11_display(LinuxShell *s, bool at_pointer, UiDisplayMetrics *out) {
@@ -1579,6 +1576,22 @@ UI_LINUX_INTERNAL uint64_t fill_x11_display(LinuxShell *s, bool at_pointer, UiDi
     out->scale = sc;
     out->flags = UI_DISPLAY_TOP_LEFT_ORIGIN | (primary ? UI_DISPLAY_IS_PRIMARY : 0u);
     return 1u;
+}
+
+// The screen saver extension's QueryInfo, spelled out: its own library is not on every system.
+UI_LINUX_INTERNAL int64_t x11_idle_ms(LinuxShell *s) {
+    static xcb_extension_t ext = { "MIT-SCREEN-SAVER", 0 };
+    static const xcb_protocol_request_t query = { .count = 2, .ext = &ext, .opcode = 1, .isvoid = 0 };
+    const xcb_query_extension_reply_t *have = xcb_get_extension_data(s->xcb, &ext);
+    if (!have || !have->present) return -1;
+    struct { uint8_t major, minor; uint16_t length; uint32_t drawable; } ask = { 0, 0, 0, s->xroot };
+    struct { uint8_t type, state; uint16_t seq; uint32_t length, window, until, since, events; } *r;
+    struct iovec part[4] = { [2] = { &ask, sizeof ask } };
+    xcb_generic_error_t *e = NULL;
+    r = xcb_wait_for_reply(s->xcb, xcb_send_request(s->xcb, XCB_REQUEST_CHECKED, part + 2, &query), &e);
+    int64_t ms = r ? (int64_t)r->since : -1;
+    free(r); free(e);
+    return ms;
 }
 
 #else

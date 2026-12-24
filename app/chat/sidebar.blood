@@ -652,8 +652,9 @@ pub fn eb.App.switch_team(mut a: eb.App, mut u: gx.Ui, team: str) needs { eb.Io 
 
 // ---- Changes ----------------------------------------------------------------------------------------
 
-/// Shows a direct message that was closed: it has been opened.
+/// Shows a direct message that was closed: it has been opened. The one the app starts with, before it knows who we are, was shown then.
 pub fn eb.App.show_dm(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
+    if a.me.id.is_empty() { return }
     let p: Option<(str, str)> = .None
     if a.channels.get(ch) is .Some(c) { p = a.show_pref(c) }
     if p is .Some(x) { if !a.prefs.is_(x.0, x.1, "true") { a.set_pref(mut u, x.0, x.1, "true") } }

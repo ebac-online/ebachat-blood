@@ -261,7 +261,7 @@ pub fn eb.App.play(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } 
     let .Some(name) = eb.preview.media_temp_name(f) else { a.download(mut u, f); return }
     if !a.s.actions.media.insert(f.id.clone()) { return }
     u.dirty = true
-    let path = "${eb.cache_root()}\\media\\$name"
+    let path = eb.sys_path("${eb.cache_root()}/media/$name")
     if eb.native.Sys.exists(path) != 0 {
         let _ = a.s.actions.media.remove(f.id)
         let _ = eb.native.Sys.open(path, 0)

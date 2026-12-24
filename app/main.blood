@@ -17,7 +17,8 @@ fn drain(mut u: gx.Ui, mut a: App) needs { Io } {
 }
 fn handle(mut u: gx.Ui, mut a: App, e: ui.engine.HostEvent) needs { Io } {
     match e.kind {
-        EV_QUIT => a.close_window(mut u)
+        // With a mark the whole desktop has gone (Linux): there is no tray to hide in.
+        EV_QUIT => if e.mods != 0 { a.exit_app(mut u) } else { a.close_window(mut u) }
         EV_KEY => { u.keyed = true; a.key_pressed(mut u, e.a, ui.engine.mac_mods(e.mods)) }
         // The mouse's side buttons; a dialog lies over what they would turn.
         EV_HOTKEY => if a.signed_in && a.modal == .None && !a.switcher_on { if e.a == 9001 { a.go_history(mut u, true) } else if e.a == 9002 { a.go_history(mut u, false) } }
@@ -84,7 +85,7 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
         eb.native.PIC | eb.native.PIC_FAILED | eb.native.FRAME => if a.poster_came(mut u, e) || u.pic_came(e) { u.dirty = true }
         eb.native.DROP => if a.signed_in { a.files_dragged(mut u, e.f[2], e.f[3].to_f32() / u.zoom, e.f[4].to_f32() / u.zoom, eb.native.text(e.data)) }
         eb.native.PLACED => {
-            u.scale = eb.native.Sys.win(u.host, eb.native.W_DPI, 0).to_f32() / 96.0 * u.zoom
+            u.scale = screen_scale(u.host) * u.zoom
             a.remember_window(u)
             u.dirty = true
         }
@@ -95,6 +96,8 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
         }
         eb.native.WEB => a.web_came(mut u, e)
         eb.native.PDF => a.pdf_came(mut u, e)
+        eb.native.FILM => a.film_came(mut u, e)
+        eb.native.SPELL => { a.s.spelling.seen = ["", "", ""]; u.dirty = true }
         eb.native.CLOCK => {
             if e.f[2] == 1 { a.ws_wake() }
             u.reduce_motion = eb.native.Sys.animations() == 0
@@ -103,6 +106,10 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
         eb.native.CACHE => if e.f[1] <= 0 { update(mut u, mut a, Reply {}, .Settings(.Counted(e.f[2]))) }
         _ => { let _ = eb.desktop.native_event(mut u, mut a, e) }
     }
+}
+/// How many pixels a point takes on this window's screen.
+fn screen_scale(host: u64) -> f32 needs { eb.native.Sys } {
+    if on_linux() { eb.native.Sys.win(host, eb.native.W_SCALE, 0).to_f32() / 120.0 } else { eb.native.Sys.win(host, eb.native.W_DPI, 0).to_f32() / 96.0 }
 }
 /// Where the window stands, for the next start.
 fn App.remember_window(mut a: App, u: gx.Ui) needs { Io } {
@@ -131,7 +138,10 @@ fn draw(mut u: gx.Ui, mut a: App) needs { Io } {
         if !u.finish() { break }
     }
     a.place_web(u)
+    a.fit_film(u)
     u.paint(if a.signed_in { a.t.sidebar_bg } else { gx.WHITE })
+    // A window without the system's frame has no shadow either: a line keeps it apart from what is behind it.
+    if eb.on_linux() && eb.native.Sys.win(u.host, eb.native.W_OWN_FRAME, 0) != 0 && eb.native.Sys.win(u.host, eb.native.W_IS_MAX, 0) == 0 && eb.native.Sys.win(u.host, eb.native.W_IS_FULL, 0) == 0 { u.edge(gx.rgb(0x808080).alpha(0.6)) }
     u.present()
     let _ = ui.WindowHost.set_cursor(u.host, match u.cursor { gx.CUR_HAND => 1, gx.CUR_TEXT => 2, gx.CUR_EW => 3, gx.CUR_NS => 4, _ => 0 })
     a.ask_pics(mut u)
@@ -163,18 +173,22 @@ pub fn main() -> u8 needs { std.sys.Env } {
     provide { ui.WindowHost, eb.native.Sys } {
         eb.native.Sys.init()
         eb.native.Sys.crash_file(cache_root())
+        if has_arg("--licenses") {
+            let text = sys_path("${cache_root()}/licenses.txt")
+            return if eb.native.Sys.file_write(text, asset("licenses.txt"), 0) != 0 && eb.native.Sys.open(text, 0) != 0 { 0 } else { 1 }
+        }
         if eb.native.Sys.shell_identity(if has_arg("--popout") { 1 } else { 0 }) == 0 { return 0 }
         let a = App {}
         a.session = Session.load()
         a.read_popout_args()
         let place = a.session.win
         let host = ui.WindowHost.open(if place[2] > 0.0 { place[2].to_u64() } else { 1280 }, if place[3] > 0.0 { place[3].to_u64() } else { 820 }, eb.desktop.APP_NAME, WINDOW_HIDDEN)
-        if host == 0 { return 1 }
+        if host == 0 { eb.native.Sys.no_window(); return 1 }
         eb.native.Sys.window(host, 1)
         fonts(host)
         let u = gx.Ui { host, width: 1280.0, height: 820.0 }
         u.zoom = a.session.zoom.to_f32() / 100.0
-        u.scale = eb.native.Sys.win(host, eb.native.W_DPI, 0).to_f32() / 96.0 * u.zoom
+        u.scale = screen_scale(host) * u.zoom
         u.reduce_motion = eb.native.Sys.animations() == 0
         let _ = ui.WindowHost.set_min_size(host, 400.0, 300.0)
         if a.popout { eb.native.Sys.win_center(host, if a.rhs_window { 800.0 } else { 900.0 }, 700.0) }

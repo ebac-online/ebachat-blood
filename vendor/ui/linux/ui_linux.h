@@ -1,5 +1,5 @@
 // Linux-specific C interface on top of the shared WindowHost ABI (../ui_host_abi.h):
-// optional Wayland/X11/wgpu/HarfBuzz/AT-SPI header probes, ELF .deplibs, blood_linux_* smoke
+// optional Wayland/X11/HarfBuzz/AT-SPI header probes, ELF .deplibs, blood_linux_* smoke
 // entry points, and internal text/GPU/a11y renderer interfaces.
 #pragma once
 #if !defined(__clang__) && defined(__GNUC__)
@@ -40,11 +40,8 @@ typedef uint16_t blood_f16x2 __attribute__((vector_size(4)));
 #  if defined(UI_LINUX_HAS_WAYLAND_PROTO) && __has_include("third_party/text-input-unstable-v3-client-protocol.h")
 #    define UI_LINUX_HAS_TEXT_INPUT 1
 #  endif
-#  if !defined(UI_LINUX_HAS_WGPU) && __has_include(<webgpu/webgpu.h>) && __has_include(<webgpu/wgpu.h>)
-#    define UI_LINUX_HAS_WGPU 1
-#  endif
 #  if __has_include(<fontconfig/fontconfig.h>) && __has_include(<ft2build.h>) && \
-      __has_include(<hb.h>) && __has_include(<hb-ft.h>)
+      __has_include(<hb.h>) && __has_include(<hb-ot.h>)
 #    define UI_LINUX_HAS_TEXT 1
 #  endif
 #endif
@@ -59,9 +56,6 @@ typedef uint16_t blood_f16x2 __attribute__((vector_size(4)));
 #endif
 #ifndef UI_LINUX_HAS_TEXT_INPUT
 #  define UI_LINUX_HAS_TEXT_INPUT 0
-#endif
-#ifndef UI_LINUX_HAS_WGPU
-#  define UI_LINUX_HAS_WGPU 0
 #endif
 #ifndef UI_LINUX_HAS_TEXT
 #  define UI_LINUX_HAS_TEXT 0
@@ -109,6 +103,37 @@ uint64_t blood_linux_read_pixels(uint64_t host, uint8_t *dst, uint64_t dst_cap);
 uint64_t blood_linux_display_at_pointer(uint64_t host, UiDisplayMetrics *out, uint64_t out_cap);
 uint64_t blood_linux_window_display(uint64_t host, UiDisplayMetrics *out, uint64_t out_cap);
 
+// What a chat window needs beyond the engine (desk_linux.c), for the app's own native layer. Any thread may call
+// ui_linux_wake, ui_linux_token and ui_linux_clip_set; the rest are for the thread the window belongs to.
+enum {
+    UI_LINUX_W_MINIMIZE = 1, UI_LINUX_W_TOGGLE_MAX, UI_LINUX_W_CLOSE, UI_LINUX_W_DRAG, UI_LINUX_W_SHOW, UI_LINUX_W_IS_MAX, UI_LINUX_W_IS_FRONT,
+    UI_LINUX_W_IS_VISIBLE, UI_LINUX_W_DPI = 10, UI_LINUX_W_HOVERED = 12, UI_LINUX_W_IS_FULL, UI_LINUX_W_OWN_FRAME, UI_LINUX_W_SCALE_120, UI_LINUX_W_MENU,
+};
+enum { UI_LINUX_ACTIVE = 1, UI_LINUX_PLACED, UI_LINUX_DROP };
+// ACTIVE: a = in front. PLACED: a = maximized, b = minimized, c = the scale changed. DROP: a = 0 gone, 1 over the
+// window, 2 dropped, at b, c in points; the data is the files' text/uri-list.
+typedef void (*UiLinuxNews)(int32_t what, int64_t a, int64_t b, int64_t c, const uint8_t *data, size_t n);
+typedef struct { const char *mime; const uint8_t *p; size_t n; } UiLinuxClip;
+void     ui_linux_on_news(UiLinuxNews fn);
+void     ui_linux_wake(uint64_t host);
+// The activation token (Wayland) of the click that the next UI_LINUX_W_SHOW answers.
+void     ui_linux_token(const char *token);
+int64_t  ui_linux_win(uint64_t host, int32_t cmd, int64_t a);
+// x, y, width, height and whether it is maximized, in points; x and y stay 0 on Wayland, which tells nobody.
+bool     ui_linux_place(uint64_t host, float out[5]);
+bool     ui_linux_put(uint64_t host, float x, float y, float w, float h, bool maximized);
+void     ui_linux_clip_set(uint64_t host, const UiLinuxClip *items, size_t count);
+// What the clipboard holds in the first of these formats (the list ends with NULL) it has; free() it.
+uint8_t *ui_linux_clip_get(uint64_t host, const char *const *mimes, size_t *n);
+uint32_t ui_linux_key_of(uint64_t host, uint32_t ch, bool *shift);
+// Milliseconds since anybody touched the computer, -1 where the display server doesn't tell.
+int64_t  ui_linux_idle_ms(uint64_t host);
+int64_t  ui_linux_quiet_ms(uint64_t host); // since anybody touched this window
+// The window's picture where no .desktop file gives one: side × side, ARGB in bytes. X11 only.
+void     ui_linux_icon(uint64_t host, const uint8_t *argb, int side);
+// A token for a program started now, so that its window may come to the front (XDG_ACTIVATION_TOKEN, DESKTOP_STARTUP_ID).
+bool     ui_linux_new_token(uint64_t host, char *out, size_t cap);
+
 // TextRun.face slots 0..3 are the system sans at regular, medium, semibold and bold, 4 the system
 // monospace, 5 light sans, 6 tabular-digits mono; from UI_FACE_USER on an app registers its own.
 #define UI_FACE_MONO         4u
@@ -143,40 +168,23 @@ bool         ui_linux_a11y_update(
 bool         ui_linux_a11y_announce(UiLinuxA11y *a, const uint8_t *text, uint64_t text_len, bool polite);
 void         ui_linux_a11y_destroy(UiLinuxA11y *a);
 
-// Text (text_linux.c, for wgpu_linux.c): an R8 2048x2048 glyph atlas in 4 subpixel bins, rasterized
-// by FreeType from the faces Fontconfig finds, shaped by HarfBuzz.
+// Text (text_linux.c, for vulkan_linux.c): an R8 2048x2048 glyph atlas in 4 subpixel bins.
 typedef struct UiText UiText;
 UiText        *ui_text_create(float scale);
 void           ui_text_destroy(UiText *t);
-// A changed backing scale starts the atlas and every sized face over.
 void           ui_text_set_scale(UiText *t, float scale);
-// Starts the atlas over when the last frame filled it; call before a frame's first shape.
+// Whether a glyph found no room in the atlas; the next begin_frame then starts it over.
+bool           ui_text_full(const UiText *t);
 void           ui_text_begin_frame(UiText *t);
 bool           ui_text_register_face(UiText *t, uint32_t face, const uint8_t *spec, uint64_t spec_len, uint32_t weight);
-// Shapes the runs of one layer into glyphs from out[start], each glyph clipped by a rect this
-// appends to clips; answers how many glyphs it wrote.
-uint32_t       ui_text_shape(
-    UiText *t,
-    const TextRun *runs, uint32_t run_count,
-    const uint8_t *text_bytes, uint64_t text_len,
-    bool overlay,
-    GlyphInst *out, uint32_t start, uint32_t cap,
-    ClipRect *clips, uint32_t *clip_count, uint32_t clip_cap, uint32_t frame_clips
-);
-// Like ui_text_shape, filtering to runs with ui_run_band(tr) == (uint32_t)want_band when want_band >= 0.
-uint32_t       ui_text_shape_band(
-    UiText *t,
-    const TextRun *runs, uint32_t run_count,
-    const uint8_t *text_bytes, uint64_t text_len,
-    bool overlay,
-    GlyphInst *out, uint32_t start, uint32_t cap,
-    ClipRect *clips, uint32_t *clip_count, uint32_t clip_cap, uint32_t frame_clips,
-    int32_t want_band
-);
+void           ui_text_run(UiText *t, const TextRun *tr, const uint8_t *text, uint64_t text_len, GlyphInst *out, uint32_t *n, uint32_t cap,
+                           ClipRect *clips, uint32_t *clip_n, uint32_t clip_cap, uint32_t own);
 // The atlas rows written since the last call, [*y0, *y1); false when there are none.
 bool           ui_text_take_dirty(UiText *t, uint32_t *y0, uint32_t *y1);
+void           ui_text_mark_dirty(UiText *t, uint32_t y0, uint32_t y1);
 const uint8_t *ui_text_atlas(const UiText *t);
-float          ui_text_measure(UiText *t, float scale, const uint8_t *text, uint64_t text_len, float size_pt, uint32_t weight, const uint8_t *family, uint64_t family_len);
+float          ui_text_measure(UiText *t, float scale, const uint8_t *text, uint64_t text_len, float size_pt, uint32_t face, const uint8_t *family, uint64_t family_len);
+uint64_t       ui_text_field_offsets(UiText *t, const uint8_t *text, uint64_t len, float size_pt, uint32_t face, const uint64_t *bytes, uint64_t count, float *out);
 // out[0..4] = ascent, descent (positive), leading, cap height in points.
 bool           ui_text_font_metrics(UiText *t, float size_pt, uint32_t face, float out[4]);
 
@@ -190,8 +198,7 @@ typedef struct {
     uint32_t      xcb_window;
 } UiSurface;
 
-// GPU (wgpu_linux.c, for shell_linux.c): instanced quads, glyphs, strokes and images through the
-// WGSL port of mac/shaders.metal.inc, into a Vulkan swapchain or an offscreen target.
+// GPU (vulkan_linux.c, for shell_linux.c): instanced quads, glyphs and images, into a Vulkan swapchain or an offscreen target.
 typedef struct UiGpu UiGpu;
 // Borrowed for this call only, on the presenting thread. Encode additional
 // commands here; the UI host owns submission and the target. Headless only. A hooked draw clears to transparent black.

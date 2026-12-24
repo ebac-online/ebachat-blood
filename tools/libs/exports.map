@@ -1,0 +1,1 @@
+{ global: film_*; spell_*; local: *; };

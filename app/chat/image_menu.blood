@@ -55,7 +55,7 @@ pub fn eb.App.save_image_as(mut a: eb.App, mut u: gx.Ui, key: str, file: str, na
 pub fn eb.App.copy_image(mut a: eb.App, mut u: gx.Ui, key: str, file: str, name: str) needs { eb.Io } {
     let src = a.image_original(key)
     if src.is_empty() { return }
-    let to = "${eb.cache_root()}\\copied-${a.net.next}"
+    let to = eb.sys_path("${eb.cache_root()}/copied-${a.net.next}")
     let _ = a.fetch_file(src, to, .ImageMenu(.Fetched(to.clone())))
 }
 

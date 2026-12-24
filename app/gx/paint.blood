@@ -426,6 +426,14 @@ priv fn Ui.paint_text(mut u: Ui, n: u32, alpha: f32, col: Color, c: Clip, line: 
     }
 }
 
+/// A hairline round the whole window, over all that `paint` drew.
+pub fn Ui.edge(mut u: Ui, col: Color) {
+    let w = snap(u.width * u.scale)
+    let h = snap(u.height * u.scale)
+    let one = std.num.max(snap(u.scale / 1.5), 1.0)
+    u.quad(8, 0.0, 0.0, w, h, Radii { tl: 0.0, tr: 0.0, br: 0.0, bl: 0.0 }, CLEAR, one, one, one, one, col, 0.0, 0.0, Clip { x0: 0.0, y0: 0.0, x1: w, y1: h })
+}
+
 /// Paints the frame laid out by `finish` into `u.p`.
 pub fn Ui.paint(mut u: Ui, back: Color) needs { ui.WindowHost, eb.native.Sys } {
     let w = snap(u.width * u.scale)

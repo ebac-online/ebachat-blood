@@ -10,6 +10,12 @@
 #if UI_LINUX_HAS_SHELL
 #include "third_party/xdg-shell-client-protocol.h"
 #include "third_party/xdg-decoration-unstable-v1-client-protocol.h"
+#include "third_party/viewporter-client-protocol.h"
+#include "third_party/fractional-scale-v1-client-protocol.h"
+#include "third_party/cursor-shape-v1-client-protocol.h"
+#include "third_party/xdg-activation-v1-client-protocol.h"
+#include "third_party/ext-idle-notify-v1-client-protocol.h"
+#include <wayland-cursor.h>
 #if UI_LINUX_HAS_TEXT_INPUT
 #include "third_party/text-input-unstable-v3-client-protocol.h"
 #endif
@@ -44,6 +50,7 @@
 #endif
 #include <xkbcommon/xkbcommon.h>
 #include <xkbcommon/xkbcommon-keysyms.h>
+#include <xkbcommon/xkbcommon-compose.h>
 
 #ifndef UI_LINUX_A11Y_ENABLED
 #define UI_LINUX_A11Y_ENABLED 0
@@ -229,6 +236,45 @@ typedef struct LinuxShell {
 
     bool      theme_light;
 
+    // What a chat window needs beyond the engine (desk_linux.c).
+    uint32_t  btn_down;                   // the buttons held, a bit each as `mods` numbers them
+    bool      hovered, maximized, pending_max;
+    uint32_t  tiled, pending_tiled;       // the edges that touch another window or the screen's, as XDG_TOPLEVEL_RESIZE_EDGE_*
+    bool      own_frame;                  // the compositor draws no frame: the app moves and resizes the window
+    uint32_t  rest_w, rest_h;             // the size to go back to from maximized or fullscreen
+    uint32_t  cursor;                     // UI_CURSOR_*, or one of CUR_* over an edge
+    bool      on_edge;
+    bool      drag_armed;                 // a press on the title bar that has not moved the window yet
+    double    press_x, press_y;
+    uint32_t  press_serial, enter_serial;
+    struct xkb_compose_state *compose;    // dead keys and the Compose key
+    uint32_t  last_kc, last_mods;
+    uint64_t  idle_since;                 // Wayland: when nobody has touched the computer since, 0 while somebody does
+    int32_t   axis_notch[2];
+    struct wp_viewporter *viewporter;
+    struct wp_viewport   *viewport;
+    struct wp_fractional_scale_manager_v1 *frac_mgr;
+    struct wp_fractional_scale_v1 *frac;
+    struct wp_cursor_shape_manager_v1 *shape_mgr;
+    struct wp_cursor_shape_device_v1  *shape_dev;
+    struct wl_shm          *wl_shm;
+    struct wl_cursor_theme *cur_theme;
+    struct wl_surface      *cur_surf;
+    int32_t                 cur_scale;
+    struct xdg_activation_v1 *activation;
+    struct ext_idle_notifier_v1 *idle_mgr;
+    struct ext_idle_notification_v1 *idle_note;
+    uint32_t  out_seen;                   // bits of the outputs the window lies on
+    xcb_atom_t net_max_v, net_max_h, net_hidden, net_active, net_extents, wm_change_state;
+    int32_t   win_x, win_y;               // X11: the client area's corner on the root
+    bool      put;                        // X11: it opens at a place of its own, not where the window manager likes
+    bool      minimized, moved;
+    struct WlClip  *wl_clip;
+    struct X11Clip *x11_clip;
+    uint64_t  input_ns;                   // when somebody last touched this window
+    uint32_t  x11_time;                   // the last input's time, for the calls that ask for one
+    uint32_t  x11_cursor[7];
+
     // Reusable per-shell scratch buffers for lowering IconRun entries into TextRuns.
     TextRun  *icon_runs;
     size_t    icon_runs_cap;
@@ -260,7 +306,6 @@ UI_LINUX_INTERNAL void     ui_linux_request_repaint(LinuxShell *s);
 UI_LINUX_INTERNAL void     drain_wake(LinuxShell *s);
 UI_LINUX_INTERNAL void     set_focus(LinuxShell *s, bool on);
 UI_LINUX_INTERNAL int32_t  clamp_fp16(double v);
-UI_LINUX_INTERNAL void     push_point(LinuxShell *s, uint32_t kind, double x_pt, double y_pt);
 UI_LINUX_INTERNAL float    ui_scale_of(const LinuxShell *s);
 UI_LINUX_INTERNAL float    effective_scale(const LinuxShell *s);
 UI_LINUX_INTERNAL void     ui_linux_wayland_gpu_dims(LinuxShell *s, float es, uint32_t *gw_out, uint32_t *gh_out, float *es_out);
@@ -268,6 +313,10 @@ UI_LINUX_INTERNAL void     resize_gpu_for_shell(LinuxShell *s);
 UI_LINUX_INTERNAL void     set_size(LinuxShell *s, uint32_t w, uint32_t h);
 UI_LINUX_INTERNAL void     shell_die(LinuxShell *s);
 UI_LINUX_INTERNAL uint32_t xkb_mods(struct xkb_state *st);
+// A button press or release with the button in mods bits 16..17; 3 and 4 are the side buttons, back and forward.
+UI_LINUX_INTERNAL void     push_button(LinuxShell *s, bool down, uint32_t button, uint32_t mods, double x_pt, double y_pt);
+UI_LINUX_INTERNAL void     push_leave(LinuxShell *s);
+UI_LINUX_INTERNAL void     push_scroll(LinuxShell *s, double dx, double dy, uint32_t mods);
 UI_LINUX_INTERNAL void     key_down(LinuxShell *s, uint32_t key);
 UI_LINUX_INTERNAL void     key_down_sym_repeat(LinuxShell *s, xkb_keysym_t sym, uint32_t text_ch, bool is_repeat);
 UI_LINUX_INTERNAL void     key_down_repeat(LinuxShell *s, uint32_t key, bool is_repeat);
@@ -292,6 +341,12 @@ UI_LINUX_INTERNAL uint64_t fill_wayland_display(const LinuxShell *s, UiDisplayMe
 UI_LINUX_INTERNAL uint64_t wayland_sync_ime_cursor(LinuxShell *s, UiImeCursor next);
 #endif
 
+UI_LINUX_INTERNAL void     wayland_sync_attrs(LinuxShell *s);
+UI_LINUX_INTERNAL void     wayland_set_cursor(LinuxShell *s);
+UI_LINUX_INTERNAL void     wayland_activate(LinuxShell *s, const char *token);
+UI_LINUX_INTERNAL bool     wayland_new_token(LinuxShell *s, char *out, size_t cap);
+UI_LINUX_INTERNAL void     wayland_offer_clip(LinuxShell *s);
+
 // X11/XCB backend (x11_linux.c).
 UI_LINUX_INTERNAL void     configure_x11_window_size(LinuxShell *s);
 UI_LINUX_INTERNAL void     sync_x11_min_size(LinuxShell *s);
@@ -304,5 +359,21 @@ UI_LINUX_INTERNAL uint64_t x11_set_window_level(LinuxShell *s, uint64_t level);
 UI_LINUX_INTERNAL uint64_t x11_toggle_fullscreen(LinuxShell *s);
 UI_LINUX_INTERNAL void     x11_set_title(LinuxShell *s);
 UI_LINUX_INTERNAL uint64_t fill_x11_display(LinuxShell *s, bool at_pointer, UiDisplayMetrics *out);
+UI_LINUX_INTERNAL void     x11_root_message(LinuxShell *s, xcb_atom_t type, uint32_t a, uint32_t b, uint32_t c, uint32_t d);
+UI_LINUX_INTERNAL void     x11_set_cursor(LinuxShell *s);
+UI_LINUX_INTERNAL bool     x11_offer_clip(LinuxShell *s);
+UI_LINUX_INTERNAL int64_t  x11_idle_ms(LinuxShell *s);
+UI_LINUX_INTERNAL void     x11_set_icon(LinuxShell *s, const uint8_t *argb, int side);
+
+// desk_linux.c: the clipboard's contents, one per process, and the news for the app's own layer.
+typedef struct { char mime[64]; uint8_t *p; size_t n; } ClipItem;
+enum { CUR_NWSE = 5u, CUR_NESW = 6u };
+UI_LINUX_INTERNAL const ClipItem *clip_item(const char *mime);
+UI_LINUX_INTERNAL uint32_t clip_items(const ClipItem **out);
+UI_LINUX_INTERNAL void     clip_lost(void);
+UI_LINUX_INTERNAL void     desk_tell(LinuxShell *s, int32_t what, int64_t a, int64_t b, int64_t c, const uint8_t *data, size_t n);
+UI_LINUX_INTERNAL void     desk_drop(LinuxShell *s, int32_t what, double x, double y, const uint8_t *uris, size_t n);
+UI_LINUX_INTERNAL void     desk_run_pending(LinuxShell *s);
+UI_LINUX_INTERNAL uint32_t latin_of_key(struct xkb_keymap *map, uint32_t kc, uint32_t layout);
 
 #endif // UI_LINUX_HAS_SHELL

@@ -120,6 +120,7 @@ pub fn eb.App.frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 
     u.el(gx.hflex().w_full().h(eb.widgets.HEADER_H).shrink0().bg(t.sidebar_bg))
     u.on_down(.Widgets(.Caption))
+    u.on_right(.Widgets(.CaptionMenu))
     u.el(gx.div().flex_1().min_w0().h_full())
     if !a.rhs_window { a.render_global_header(mut u) }
     u.end()

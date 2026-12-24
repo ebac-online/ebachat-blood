@@ -196,6 +196,7 @@ static bool push_core_locked(LinuxShell *s, HostEvent ev) {
 }
 
 static bool push_locked(LinuxShell *s, HostEvent ev) {
+    if (ev.kind == EV_KEY || ev.kind == EV_MOVE || ev.kind == EV_DOWN || ev.kind == EV_SCROLL) s->input_ns = mono_ns();
     if (ev.kind == EV_QUIT) {
         if (!s->quit_pending && push_core_locked(s, ev)) return true;
         ui_inbox_latch_quit(&s->quit_pending, &s->quit_pending_mods, &s->quit_pending_ns, ev.mods, ev.t_ns);
@@ -277,6 +278,7 @@ UI_LINUX_INTERNAL void set_focus(LinuxShell *s, bool on) {
     if (s->focused == on) return;
     s->focused = on;
     push(s, (HostEvent){ .kind = on ? EV_FOCUS : EV_BLUR, .t_ns = mono_ns() });
+    desk_tell(s, UI_LINUX_ACTIVE, on, 0, 0, NULL, 0);
 }
 
 UI_LINUX_INTERNAL int32_t clamp_fp16(double v) {
@@ -287,8 +289,24 @@ UI_LINUX_INTERNAL int32_t clamp_fp16(double v) {
     return (int32_t)llround(scaled);
 }
 
-UI_LINUX_INTERNAL void push_point(LinuxShell *s, uint32_t kind, double x_pt, double y_pt) {
-    push(s, (HostEvent){ .kind = kind, .a = clamp_fp16(x_pt), .b = clamp_fp16(y_pt), .t_ns = mono_ns() });
+UI_LINUX_INTERNAL void push_button(LinuxShell *s, bool down, uint32_t button, uint32_t mods, double x_pt, double y_pt) {
+    uint32_t bit = 1u << button;
+    if (button >= 3u) {
+        if (down) push(s, (HostEvent){ .kind = UI_EV_HOTKEY, .a = button == 3u ? 9001 : 9002, .t_ns = mono_ns() });
+        return;
+    }
+    if (!down && !(s->btn_down & bit)) return; // its press was the window frame's
+    if (down) { s->btn_down |= bit; s->press_x = x_pt; s->press_y = y_pt; } else { s->btn_down &= ~bit; s->drag_armed = false; }
+    push(s, (HostEvent){ .kind = down ? EV_DOWN : EV_UP, .mods = mods | button << 16, .a = clamp_fp16(x_pt), .b = clamp_fp16(y_pt), .t_ns = mono_ns() });
+}
+// Nothing stays under a pointer that has left; a button still held then was taken over by the system, so it ends on nothing.
+UI_LINUX_INTERNAL void push_leave(LinuxShell *s) {
+    for (uint32_t b = 0; b < 3u; b++) if (s->btn_down & (1u << b)) push_button(s, false, b, 0u, -10, -10);
+    s->hovered = s->on_edge = s->drag_armed = false;
+    push(s, (HostEvent){ .kind = EV_MOVE, .a = -160, .b = -160, .t_ns = mono_ns() });
+}
+UI_LINUX_INTERNAL void push_scroll(LinuxShell *s, double dx, double dy, uint32_t mods) {
+    push(s, (HostEvent){ .kind = EV_SCROLL, .mods = mods, .a = clamp_fp16(dx), .b = clamp_fp16(dy), .t_ns = mono_ns() });
 }
 
 UI_LINUX_INTERNAL float ui_scale_of(const LinuxShell *s) {
@@ -307,7 +325,7 @@ static uint32_t gpu_px_for_pt(uint32_t pt, float es) {
     return (uint32_t)f;
 }
 
-// Snap a logical extent so wgpu's roundf(pt * es) pixel count stays divisible by Wayland's
+// Snap a logical extent so the renderer's roundf(pt * es) pixel count stays divisible by Wayland's
 // integer wl_surface buffer_scale (preventing fatal WL_SURFACE_ERROR_INVALID_SIZE).
 static uint32_t snap_pt_for_buffer_scale(uint32_t pt, float es, uint32_t bs) {
     if (pt < 1u) pt = 1u;
@@ -353,6 +371,12 @@ static void compute_wayland_gpu_dims(
 
 static void wayland_gpu_dims(LinuxShell *s, float es, uint32_t *gw_out, uint32_t *gh_out, float *es_out) {
     int32_t want_bs = 1;
+    if (s->viewport) { // any scale: the picture's pixels are said to cover the window's points
+        float us = ui_scale_of(s);
+        *gw_out = s->w_pt; *gh_out = s->h_pt; *es_out = es;
+        wp_viewport_set_destination(s->viewport, (int32_t)lroundf((float)s->w_pt * us), (int32_t)lroundf((float)s->h_pt * us));
+        return;
+    }
     compute_wayland_gpu_dims(s->w_pt, s->h_pt, es, s->wl_comp_ver, s->scale, gw_out, gh_out, es_out, &want_bs);
     if (s->wl_surf && s->wl_comp_ver >= 3u && s->wl_buffer_scale != want_bs) {
         wl_surface_set_buffer_scale(s->wl_surf, want_bs);
@@ -421,7 +445,9 @@ UI_LINUX_INTERNAL void set_size(LinuxShell *s, uint32_t w, uint32_t h) {
     if (w == s->w_pt && h == s->h_pt) return;
     s->w_pt = w;
     s->h_pt = h;
+    if (!s->maximized && !s->fullscreen && !s->tiled) { s->rest_w = w; s->rest_h = h; }
     resize_gpu_for_shell(s);
+    desk_tell(s, UI_LINUX_PLACED, s->maximized, s->minimized, 0, NULL, 0);
     push(s, (HostEvent){ .kind = EV_RESIZE, .a = (int32_t)(w * 16u), .b = (int32_t)(h * 16u), .t_ns = mono_ns() });
 }
 
@@ -433,7 +459,7 @@ UI_LINUX_INTERNAL void shell_die(LinuxShell *s) {
         return;
     }
     atomic_store_explicit(&s->dead, true, memory_order_release);
-    HostEvent quit = { .kind = EV_QUIT, .t_ns = mono_ns() };
+    HostEvent quit = { .kind = EV_QUIT, .mods = UI_QUIT_APP, .t_ns = mono_ns() };
     (void)push_locked(s, quit);
     pthread_mutex_unlock(&s->mu);
 }
@@ -509,10 +535,30 @@ UI_LINUX_INTERNAL void key_down_sym_repeat(LinuxShell *s, xkb_keysym_t sym, uint
         // Ctrl or Super chords name the key as pressed, lowercase, so Ctrl+K is 'k' with or without Shift.
         uint32_t ch = xkb_keysym_to_utf32(sym);
         if (ch >= 'A' && ch <= 'Z') ch += 32u;
+        if (!(ch >= 'a' && ch <= 'z') && s->last_kc) {
+            uint32_t l = latin_of_key(s->xkb_map, s->last_kc, xkb_state_key_get_layout(s->xkb_st, s->last_kc));
+            if (l) ch = l;
+        }
         if (ch >= 32u && ch < 0xF700u) push(s, (HostEvent){ .kind = EV_KEY, .mods = ev_mods, .a = (int32_t)ch, .t_ns = ts });
     } else {
         // Typed text: the character with Shift and Alt applied; a key that types nothing is not text.
         uint32_t ch = text_ch;
+        if (s->compose && xkb_compose_state_feed(s->compose, sym) == XKB_COMPOSE_FEED_ACCEPTED) {
+            enum xkb_compose_status st = xkb_compose_state_get_status(s->compose);
+            if (st == XKB_COMPOSE_COMPOSING) return;
+            if (st == XKB_COMPOSE_COMPOSED) {
+                char buf[64];
+                int n = xkb_compose_state_get_utf8(s->compose, buf, sizeof buf);
+                xkb_compose_state_reset(s->compose);
+                for (int i = 0; i < n && i < (int)sizeof buf - 1;) {
+                    uint32_t c = ui_utf8_first_scalar((const uint8_t *)buf + i, (uint32_t)(n - i));
+                    push(s, (HostEvent){ .kind = EV_TEXT, .mods = ev_mods, .b = (int32_t)c, .t_ns = ts });
+                    do i++; while (i < n && ((uint8_t)buf[i] & 0xC0u) == 0x80u);
+                }
+                return;
+            }
+            if (st == XKB_COMPOSE_CANCELLED) xkb_compose_state_reset(s->compose);
+        }
         if (ch >= 32u && ch != 127u && (ch < 0xD800u || ch > 0xDFFFu) && (ch < 0xF700u || ch > 0xF8FFu) && ch <= 0x10FFFFu) {
             push(s, (HostEvent){ .kind = EV_TEXT, .mods = ev_mods, .b = (int32_t)ch, .t_ns = ts });
         }
@@ -522,6 +568,7 @@ UI_LINUX_INTERNAL void key_down_sym_repeat(LinuxShell *s, xkb_keysym_t sym, uint
 // One pressed key (an xkb keycode) as the HostEvent the Mac host would send for it.
 UI_LINUX_INTERNAL void key_down_repeat(LinuxShell *s, uint32_t key, bool is_repeat) {
     if (!s->xkb_st) return;
+    s->last_kc = key;
     xkb_keysym_t sym = xkb_state_key_get_one_sym(s->xkb_st, key);
     key_down_sym_repeat(s, sym, xkb_state_key_get_utf32(s->xkb_st, key), is_repeat);
 }
@@ -534,6 +581,7 @@ UI_LINUX_INTERNAL void key_down(LinuxShell *s, uint32_t key) {
 #include "wayland_linux.c"
 #include "x11_linux.c"
 #endif
+#include "desk_linux.c"
 
 // --- Shared dispatch -------------------------------------------------------------------------
 
@@ -649,6 +697,7 @@ uint64_t blood_linux_open_kind(uint64_t w, uint64_t h, const uint8_t *title, uin
     }
     s->w_pt = w == 0uLL ? 800u : (w > 16384uLL ? 16384u : (uint32_t)w);
     s->h_pt = h == 0uLL ? 600u : (h > 16384uLL ? 16384u : (uint32_t)h);
+    s->rest_w = s->w_pt; s->rest_h = s->h_pt;
     s->ui_scale = 1.0f;
     s->script_len = 240;
     s->rep_rate = 25;
@@ -671,6 +720,13 @@ uint64_t blood_linux_open_kind(uint64_t w, uint64_t h, const uint8_t *title, uin
     }
     read_cmdline(s);
     s->xkb_ctx = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+    const char *loc = getenv("LC_ALL");
+    if (!loc || !loc[0]) loc = getenv("LC_CTYPE");
+    if (!loc || !loc[0]) loc = getenv("LANG");
+    struct xkb_compose_table *ct = s->xkb_ctx ? xkb_compose_table_new_from_locale(s->xkb_ctx, loc && loc[0] ? loc : "C", XKB_COMPOSE_COMPILE_NO_FLAGS) : NULL;
+    // A locale without a table of its own still gets its accents.
+    if (!ct && s->xkb_ctx) ct = xkb_compose_table_new_from_locale(s->xkb_ctx, "en_US.UTF-8", XKB_COMPOSE_COMPILE_NO_FLAGS);
+    if (ct) { s->compose = xkb_compose_state_new(ct, XKB_COMPOSE_STATE_NO_FLAGS); xkb_compose_table_unref(ct); }
     bool ok = false;
     if (s->png_path || s->headless_daemon) {
         s->kind = UI_SURFACE_HEADLESS;
@@ -681,7 +737,7 @@ uint64_t blood_linux_open_kind(uint64_t w, uint64_t h, const uint8_t *title, uin
         const char *wl = getenv("WAYLAND_DISPLAY");
         const char *x = getenv("DISPLAY");
         ok = (wl && wl[0] && open_wayland(s)) || (x && x[0] && open_x11(s));
-        if (!ok) fprintf(stderr, "ui linux: no Wayland (WAYLAND_DISPLAY) or X11 (DISPLAY) display to open a window on\n");
+        if (!ok) fprintf(stderr, "ui linux: no window: it takes a Wayland (WAYLAND_DISPLAY) or X11 (DISPLAY) display and a Vulkan driver\n");
     }
     if (!ok) {
         destroy_shell(s, false);
@@ -818,6 +874,7 @@ uint64_t blood_linux_post_event(uint64_t host, uint64_t kind, uint64_t mods, int
 uint64_t blood_linux_poll(uint64_t host, uint64_t wait_ms, HostEvent *ev_buf, uint64_t ev_cap) {
     BORROW_SHELL(s, host);
     if (!s || !ev_buf || ev_cap == 0) return 0;
+    desk_run_pending(s);
     if (s->kind == UI_SURFACE_HEADLESS) {
         pthread_mutex_lock(&s->mu);
         bool custom = s->custom_headless;
@@ -1388,7 +1445,7 @@ static uint64_t present_scene(
     BORROW_SHELL(s, host);
     if (!s || !s->gpu || atomic_load_explicit(&s->dead, memory_order_acquire) || ui_shell_core_is_closing(&s->core)) return 0;
     bool offscreen_only = (flags & UI_PRESENT_OFFSCREEN) != 0uLL;
-    // On windowed surfaces wgpu_linux only owns a live swapchain until dedicated offscreen_tex
+    // On windowed surfaces vulkan_linux only owns a live swapchain until dedicated offscreen_tex
     // support lands there; fail closed rather than presenting an offscreen frame to the screen.
     if (offscreen_only && s->kind != UI_SURFACE_HEADLESS) {
         errno = ENOSYS;
@@ -1580,7 +1637,7 @@ static void destroy_shell(LinuxShell *s, bool save_png) {
     if (save_png && s->kind == UI_SURFACE_HEADLESS && s->gpu && !s->headless_daemon && s->png_path) {
         bool ok = ui_gpu_save_png(s->gpu, s->png_path);
         printf("saved PNG: %s (%s)\n", s->png_path, ok ? "ok" : "FAILED");
-        printf("ui headless run (Blood + owned wgpu-native Vulkan + FreeType R8 atlas):\n");
+        printf("ui headless run (Blood + owned Vulkan + FreeType R8 atlas):\n");
         printf("  last frame: %u quads, %u text runs, %u strokes, %u images, viewport %ux%u@%.0fx\n",
                s->last_quads, s->last_runs, s->last_strokes, s->last_images, s->w_pt, s->h_pt, (double)s->scale);
         printf("  frames: %u paint, %u relayout, %u rebuild\n", s->paint_n, s->relayout_n, s->rebuild_n);
@@ -1601,6 +1658,7 @@ static void destroy_shell(LinuxShell *s, bool save_png) {
     ui_gpu_destroy(s->gpu);
     teardown_wayland(s);
     teardown_x11(s);
+    if (s->compose) xkb_compose_state_unref(s->compose);
     if (s->xkb_ctx) xkb_context_unref(s->xkb_ctx);
     if (s->wake_fds[0] >= 0) close(s->wake_fds[0]);
     if (s->wake_fds[1] >= 0) close(s->wake_fds[1]);
@@ -1631,10 +1689,6 @@ uint64_t blood_linux_close(uint64_t host) {
 
 
 uint64_t blood_ui_capabilities(void) {
-#if !UI_LINUX_HAS_WGPU
-    return 0uLL;
-#endif
-#if UI_LINUX_HAS_WGPU
     uint64_t caps = UI_CAP_UI_SCALE;
     // UI_CAP_A11Y stays gated off until a real org.a11y.Bus AT-SPI2 adapter with object
     // registration and siiva{sv} signals is wired (UI_LINUX_A11Y_ENABLED == 0).
@@ -1645,7 +1699,6 @@ uint64_t blood_ui_capabilities(void) {
     caps |= UI_CAP_IME;
 #endif
     return caps;
-#endif
 }
 
 static bool match_scripted_headless(void *ptr, void *ctx) {
@@ -1825,7 +1878,11 @@ uint64_t blood_ui_set_cursor(uint64_t host, uint32_t kind) {
     if (kind > UI_CURSOR_RESIZE_NS) return 0u;
     BORROW_SHELL(s, host);
     if (!s || s->dead) return 0u;
-    return s->kind == UI_SURFACE_HEADLESS ? 1u : 0u;
+    if (s->cursor == kind || s->on_edge) return 1u;
+    s->cursor = kind;
+    if (s->kind == UI_SURFACE_WAYLAND) wayland_set_cursor(s);
+    else if (s->kind == UI_SURFACE_XCB) x11_set_cursor(s);
+    return 1u;
 }
 
 uint64_t blood_ui_set_overlay_hits(uint64_t host, const ClipRect *rects, uint64_t rects_len, uint64_t blocking_len) {
@@ -2136,34 +2193,6 @@ void blood_ui_wait(uint64_t wait_ms) {
     (void)poll(NULL, 0, timeout);
 }
 
-#ifndef UI_LINUX_SHELL_UNITY
-UI_LINUX_INTERNAL uint64_t wayland_clipboard_read(LinuxShell *s, uint8_t *out, uint64_t cap);
-UI_LINUX_INTERNAL uint64_t wayland_clipboard_write(LinuxShell *s, const uint8_t *text, size_t len);
-UI_LINUX_INTERNAL uint64_t x11_clipboard_read(LinuxShell *s, uint8_t *out, uint64_t cap);
-UI_LINUX_INTERNAL uint64_t x11_clipboard_write(LinuxShell *s, const uint8_t *text, size_t len);
-#endif
-
-// Windowed hosts delegate to Wayland wl_data_device or X11 CLIPBOARD (with a per-window local
-// buffer while owning the selection or when the protocol is unavailable). Headless shells return 0
-// to match macOS (!s->window) and Windows (s->headless) data-loss guards.
-uint64_t blood_ui_clipboard_read(uint64_t host, uint8_t *out, uint64_t cap) {
-    BORROW_SHELL(s, host);
-    if (!s || s->dead) return 0uLL;
-    if (s->kind == UI_SURFACE_WAYLAND) return wayland_clipboard_read(s, out, cap);
-    if (s->kind == UI_SURFACE_XCB) return x11_clipboard_read(s, out, cap);
-    return 0uLL;
-}
-
-uint64_t blood_ui_clipboard_write(uint64_t host, const uint8_t *text, uint64_t len) {
-    BORROW_SHELL(s, host);
-    if (!s || s->dead || (len > 0uLL && !text) || len > (4uLL * 1024uLL * 1024uLL)) return 0uLL;
-    if (len > 0uLL && ui_utf8_clamp(text, (size_t)len, (size_t)len) != (size_t)len) return 0uLL;
-    if (s->kind == UI_SURFACE_WAYLAND) return wayland_clipboard_write(s, text, (size_t)len);
-    if (s->kind == UI_SURFACE_XCB) return x11_clipboard_write(s, text, (size_t)len);
-    return 0uLL;
-}
-
-
 #else
 #include <errno.h>
 #include <stdio.h>
@@ -2457,11 +2486,13 @@ uint64_t blood_ui_clipboard_write(uint64_t host, const uint8_t *text, uint64_t l
 }
 #endif
 
-// Linux has no native caret map: pkg/ui/field_offsets.blood lays the line out in Blood
-// over blood_ui_measure_text when this returns 0.
+// The caret map comes straight from the shaped line, as in win/shell_win.c.
 uint64_t blood_ui_field_offsets(uint64_t host, const uint8_t *text, uint64_t len, float size,
                                 uint64_t face, const uint64_t *bytes, uint64_t count,
                                 float *out, uint64_t cap) {
-    (void)host; (void)text; (void)len; (void)size; (void)face; (void)bytes; (void)count; (void)out; (void)cap;
+#if UI_LINUX_HAS_SHELL
+    BORROW_SHELL(s, host);
+    if (s && s->gpu && bytes && out && cap >= count) return ui_text_field_offsets(ui_gpu_text(s->gpu), text, len, size, (uint32_t)face, bytes, count, out);
+#endif
     return 0uLL;
 }

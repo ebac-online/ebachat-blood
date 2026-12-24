@@ -1,5 +1,5 @@
 /// The saved session: `~/.ebachat-blood.json`, or the file `EBACHAT_SESSION` names. The token itself
-/// sits in Windows' credential store and never in the file.
+/// sits in the system's credential store and never in the file.
 namespace eb
 
 pub struct Session {
@@ -70,6 +70,9 @@ pub fn folder(which: i32) -> str needs { Io } {
     if n <= 0 { return "" }
     std.text.from_utf8_lossy(b[0..n.to_u64()])
 }
+/// A path written with `/`, the way this system writes it.
+pub fn sys_path(p: str) -> str { if on_linux() { p.clone() } else { p.replace("/", "\\") } }
+pub fn on_linux() -> bool { std.os.target_os() == 0 }
 pub fn read_file(path: str) -> Vec<u8> needs { Io } {
     let none: Vec<u8> = []
     let n = eb.native.Sys.file_read(path, mut none)
@@ -88,11 +91,11 @@ pub fn asset(name: str) -> Vec<u8> needs { Io } {
     b
 }
 /// Pictures, messages and drafts kept between runs.
-pub fn cache_root() -> str needs { Io } { "${folder(1)}\\ebachat-blood" }
+pub fn cache_root() -> str needs { Io } { sys_path("${folder(1)}/ebachat-blood") }
 
 pub fn session_path() -> str needs { Io } {
     let own = app_env("SESSION")
-    if own.is_empty() { "${folder(0)}\\.ebachat-blood.json" } else { own }
+    if own.is_empty() { sys_path("${folder(0)}/.ebachat-blood.json") } else { own }
 }
 
 pub fn Session.load() -> Session needs { Io } {

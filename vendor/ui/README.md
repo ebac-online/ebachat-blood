@@ -68,7 +68,7 @@ Your program needs these to build and open a window:
 | Platform | Needs |
 |---|---|
 | macOS | Xcode Command Line Tools 16.3 or newer |
-| Linux | Clang 19 or newer, a Vulkan driver, `wgpu-native` v29 in `/usr/local`, and the development packages for Wayland, XCB, xkbcommon, FreeType, HarfBuzz and Fontconfig |
+| Linux | Clang 19 or newer, a Vulkan driver, and the development packages for Vulkan, Wayland, XCB, xkbcommon, FreeType, HarfBuzz and Fontconfig |
 | Windows | Experimental. `ui` uses Win32, Direct3D 12 and DirectWrite. See the [Windows guide](../../docs/windows-bootstrap.md). |
 
 On Linux, the build still succeeds without the development packages, but `ui.run` returns `2`.

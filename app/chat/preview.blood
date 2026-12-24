@@ -370,7 +370,7 @@ priv fn eb.App.load_preview(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     else { let _ = a.fetch_file("/files/${f.id}", file, .Preview(.Text(f.id.clone()))) }
 }
 /// A file of the server kept whole on the disk, next to the pictures.
-pub fn eb.App.full_file(a: eb.App, what: str) -> str needs { eb.Io } { "${eb.images_dir(a.net.base)}\\full\\${eb.hex_sha(what)}" }
+pub fn eb.App.full_file(a: eb.App, what: str) -> str needs { eb.Io } { eb.sys_path("${eb.images_dir(a.net.base)}/full/${eb.hex_sha(what)}") }
 /// A text is on the disk.
 priv fn eb.App.text_came(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
     let b = eb.read_file(a.full_file("text $id"))
@@ -421,12 +421,14 @@ pub fn eb.App.render_lightbox(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.s.web_player.fullscreen {
         u.el(gx.div().absolute().inset0().bg(gx.BLACK).flex().items_center().justify_center())
         u.occlude()
+        if eb.on_linux() { u.on_move(.WebPlayer(.Moved)) }
         a.render_player(mut u)
         u.end()
         return
     }
     u.el(gx.vflex().absolute().inset0().text_color(gx.WHITE))
     u.occlude()
+    if eb.on_linux() && a.s.web_player.id != 0 { u.on_move(.WebPlayer(.Moved)) }
     a.preview_head(mut u, f)
     let picture = is_picture(f)
     let full = picture && u.has_pic(full_key(f))
@@ -549,7 +551,7 @@ priv fn eb.App.loading_box(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.loading_indicator(mut u)
     u.end()
 }
-priv fn eb.App.loading_over(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+pub fn eb.App.loading_over(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.el(gx.div().absolute().inset0().flex().items_center().justify_center())
     a.loading_box(mut u)
     u.end()

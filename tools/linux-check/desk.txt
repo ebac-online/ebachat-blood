@@ -1,0 +1,20 @@
+the tray's icon is registered|RegisterStatusNotifierItem
+the tray's menu|GetLayout.*Open.*Settings.*Exit
+a click on the tray's icon|kind 13 id 0 a 1 b 0
+"Exit" of the menu|kind 13 id 0 a 5 b 0
+a dark theme is noticed|tray 1 dark 1 anim 1
+a notification, its text escaped|Notify .*'a &lt; b &amp; c'
+an edited message takes its notification's place|Notify ('EBAChat', 1, .*'edited'
+a click on a notification|kind 14 id 0 a 1 b 0 c 0  post2
+a read channel's notification goes|CloseNotification (1,)
+the launcher's count|count': <int64 3>, 'count-visible': <true>
+files to send|kind 1 id 70 a 200 .*/tmp/a b.txt|/tmp/ф.png
+where to save|kind 1 id 71 a 200 .*/tmp/save me.txt
+shown in the folder|ShowItems (\['file:///tmp/a%20b.txt'\]
+a link in the browser|xdg-open https://example.com/
+starts with the system|--autostart
+a window of its own tells the main one|kind 13 id 0 a 3 b 0 c 0  post привет
+the main one tells it|kind 13 id 0 a 3 b 0 c 0  hello popout
+it closes after the main one|kind 13 id 0 a 3 b 0 c 0  quit
+the second copy leaves|: identity 0
+a crash is written down|blood trap: test

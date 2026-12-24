@@ -493,10 +493,23 @@ static bool resolve_family_in_collection(
     return true;
 }
 
-static bool resolve_font_file(UiText *t, const WCHAR *wpath, DWRITE_FONT_WEIGHT weight, FaceSlot *out) {
+// ebachat patch: a font file the app carries in itself, there for good; NULL: look on the disk.
+const uint8_t *(*ebac_ui_file)(const char *name, size_t *n) = NULL;
+static IDWriteFontFile *font_in_memory(IDWriteFactory3 *f, const uint8_t *p, size_t n) {
+    // The factory is shared by every window, and so is its loader.
+    static IDWriteInMemoryFontFileLoader *loader;
+    IDWriteFactory5 *f5 = NULL; IDWriteFontFile *file = NULL;
+    if (!loader && SUCCEEDED(f->lpVtbl->QueryInterface(f, &UI_IID_IDWriteFactory5, (void **)&f5)) && f5) {
+        if (SUCCEEDED(f5->lpVtbl->CreateInMemoryFontFileLoader(f5, &loader)) && loader && FAILED(f->lpVtbl->RegisterFontFileLoader(f, loader))) DW_RELEASE(loader);
+        DW_RELEASE(f5);
+    }
+    return loader && SUCCEEDED(loader->lpVtbl->CreateInMemoryFontFileReference(loader, f, p, (UINT32)n, NULL, &file)) ? file : NULL;
+}
+
+static bool resolve_font_file(UiText *t, const WCHAR *wpath, const uint8_t *own, size_t own_n, DWRITE_FONT_WEIGHT weight, FaceSlot *out) {
     if (!t || !t->factory || !wpath || wpath[0] == 0) return false;
-    IDWriteFontFile *ffile = NULL;
-    HRESULT hr = t->factory->lpVtbl->CreateFontFileReference(t->factory, wpath, NULL, &ffile);
+    IDWriteFontFile *ffile = own ? font_in_memory(t->factory, own, own_n) : NULL;
+    HRESULT hr = own ? (ffile ? S_OK : E_FAIL) : t->factory->lpVtbl->CreateFontFileReference(t->factory, wpath, NULL, &ffile);
     if (FAILED(hr) || !ffile) return false;
 
     IDWriteFontSetBuilder *b0 = NULL;
@@ -736,7 +749,9 @@ bool ui_text_register_face(UiText *t, uint32_t face, const uint8_t *spec, uint64
     memset(&found, 0, sizeof(found));
     bool ok = false;
     if (spec_is_file_path(spec, spec_len)) {
-        ok = resolve_font_file(t, wspec, dw_w, &found);
+        char name[256]; size_t n = 0; const uint8_t *own = NULL;
+        if (ebac_ui_file && spec_len < sizeof name) { memcpy(name, spec, (size_t)spec_len); name[spec_len] = 0; own = ebac_ui_file(name, &n); }
+        ok = resolve_font_file(t, wspec, own, n, dw_w, &found);
     } else {
         ok = resolve_family_in_collection(t, t->sys_col, wspec, dw_w, style, true, &found);
     }

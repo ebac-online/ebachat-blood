@@ -57,6 +57,7 @@ pub extern service Sys {
     fn env(name: [u8], mut out: [u8]) -> i64 = "eb_env"
     fn cred_get(account: [u8], mut out: [u8]) -> i64 = "eb_cred_get"
     fn cred_put(account: [u8], secret: [u8]) -> i32 = "eb_cred_put"
+    /// 1 right, 0 wrong, -1 not known yet: SPELL comes when it is.
     fn spell_ok(word: [u8]) -> i32 = "eb_spell_ok"
     fn spell_suggest(word: [u8], mut out: [u8]) -> i64 = "eb_spell_suggest"
     fn spell_add(word: [u8]) = "eb_spell_add"
@@ -64,7 +65,14 @@ pub extern service Sys {
     fn save_as(id: i64, host: u64, dir: [u8], name: [u8]) = "eb_save_as"
     /// The size of a file in bytes, -1 when there is none or it is a folder.
     fn file_size(path: [u8]) -> i64 = "eb_file_size"
-    fn sound(path: [u8]) = "eb_sound"
+    /// Linux: a video or a sound played in the window (`native/linux/player.c`), paused on its first picture; FILM comes back.
+    fn film_open(id: i64, url: [u8], headers: [u8], w: i32, h: i32) = "eb_film_open"
+    /// 1 plays or stops, 2 goes to `a` seconds, 3 how loud, 4 a picture was taken.
+    fn film_do(id: i64, what: i32, a: f64) = "eb_film_do"
+    fn film_box(id: i64, w: i32, h: i32) = "eb_film_box"
+    fn film_close(id: i64) = "eb_film_close"
+    /// One of `assets/sounds`.
+    fn sound(asset: [u8]) = "eb_sound"
     fn open(what: [u8], reveal: i32) -> i32 = "eb_open"
     fn mark_downloaded(path: [u8]) = "eb_mark_downloaded"
     fn folder(which: i32, mut out: [u8]) -> i64 = "eb_folder"
@@ -83,11 +91,15 @@ pub extern service Sys {
     fn autostart(set: i32) -> i32 = "eb_autostart"
     fn error_text(code: i32, mut out: [u8]) -> i64 = "eb_error_text"
     fn tray_up() -> i32 = "eb_tray_up"
+    /// The words of the icon's menu, a line each: Open, Settings, Exit. On Windows that menu is the app's own.
+    fn tray_menu(labels: [u8]) = "eb_tray_menu"
+    /// Says that the window could not be opened, by means that need none of ours.
+    fn no_window() = "eb_no_window"
     fn badge(label: [u8], tip: [u8], state: i32, pop: i32) = "eb_badge"
     fn toast(id: [u8], group: [u8], title: [u8], body: [u8]) = "eb_toast"
     fn toast_clear(group: [u8]) = "eb_toast_clear"
     fn toasts_blocked() -> i32 = "eb_toasts_blocked"
-    /// The ink of a character of Segoe UI Emoji at `em` device pixels: left, top from the baseline, width, height; 0 without one.
+    /// The ink of a character of the system's emoji font at `em` device pixels: left, top from the baseline, width, height; 0 without one.
     fn emoji_box(cp: u32, em: f32, mut out: [f32]) -> i32 = "eb_emoji_box"
     /// An emoji by the system's font, in colour, its baseline at `base` of w×h straight RGBA.
     fn emoji_draw(s: [u8], em: f32, w: u32, h: u32, base: f32, ink: u32, mut out: [u8]) -> i32 = "eb_emoji_draw"
@@ -132,6 +144,8 @@ pub const PDF: i64 = 16
 pub const FRAME: i64 = 17
 pub const FILES: i64 = 18
 pub const CACHE: i64 = 19
+pub const FILM: i64 = 20
+pub const SPELL: i64 = 21
 
 /// Window commands for `Sys.win`.
 pub const W_MINIMIZE: i32 = 1
@@ -147,6 +161,12 @@ pub const W_DPI: i32 = 10
 pub const W_HWND: i32 = 11
 pub const W_HOVERED: i32 = 12
 pub const W_IS_FULL: i32 = 13
+/// Linux: 1 when the window has no frame of the system's, only the one drawn here.
+pub const W_OWN_FRAME: i32 = 14
+/// Linux: the scale times 120.
+pub const W_SCALE: i32 = 15
+/// Linux: the system's menu of the window, at the pointer.
+pub const W_MENU: i32 = 16
 
 /// One result: `f` holds the kind, its id, three numbers and the payload's length.
 pub struct Event {

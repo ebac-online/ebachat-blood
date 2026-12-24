@@ -1,16 +1,37 @@
 # EBAChat на Blood
 
-Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.20, под Windows. Экран рисует свой слой поверх Direct3D 12 (`vendor/ui`), сервер и данные те же, что у оригинала.
+Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.20, под Windows и Linux. Экран рисует свой слой поверх Direct3D 12 или Vulkan (`vendor/ui`), сервер и данные те же, что у оригинала.
 
 ## Запуск
 
-`ebachat-blood.exe` в корне проекта; рядом с ним должна лежать папка `assets`. Живёт отдельно от Rust-клиента: своя сессия, свой кеш (`%LOCALAPPDATA%\ebachat-blood`), свой ярлык «EBAChat Blood», поэтому войти нужно один раз заново.
+Клиент — один файл: `ebachat-blood.exe` под Windows, `ebachat-blood` под Linux. Шрифты, значки, переводы, звуки, декодеры и словари лежат внутри него, рядом ничего не нужно, докачивать тоже. Чьи это работы и на каких условиях, покажет `ebachat-blood --licenses`.
+
+Живёт отдельно от Rust-клиента: своя сессия, свой кеш (`%LOCALAPPDATA%\ebachat-blood`), свой ярлык «EBAChat Blood», поэтому войти нужно один раз заново.
 
 Вторая копия со своей сессией (ярлык и автозапуск не трогает):
 
 ```powershell
 $env:EBACHAT_SESSION = "$PWD\.blood\test-session.json"; .\ebachat-blood.exe
 ```
+
+### Linux
+
+Положить `ebachat-blood` куда угодно, разрешить ему запуск (`chmod +x ebachat-blood`) и запустить; ярлык в меню программ он создаст сам. Работает под Wayland и X11, x86-64, glibc 2.35 и новее (Ubuntu 22.04, Debian 12, Fedora 36). Сессия лежит в `~/.ebachat-blood.json`, кеш в `~/.cache/ebachat-blood`.
+
+От системы нужны драйвер Vulkan и библиотеки, которые есть в любом GNOME или KDE: GLib, GdkPixbuf, librsvg, Cairo, HarfBuzz, FreeType, Fontconfig, libcurl, xkbcommon, Wayland, XCB; для звука libpulse-simple (её понимает и PipeWire) или ALSA.
+
+### Что чем сделано
+
+| | Windows | Linux |
+|---|---|---|
+| Кадр на карточке видео | FFmpeg внутри | тот же FFmpeg внутри |
+| Видео и звук в окне | WebView2, часть Windows 11 | свой плеер на том же FFmpeg |
+| PDF | Windows.Data.Pdf, часть Windows | PDFium внутри |
+| Правописание | словари Windows | Hunspell и словари внутри: русский, английский, португальский, испанский |
+| Токен | диспетчер учётных данных | связка ключей (Secret Service); если её нет, файл сессии, закрытый от других |
+| HTML-файлы | WebView2 | кодом, как у оригинала под Linux |
+
+Кадр на карточке и плеер под Linux понимают H.264, HEVC, VP8 и VP9 в MP4, MOV, MKV и WebM. Остальное под Linux открывается в системном плеере. Значку в трее под GNOME нужно расширение AppIndicator.
 
 ## Сборка
 
@@ -21,8 +42,22 @@ $env:EBACHAT_SESSION = "$PWD\.blood\test-session.json"; .\ebachat-blood.exe
 blood check                                     # проверка типов
 blood test app/chat/composer.blood              # тесты одного файла
 blood build --dev eb.main -o .blood/app.exe     # быстрая сборка
-blood build eb.main -o ebachat-blood.exe        # релиз
+bash tools/release.sh windows                   # релиз одним файлом: dist/ebachat-blood.exe
 ```
+
+Сборка без `tools/release.sh` берёт файлы из папки `assets` текущей папки, поэтому запускать её надо из корня проекта. Релиз дописывает их к программе сжатыми (`tools/pack.py`, нужен Python 3; `app/native/pack.c` их достаёт).
+
+Linux-версия собирается тут же, на Windows: заголовки и библиотеки берутся из образа Docker (Debian 12), который первая сборка сделает сама.
+
+```sh
+bash tools/build-linux.sh --dev eb.main -o .blood/linux/ebachat-blood   # быстрая сборка
+bash tools/release.sh linux                                             # релиз одним файлом: dist/ebachat-blood
+bash tools/linux-check/run.sh                                           # проверка системного слоя в контейнере
+```
+
+На самом Linux вместо `tools/clang-linux.c` нужна обёртка `clang` с флагами `pkg-config --cflags gio-unix-2.0 gdk-pixbuf-2.0 librsvg-2.0 cairo harfbuzz freetype2`, указанная в `BLOOD_CC`: пакету Blood нельзя ссылаться на папки вне себя.
+
+Чужие библиотеки уже собраны и лежат в репозитории: `app/native/film.lib`, `assets/linux`, `assets/spell`. `bash tools/libs.sh` скачивает исходники FFmpeg, Hunspell, PDFium и словари по контрольным суммам и собирает их заново; это нужно для новой версии или после правки `app/native/film.c`.
 
 ## Устройство
 
@@ -31,7 +66,7 @@ blood build eb.main -o ebachat-blood.exe        # релиз
 | `app/gx` | слой интерфейса: стили как у GPUI, раскладка, текст, поля ввода, рисование |
 | `app/core` | модель, JSON, Markdown, кеши, события сервера |
 | `app/chat` | экраны, по файлу на модуль оригинала (`src/chat/*.rs`) |
-| `app/native` | окно, сеть, видео, WebView2, трей и уведомления на C и C++ |
+| `app/native` | окно, сеть, видео, WebView2, трей и уведомления на C и C++; `linux` — то же для Linux |
 | `vendor/ui` | движок окна и текста Blood с правками, помеченными `ebachat patch` |
 | `assets` | шрифты, значки, эмодзи, переводы, словари: из оригинала |
 

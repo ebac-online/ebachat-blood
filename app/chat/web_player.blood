@@ -1,6 +1,7 @@
 /// The preview's player for videos and sound: a page of ours in the system's web view, which reads the file through us.
 /// Ported from `src/chat/web_player.rs`. The native side (`native/web.cpp`) serves `/media` piece by piece with the token,
-/// which the page never sees, and lets it go nowhere else.
+/// which the page never sees, and lets it go nowhere else. Linux has no such view: there `native/linux/player.c` decodes the file
+/// and the controls are drawn here, the same as the browser's.
 namespace eb.web_player
 
 pub struct State {
@@ -16,12 +17,62 @@ pub struct State {
     /// The interface's size before that.
     was_w: f32 = 0.0
     was_h: f32 = 0.0
+    // Linux: the picture on the screen and its own pixels, what goes on (`PAUSED`…) and since when.
+    img: u32 = 0
+    iw: f32 = 0.0
+    ih: f32 = 0.0
+    mode: i64 = 0
+    mode_t: u64 = 0
+    /// Where it was at the moment `at_t`, and how long it is, in seconds.
+    at: f64 = 0.0
+    at_t: u64 = 0
+    secs: f64 = 0.0
+    volume: f32 = 1.0
+    muted: bool = false
+    /// The bar the pointer holds, and when it last moved.
+    grab: Bar = .None
+    moved: u64 = 0
+    /// The room its pictures are made for, device pixels.
+    room_w: i32 = 0
+    room_h: i32 = 0
 }
-pub enum Msg { None }
+const PAUSED: i64 = 0
+const PLAYING: i64 = 1
+const WAITING: i64 = 2
+@derive(Copy, Eq)
+pub enum Bar { None, Time, Volume }
+pub enum Msg { None, Toggle, Picture, Mute, Full, Press(Bar), Moved }
 
-pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {}
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    let _ = r
+    u.dirty = true
+    match m {
+        .None => {}
+        .Toggle => a.film_toggle()
+        // The browser's way: a click plays or stops, two fill the screen.
+        .Picture => { a.film_toggle(); if u.clicks % 2 == 0 { a.player_full(mut u, !a.s.web_player.fullscreen) } }
+        .Mute => { a.s.web_player.muted = !a.s.web_player.muted; a.film_volume() }
+        .Full => a.player_full(mut u, !a.s.web_player.fullscreen)
+        .Press(b) => { a.s.web_player.grab = b; a.film_dragged(u) }
+        .Moved => {
+            a.s.web_player.moved = u.now
+            if !u.held { a.s.web_player.grab = .None }
+            a.film_dragged(u)
+        }
+    }
+}
 pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
-pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } {
+    if !eb.on_linux() || a.s.web_player.id == 0 || !a.lightbox_on || a.menu.is_some() || m.cmd || m.opt || m.shift { return false }
+    if code == gx.KEY_SPACE { a.film_toggle() }
+    else if code == gx.KEY_UP || code == gx.KEY_DOWN {
+        a.s.web_player.volume = eb.between(a.s.web_player.volume + (if code == gx.KEY_UP { 0.1 } else { -0.1 }), 0.0, 1.0)
+        a.s.web_player.muted = false
+        a.film_volume()
+    } else { return false }
+    a.s.web_player.moved = u.now
+    true
+}
 
 const PAGE: str = "<!doctype html><html><head><meta charset=\"utf-8\">
 <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; media-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\">
@@ -74,13 +125,20 @@ pub fn eb.App.cant_play(a: eb.App) -> str { if a.lang.code == "ru" { "Этот �
 fn tenth(v: f32) -> u32 { (v * 0.1 * 255.0 + 0.5).to_u32() }
 
 /// Where the browser keeps its own files.
-pub fn data_dir() -> str needs { eb.Io } { "${eb.cache_root()}\\webview" }
+pub fn data_dir() -> str needs { eb.Io } { eb.sys_path("${eb.cache_root()}/webview") }
 
 pub fn eb.App.open_player(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } {
     a.close_player(mut u)
     let id = a.net.next
     a.net.next += 1
     a.s.web_player = State { id, file: f.clone() }
+    if eb.on_linux() {
+        let (w, h) = film_room(u, false)
+        a.s.web_player.room_w = w
+        a.s.web_player.room_h = h
+        eb.native.Sys.film_open(id, a.net.url("/files/${f.id}"), a.net.auth(), w, h)
+        return
+    }
     // Almost black, with a tint of the theme.
     let c = a.t.center_bg
     let (red, green, blue) = (tenth(c.r), tenth(c.g), tenth(c.b))
@@ -88,7 +146,8 @@ pub fn eb.App.open_player(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { e
 }
 pub fn eb.App.close_player(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let _ = a.leave_player_fullscreen(mut u)
-    if a.s.web_player.id != 0 { eb.native.Sys.web_close(a.s.web_player.id) }
+    if a.s.web_player.id != 0 { if eb.on_linux() { eb.native.Sys.film_close(a.s.web_player.id) } else { eb.native.Sys.web_close(a.s.web_player.id) } }
+    if a.s.web_player.img != 0 { let _ = ui.WindowHost.release_image(u.host, a.s.web_player.img.to_u64()) }
     a.s.web_player = State {}
 }
 priv fn eb.App.window_back(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
@@ -103,7 +162,7 @@ priv fn eb.App.window_back(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 }
 pub fn eb.App.leave_player_fullscreen(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
     if !a.s.web_player.fullscreen { return false }
-    eb.native.Sys.web_script(a.s.web_player.id, "if (document.fullscreenElement) { document.exitFullscreen(); }")
+    if !eb.on_linux() { eb.native.Sys.web_script(a.s.web_player.id, "if (document.fullscreenElement) { document.exitFullscreen(); }") }
     a.window_back(mut u)
     true
 }
@@ -118,29 +177,32 @@ pub fn eb.App.web_came(mut a: eb.App, mut u: gx.Ui, e: eb.native.Event) needs { 
     match if what == 1 { Said.Error } else { parse_msg(text) } {
         .Ready(w, h) => if (w == 0 || h == 0) && !a.s.web_player.file.mime_type.starts_with("audio/") { a.player_failed(mut u) } else { a.s.web_player.size = .Some((w, h)) }
         .Error => a.player_failed(mut u)
-        .Full(on) => {
-            if on && !a.s.web_player.fullscreen {
-                a.s.web_player.fullscreen = true
-                a.s.web_player.was_w = u.width
-                a.s.web_player.was_h = u.height
-                a.s.web_player.went = eb.native.Sys.win(u.host, eb.native.W_IS_FULL, 0) == 0
-                if a.s.web_player.went { let _ = ui.WindowHost.toggle_fullscreen(u.host) }
-            } else if !on && a.s.web_player.fullscreen { a.window_back(mut u) }
-        }
+        .Full(on) => a.player_full(mut u, on)
         .Step(by) => a.preview_step(mut u, by)
         .Close => { let _ = a.close_lightbox(mut u) }
         .None => {}
     }
+}
+priv fn eb.App.player_full(mut a: eb.App, mut u: gx.Ui, on: bool) needs { eb.Io } {
+    if on && !a.s.web_player.fullscreen {
+        a.s.web_player.fullscreen = true
+        a.s.web_player.was_w = u.width
+        a.s.web_player.was_h = u.height
+        a.s.web_player.went = eb.native.Sys.win(u.host, eb.native.W_IS_FULL, 0) == 0
+        if a.s.web_player.went { let _ = ui.WindowHost.toggle_fullscreen(u.host) }
+    } else if !on && a.s.web_player.fullscreen { a.window_back(mut u) }
 }
 priv fn eb.App.player_failed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.close_player(mut u)
     a.s.web_player.failed = true
 }
 
+/// The most the player may take of the window.
+fn room_for(u: gx.Ui, full: bool) -> (f32, f32) { if full { (u.width, u.height) } else { (std.num.max(u.width - 96.0, 160.0), std.num.max(u.height - 72.0 - 96.0, 90.0)) } }
 /// The box the player stands in; sound is a bar at the foot of the room.
 pub fn eb.App.render_player(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let s = a.s.web_player
-    let room = if s.fullscreen { (u.width, u.height) } else { (std.num.max(u.width - 96.0, 160.0), std.num.max(u.height - 72.0 - 96.0, 90.0)) }
+    let room = room_for(u, s.fullscreen)
     let size = room
     let sound = false
     if s.size is .Some(z) {
@@ -150,7 +212,7 @@ pub fn eb.App.render_player(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if sound && !s.fullscreen { u.el(gx.vflex().h(room.1).justify_end()) }
     u.el(gx.div().relative().flex_none().w(size.0).h(size.1))
     u.set_id(gx.id("web-box"))
-    u.on_click(.None)
+    if eb.on_linux() { a.film_box(mut u, size, sound) } else { u.on_click(.None) }
     u.end()
     if sound && !s.fullscreen { u.end() }
 }
@@ -158,13 +220,164 @@ pub fn eb.App.render_player(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 pub fn eb.App.place_web(a: eb.App, u: gx.Ui) needs { eb.Io } {
     let page = a.s.html_view.id != 0
     let id = if page { a.s.html_view.id } else { a.s.web_player.id }
-    if id == 0 { return }
+    if id == 0 || (eb.on_linux() && !page) { return }
     let .Some(r) = u.rect_of(gx.id("web-box")) else { return }
     let on = page || !a.s.web_player.size.is_none()
     let k = u.scale
     eb.native.Sys.web_place(id, std.f32.round(r.0 * k).to_i32(), std.f32.round(r.1 * k).to_i32(), if on { std.f32.round(r.2 * k).to_i32() } else { 1 }, if on { std.f32.round(r.3 * k).to_i32() } else { 1 })
 }
 
+// ---- Linux: our own player ----------------------------------------------------------------------
+
+fn film_room(u: gx.Ui, full: bool) -> (i32, i32) {
+    let (w, h) = room_for(u, full)
+    (std.f32.round(w * u.scale).to_i32(), std.f32.round(h * u.scale).to_i32())
+}
+/// The window's size may have changed: the pictures are made as big as they are shown.
+pub fn eb.App.fit_film(mut a: eb.App, u: gx.Ui) needs { eb.Io } {
+    if !eb.on_linux() || a.s.web_player.id == 0 { return }
+    let (w, h) = film_room(u, a.s.web_player.fullscreen)
+    if w == a.s.web_player.room_w && h == a.s.web_player.room_h { return }
+    a.s.web_player.room_w = w
+    a.s.web_player.room_h = h
+    eb.native.Sys.film_box(a.s.web_player.id, w, h)
+}
+/// It opened, has a picture to show, moved on or failed.
+pub fn eb.App.film_came(mut a: eb.App, mut u: gx.Ui, e: eb.native.Event) needs { eb.Io } {
+    if e.f[1] != a.s.web_player.id || a.s.web_player.id == 0 { return }
+    u.dirty = true
+    let (w, h) = ((e.f[3] >> 32).to_u32(), (e.f[3] & 0xffffffff).to_u32())
+    match e.f[2] {
+        1 => {
+            if (w == 0 || h == 0) && !a.s.web_player.file.mime_type.starts_with("audio/") { a.player_failed(mut u); return }
+            a.s.web_player.size = .Some((w, h))
+            a.s.web_player.secs = e.f[4].to_f64() / 1000.0
+            a.s.web_player.moved = u.now
+        }
+        2 => {
+            eb.native.Sys.film_do(a.s.web_player.id, 4, 0.0)
+            let n = w.to_u64() * h.to_u64() * 4
+            if n == 0 || e.data.len() < n { return }
+            let img = ui.WindowHost.image(u.host, a.s.web_player.img.to_u64(), e.data[0..n], w.to_u64(), h.to_u64()).to_u32()
+            if img == 0 { return }
+            a.s.web_player.img = img
+            a.s.web_player.iw = w.to_f32()
+            a.s.web_player.ih = h.to_f32()
+        }
+        3 => {
+            if a.s.web_player.mode != e.f[3] { a.s.web_player.mode = e.f[3]; a.s.web_player.mode_t = u.now }
+            a.s.web_player.at = e.f[4].to_f64() / 1000.0
+            a.s.web_player.at_t = u.now
+        }
+        _ => a.player_failed(mut u)
+    }
+}
+fn playing(s: State) -> bool { s.mode == PLAYING || s.mode == WAITING }
+priv fn eb.App.film_toggle(mut a: eb.App) needs { eb.Io } { eb.native.Sys.film_do(a.s.web_player.id, 1, if playing(a.s.web_player) { 0.0 } else { 1.0 }) }
+priv fn eb.App.film_volume(mut a: eb.App) needs { eb.Io } { eb.native.Sys.film_do(a.s.web_player.id, 3, if a.s.web_player.muted { 0.0 } else { a.s.web_player.volume.to_f64() }) }
+/// The pointer holds the time or the volume: it goes where the pointer is.
+priv fn eb.App.film_dragged(mut a: eb.App, u: gx.Ui) needs { eb.Io } {
+    let g = a.s.web_player.grab
+    if g == .None { return }
+    let .Some((x, _, w, _)) = u.rect_of(gx.id(if g == .Time { "film-time" } else { "film-volume" })) else { return }
+    if w <= 0.0 { return }
+    let k = eb.between((u.mx / u.scale - x) / w, 0.0, 1.0)
+    if g == .Volume {
+        a.s.web_player.volume = k
+        a.s.web_player.muted = false
+        a.film_volume()
+        return
+    }
+    a.s.web_player.at = k.to_f64() * a.s.web_player.secs
+    a.s.web_player.at_t = u.now
+    eb.native.Sys.film_do(a.s.web_player.id, 2, a.s.web_player.at)
+}
+/// "1:05", "1:00:09".
+fn clock(secs: f64) -> str {
+    let n = std.num.max(secs, 0.0).to_u64()
+    let (h, m, s) = (n / 3600, n / 60 % 60, n % 60)
+    let two = if s < 10 { "0$s" } else { "$s" }
+    if h == 0 { return "$m:$two" }
+    if m < 10 { "$h:0$m:$two" } else { "$h:$m:$two" }
+}
+fn film_bar(mut u: gx.Ui, s: gx.Style, k: u64, part: f32, ink: gx.Color, move m: eb.Msg) {
+    u.el(s.h(24.0).flex().items_center().pointer())
+    u.set_id(k)
+    u.on_down(move m)
+    u.on_click(.None)
+    u.el(gx.div().relative().w_full().h(4.0).rounded_full().bg(ink.alpha(0.3)))
+    u.leaf_el(gx.Style { w: gx.pct(part), ..gx.div().absolute().left(0.0).top(0.0).h_full().rounded_full().bg(ink) })
+    u.end()
+    u.end()
+}
+fn film_button(mut u: gx.Ui, glyph: str, label: str, ink: gx.Color, move m: eb.Msg) needs { eb.Io } {
+    u.el(gx.div().size(32.0).shrink0().rounded_full().flex().items_center().justify_center().pointer().hover_bg(ink.alpha(0.12)))
+    u.on_down(.None)
+    u.on_click(move m)
+    u.tip(label)
+    u.icon(glyph, 24.0)
+    u.end()
+}
+/// The picture with the controls over its foot, or the bar of a sound.
+priv fn eb.App.film_box(a: eb.App, mut u: gx.Ui, size: (f32, f32), sound: bool) needs { eb.Io } {
+    let s = a.s.web_player
+    if s.size.is_none() { u.on_click(.None); return }
+    let ru = a.lang.code == "ru"
+    let going = playing(s)
+    let at = std.num.min(s.at + (if s.mode == PLAYING { (u.now - std.num.min(s.at_t, u.now)).to_f64() / 1000000000.0 } else { 0.0 }), s.secs)
+    let time = "${clock(at)} / ${clock(s.secs)}"
+    let part = if s.secs > 0.0 { eb.between((at / s.secs).to_f32(), 0.0, 1.0) } else { 0.0 }
+    let loud = if s.muted { 0.0 } else { s.volume }
+    let play = if going { "pause" } else { "play-solid" }
+    let play_tip = if going { if ru { "Пауза" } else { "Pause" } } else if ru { "Воспроизвести" } else { "Play" }
+    let mute = if loud > 0.0 { "volume-high" } else { "volume-off" }
+    let mute_tip = if loud > 0.0 { if ru { "Выключить звук" } else { "Mute" } } else if ru { "Включить звук" } else { "Unmute" }
+    if sound {
+        u.on_click(.None)
+        let ink = gx.rgb(0x202124)
+        u.el(gx.hflex().size_full().px(12.0).gap(10.0).rounded_full().bg(gx.rgb(0xf1f3f4)).text_color(ink).text_size(14.0))
+        film_button(mut u, play, play_tip, ink, .WebPlayer(.Toggle))
+        u.label(gx.div().shrink0(), time)
+        film_bar(mut u, gx.div().flex_1().min_w0(), gx.id("film-time"), part, ink, .WebPlayer(.Press(.Time)))
+        film_button(mut u, mute, mute_tip, ink, .WebPlayer(.Mute))
+        film_bar(mut u, gx.div().w(64.0).shrink0(), gx.id("film-volume"), loud, ink, .WebPlayer(.Press(.Volume)))
+        u.end()
+        if going { u.wake_in(100) }
+        return
+    }
+    u.on_click(.WebPlayer(.Picture))
+    let of = s.size ?? (0, 0)
+    let shown = fill(of.0, of.1, size) ?? size
+    u.el(gx.div().absolute().inset0().flex().items_center().justify_center())
+    if s.img != 0 { u.img(gx.div().flex_none().w(shown.0).h(shown.1), gx.Fixed { img: s.img, iw: s.iw, ih: s.ih }) }
+    u.end()
+    if s.mode == WAITING {
+        let ms = (u.now - std.num.min(s.mode_t, u.now)) / 1000000
+        if ms > 400 { a.loading_over(mut u) } else { u.wake_in(401 - ms) }
+    }
+    // They go away while it plays and the pointer rests.
+    let still = (u.now - std.num.min(s.moved, u.now)) / 1000000
+    if s.mode == PLAYING && still >= REST_MS && !(u.held && s.grab != .None) { return }
+    if s.mode == PLAYING { u.wake_in(REST_MS - std.num.min(still, REST_MS - 1)) }
+    u.el(gx.vflex().absolute().left(0.0).right(0.0).bottom(0.0).pt(32.0).px(16.0).pb(4.0).text_color(gx.WHITE).text_size(14.0).gradient(gx.BLACK.alpha(0.0), gx.BLACK.alpha(0.7), 0.0, 1.0))
+    u.el(gx.hflex().gap(8.0))
+    u.on_click(.None)
+    film_button(mut u, play, play_tip, gx.WHITE, .WebPlayer(.Toggle))
+    u.label(gx.div().shrink0(), time)
+    u.leaf_el(gx.div().flex_1())
+    film_button(mut u, mute, mute_tip, gx.WHITE, .WebPlayer(.Mute))
+    if size.0 >= 320.0 { film_bar(mut u, gx.div().w(64.0).shrink0(), gx.id("film-volume"), loud, gx.WHITE, .WebPlayer(.Press(.Volume))) }
+    let full_tip = if s.fullscreen { if ru { "Выйти из полноэкранного режима" } else { "Exit full screen" } } else if ru { "На весь экран" } else { "Full screen" }
+    film_button(mut u, if s.fullscreen { "fullscreen-exit" } else { "fullscreen" }, full_tip, gx.WHITE, .WebPlayer(.Full))
+    u.end()
+    film_bar(mut u, gx.div().w_full(), gx.id("film-time"), part, gx.WHITE, .WebPlayer(.Press(.Time)))
+    u.end()
+}
+const REST_MS: u64 = 3000
+
+test "a film's time" {
+    assert clock(0.0) == "0:00" && clock(65.9) == "1:05" && clock(3609.0) == "1:00:09" && clock(4210.0) == "1:10:10" && clock(-1.0) == "0:00"
+}
 test "what the page says" {
     assert parse_msg("ebachat:ready:640:360") == .Ready(640, 360) && parse_msg("ebachat:ready:0:0") == .Ready(0, 0)
     assert parse_msg("ebachat:error") == .Error && parse_msg("ebachat:full:1") == .Full(true) && parse_msg("ebachat:full:0") == .Full(false)

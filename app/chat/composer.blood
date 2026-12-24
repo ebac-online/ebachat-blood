@@ -737,7 +737,7 @@ pub fn eb.App.files_dragged(mut a: eb.App, mut u: gx.Ui, what: i64, x: f32, y: f
 /// Uploads the picture and the files on the clipboard. False: there are none.
 priv fn eb.App.paste_files(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
     let done = false
-    let file = "${eb.cache_root()}\\paste\\${a.now}.png"
+    let file = eb.sys_path("${eb.cache_root()}/paste/${a.now}.png")
     if eb.native.Sys.clip_picture(file) == 1 {
         done = true
         let t = a.today()

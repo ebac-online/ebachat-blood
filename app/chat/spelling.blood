@@ -58,7 +58,9 @@ pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { e
 priv fn eb.App.known(mut a: eb.App, word: str) -> bool needs { eb.Io } {
     if a.s.spelling.known.lookup(word) is .Some(ok) { return ok }
     if a.s.spelling.known.len() >= CACHE_MAX { a.s.spelling.known = Map.new<str, bool>() }
-    let ok = eb.native.Sys.spell_ok(std.bytes.of_str(word)) != 0
+    let said = eb.native.Sys.spell_ok(std.bytes.of_str(word))
+    if said < 0 { return true }
+    let ok = said != 0
     a.s.spelling.known.insert(word.clone(), ok)
     ok
 }

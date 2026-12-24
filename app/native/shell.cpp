@@ -43,7 +43,6 @@ static uint64_t fnv(const void *p, size_t n) { uint64_t h = 0xcbf29ce484222325ul
 static W hex(const W &s) { wchar_t b[24]; swprintf_s(b, 24, L"%016llx", fnv(s.data(), s.size() * 2)); return b; }
 static W exe_path() { wchar_t b[MAX_PATH * 2]; DWORD n = GetModuleFileNameW(NULL, b, MAX_PATH * 2); return W(b, n < MAX_PATH * 2 ? n : 0); }
 static W exe_dir() { W e = exe_path(); size_t i = e.rfind(L'\\'); return i == W::npos ? L"." : e.substr(0, i); }
-static W full_path(const W &p) { wchar_t b[MAX_PATH * 2]; DWORD n = GetFullPathNameW(p.c_str(), MAX_PATH * 2, b, NULL); return n && n < MAX_PATH * 2 ? W(b, n) : p; }
 
 // ---------------------------------------------------------------- who this program is
 
@@ -66,8 +65,6 @@ static bool wake_running() {
 
 // Before the first window. 0: another copy runs, it has been called to the front and this one is to end.
 extern "C" int32_t eb_shell_identity(int32_t popout) {
-    W dir = exe_dir();
-    if (PathIsDirectoryW((dir + L"\\assets").c_str())) SetCurrentDirectoryW(dir.c_str());
     W session = env(L"EBACHAT_SESSION");
     if (session.empty()) session = env(L"EBAC_MESSENGER_SESSION");
     g_speaks = env(L"EB_HIDDEN").empty() || !env(L"EBACHAT_SHELL").empty();
@@ -107,14 +104,14 @@ static W shortcut_path() { PWSTR p = NULL; W r; if (SUCCEEDED(SHGetKnownFolderPa
 
 // Toasts show the name and the icon of the shortcut that carries the same id.
 extern "C" int32_t eb_shortcut(int32_t on) {
-    W lnk = shortcut_path(), exe = exe_path(), icon = full_path(L"assets\\icon.ico");
+    W lnk = shortcut_path(), exe = exe_path();
     if (lnk.empty() || exe.empty()) return 0;
     if (!on) { bool ok = DeleteFileW(lnk.c_str()); SHChangeNotify(SHCNE_DELETE, SHCNF_PATHW, lnk.c_str(), NULL); return ok; }
     HRESULT ci = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED); bool ok = false;
     {
         ComPtr<IShellLinkW> l; ComPtr<IPropertyStore> st; ComPtr<IPersistFile> f; PROPVARIANT v;
         if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, NULL, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&l))) && SUCCEEDED(l->SetPath(exe.c_str()))
-            && SUCCEEDED(l->SetWorkingDirectory(exe_dir().c_str())) && SUCCEEDED(l->SetIconLocation(icon.c_str(), 0)) && SUCCEEDED(l.As(&st)) && SUCCEEDED(InitPropVariantFromString(g_id.c_str(), &v))) {
+            && SUCCEEDED(l->SetWorkingDirectory(exe_dir().c_str())) && SUCCEEDED(l->SetIconLocation(exe.c_str(), 0)) && SUCCEEDED(l.As(&st)) && SUCCEEDED(InitPropVariantFromString(g_id.c_str(), &v))) {
             ok = SUCCEEDED(st->SetValue(PKEY_AppUserModel_ID, v)) && SUCCEEDED(st->Commit()) && SUCCEEDED(l.As(&f)) && SUCCEEDED(f->Save(lnk.c_str(), TRUE));
             PropVariantClear(&v);
         }
@@ -335,14 +332,14 @@ static LRESULT CALLBACK shell_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
     if (msg && msg == g_taskbar_created) { tray(NIM_ADD); overlay(); return 0; }
     return DefWindowProcW(h, msg, wp, lp);
 }
-static HICON load_icon(const wchar_t *file) { return (HICON)LoadImageW(NULL, full_path(file).c_str(), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_LOADFROMFILE); }
+static HICON load_icon(int id) { return (HICON)LoadImageW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(id), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0); } // icons.rc
 static DWORD WINAPI shell_run(void *) {
     RoInitialize(RO_INIT_SINGLETHREADED);
     W cls = shell_class(); WNDCLASSW wc = {}; wc.lpfnWndProc = shell_proc; wc.hInstance = GetModuleHandleW(NULL); wc.lpszClassName = cls.c_str();
     // A pop-out's has no name anyone looks for.
     if (g_popout) { cls += L".Popout"; wc.lpszClassName = cls.c_str(); }
     RegisterClassW(&wc);
-    g_plain = load_icon(L"assets\\icon.ico"); g_dot = load_icon(L"assets\\icon-unread.ico");
+    g_plain = load_icon(1); g_dot = load_icon(2);
     if (!g_dot) g_dot = g_plain;
     g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     HWND h = CreateWindowExW(0, cls.c_str(), cls.c_str(), WS_OVERLAPPED, 0, 0, 0, 0, NULL, NULL, wc.hInstance, NULL);

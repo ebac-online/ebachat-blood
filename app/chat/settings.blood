@@ -17,7 +17,7 @@ pub struct State {
     cache: i64 = COUNTING
     /// "Send a test notification": "", "sending", "sent" or "error".
     probe: str = ""
-    /// Windows shows none of our notifications: asked when the window opens and by "Check permission",
+    /// The system shows none of our notifications: asked when the window opens and by "Check permission",
     /// which finds it `refused` again.
     blocked: bool = false
     refused: bool = false
@@ -1223,7 +1223,7 @@ pub fn eb.App.settings_select(a: eb.App, mut u: gx.Ui, key: str, options: [(str,
     }
     u.end()
 }
-/// Windows shows none of our notifications.
+/// The system shows none of our notifications.
 priv fn eb.App.permission_notice(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let t = a.t
     let refused = a.s.settings.refused

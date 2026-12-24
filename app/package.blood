@@ -1,4 +1,4 @@
-/// EBAChat: a native Mattermost client. `native/` is the Windows layer over the system's libraries.
+/// EBAChat: a native Mattermost client. `native/` is the Windows layer over the system's libraries, `native/linux/` the Linux one.
 Package {
     name: "eb"
     version: "0.1.0"
@@ -10,12 +10,17 @@ Package {
     ]
     ffi: .Some { value: Ffi {
         symbols: ["eb_*"]
+        linux: Link {
+            c_sources: ["native/linux/sys.c", "native/linux/net.c", "native/linux/pics.c", "native/linux/media.c", "native/linux/player.c", "native/linux/desk.c", "native/pack.c"]
+            include_dirs: ["native/linux", "native"]
+            libs: ["gio-2.0", "gobject-2.0", "glib-2.0", "gdk_pixbuf-2.0", "rsvg-2", "cairo", "m"]
+        }
         windows: Link {
-            c_sources: ["native/ebwin.c", "native/svg.cpp", "native/shell.cpp", "native/web.cpp", "native/media.cpp"]
+            c_sources: ["native/ebwin.c", "native/svg.cpp", "native/shell.cpp", "native/web.cpp", "native/media.cpp", "native/pack.c"]
             lib_dirs: ["native"]
             include_dirs: ["native"]
             c_flags: ["-DUNICODE", "-D_UNICODE", "-D_CRT_SECURE_NO_WARNINGS"]
-            libs: ["winhttp", "ws2_32", "d2d1", "windowscodecs", "ole32", "oleaut32", "shell32", "shlwapi", "advapi32", "winmm", "user32", "gdi32", "dwmapi", "uuid", "propsys", "mfuuid", "runtimeobject", "shcore", "version", "WebView2LoaderStatic"]
+            libs: ["winhttp", "ws2_32", "d2d1", "windowscodecs", "ole32", "oleaut32", "shell32", "shlwapi", "advapi32", "winmm", "user32", "gdi32", "dwmapi", "uuid", "propsys", "runtimeobject", "shcore", "version", "WebView2LoaderStatic", "film", "bcrypt"]
         }
     } }
 }
