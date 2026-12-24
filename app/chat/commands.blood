@@ -67,7 +67,8 @@ pub fn eb.App.run_command(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, ch: str, r
             if rest.is_empty() { a.open_search_panel(mut u) } else { let title = a.results_title(rest); a.search(mut u, title, rest) }
             return
         }
-        "/shortcuts" => { a.open_shortcuts(mut u); return }
+        // A phone's server answers that the device has no shortcuts, as it does to Mattermost's app.
+        "/shortcuts" if !a.phone => { a.open_shortcuts(mut u); return }
         "/settings" => { a.open_settings(mut u); return }
         "/leave" => {
             if !root.is_empty() {

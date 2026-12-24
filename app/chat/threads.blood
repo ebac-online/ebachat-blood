@@ -135,6 +135,8 @@ pub fn eb.App.post_off_screen(a: eb.App, ch: str) -> bool {
 /// Threads has its own open thread: going there or away closes the one on the right.
 pub fn eb.App.set_view(mut a: eb.App, mut u: gx.Ui, view_: eb.View) needs { eb.Io } {
     if (view_ == .Threads || a.view == .Threads) && a.rhs is .Thread(_) { a.rhs = .None; a.rhs_expanded = false }
+    // In a narrow window the right side covers what has been opened. While starting it is what the last run left.
+    if a.ready && a.mobile() && !(a.rhs is .None) { a.close_rhs(mut u) }
     a.view = view_
     a.close_console()
     u.dirty = true
@@ -440,6 +442,7 @@ priv fn eb.App.thread_card(a: eb.App, mut u: gx.Ui, th: eb.UserThread) needs { e
     u.el(if a.rhs is .Thread(x) && x == th.id { s.bg(t.button_bg.alpha(0.08)) } else { s })
     u.set_id(gx.id("th-${th.id}"))
     u.on_click(.Threads(.Select(th.id.clone())))
+    if a.phone { u.on_right(.Threads(.Menu(th.id.clone()))) }
 
     u.el(gx.hflex().gap(8.0))
     if unread { u.leaf_el(gx.div().size(8.0).shrink0().rounded_full().bg(t.sidebar_active_border)) }
@@ -460,7 +463,7 @@ priv fn eb.App.thread_card(a: eb.App, mut u: gx.Ui, th: eb.UserThread) needs { e
     u.leaf_el(gx.div().flex_1())
     // The menu's button comes in its place under the pointer.
     let when = gx.hflex().flex_none().gap(8.0)
-    u.el(if open { when.invisible() } else { when.by_group(GROUP).hover_opacity(0.0) })
+    u.el(if open { when.invisible() } else { when.by_group(GROUP).hover_opacity(0.0).pointer_only() })
     u.label(gx.div().text_size(14.0).text_color(muted), a.relative_time(th.last_reply_at))
     if th.unread_mentions > 0 { a.badge(mut u, th.unread_mentions) }
     u.end()
@@ -481,7 +484,7 @@ priv fn eb.App.thread_card(a: eb.App, mut u: gx.Ui, th: eb.UserThread) needs { e
     u.end()
 
     let b = gx.div().absolute().top(12.0).right(14.0).size(32.0).rounded(4.0).flex().items_center().justify_center().pointer()
-    a.menu_button(mut u, if open { b } else { b.invisible().by_group(GROUP).hover_show() }, th.id, open)
+    a.menu_button(mut u, if open { b } else { b.invisible().by_group(GROUP).hover_show().pointer_only() }, th.id, open)
     u.end()
 }
 /// "⋯" of a thread, inside a box of style `s`.
@@ -551,7 +554,7 @@ pub fn eb.App.render_threads_view(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         a.loading_indicator(mut u)
         u.end()
     } else {
-        if !tab && a.s.threads.all.done && n >= PAGE { a.threads_end(mut u) }
+        if !tab && a.s.threads.all.done && n >= PAGE && !a.phone { a.threads_end(mut u) }
         if n == 0 && tab && a.threads_unread == 0 { a.no_results(mut u, false, "No unread threads", "You're all caught up") }
     }
     u.end()
@@ -684,7 +687,7 @@ pub fn eb.App.thread_pane_header(a: eb.App, mut u: gx.Ui, root: str) needs { eb.
     u.on_click(.Threads(.Follow(root.clone())))
     u.text(a.tr(if following { "Following" } else { "Follow" }))
     u.end()
-    if a.prefs.new_windows() && !a.rhs_window { a.rhs_popout_button(mut u) }
+    if a.new_windows() && !a.rhs_window { a.rhs_popout_button(mut u) }
     a.menu_button(mut u, gx.div(), root, a.menu_is(.Thread(root.clone())))
     u.end()
 }

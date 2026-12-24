@@ -1,10 +1,11 @@
 #version 450
+#define VERT
 #include "common.glsl"
-layout(location = 0) flat out int id;
+ID
 void main() {
-    Quad q = quads[gl_InstanceIndex];
+    Quad q = QUAD;
     float pad = q.kind == 9u ? 3.0 * half4(q.shadow).x + 1.0 : 1.5;
-    vec2 px = mix(q.rect.xy - pad, q.rect.xy + q.rect.zw + pad, corner(gl_VertexIndex)) * fr.scale;
+    vec2 px = mix(q.rect.xy - pad, q.rect.xy + q.rect.zw + pad, corner(VERTEX)) * fr.scale;
     gl_Position = ndc(px);
-    id = gl_InstanceIndex;
+    SEND
 }

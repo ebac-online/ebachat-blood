@@ -1,6 +1,6 @@
 /// EBAChat: a native Mattermost client. `native/` is the Windows layer over the system's libraries, `native/linux/` the Linux one,
-/// `native/mac/` the Mac's, `native/unix/` what the last two share. The Mac's has no `macos` link here: it is built on a Mac without
-/// Blood, by the script tools/build-mac.sh packs.
+/// `native/mac/` the Mac's, `native/android/` a phone's, `native/unix/` what the last three share. The Mac's has no `macos` link here: it is built on a Mac without
+/// Blood, by the script tools/build-mac.sh packs. The phone's is linked in by tools/build-android.sh.
 Package {
     name: "eb"
     version: "0.1.0"

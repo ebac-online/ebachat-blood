@@ -86,7 +86,7 @@ pub fn eb.App.category_menu_button(a: eb.App, mut u: gx.Ui, sec: eb.sidebar.Sect
     let t = a.t
     let open = a.menu_is(.Category(sec.id.clone()))
     let box = gx.div().flex_none().size(28.0).mr(if sec.kind == "direct_messages" { 0.0 } else { 4.0 })
-    u.el(if open { box } else { box.invisible().by_group(group).hover_show() })
+    u.el(if open { box } else { box.invisible().by_group(group).hover_show().pointer_only() })
     let s = gx.div().size(28.0).flex().items_center().justify_center().rounded(4.0).text_color(t.sidebar_text.alpha(0.64)).hover_bg(gx.WHITE.alpha(0.08)).hover_text(t.sidebar_text)
     u.el(if open { s.bg(gx.WHITE.alpha(0.08)).text_color(t.sidebar_text) } else { s })
     u.on_down(.None)

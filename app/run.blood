@@ -51,6 +51,7 @@ fn feed(mut u: gx.Ui, e: ui.engine.HostEvent) needs { ui.WindowHost } {
         EV_UP => u.released(x, y, (e.mods >> 16) & 3)
         EV_SCROLL => {
             u.fine = ui.engine.wheel_precise(e.mods)
+            u.sideways = (e.mods >> 23) & 1 == 1 // native/android/…/Screen.java
             let k = if u.fine { 1.0 } else { u.zoom / 24.0 }
             // A Mac turns the wheel sideways with Shift by itself.
             if mods.shift && x == 0.0 { u.wheeled(y * k, 0.0) } else { u.wheeled(x * k, y * k) }

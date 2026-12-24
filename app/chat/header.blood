@@ -241,7 +241,7 @@ pub fn eb.App.render_global_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let team: str = ""
     for x in a.teams { if x.id == a.team_id { team = x.display_name.clone() } }
     u.label(gx.div().flex_1().min_w0().truncate(), if q.is_empty() { a.fmt("Search {team}", [("team", team)]) } else { q })
-    if !mobile && w >= 320.0 {
+    if !mobile && w >= 320.0 && !a.phone {
         u.el(gx.hflex().shrink0().gap(3.0))
         for k in ["Ctrl", "G"] {
             u.label(gx.div().h(18.0).min_w(18.0).px(5.0).flex().items_center().justify_center().rounded(4.0).bg(fg.alpha(0.1)).text_size(11.0).font_weight(500).text_color(fg.alpha(0.64)), eb.widgets.key_name(k))
@@ -410,7 +410,7 @@ pub fn eb.App.render_channel_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     }
     u.end()
 
-    if !a.popout && a.prefs.new_windows() {
+    if !a.popout && a.new_windows() {
         u.icon_btn("app-window", 32.0, muted, hover)
         u.tip("Open in new window")
         u.on_click(.Header(.Popout(c.id.clone())))

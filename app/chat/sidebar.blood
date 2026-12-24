@@ -878,7 +878,8 @@ pub fn eb.App.render_sidebar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.el(gx.div().size_full().scroll_y().pb(16.0))
     u.scrolls_kept(k)
     // How far down the rows stand, for the "More unreads" buttons.
-    let y: f32 = 32.0
+    let row = a.row_h()
+    let y = row
     let sc = u.scroll_at(k)
     let (top, seen) = (sc.y / u.scale, sc.vh / u.scale)
     let (above, below, first): (f32, f32, bool) = (-1.0, -1.0, false)
@@ -890,7 +891,7 @@ pub fn eb.App.render_sidebar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.end()
     let drafts = a.team_drafts().len()
     if drafts > 0 || a.view == .Drafts {
-        y += 32.0
+        y += row
         a.top_row(mut u, "send", a.tr("Drafts"), a.view == .Drafts, a.view == .Drafts, .Sidebar(.Drafts))
         if drafts > 0 {
             u.el(gx.hflex().gap(4.0).text_size(12.0).semibold().text_color(t.sidebar_text.alpha(0.64)))
@@ -910,7 +911,7 @@ pub fn eb.App.render_sidebar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         let gap: f32 = if n > 0 && !cta { 8.0 } else { 0.0 }
         cta = false
         n += 1
-        y += 32.0 + gap
+        y += row + gap
         a.section_head(mut u, sec, closed, filter, own, gap)
         if real && sec.kind == "custom" && sec.none && !closed { a.drop_box(mut u, sec.id); y += 48.0 }
         for id in sec.ids {
@@ -920,14 +921,14 @@ pub fn eb.App.render_sidebar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
             if closed && !active && !new && mentions == 0 { continue }
             channels += 1
             if (new || mentions > 0) && !active {
-                if above < 0.0 && y + 32.0 < top { above = y; first = channels == 1 }
-                if y > top + seen { below = y + 32.0 }
+                if above < 0.0 && y + row < top { above = y; first = channels == 1 }
+                if y > top + seen { below = y + row }
             }
-            y += 32.0
+            y += row
             a.render_channel_item(mut u, c, active, new, mentions, real)
         }
         if closed || filter { continue }
-        if sec.kind == "channels" { a.add_channels_cta(mut u); cta = true; y += 32.0 }
+        if sec.kind == "channels" { a.add_channels_cta(mut u); cta = true; y += row }
         if sec.kind == "direct_messages" && a.may_invite() { a.invite_members_cta(mut u); cta = true; y += 46.0 }
     }
     u.end()
@@ -938,6 +939,8 @@ pub fn eb.App.render_sidebar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.end()
     u.end()
 }
+/// A row of the list: a finger needs more than a pointer.
+fn eb.App.row_h(a: eb.App) -> f32 { if a.phone { 40.0 } else { 32.0 } }
 priv fn eb.App.more_unreads(a: eb.App, mut u: gx.Ui, up: bool, to: f32) needs { eb.Io } {
     let t = a.t
     let s = gx.hflex().absolute().left(40.0).h(32.0).px(16.0).gap(8.0).rounded(4.0).bg(t.button_bg).text_color(t.button_text).text_size(14.0).semibold().shadow_lg().pointer()
@@ -952,7 +955,7 @@ priv fn eb.App.more_unreads(a: eb.App, mut u: gx.Ui, up: bool, to: f32) needs { 
 /// Opens the row of "Threads" or "Drafts"; what stands at its end follows.
 priv fn eb.App.top_row(a: eb.App, mut u: gx.Ui, icon: str, label: str, active: bool, strong: bool, move m: eb.Msg) needs { eb.Io } {
     let t = a.t
-    let s = gx.hflex().h(32.0).pl(if active { 12.0 } else { 16.0 }).pr(16.0).gap(10.0).mr(8.0).rounded_r(6.0).pointer().text_size(14.0).text_color(if strong { t.sidebar_unread_text } else { t.sidebar_text.alpha(0.72) })
+    let s = gx.hflex().h(a.row_h()).pl(if active { 12.0 } else { 16.0 }).pr(16.0).gap(10.0).mr(8.0).rounded_r(6.0).pointer().text_size(14.0).text_color(if strong { t.sidebar_unread_text } else { t.sidebar_text.alpha(0.72) })
     if strong { s = s.semibold() }
     u.el(if active { s.bg(t.sidebar_text.alpha(0.16)).border_l(4.0).border_color(t.sidebar_active_border) } else { s.hover_bg(t.sidebar_hover_bg) })
     u.on_click(move m)
@@ -962,11 +965,12 @@ priv fn eb.App.top_row(a: eb.App, mut u: gx.Ui, icon: str, label: str, active: b
 priv fn eb.App.section_head(a: eb.App, mut u: gx.Ui, sec: Section, closed: bool, filter: bool, own: bool, gap: f32) needs { eb.Io } {
     let t = a.t
     let title = eb.upper(sec.name)
-    let s = gx.hflex().mt(gap).group(GROUP_HEAD).px(12.0).h(32.0).gap(4.0).text_size(12.0).semibold().text_color(t.sidebar_text.alpha(if sec.muted { 0.64 * 0.4 } else { 0.64 }))
+    let s = gx.hflex().mt(gap).group(GROUP_HEAD).px(12.0).h(a.row_h()).gap(4.0).text_size(12.0).semibold().text_color(t.sidebar_text.alpha(if sec.muted { 0.64 * 0.4 } else { 0.64 }))
     u.el(if filter { s } else { s.pointer() })
     u.set_id(gx.id("cat-${sec.id}"))
     if !filter { u.on_click(.Sidebar(.Toggle(sec.id.clone()))) }
     if own { u.on_drag(.SidebarDnd(.Category(sec.id.clone(), title.clone()))) }
+    if own && a.phone { u.on_right(.Categories(.Menu(sec.id.clone()))) }
     u.icon_in(if filter { gx.div().text_color(t.sidebar_text.alpha(0.0)) } else { gx.div() }, if closed { "chevron-right" } else { "chevron-down" }, 14.0)
     u.text(title)
     u.leaf_el(gx.div().flex_1())
@@ -987,7 +991,7 @@ priv fn eb.App.find_channel_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.on_click(.Sidebar(.Find))
     u.icon("search", 16.0)
     u.label(gx.div().flex_1().truncate(), a.tr("Find channel"))
-    u.label(gx.div().text_size(11.0).text_color(t.sidebar_text.alpha(0.48)), if eb.on_mac() { "⌘K" } else { "Ctrl+K" })
+    if !a.phone { u.label(gx.div().text_size(11.0).text_color(t.sidebar_text.alpha(0.48)), if eb.on_mac() { "⌘K" } else { "Ctrl+K" }) }
     u.end()
 }
 priv fn eb.App.unread_filter_button(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
@@ -1014,7 +1018,7 @@ pub fn eb.App.render_channel_item(a: eb.App, mut u: gx.Ui, c: eb.Channel, active
     let fg = if active { t.sidebar_active_text } else if picked { t.sidebar_text } else if unread { t.sidebar_unread_text } else { t.sidebar_text.alpha(if a.is_muted(c.id) { 0.4 } else { 0.72 }) }
     let menu = a.menu_is(.Channel(c.id.clone()))
     let pencil = !active && !menu && a.drafts.has(eb.draft_key(c.id, ""))
-    let s = gx.hflex().group(GROUP_ROW).h(32.0).pl(if active { 12.0 } else { 16.0 }).pr(8.0).gap(10.0).pointer().text_color(fg).text_size(14.0).mr(8.0).rounded_r(6.0)
+    let s = gx.hflex().group(GROUP_ROW).h(a.row_h()).pl(if active { 12.0 } else { 16.0 }).pr(8.0).gap(10.0).pointer().text_color(fg).text_size(14.0).mr(8.0).rounded_r(6.0)
     if unread || active { s = s.semibold() }
     if active { s = s.bg(t.sidebar_text.alpha(0.16)).border_l(4.0).border_color(t.sidebar_active_border) }
     if picked { s = s.bg(t.sidebar_active_border.alpha(0.64)) } else if !active { s = s.hover_bg(t.sidebar_hover_bg) }
@@ -1022,6 +1026,7 @@ pub fn eb.App.render_channel_item(a: eb.App, mut u: gx.Ui, c: eb.Channel, active
     u.set_id(gx.id("ch-${c.id}"))
     u.on_click(.Sidebar(.Channel(c.id.clone())))
     if draggable { u.on_drag(.SidebarDnd(.Channel(c.id.clone()))) }
+    if a.phone { u.on_right(.Sidebar(.ChannelMenu(c.id.clone()))) }
     u.el(gx.div().flex_none())
     let dm = a.dm_user(c) ?? ""
     match c.kind {
@@ -1043,7 +1048,7 @@ pub fn eb.App.render_channel_item(a: eb.App, mut u: gx.Ui, c: eb.Channel, active
         if urgent { a.urgent_badge(mut u, mentions) } else { a.badge(mut u, mentions) }
     }
     // The dot and the pencil stand where the menu's button comes on hover.
-    let mark = gx.div().size(24.0).flex().items_center().justify_center().by_group(GROUP_ROW).hover_opacity(0.0)
+    let mark = gx.div().size(24.0).flex().items_center().justify_center().by_group(GROUP_ROW).hover_opacity(0.0).pointer_only()
     if !menu && a.join_requests_waiting(c) {
         if !pencil { u.el(gx.div().w(0.0).h(24.0).relative()) }
         u.el(if pencil { mark.flex_none() } else { mark.absolute().right(-24.0) })
@@ -1058,7 +1063,7 @@ pub fn eb.App.render_channel_item(a: eb.App, mut u: gx.Ui, c: eb.Channel, active
         u.end()
         u.end()
     }
-    u.el((if menu { gx.div() } else { gx.div().invisible().by_group(GROUP_ROW).hover_show() }).size(24.0))
+    u.el((if menu { gx.div() } else { gx.div().invisible().by_group(GROUP_ROW).hover_show().pointer_only() }).size(24.0))
     u.el(gx.div().size(24.0).rounded(4.0).flex().items_center().justify_center().text_color(t.sidebar_text.alpha(0.72)).hover_bg(t.sidebar_text.alpha(0.16)))
     u.on_down(.None)
     u.on_click(.Sidebar(.ChannelMenu(c.id.clone())))

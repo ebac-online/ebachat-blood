@@ -18,6 +18,7 @@ pub struct Act {
     /// Sent while the pointer moves over it with a button down.
     move_: u32 = 0
     wheel: u32 = 0
+    pinch: u32 = 0
     occlude: bool = false
     /// It occludes, but the wheel scrolls what lies below.
     lets_wheel: bool = false
@@ -270,6 +271,11 @@ pub struct Ui {
     field_drag: u64 = 0
     drag_msg: u32 = 0
     wheel: f32 = 0.0
+    /// On a phone `wheel` is how far the finger went down, this is how far right, and how far right since it was put down.
+    wheel_x: f32 = 0.0
+    swiped: f32 = 0.0
+    /// The finger scrolls sideways.
+    sideways: bool = false
     /// The wheel's news are a touchpad's: logical pixels, not notches; how many of them a zoom has not used yet.
     fine: bool = false
     /// Drawing while a Mac resizes the window: the picture goes out together with its new frame.
@@ -286,6 +292,13 @@ pub struct Ui {
     wave_t: f32 = 0.0
     /// Enter breaks the line in multi-line inputs instead of reporting F_ENTER.
     plain_enter: bool = false
+    /// A phone: fingers instead of a pointer, a keyboard on the screen.
+    touch: bool = false
+    /// Fingers have asked for that keyboard, or for what can be done with the input's text.
+    keys_up: bool = false
+    edit_bar: bool = false
+    /// What the keyboard still composes in the focused input, underlined there.
+    composed: Mark = Mark {}
     preedit: str = ""
     /// Its caret.
     preedit_at: u64 = 0
@@ -452,6 +465,8 @@ pub fn Ui.on_drag(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].drag =
 pub fn Ui.on_drop(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].drop = u.msg(m) }
 pub fn Ui.on_move(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].move_ = u.msg(m) }
 pub fn Ui.on_wheel(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].wheel = u.msg(m) }
+/// Two fingers go apart (`wheel` > 1, how many times) or together on a phone.
+pub fn Ui.on_pinch(mut u: Ui, move m: eb.Msg) { let a = u.act(); u.acts[a].pinch = u.msg(m) }
 /// Nothing below this element gets the pointer.
 pub fn Ui.occlude(mut u: Ui) { let a = u.act(); u.acts[a].occlude = true }
 /// The same, but the wheel still scrolls what lies below.
@@ -1030,7 +1045,7 @@ priv fn Ui.place_node(mut u: Ui, n: u32, px: f32, py: f32, x0: f32, y0: f32, x1:
     let bx = ax + u.nodes[ix].aw
     let by = ay + u.nodes[ix].ah
     let s = u.styles[ix]
-    if s.invis && !(s.hover_.show && u.group_near(n, s.hover_.group)) || s.cut && !u.cuts(nd.parent) { return }
+    if s.invis && !(s.hover_.show && (u.group_near(n, s.hover_.group) || (u.touch && !s.hover_.pointer))) || s.cut && !u.cuts(nd.parent) { return }
     let hx0 = fmax(ax, x0)
     let hy0 = fmax(ay, y0)
     let hx1 = fmin(bx, x1)

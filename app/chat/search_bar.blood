@@ -515,7 +515,7 @@ priv fn eb.App.pick_channel(a: eb.App, i: u64) -> str {
     }
 }
 /// How many buttons a selected line has: search in it, open its window.
-priv fn eb.App.pick_actions(a: eb.App, i: u64) -> u64 { if a.pick_channel(i).is_empty() { 0 } else if a.prefs.new_windows() { 2 } else { 1 } }
+priv fn eb.App.pick_actions(a: eb.App, i: u64) -> u64 { if a.pick_channel(i).is_empty() { 0 } else if a.new_windows() { 2 } else { 1 } }
 /// The line Enter opens.
 priv fn eb.App.search_default(a: eb.App, u: gx.Ui) -> Option<u64> {
     if a.s.search_bar.sel is .Some(i) { return .Some(i) }
@@ -733,7 +733,7 @@ pub fn eb.App.render_search_panel(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         }
     }
     u.end()
-    a.search_footer(mut u, on)
+    if !a.phone { a.search_footer(mut u, on) }
     u.end()
 }
 priv fn eb.App.search_footer(a: eb.App, mut u: gx.Ui, on: Option<u64>) needs { eb.Io } {
@@ -811,7 +811,7 @@ priv fn eb.App.render_pick(a: eb.App, mut u: gx.Ui, i: u64, p: Pick, from: u64, 
     u.end()
     if draft && !sel { u.icon_in(gx.div().shrink0().text_color(muted), "pencil", 14.0) }
     if mentions > 0 { u.label(gx.div().shrink0().px(7.0).h(20.0).flex().items_center().rounded(10.0).bg(t.mention_bg).text_color(t.mention_text).text_size(12.0).bold(), "$mentions") }
-    if first { u.label(gx.div().shrink0().text_size(13.0).text_color(t.fg(0.8)), "Enter") }
+    if first && !a.phone { u.label(gx.div().shrink0().text_size(13.0).text_color(t.fg(0.8)), "Enter") }
     if sel {
         let n = a.pick_actions(i)
         if n > 0 { a.pick_button(mut u, i, 1, "text-search", "Search in channel") }

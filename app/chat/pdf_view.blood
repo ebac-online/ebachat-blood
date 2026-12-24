@@ -36,7 +36,7 @@ pub struct State {
     /// What the last drawing showed: first and last page, scale, pixels per point.
     seen: Seen = Seen {}
 }
-pub enum Msg { Fetched, See(u64, u64, f32), Zoom(i64) }
+pub enum Msg { Fetched, See(u64, u64, f32), Zoom(i64), Pinch }
 
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
     u.dirty = true
@@ -46,6 +46,8 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             a.s.pdf_view.ask = 0
             if r.ok { a.read_pdf() } else { a.s.pdf_view.state = FAILED }
         }
+        // ponytail: each step of a pinch draws the pages anew; scale the drawn ones if a slow phone stutters.
+        .Pinch => a.s.pdf_view.scale = std.num.max(SCALE_MIN, std.num.min(a.s.pdf_view.scale * u.wheel, SCALE_MAX))
         .See(from, to, density) => a.draw_pages(mut u, from, to, density)
         .Zoom(by) => a.s.pdf_view.scale = if by == 0 { a.s.pdf_view.fit } else { stepped(a.s.pdf_view.scale, by) }
     }
@@ -117,7 +119,7 @@ pub fn eb.App.pdf_came(mut a: eb.App, mut u: gx.Ui, e: eb.native.Event) needs { 
             a.s.pdf_view.pages.push(Page {})
             a.s.pdf_view.asked.push((0, 0))
         }
-        a.s.pdf_view.fit = fit_scale(widest, u.width - 96.0)
+        a.s.pdf_view.fit = fit_scale(widest, u.width - 2.0 * eb.preview.pad(u))
         a.s.pdf_view.scale = a.s.pdf_view.fit
         a.s.pdf_view.state = READY
         return
@@ -166,7 +168,8 @@ pub fn eb.App.render_pdf(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     for z in s.sizes { widest = std.num.max(widest, z.0 * s.scale) }
     u.el(gx.div().size_full().scroll_x().scroll_y())
     u.scrolls(k)
-    u.el(gx.vflex().w(std.num.max(widest, u.width - 96.0)).items_center())
+    u.on_pinch(.PdfView(.Pinch))
+    u.el(gx.vflex().w(std.num.max(widest, u.width - 2.0 * eb.preview.pad(u))).items_center())
     for i in 0..s.sizes.len() {
         u.el(gx.div().flex_none().w(s.sizes[i].0 * s.scale).h(s.sizes[i].1 * s.scale).mt(if i > 0 { GAP } else { 0.0 }).bg(gx.WHITE))
         u.on_click(.None)

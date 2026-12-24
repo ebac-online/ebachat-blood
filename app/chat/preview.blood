@@ -12,6 +12,9 @@ const HEADER: f32 = 72.0
 const ZOOM_BAR: f32 = 40.0
 const PAD: f32 = 48.0
 const CODE_ROW: f32 = 18.57
+/// How far a finger goes sideways for the next picture; more than any does.
+const SWIPE: f32 = 60.0
+const SWIPED: f32 = 100000.0
 
 /// How a picture is shown: `x`, `y` the shift from the middle, `grab` where the pointer holds it, `turns` quarters to the right.
 @derive(Copy)
@@ -38,6 +41,7 @@ pub enum Msg {
     Turn
     TurnFailed
     Wheel
+    Pinch
     Grab
     Pan
     Menu
@@ -62,13 +66,24 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .Zoom(by) => if a.picture_fit(u) is .Some(fit) { a.s.preview.zoom.zoom_to(stepped(a.s.preview.zoom.scale, by), (0.0, 0.0), fit, area(u)) }
         .Turn => a.s.preview.zoom = Zoom { turns: (a.s.preview.zoom.turns + 1) % 4 }
         .TurnFailed => a.s.preview.zoom.turns = 0
+        .Pinch => if a.picture_fit(u) is .Some(fit) { a.zoom_at(mut u, std.num.max(1.0, std.num.min(a.s.preview.zoom.scale * u.wheel, zoom_max(u))), fit) }
+        // A finger moves a picture that is zoomed in, and leafs through those that are not.
+        .Wheel if a.phone => {
+            if a.s.preview.zoom.scale > 1.0 {
+                let .Some(fit) = a.picture_fit(u) else { return }
+                a.s.preview.zoom.x += u.wheel_x
+                a.s.preview.zoom.y += u.wheel
+                a.s.preview.zoom.clamp(fit, area(u))
+            } else if u.sideways && u.swiped.abs() > SWIPE && u.swiped.abs() < SWIPED {
+                let by = if u.swiped < 0.0 { 1 } else { -1 }
+                u.swiped = SWIPED * 2.0 // once, till the finger comes back
+                a.preview_step(mut u, by)
+            }
+        }
         .Wheel => {
             let .Some(fit) = a.picture_fit(u) else { return }
             let to = stepped(a.s.preview.zoom.scale, if u.wheel > 0.0 { 1 } else if u.wheel < 0.0 { -1 } else { 0 })
-            if to == a.s.preview.zoom.scale { return }
-            // From the middle of the content to the pointer.
-            let room = area(u)
-            a.s.preview.zoom.zoom_to(to, (u.mx / u.scale - u.width / 2.0, u.my / u.scale - (HEADER + ZOOM_BAR + PAD + room.1 / 2.0)), fit, room)
+            a.zoom_at(mut u, to, fit)
         }
         .Grab => if a.s.preview.zoom.scale > 1.0 { a.s.preview.zoom.grab = .Some((u.mx / u.scale, u.my / u.scale)) }
         .Pan => {
@@ -279,6 +294,16 @@ fn full_key(f: eb.FileInfo) -> str { if eb.lower(f.extension) == "gif" && !f.id.
 /// The key of a picture turned by quarters.
 pub fn turned_key(id: str, turns: u8) -> str { "R:$turns:$id" }
 
+/// Zooms at the pointer.
+priv fn eb.App.zoom_at(mut a: eb.App, mut u: gx.Ui, to: f32, fit: (f32, f32)) {
+    if to == a.s.preview.zoom.scale { return }
+    // From the middle of the content to the pointer.
+    let room = area(u)
+    a.s.preview.zoom.zoom_to(to, (u.mx / u.scale - u.width / 2.0, u.my / u.scale - (HEADER + ZOOM_BAR + pad(u) + room.1 / 2.0)), fit, room)
+}
+/// A phone has no room to give away, and a picture that fits it is small.
+pub fn pad(u: gx.Ui) -> f32 { if u.touch { 8.0 } else { PAD } }
+fn zoom_max(u: gx.Ui) -> f32 { if u.touch { 6.0 } else { ZOOM_MAX } }
 fn stepped(scale: f32, steps: i64) -> f32 {
     std.f32.round(std.num.max(ZOOM_MIN, std.num.min(scale + steps.to_f32() * ZOOM_STEP, ZOOM_MAX)) / ZOOM_STEP) * ZOOM_STEP
 }
@@ -304,7 +329,7 @@ fn fitted(w: f32, h: f32, room: (f32, f32)) -> Option<(f32, f32)> {
     let s = std.num.min(std.num.min(room.0 / w, room.1 / h), 1.0)
     .Some((w * s, h * s))
 }
-fn area(u: gx.Ui) -> (f32, f32) { (u.width - 2.0 * PAD, u.height - HEADER - ZOOM_BAR - 2.0 * PAD) }
+fn area(u: gx.Ui) -> (f32, f32) { (u.width - 2.0 * pad(u), u.height - HEADER - ZOOM_BAR - 2.0 * pad(u)) }
 fn is_picture(f: eb.FileInfo) -> bool { f.mime_type.starts_with("image/") || f.id.starts_with("@") }
 /// The whole picture's size on the screen, once it is loaded and can be zoomed.
 priv fn eb.App.picture_fit(a: eb.App, u: gx.Ui) -> Option<(f32, f32)> {
@@ -327,6 +352,7 @@ pub fn eb.App.open_files(mut a: eb.App, mut u: gx.Ui, post: str, files: Vec<eb.F
     let _ = a.close_lightbox(mut u)
     let ix: u64 = 0
     for i in 0..files.len() { if files[i].id == file { ix = i; break } }
+    if a.phone && is_media(files[ix]) { a.play(mut u, files[ix]); return }
     a.s.preview = State { files: files.clone(), ix, post: post.clone(), back: u.focus }
     a.lightbox_on = true
     // The original leaves the keyboard to the message box under the file: Enter sends what nobody sees.
@@ -457,13 +483,14 @@ pub fn eb.App.render_lightbox(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         zoom_button(mut u, "plus", "Zoom In", scale < eb.pdf_view.SCALE_MAX, .PdfView(.Zoom(1)))
         u.end()
     }
-    u.el(gx.div().flex_1().min_h0().p(PAD).flex().items_center().justify_center().overflow_hidden().bg(gx.BLACK.alpha(0.9)))
+    u.el(gx.div().flex_1().min_h0().p(pad(u)).flex().items_center().justify_center().overflow_hidden().bg(gx.BLACK.alpha(0.9)))
     u.on_click(.Preview(.Beside))
-    if !fit.is_none() {
+    if !fit.is_none() || a.phone {
         u.on_wheel(.Preview(.Wheel))
+        u.on_pinch(.Preview(.Pinch))
         if !s.zoom.grab.is_none() { u.on_move(.Preview(.Pan)) }
     }
-    if picture { a.preview_picture(mut u, f, full, turned, turning, fit) }
+    if picture && !u.pic_failed(full_key(f)) { a.preview_picture(mut u, f, full, turned, turning, fit) }
     else if has_text(f) && !s.texts.contains(f.id) { a.loading_indicator(mut u) }
     else if a.s.html_view.id != 0 {
         u.el(gx.div().size_full().bg(gx.WHITE))
@@ -518,7 +545,7 @@ priv fn eb.App.preview_head(a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.
     let s = a.s.preview
     u.el(gx.hflex().h(HEADER).shrink0().p(16.0).bg(gx.BLACK))
     u.el(gx.hflex().flex_1().min_w0().gap(12.0))
-    if a.posts.get(s.post) is .Some(e) { a.avatar(mut u, e.p.user_id, 40.0, gx.UNSET) }
+    if !a.phone && a.posts.get(s.post) is .Some(e) { a.avatar(mut u, e.p.user_id, 40.0, gx.UNSET) }
     u.el(gx.vflex().min_w0().max_w(u.width * 0.3))
     u.label(gx.div().truncate().text_size(16.0).line_height(24.0).semibold(), f.name)
     if a.posts.get(s.post) is .Some(e) {

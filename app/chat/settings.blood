@@ -269,8 +269,10 @@ priv fn eb.App.has_section(a: eb.App, k: str) -> bool needs { eb.Io } {
         "language" => a.prefs.languages().len() > 1
         "sync_drafts" => a.prefs.synced_drafts_allowed()
         // A Mac's Dock always keeps the app at hand.
-        "close_to_tray" => !eb.on_mac()
-        "autostart" => eb.desktop.is_main_copy()
+        "close_to_tray" => !eb.on_mac() && !a.phone
+        "autostart" => eb.desktop.is_main_copy() && !a.phone
+        // A phone's notification channel has the sound, its one window is always in front, it has no Ctrl.
+        "desktop_sound" | "new_window" | "ctrl_enter" | "bg_fps" | "bg_hover" => !a.phone
         "mfa" => a.config_is("EnableMultifactorAuthentication") && (a.me.auth_service.is_empty() || a.me.auth_service == "ldap")
         "deactivate" => a.config_is("EnableUserDeactivation") && a.me.auth_service.is_empty()
         "oauth_apps" => a.config_is("EnableOAuthServiceProvider")
@@ -897,7 +899,10 @@ priv fn eb.App.settings_tab_page(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         .Profile => PROFILE.to_vec()
         .Security => SECURITY.to_vec()
     }
-    for x in list { if a.has_section(x.0) { a.settings_section(mut u, x.0, x.1) } }
+    for x in list {
+        if !a.has_section(x.0) { continue }
+        a.settings_section(mut u, x.0, if !a.phone { x.1 } else { match x.0 { "zoom" => "Zoom", "cache" => "Cache on this device", _ => x.1 } })
+    }
     if tab == .Security { a.security_links(mut u) }
     if tab == .Notifications { a.troubleshooting(mut u) }
 }
@@ -1060,7 +1065,7 @@ priv fn eb.App.section_fields(a: eb.App, mut u: gx.Ui, k: str) needs { eb.Io } {
         "language" => a.select_field(mut u, k, "Change interface language", false)
         "zoom" => {
             a.select_field(mut u, k, "", false)
-            a.help(mut u, "Zooms the whole interface. Ctrl+Plus and Ctrl+Minus change it too, Ctrl+0 resets it.")
+            if !a.phone { a.help(mut u, "Zooms the whole interface. Ctrl+Plus and Ctrl+Minus change it too, Ctrl+0 resets it.") }
         }
         "dm_limit" => {
             a.select_field(mut u, k, "", false)

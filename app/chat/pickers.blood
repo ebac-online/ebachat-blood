@@ -944,7 +944,7 @@ pub fn eb.App.render_switcher(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let term = s.term.trim()
     a.modal_begin(mut u, "Find Channels", 600.0, .Pickers(.CloseSwitcher))
     u.el(gx.vflex().mx(-32.0).mb(-28.0))
-    u.label(gx.div().px(32.0).pb(4.0).text_size(12.0).line_height(17.0), eb.untag(a.tr("Type to find a channel. Use <b>UP/DOWN</b> to browse, <b>ENTER</b> to select, <b>ESC</b> to dismiss.")))
+    u.label(gx.div().px(32.0).pb(4.0).text_size(12.0).line_height(17.0), eb.untag(a.tr(if a.phone { "Type to find a channel." } else { "Type to find a channel. Use <b>UP/DOWN</b> to browse, <b>ENTER</b> to select, <b>ESC</b> to dismiss." })))
     u.el(gx.div().px(32.0).py(8.0))
     a.input_box(mut u, gx.id(FIND), a.tr("Find channel"))
     u.end()

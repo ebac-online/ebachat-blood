@@ -108,7 +108,7 @@ pub fn eb.App.render_link_preview(a: eb.App, mut u: gx.Ui, e: str, p: eb.Post, g
     u.stop_press()
     if !eb.links.is_internal(c.url) { u.on_click(.Links(.Open(c.url.clone()))) }
     if p.user_id == a.me.id {
-        u.el(gx.div().absolute().top(-1.0).left(-28.0).invisible().by_group(group).hover_show())
+        u.el(gx.div().absolute().top(-1.0).left(-28.0).invisible().by_group(group).hover_show().pointer_only())
         u.el(gx.div().p(5.0).rounded(4.0).pointer().text_color(t.fg(0.75)).hover_bg(t.fg(0.08)).hover_text(t.fg(0.8)))
         u.tip(a.tr("Remove link preview"))
         u.stop_press()
@@ -199,7 +199,7 @@ priv fn eb.App.render_youtube(a: eb.App, mut u: gx.Ui, e: str, c: Card, p: eb.Po
         u.end()
         u.end()
         // The original has this button too, but never shows it: its hover group is another element's.
-        a.fold_preview(mut u, gx.div().absolute().top(-6.0).left(-2.0).invisible().by_group(VIDEO).hover_show(), p.id)
+        a.fold_preview(mut u, gx.div().absolute().top(-6.0).left(-2.0).invisible().by_group(VIDEO).hover_show().pointer_only(), p.id)
         u.end()
     } else {
         u.el(gx.div().w(18.0).mb(8.0).pointer())

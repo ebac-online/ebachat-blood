@@ -43,7 +43,8 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .Saved(path, rest) => {
             if !r.ok { a.fail(mut u, r); return }
             eb.native.Sys.mark_downloaded(path)
-            if rest.is_empty() { eb.desktop.reveal(path) } else { a.download_all(mut u, rest) }
+            if rest.is_empty() || a.phone { a.reveal(path) }
+            a.download_all(mut u, rest)
         }
         .Link(file) => {
             let link = link_of(r)
@@ -259,6 +260,8 @@ pub fn eb.App.fetching_media(a: eb.App, id: str) -> bool { a.s.actions.media.con
 /// Opens a video or a sound with the system's player; anything else is downloaded.
 pub fn eb.App.play(mut a: eb.App, mut u: gx.Ui, f: eb.FileInfo) needs { eb.Io } {
     let .Some(name) = eb.preview.media_temp_name(f) else { a.download(mut u, f); return }
+    // A phone's own player takes the whole screen and as much of the file as it needs.
+    if a.phone { let _ = eb.native.Sys.phone(eb.native.ASK_PLAY, 0, 0, std.bytes.of_str(a.net.url("/files/${eb.url_encode(f.id)}")), std.bytes.of_str(a.net.auth()), std.bytes.of_str("${a.cant_play()}\n${f.name}")); return }
     if !a.s.actions.media.insert(f.id.clone()) { return }
     u.dirty = true
     let path = eb.sys_path("${eb.cache_root()}/media/$name")

@@ -41,6 +41,8 @@ pub fn Prefs.emoji_by_word(p: Prefs) -> str {
     if v == "any" || v == "off" { v } else { "first" }
 }
 pub fn Prefs.new_windows(p: Prefs) -> bool { !p.is_("display_settings", "open_in_new_window", "false") }
+/// A phone has one window.
+pub fn App.new_windows(a: App) -> bool { !a.phone && a.prefs.new_windows() }
 pub fn Prefs.formatting(p: Prefs) -> bool { !p.is_("advanced_settings", "formatting", "false") }
 pub fn Prefs.unread_scroll(p: Prefs) -> str { p.get("advanced_settings", "unread_scroll_position") ?? "start_from_left_off" }
 pub fn Prefs.join_leave(p: Prefs) -> bool {

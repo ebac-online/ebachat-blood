@@ -1,4 +1,4 @@
-// The network: requests and the websocket, over the system's libcurl.
+// The network: requests and the websocket, over the system's libcurl; on Android over ../android/curl.c, which stands in for it.
 #include "unix.h"
 #include <ctype.h>
 #include <curl/curl.h>
@@ -28,6 +28,9 @@ static pthread_once_t g_once = PTHREAD_ONCE_INIT;
 static void curl_load(void) {
     static const char *const names[] = { "libcurl.so.4", "libcurl-gnutls.so.4", "/usr/lib/libcurl.4.dylib" };
     void *l = NULL;
+#ifdef __ANDROID__
+    l = dlopen("libebachat.so", RTLD_NOW); // this program
+#endif
     for (int i = 0; i < 3 && !l; i++) l = dlopen(names[i], RTLD_NOW);
     if (!l) { fprintf(stderr, "EBAChat needs libcurl: %s\n", dlerror()); return; }
     const struct { const char *name; void *to; } f[] = {

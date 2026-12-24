@@ -487,8 +487,10 @@ priv fn Ui.paint_node(mut u: Ui, n: u32, alpha_in: f32, col_in: Color, c: Clip, 
     let s = u.styles[ix]
     let hv = s.hover_
     let lit = u.lit(n, hv)
-    if s.invis && !(lit && hv.show) || s.cut && !u.cuts(nd.parent) { return }
-    let alpha = alpha_in * (if lit && hv.opacity >= 0.0 { hv.opacity } else { s.alpha })
+    // Without a pointer what it would bring shows by itself, in the place of what it would take away.
+    let bare = lit || (u.touch && !hv.pointer)
+    if s.invis && !(bare && hv.show) || s.cut && !u.cuts(nd.parent) { return }
+    let alpha = alpha_in * (if bare && hv.opacity >= 0.0 { hv.opacity } else { s.alpha })
     if alpha <= 0.0 { return }
     let col = if lit && hv.color.is_set() { hv.color } else if s.color.is_set() { s.color } else { col_in }
     let line = line_in || (lit && hv.underline)

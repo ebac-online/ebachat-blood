@@ -141,6 +141,7 @@ pub fn Ui.focus_on(mut u: Ui, k: u64) {
     u.blink = u.now
     u.preedit = ""
     u.preedit_at = 0
+    u.composed = Mark {}
     if k != 0 && u.field_ix.contains(k) { u.out.push(.Field(k, F_FOCUS)) }
     u.dirty = true
 }
@@ -311,6 +312,11 @@ pub fn Ui.field(mut u: Ui, s: Style, k: u64, hint: str, o: FieldOpts, marks: [Ma
         u.bytes_span(shown[0..a], Ink {})
         u.ink(pre, Ink { line: true })
         u.bytes_span(shown[a..], Ink {})
+    } else if on && u.composed.a < u.composed.b && u.composed.b.to_u64() <= shown.len() && !o.mask {
+        let (ca, cb) = (u.composed.a.to_u64(), u.composed.b.to_u64())
+        u.bytes_span(shown[0..ca], Ink {})
+        u.bytes_span(shown[ca..cb], Ink { line: true })
+        u.bytes_span(shown[cb..], Ink {})
     } else {
         // The speller's words get a line under them.
         let at: u64 = 0
@@ -1055,7 +1061,7 @@ fn Ui.hover_changed(mut u: Ui) {
         let a = u.spans[u.span_over.to_u64() - 1].act
         if a != 0 { let c = u.acts[a.to_u64() - 1].click; if c != 0 { u.span_msg = u.msgs[c.to_u64() - 1].clone() } }
     }
-    if u.keyed { tip = 0 }
+    if u.keyed || u.touch { tip = 0 }
     if tip != u.tip_id {
         if u.tip_on { u.dirty = true }
         u.tip_id = tip
@@ -1084,7 +1090,11 @@ pub fn Ui.moved(mut u: Ui, x: f32, y: f32) {
         u.extend_to(u.mx, u.my)
         if far && u.sel.hit && (u.sel.ka != u.sel.kb || u.sel.a != u.sel.b) { u.press_id = 0 }
     }
-    if u.held && u.field_drag != 0 {
+    if u.touch { u.swiped = 0.0 }
+    if (u.held || u.touch) && u.field_drag != 0 {
+        // A long press has taken a word: the finger only trembles on it at first.
+        if u.touch && !far { return }
+        u.press_x = 0.0 - 100000.0
         u.field_point(u.field_drag, true, 1)
         return
     }
@@ -1123,6 +1133,8 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
         u.click_t = t
         u.click_x = u.mx
         u.click_y = u.my
+    }
+    if button == 0 || u.touch {
         u.press_x = u.mx
         u.press_y = u.my
     }
@@ -1147,19 +1159,22 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
             let tx = u.texts[nd.aux.to_u64()]
             if tx.sel != 0 && !text && u.press_id == 0 || tx.sel != 0 && !text && u.span_over != 0 {
                 text = true
-                u.start_selection(nd.aux.to_u64())
+                // Fingers scroll and open; a message is copied whole, from its menu.
+                if !u.touch { u.start_selection(nd.aux.to_u64()) }
             }
             continue
         }
-        if button == 1 && nd.field { u.field_right(nd.id) }
+        if button == 1 && nd.field { u.field_right(nd.id); if u.touch { u.field_drag = nd.id; break } }
         if nd.act == 0 { continue }
         let a = u.acts[nd.act.to_u64() - 1]
         if button == 0 {
+            if a.bar != 0 && u.touch { continue }
             if a.bar != 0 { u.bar_pressed(a.bar, if u.is_side(a.bar) { nd.ax } else { nd.ay }); return }
             if a.focusable && focus == 0 { focus = nd.id }
             if nd.field && u.field_drag == 0 {
                 u.field_drag = nd.id
                 u.focus_on(nd.id)
+                u.keys_up = u.touch
                 u.field_point(nd.id, u.mods.shift, u.clicks)
                 break
             }
@@ -1199,7 +1214,7 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
         if !text {
             // A drag may begin beside the texts of a list.
             let from: u64 = 0
-            if !stopped && !down && u.drag_from == 0 && u.field_drag == 0 && u.clicks == 1 {
+            if !u.touch && !stopped && !down && u.drag_from == 0 && u.field_drag == 0 && u.clicks == 1 {
                 for n in u.over { if u.nodes[n.to_u64()].list { from = u.nodes[n.to_u64()].id; break } }
             }
             let at = u.sel_end(from, u.mx, u.my)
@@ -1249,6 +1264,7 @@ pub fn Ui.released(mut u: Ui, x: f32, y: f32, button: u32) {
     u.my = (y * k + 0.5).floor()
     u.find_over()
     u.hover_changed()
+    if button == 1 && u.touch && u.field_drag != 0 { u.field_drag = 0; u.edit_bar = true }
     if button != 0 { return }
     u.held = false
     u.selecting = false
@@ -1289,8 +1305,19 @@ pub fn Ui.released(mut u: Ui, x: f32, y: f32, button: u32) {
 pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
     u.tip_on = false
     u.tip_t = 0
-    let dx = dx
-    let dy = dy
+    // What moves under a finger is not what the finger is on.
+    if u.touch && !u.keyed { u.keyed = true; u.dirty = true }
+    if u.touch && u.mods.cmd {
+        for i in 0..u.over.len() {
+            let a = u.nodes[u.over[i].to_u64()].act
+            if a != 0 && u.acts[a.to_u64() - 1].pinch != 0 { u.wheel = std.f32.exp(dy / 100.0); u.fire(u.acts[a.to_u64() - 1].pinch); return }
+        }
+        return
+    }
+    let (far, down) = (dx, dy)
+    // Lists go one way at a time.
+    let dx = if u.touch && !u.sideways { 0.0 } else { dx }
+    let dy = if u.touch && u.sideways { 0.0 } else { dy }
     let row: u64 = 0
     let top = u.over.len()
     for i in 0..top + u.under.len() {
@@ -1298,8 +1325,10 @@ pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
         let n = if i < top { u.over[i] } else { u.under[i - top] }
         let nd = u.nodes[n.to_u64()]
         if nd.act != 0 && u.acts[nd.act.to_u64() - 1].wheel != 0 {
-            u.wheel = dy
-            if u.fine {
+            u.wheel = down
+            u.wheel_x = far
+            u.swiped += far
+            if u.fine && !u.touch {
                 // A hundred of a touchpad's pixels make a notch.
                 u.fine_left += dy
                 if u.fine_left.abs() < 100.0 { return }
@@ -1498,20 +1527,47 @@ priv fn Ui.field_right(mut u: Ui, k: u64) {
     let (a, b) = (u.fields[i].a, u.fields[i].b)
     u.field_point(k, false, 1)
     let at = u.fields[i].b
+    // A finger takes the word it rests on.
+    if u.touch && (at < std.num.min(a, b) || at >= std.num.max(a, b)) { u.field_point(k, false, 2); return }
     if at >= std.num.min(a, b) && at < std.num.max(a, b) { u.fields[i].a = a; u.fields[i].b = b }
 }
 
 /// Text typed or pasted into the focused input.
-pub fn Ui.type_text(mut u: Ui, s: str, typing: bool) {
+pub fn Ui.type_text(mut u: Ui, s: str, typing: bool) { u.type_text_(std.bytes.of_str(s), typing) }
+fn Ui.type_text_(mut u: Ui, s: [u8], typing: bool) {
     let .Some(i) = u.fi(u.focus) else { return }
     if u.fields[i].read_only { return }
-    let clean = std.bytes.of_str(s)
+    let clean = s.to_vec()
     if !u.fields[i].multi {
         for j in 0..clean.len() { if clean[j] == '\n' || clean[j] == '\r' || clean[j] == '\t' { clean[j] = ' ' } }
     }
     let now = u.now
     u.fields[i].put(clean, typing, now)
     u.out.push(.Field(u.focus, F_CHANGE))
+    u.blink = u.now
+    u.dirty = true
+}
+
+/// The on-screen keyboard has made the focused input's text `t`, with this selection, and composes the bytes `c..d` of it still.
+pub fn Ui.typed(mut u: Ui, t: [u8], from: u64, to: u64, c: u64, d: u64) {
+    let .Some(i) = u.fi(u.focus) else { return }
+    if t != u.fields[i].text.view_of() && !u.fields[i].read_only {
+        let was = u.fields[i].text.len()
+        let least = std.num.min(was, t.len)
+        let a: u64 = 0
+        while a < least && u.fields[i].text[a] == t[a] { a += 1 }
+        let z: u64 = 0
+        while z < least - a && u.fields[i].text[was - 1 - z] == t[t.len - 1 - z] { z += 1 }
+        u.fields[i].a = a
+        u.fields[i].b = was - z
+        u.type_text_(t[a..t.len - z], true)
+    }
+    let n = u.fields[i].text.len()
+    u.fields[i].a = std.num.min(from, n)
+    u.fields[i].b = std.num.min(to, n)
+    u.fields[i].goal = -1.0
+    u.fields[i].reveal = true
+    u.composed = Mark { a: std.num.min(c, n).to_u32(), b: std.num.min(d, n).to_u32() }
     u.blink = u.now
     u.dirty = true
 }

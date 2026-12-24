@@ -844,7 +844,8 @@ pub fn eb.App.code_actions(a: eb.App, mut u: gx.Ui, group: u8, code: str, lang: 
     u.tip(a.tr(if done { "Copied" } else { "Copy code" }))
     u.icon(if done { "check" } else { "copy" }, 18.0)
     u.end()
-    if eb.preview.code_language(lang) is .Some(name) {
+    // The tools always show on a phone: the language would hide the code's first line there.
+    if !a.phone && eb.preview.code_language(lang) is .Some(name) {
         u.label(gx.div().h(28.0).px(8.0).rounded(4.0).flex().items_center().bg(t.fg(0.75)).text_color(t.center_bg).text_size(12.0), name)
     }
     u.end()

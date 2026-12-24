@@ -176,8 +176,10 @@ pub fn set_autostart(on: bool) -> str needs { eb.Io } {
     if n > 0 { std.text.from_utf8_lossy(b[0..n.to_u64()]) } else { "error ${-r}" }
 }
 
-/// Shows a file in its folder.
-pub fn reveal(path: str) needs { eb.Io } { let _ = eb.native.Sys.open(path, 1) }
+/// Shows a file just saved in its folder; a phone moves it into its Downloads and says so.
+pub fn eb.App.reveal(a: eb.App, path: str) needs { eb.Io } {
+    if a.phone { let _ = eb.native.Sys.phone(eb.native.ASK_SAVED, 0, 0, path, std.bytes.of_str(a.tr("Saved to Downloads")), []) } else { let _ = eb.native.Sys.open(path, 1) }
+}
 /// The first free name for a file in the downloads folder: "(1) name" and on. The name must be a safe one.
 pub fn download_path(name: str) -> str needs { eb.Io } {
     let dir = eb.folder(2)
@@ -243,6 +245,8 @@ fn eb.App.tidy_cache(mut a: eb.App) needs { eb.Io } {
     eb.native.Sys.cache_tidy_later(eb.sys_path("$root/posts"), 30, 1099511627776)
     // Videos and sounds opened in the system's player.
     eb.native.Sys.cache_tidy_later(eb.sys_path("$root/media"), 7, 1099511627776)
+    // What came through a phone's file picker, and downloads that could not be moved on.
+    if a.phone { for d in ["picked", "downloads"] { eb.native.Sys.cache_tidy_later(eb.sys_path("${eb.folder(1)}/$d"), 7, 1099511627776) } }
     a.later(86400000, .Desktop(.Tidy))
 }
 /// Every emoji's file, so that a message or the picker never waits for one.

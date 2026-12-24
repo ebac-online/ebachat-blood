@@ -82,7 +82,7 @@ pub fn eb.App.render_mark_all_read(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 }
 /// "A new shortcut to clear unreads", until it is closed once.
 pub fn eb.App.render_mark_all_read_toast(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
-    if !a.mark_all_read_enabled() || a.mobile() || a.me.id.is_empty() || a.modal != .None || a.team_page() || a.prefs.is_(NEW_FEATURES, TOAST_SEEN, "true") { return }
+    if !a.mark_all_read_enabled() || a.mobile() || a.phone || a.me.id.is_empty() || a.modal != .None || a.team_page() || a.prefs.is_(NEW_FEATURES, TOAST_SEEN, "true") { return }
     let t = a.t
     u.el(gx.hflex().absolute().top(eb.widgets.HEADER_H + 32.0).right(60.0).w(386.0).p(24.0).gap(12.0).items_start().rounded(4.0).border_1().border_color(t.fg(0.12)).bg(t.center_bg).text_color(t.center_text).text_size(14.0).line_height(20.0))
     u.occlude()

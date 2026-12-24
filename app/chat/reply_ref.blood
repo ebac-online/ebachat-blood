@@ -310,6 +310,7 @@ pub fn eb.App.quote_post(mut a: eb.App, mut u: gx.Ui, post: str, pane: eb.Pane) 
         if a.channels.has(ch) { a.open_channel(mut u, ch) } else { a.open_permalink(mut u, post) }
     }
     if !placed { u.focus_on(target.box()) }
+    u.keys_up = a.phone
     u.dirty = true
 }
 /// Keeps what is selected in a post for a quote.

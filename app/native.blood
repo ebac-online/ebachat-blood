@@ -123,6 +123,8 @@ pub extern service Sys {
     fn cache_tidy(dir: [u8], days: i32, max_bytes: i64) -> i64 = "eb_cache_tidy"
     /// On another thread; what is left comes as a CACHE result, `days` as its id.
     fn cache_tidy_later(dir: [u8], days: i32, max_bytes: i64) = "eb_cache_tidy_later"
+    /// What only a phone does, an ASK_: 0 elsewhere.
+    fn phone(what: i32, a: i64, b: i64, x: [u8], y: [u8], z: [u8]) -> i64 = "eb_phone"
 }
 
 /// What a result is about (`native/ebwin.h`).
@@ -147,6 +149,30 @@ pub const FILES: i64 = 18
 pub const CACHE: i64 = 19
 pub const FILM: i64 = 20
 pub const SPELL: i64 = 21
+/// A phone says something; its id is one of these (native/android/java/…/Host.java).
+pub const PHONE: i64 = 22
+/// The on-screen keyboard has changed the input: its copy's number and the input, the selection, what is being composed (-1: nothing); the text.
+pub const PHONE_TYPED: i64 = 1
+pub const PHONE_BACK: i64 = 2
+/// Pictures out of the keyboard, a path a line.
+pub const PHONE_FILES: i64 = 3
+/// The channels and threads of the notifications an earlier run left out, one a line.
+pub const PHONE_GROUPS: i64 = 4
+/// There is a new screen, which knows nothing yet.
+pub const PHONE_FRESH: i64 = 5
+
+/// For `Sys.phone` (native/android/eb.h). Moves the file `x` into the phone's Downloads and says `y`.
+pub const ASK_SAVED: i32 = 13
+/// The input with the keyboard (app/phone.blood).
+pub const ASK_FIELD: i32 = 16
+/// The colours of the bars above and below.
+pub const ASK_BARS: i32 = 17
+/// Plays the address `x`, asked for with the headers `y`, over the whole screen; `z` is said when it can't.
+pub const ASK_PLAY: i32 = 18
+/// 1: stay connected out of sight; `x`: the words for it, a line each.
+pub const ASK_ONLINE: i32 = 19
+/// Goes behind the other apps.
+pub const ASK_LEAVE: i32 = 20
 
 /// Window commands for `Sys.win`.
 pub const W_MINIMIZE: i32 = 1
@@ -168,6 +194,8 @@ pub const W_OWN_FRAME: i32 = 14
 pub const W_SCALE: i32 = 15
 /// Linux: the system's menu of the window, at the pointer.
 pub const W_MENU: i32 = 16
+/// 1 on a phone.
+pub const W_PHONE: i32 = 17
 
 /// One result: `f` holds the kind, its id, three numbers and the payload's length.
 pub struct Event {

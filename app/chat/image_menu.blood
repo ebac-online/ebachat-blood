@@ -17,7 +17,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             let path = r.headers.trim()
             if !path.is_empty() { let _ = a.fetch_file(src, path, .ImageMenu(.Saved(path.clone()))) }
         }
-        .Saved(path) => if r.ok { eb.native.Sys.mark_downloaded(path) } else { a.fail(mut u, r) }
+        .Saved(path) => if r.ok { eb.native.Sys.mark_downloaded(path); if a.phone { a.reveal(path) } } else { a.fail(mut u, r) }
         .Fetched(file) => if r.ok { eb.native.Sys.clip_put_file(file) } else { a.fail(mut u, r) }
     }
 }

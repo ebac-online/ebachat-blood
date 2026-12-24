@@ -465,7 +465,7 @@ priv fn eb.App.channel_items(a: eb.App, ch: str) -> Vec<Item> {
     let (unread, mentions) = a.unread(c)
     let muted = a.is_muted(ch)
     let dm = c.is_private_talk()
-    if a.prefs.new_windows() { v.push(item("Open in new window", "app-window", .Overlay(.Popout(ch.clone())))) }
+    if a.new_windows() { v.push(item("Open in new window", "app-window", .Overlay(.Popout(ch.clone())))) }
     v.push(Item { sep: true, ..if unread || mentions > 0 { item("Mark as Read", "check-check", .Overlay(.ReadChannel(ch.clone()))) } else { item("Mark as Unread", "list-checks", .Overlay(.UnreadChannel(ch.clone()))) } })
     v.push(item(if a.is_favorite(ch) { "Unfavorite" } else { "Favorite" }, "star", .Overlay(.Favorite(ch.clone()))))
     v.push(item(if muted { "Unmute Channel" } else { "Mute Channel" }, if muted { "bell" } else { "bell-off" }, .Overlay(.Mute(ch.clone()))))
@@ -523,7 +523,7 @@ priv fn eb.App.header_items(a: eb.App, ch: str) -> Vec<Item> {
     let dm = c.is_private_talk()
     let archived = c.delete_at != 0
     let default = c.name == "town-square"
-    if !a.popout && a.prefs.new_windows() { v.push(item("Open in new window", "app-window", .Overlay(.Popout(ch.clone())))) }
+    if !a.popout && a.new_windows() { v.push(item("Open in new window", "app-window", .Overlay(.Popout(ch.clone())))) }
     v.push(Item { sep: true, ..item("View Info", "info", .Overlay(.Info)) })
     let mute = if dm { if muted { "Unmute" } else { "Mute" } } else if muted { "Unmute Channel" } else { "Mute Channel" }
     v.push(item(mute, if muted { "bell" } else { "bell-off" }, .Overlay(.Mute(ch.clone()))))
@@ -564,6 +564,7 @@ priv fn eb.App.post_items(a: eb.App, id: str, pane: eb.Pane) -> Vec<Item> needs 
     let replies = (if a.post_of(root) is .Some(r) { r.reply_count } else { p.reply_count }) > 0
     // Not for what has no link: a post on its way, a system message.
     let quotes = !p.id.is_empty() && !(p.is_system() && p.kind != "system_auto_responder") && !eb.sending.is_local(p)
+    if a.phone { v.push(item("Add Reaction", "face-slightly-smiling-plus", .PostView(.AddReaction(id.clone())))) }
     if quotes { v.push(Item { key: "Q", ..item("Reply with quote", "message-square-quote", .Overlay(.Quote(id.clone(), pane))) }) }
     if pane == .Center { v.push(Item { key: "R", ..item("Reply", "reply", .Overlay(.Thread(root.clone()))) }) }
     v.push(Item { key: "Shift+F", ..item("Forward", "forward", .Overlay(.Forward(id.clone()))) })
@@ -589,7 +590,7 @@ priv fn eb.App.thread_items(a: eb.App, id: str) -> Vec<Item> {
     let v: Vec<Item> = []
     let unread = false
     for t in a.threads { if t.id == id && t.unread_replies > 0 { unread = true } }
-    if a.prefs.new_windows() && !a.rhs_window { v.push(item("Open in new window", "", .Overlay(.ThreadPopout(id.clone())))) }
+    if a.new_windows() && !a.rhs_window { v.push(item("Open in new window", "", .Overlay(.ThreadPopout(id.clone())))) }
     if a.is_following(id) { v.push(Item { detail: a.tr("You won’t be notified about replies").to_owned(), ..item("Unfollow thread", "", .Overlay(.SetFollow(id.clone(), false))) }) }
     else { v.push(Item { detail: a.tr("You will be notified about replies").to_owned(), ..item("Follow thread", "", .Overlay(.SetFollow(id.clone(), true))) }) }
     v.push(item("Open in channel", "", .Overlay(.Permalink(id.clone()))))
@@ -660,7 +661,7 @@ priv fn eb.App.account_items(a: eb.App) -> Vec<Item> needs { eb.Io } {
     let first = true
     if a.is_admin() { v.push(Item { sep: true, ..item("System Console", "application-cog", .Overlay(.Console)) }); first = false }
     if a.may_manage_integrations() { v.push(Item { sep: first, ..item("Integrations", "webhook-incoming", .Overlay(.Integrations)) }) }
-    v.push(Item { sep: true, ..item("Keyboard shortcuts", "corner-down-left", .Overlay(.Shortcuts)) })
+    if !a.phone { v.push(Item { sep: true, ..item("Keyboard shortcuts", "corner-down-left", .Overlay(.Shortcuts)) }) }
     let url = eb.about.report_problem(a.prefs.server.get_cloned_str("ReportAProblemType"), a.prefs.server.get_cloned_str("ReportAProblemLink"), a.prefs.server.get_cloned_str("ReportAProblemMail"))
     if url is .Some(x) { v.push(item("Report a problem", "triangle-alert", .Overlay(.External(x.clone())))) }
     v.push(Item { sep: true, ..item("Log Out", "log-out", .Overlay(.LogOut)) })
@@ -782,14 +783,14 @@ priv fn eb.App.menu_row(a: eb.App, mut u: gx.Ui, it: Item, i: u64, depth: u64, i
     let t = a.t
     let has_sub = !it.sub.is_empty()
     let lit = false
-    if a.nav() is .Some(n) { lit = if depth == 0 { n.sel == i } else { n.sub is .Some(k) && k == i } }
+    if !a.phone && a.nav() is .Some(n) { lit = if depth == 0 { n.sel == i } else { n.sub is .Some(k) && k == i } }
     let open = depth == 0 && has_sub && a.submenu is .Some(k) && k == i
-    let s = gx.hflex().relative().flex_none().h(if it.detail.is_empty() { 36.0 } else { 48.0 }).px(20.0).gap(12.0)
+    let s = gx.hflex().relative().flex_none().h(if a.phone { 46.0 } else if it.detail.is_empty() { 36.0 } else { 48.0 }).px(20.0).gap(12.0)
     s = s.text_color(if it.danger { t.error } else if !it.live() { t.fg(0.32) } else { t.center_text })
     if it.live() { s = s.pointer().hover_bg(t.fg(0.08)) }
     u.el(if open || lit { s.bg(t.fg(0.08)) } else { s })
     u.set_id(gx.id2(if depth == 0 { "menu-row" } else { "menu-sub" }, i))
-    u.on_enter(.Overlay(.Hover(depth, i, has_sub)))
+    if !a.phone { u.on_enter(.Overlay(.Hover(depth, i, has_sub))) }
     if has_sub { u.on_click(.Overlay(.Sub(i))) } else if it.live() { u.on_click(.Overlay(.Run(it.action.clone()))) }
     if !it.lead.is_empty() { a.menu_lead(mut u, it.lead) }
     else if !it.icon.is_empty() { u.icon_in(gx.div().flex_none().text_color(if it.danger { t.error } else if it.tint.is_set() { it.tint } else { t.fg(0.64) }), it.icon, 18.0) }
@@ -801,7 +802,7 @@ priv fn eb.App.menu_row(a: eb.App, mut u: gx.Ui, it: Item, i: u64, depth: u64, i
         u.end()
     }
     if !it.hint.is_empty() { u.label(gx.div().text_size(12.0).text_color(t.fg(0.75)), it.hint) }
-    if !it.key.is_empty() { u.label(gx.div().text_size(12.0).text_color(if it.danger { t.error } else { t.fg(0.56) }), it.key) }
+    if !it.key.is_empty() && !a.phone { u.label(gx.div().text_size(12.0).text_color(if it.danger { t.error } else { t.fg(0.56) }), it.key) }
     if it.check { u.icon_in(gx.div().flex_none().text_color(t.button_bg), "check", 18.0) }
     if has_sub { u.icon_in(gx.div().flex_none().text_color(t.fg(0.64)), "chevron-right", 16.0) }
     if it.dot { u.el(gx.div().ml(12.0)); eb.custom_status.pulsating_dot(mut u, t.online, "status-dot"); u.end() }

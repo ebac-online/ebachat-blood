@@ -21,7 +21,7 @@ pub fn eb.App.add_channels_cta(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 pub fn eb.App.invite_members_cta(a: eb.App, mut u: gx.Ui) needs { eb.Io } { a.cta_row(mut u, "Invite Members", false, false, 14.0, .SidebarCta(.Invite)) }
 priv fn eb.App.cta_row(a: eb.App, mut u: gx.Ui, label: str, strong: bool, open: bool, below: f32, move m: eb.Msg) needs { eb.Io } {
     let t = a.t
-    let s = gx.hflex().h(32.0).pl(15.0).mb(below).pointer().text_size(14.0).line_height(20.0).hover_bg(t.sidebar_hover_bg)
+    let s = gx.hflex().h(a.row_h()).pl(15.0).mb(below).pointer().text_size(14.0).line_height(20.0).hover_bg(t.sidebar_hover_bg)
     s = if strong { s.text_color(t.sidebar_unread_text).semibold() } else { s.text_color(t.sidebar_text.alpha(0.64)) }
     u.el(if open { s.bg(t.sidebar_hover_bg) } else { s })
     u.on_click(move m)

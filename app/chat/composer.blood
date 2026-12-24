@@ -65,7 +65,11 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .None => {}
         .Autosave(p, n) => if a.s.composer.autosave[p.ix()] == n { a.autosave_draft(mut u, p) }
         .Format(p, kind) => a.format(mut u, p, kind)
-        .Send(p) => a.send(mut u, p)
+        .Send(p) => {
+            // The press took the focus: a phone's keyboard stays up if it was.
+            if a.phone { u.focus_on(p.box()) }
+            a.send(mut u, p)
+        }
         .Attach(p) => a.attach(mut u, p)
         .Picked(p) => if !r.headers.is_empty() { a.upload(mut u, p, lines_of(r.headers)) }
         .PriorityMenu => if u.rect_of(gx.id("prio")) is .Some(b) { a.open_menu(mut u, b.0, b.1 + 4.0, .Priority) }
@@ -428,6 +432,11 @@ pub fn eb.App.commit_draft(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, key_: str
 /// the program still lives) on the server.
 pub fn eb.App.commit_drafts_on_exit(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let changed = a.failed_into_drafts()
+    a.commit_drafts(mut u, changed)
+}
+/// Keeps what stands in the boxes now, and the drafts `changed`.
+pub fn eb.App.commit_drafts(mut a: eb.App, mut u: gx.Ui, changed: Vec<str>) needs { eb.Io } {
+    let changed = changed.clone()
     let panes: [eb.Pane; 2] = [.Center, .Rhs]
     for pane in panes {
         let k = a.composer_key[pane.ix()].clone()
@@ -953,7 +962,7 @@ pub fn eb.App.render_composer(a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb
         a.render_quote_heads(mut u, pane, corner && a.reply_ref(pane).is_none())
         u.el(gx.div().relative().pl(6.0).pr(if eye { 40.0 } else { 6.0 }).pt(12.0).pb(4.0).text_size(14.0).line_height(20.0))
         u.set_id(text_id(pane))
-        u.on_right(.Spelling(.Menu(pane)))
+        if !a.phone { u.on_right(.Spelling(.Menu(pane))) } // the system has its own for a long press
         u.on_down(.Composer(.Focus(pane)))
         a.input(mut u, pane)
         u.end()
@@ -1076,7 +1085,7 @@ pub fn eb.App.render_edit(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.text(a.tr("Cancel"))
     u.end()
     u.el(gx.div().min_w0().text_size(12.0).text_color(t.fg(0.75)))
-    if a.has_submit_error(mut u, .Edit) { a.submit_error_el(mut u, .Edit) } else {
+    if a.has_submit_error(mut u, .Edit) { a.submit_error_el(mut u, .Edit) } else if !a.phone {
         u.text(eb.untag(a.fmt("<strong>{key}ENTER</strong> to Save, <strong>ESC</strong> to Cancel", [("key", if a.prefs.ctrl_enter_mode() == "all" { if eb.on_mac() { "⌘" } else { "CTRL+" } } else { "" })])))
     }
     u.end()

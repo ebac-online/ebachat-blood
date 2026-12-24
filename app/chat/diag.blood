@@ -35,7 +35,7 @@ fn eb.App.report(a: eb.App) -> str needs { eb.Io } {
     let o = "EBAChat diagnostics\n"
     o.push("Saved: ${stamp(clock(a.now_ms))} ${zone(eb.native.Sys.utc_offset(a.now_ms).to_i64())}\n")
     o.push("Build: ${build()}\n")
-    o.push("System: ${std.text.from_utf8_lossy(b[0..std.num.max(n, 0).to_u64()])} (${if eb.on_linux() { "linux x86_64" } else if eb.on_mac() { "macos" } else { "windows x86_64" }})\n")
+    o.push("System: ${std.text.from_utf8_lossy(b[0..std.num.max(n, 0).to_u64()])} (${if a.phone { "android arm64" } else if eb.on_linux() { "linux x86_64" } else if eb.on_mac() { "macos" } else { "windows x86_64" }})\n")
     o.push("Started: ${stamp(clock(a.s.diag.started))} (up ${up / 60}h ${eb.pad2((up % 60).to_u32())}m)\n")
     o.push("Server: ${a.net.base} (version ${if version.is_empty() { "unknown version" } else { version }})\n")
     o.push("Connection: ${if a.conn_error { "unreachable" } else if a.net_error { "connected, a request didn't reach the server" } else { "connected" }}\n")
@@ -70,6 +70,6 @@ test "a kept line in the report" {
 pub fn eb.App.save_diagnostics(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let t = clock(a.now_ms)
     let path = eb.sys_path("${eb.folder(2)}/ebachat-diagnostics-${t.year}${eb.pad2(t.month)}${eb.pad2(t.mday)}-${eb.pad2(t.hour)}${eb.pad2(t.min)}${eb.pad2(t.sec)}.txt")
-    if eb.native.Sys.file_write(path, a.report(), 0) != 0 { eb.desktop.reveal(path) } else { a.error = .Some("Save diagnostics: $path") }
+    if eb.native.Sys.file_write(path, a.report(), 0) != 0 { a.reveal(path) } else { a.error = .Some("Save diagnostics: $path") }
     u.dirty = true
 }

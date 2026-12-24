@@ -170,6 +170,9 @@ pub struct App {
     s: Modules = Modules {}
     /// Nobody is signed in: the login screen shows.
     signed_in: bool = false
+    /// On a phone: fingers and a keyboard on the screen, one window, the system's own bars, player and Downloads.
+    phone: bool = false
+    hand: eb.phone.State = eb.phone.State {}
     /// Milliseconds since 1970 and the engine's clock (ns), both of this turn of the loop.
     now_ms: i64 = 0
     now: u64 = 0
@@ -185,6 +188,8 @@ pub struct App {
     team_urgent: Set<str> = Set.new<str>()
     /// Muted channels of the other teams.
     muted_other: Set<str> = Set.new<str>()
+    /// Pictures' keys whose preview the server doesn't have.
+    no_preview: Set<str> = Set.new<str>()
     team_id: str = ""
     channels: Table<Channel> = Table<Channel> {}
     members: Table<Member> = Table<Member> {}

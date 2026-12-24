@@ -71,6 +71,8 @@ fn App.focus_changed(mut a: App, mut u: gx.Ui, on: bool) needs { Io } {
     a.active = on
     // Another window came to the front: nothing goes on that the pointer began here.
     if !on { let _ = a.autoscroll_stop(mut u); a.drag_end(mut u) }
+    // A phone may end what is out of sight without a word.
+    if !on && a.phone { if a.signed_in { a.commit_drafts(mut u, []) }; a.save_session() }
     if !on || !a.signed_in { return }
     a.window_seen(mut u)
     a.back_in_sight(mut u)
@@ -93,7 +95,7 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
             let r = Reply {}
             if a.ws_came(mut r, e, u.now) { update(mut u, mut a, r, .Ws(.Event)) }
         }
-        eb.native.PIC | eb.native.PIC_FAILED | eb.native.FRAME => if a.poster_came(mut u, e) || u.pic_came(e) { u.dirty = true }
+        eb.native.PIC | eb.native.PIC_FAILED | eb.native.FRAME => if a.poster_came(mut u, e) || a.preview_missing(mut u, e) || u.pic_came(e) { u.dirty = true }
         eb.native.DROP => if a.signed_in { a.files_dragged(mut u, e.f[2], e.f[3].to_f32() / u.zoom, e.f[4].to_f32() / u.zoom, eb.native.text(e.data)) }
         eb.native.PLACED => {
             u.scale = screen_scale(u.host) * u.zoom
@@ -114,6 +116,7 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
             u.reduce_motion = eb.native.Sys.animations() == 0
             u.dirty = true
         }
+        eb.native.PHONE => eb.phone.event(mut u, mut a, e)
         eb.native.CACHE => if e.f[1] <= 0 { update(mut u, mut a, Reply {}, .Settings(.Counted(e.f[2]))) }
         _ => { let _ = eb.desktop.native_event(mut u, mut a, e) }
     }
@@ -201,6 +204,7 @@ fn turn(mut u: gx.Ui, mut a: App, mut drawn: u64, mut touched: u64, ev: [ui.engi
     let r = Reply {}
     if a.ws_tick(mut r, u.now) { update(mut u, mut a, r, .Ws(.Event)) }
     if a.save_session_at != 0 && a.save_session_at <= u.now { a.save_session_at = 0; a.save_session() }
+    a.tell_phone(mut u)
     if u.wake != 0 && u.now >= u.wake { u.dirty = true }
     if (u.dirty || u.ticking) && draw_due(a, u, drawn, touched) <= u.now {
         if eb.native.Sys.win(u.host, eb.native.W_IS_VISIBLE, 0) != 0 { draw(mut u, mut a); drawn = u.now }
@@ -256,6 +260,8 @@ pub fn main() -> u8 needs { std.sys.Env } {
         u.zoom = a.session.zoom.to_f32() / 100.0
         u.scale = screen_scale(host) * u.zoom
         u.reduce_motion = eb.native.Sys.animations() == 0
+        a.phone = eb.native.Sys.win(host, eb.native.W_PHONE, 0) == 1
+        u.touch = a.phone
         let _ = ui.WindowHost.set_min_size(host, 400.0, 300.0)
         if a.popout { eb.native.Sys.win_center(host, if a.rhs_window { 800.0 } else { 900.0 }, 700.0) }
         else { eb.native.Sys.win_put(host, place[0], place[1], place[2], place[3], if a.session.maximized { 1 } else { 0 }) }

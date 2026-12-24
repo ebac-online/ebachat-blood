@@ -1159,6 +1159,7 @@ void eb_max_button(int32_t x, int32_t y, int32_t w, int32_t hgt) {
     g_max_btn = (RECT){ (LONG)(x * k), (LONG)(y * k), (LONG)((x + w) * k), (LONG)((y + hgt) * k) };
 }
 
+int64_t eb_phone(int32_t what, int64_t a, int64_t b, const uint8_t *x, size_t xn, const uint8_t *y, size_t yn, const uint8_t *z, size_t zn) { (void)what; (void)a; (void)b; (void)x; (void)xn; (void)y; (void)yn; (void)z; (void)zn; return 0; } // native/android
 int64_t eb_win(uint64_t host, int32_t cmd, int64_t a) {
     HWND h = ui_win_hwnd_for_host(host);
     if (!h) return 0;

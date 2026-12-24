@@ -375,10 +375,12 @@ pub fn eb.App.escape(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     else if a.search_on { a.search_on = false }
     else if a.modal != .None { a.modal = .None }
     else if a.console_on() { return }
+    else if a.phone && a.drawer { a.drawer = false }
     else if a.clear_channel_selection(mut u) {}
     else if a.rhs_unseen.is_some() { a.rhs_unseen = .None; return }
     else if a.editing.is_some() { a.cancel_edit(mut u); return }
     else if a.stop_managing_members(mut u) {}
+    else if a.phone && a.rhs is .None { a.leave(); return }
     else {
         a.rhs = .None
         a.rhs_expanded = false

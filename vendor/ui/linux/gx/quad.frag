@@ -1,6 +1,6 @@
 #version 450
 #include "common.glsl"
-layout(location = 0) flat in int id;
+ID
 layout(location = 0) out vec4 ink;
 
 vec2 erf2(vec2 x) {
@@ -66,10 +66,10 @@ vec4 gradient(Quad q, vec2 p, vec2 h) {
     return col;
 }
 void main() {
-    Quad q = quads[id];
-    float cov = clip_of(q.flags, q.clip, gl_FragCoord.xy / fr.scale);
+    Quad q = QUAD;
+    float cov = clip_of(q.flags, q.clip, PIXEL / fr.scale);
     vec2 h = q.rect.zw * fr.scale * 0.5;
-    vec2 p = gl_FragCoord.xy - q.rect.xy * fr.scale - h;
+    vec2 p = PIXEL - q.rect.xy * fr.scale - h;
     vec4 col = q.kind == 9u ? shadow(q, p, h) : q.kind == 10u ? gradient(q, p, h) : quad(q, p, h);
     ink = premul(col) * cov;
     if (ink.a <= 0.0) discard;

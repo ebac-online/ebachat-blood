@@ -271,6 +271,15 @@ priv fn eb.App.login_go(mut a: eb.App, mut u: gx.Ui, step: Step) {
     u.focus_on(match step { .Server => gx.id(SERVER), .Login => gx.id(USER), .Mfa => gx.id(MFA), .Token => gx.id(TOKEN), .Forgot | .Signup => gx.id(EMAIL), _ => 0 })
     u.dirty = true
 }
+/// A phone's Back: to the page this one came from. False: there is none.
+pub fn eb.App.login_back(mut a: eb.App, mut u: gx.Ui) -> bool needs { eb.Io } {
+    match a.s.login.step {
+        .Server => false
+        .Login if !a.session.server.is_empty() => false
+        .Login => { update(mut u, mut a, eb.Reply {}, .ChangeServer); true }
+        _ => { a.login_go(mut u, if a.s.login.known { .Login } else { .Server }); true }
+    }
+}
 priv fn eb.App.login_site(mut a: eb.App, r: eb.Reply) needs { eb.Io } {
     let .Some(n) = r.root() else { return }
     let creation = eb.js.s(n, "EnableUserCreation") == "true" && eb.js.s(n, "EnableSignUpWithEmail") == "true"

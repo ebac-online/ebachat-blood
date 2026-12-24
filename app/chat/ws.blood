@@ -289,10 +289,14 @@ priv fn eb.App.notify_desktop(mut a: eb.App, mut u: gx.Ui, p: eb.Post, mentioned
     }
     if c.id.is_empty() || muted { return }
     let reply = !p.root_id.is_empty()
-    let level = own_or(props, "desktop", a.me.np("desktop"))
+    // A phone goes by Mattermost's mobile settings, as Mattermost's app does. The server lists a reply's followers by their desktop
+    // one. ponytail: a thread followed with desktop replies off and mobile ones on is missed.
+    let kind = if a.phone { "push" } else { "desktop" }
+    let level = own_or(props, kind, a.me.np(kind))
+    let following = following && !(a.phone && own_or(props, "push_threads", a.me.np("push_threads")) == "mention")
     let shows = if reply { a.rhs is .Thread(root) && root == p.root_id } else { a.shows_channel(p.channel_id) }
     let st = a.status(a.me.id)
-    if !wants_desktop(level, c.is_private_talk(), reply, mentioned, following) || (a.active && shows) || st == "dnd" || st == "ooo" || a.seen_in_popout(if reply { p.root_id } else { p.channel_id }) { return }
+    if !wants_desktop(level, c.is_private_talk(), reply, mentioned, following) || (a.active && shows) || st == "dnd" || st == "ooo" || (a.phone && !push_allows(a.me.np("push_status"), st)) || a.seen_in_popout(if reply { p.root_id } else { p.channel_id }) { return }
     let title = if c.kind == "D" { a.tr("Direct Message").to_owned() } else { a.chan_name(c) }
     if title.is_empty() { title = a.tr("Posted").to_owned() }
     if reply { title = a.fmt("Reply in {title}", [("title", title)]) }
@@ -311,6 +315,10 @@ priv fn own_or(m: Map<str, str>, k: str, other: str) -> str {
 }
 priv fn wants_desktop(level: str, dm: bool, reply: bool, mentioned: bool, following: bool) -> bool {
     if level == "none" { false } else if level == "all" { !reply || following || mentioned } else { mentioned || following || dm }
+}
+/// Whether the phone is to be told with the user's presence as it is.
+priv fn push_allows(setting: str, presence: str) -> bool {
+    match setting { "away" => presence == "away" || presence == "offline", "offline" => presence == "offline", _ => true }
 }
 /// "EBAC" of "https://mm.ebac.app".
 pub fn server_label(base: str) -> str {
@@ -349,6 +357,7 @@ test "who is told and how" {
     assert !wants_desktop("mention", false, false, false, false)
     assert !wants_desktop("all", false, true, false, false)
     assert !wants_desktop("none", true, false, true, true)
+    assert push_allows("online", "online") && push_allows("", "") && push_allows("away", "offline") && !push_allows("away", "online") && !push_allows("offline", "away")
     assert server_label("https://mm.ebac.app") == "EBAC"
     assert server_label("http://127.0.0.1:8065") == "127.0.0.1"
     assert server_label("http://localhost:8065") == "localhost"

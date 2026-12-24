@@ -653,7 +653,7 @@ priv fn eb.App.rhs_header(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         u.text(a.tr(if on { "Following" } else { "Follow" }))
         u.end()
     }
-    let popout = !a.rhs_window && a.prefs.new_windows() && (!root.is_empty() || list) && !a.thread_pane()
+    let popout = !a.rhs_window && a.new_windows() && (!root.is_empty() || list) && !a.thread_pane()
     if popout && !list { a.rhs_popout_button(mut u) }
     if !a.rhs_window && !a.mobile() {
         u.icon_btn(if a.rhs_expanded { "minimize-2" } else { "maximize-2" }, 32.0, muted, hover)

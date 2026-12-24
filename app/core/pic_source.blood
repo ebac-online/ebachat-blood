@@ -27,11 +27,11 @@ pub fn App.pic_source(a: App, key: str) -> Option<Source> {
         "m" => s = Source { path: id, w: 1000.0, h: 350.0, outside: true }
         "brand" => s = Source { path: "/brand/image", w: 640.0, h: 320.0 }
         "T" => s = Source { path: "/files/$id/thumbnail", w: 40.0, h: 40.0, fill: true }
-        "f" => s = Source { path: "/files/$id/preview", w: 480.0, h: 350.0 }
+        "f" => s = Source { path: if a.no_preview.contains(key) { "/files/$id" } else { "/files/$id/preview" }, w: 480.0, h: 350.0 }
         "F" => {
             if id.starts_with("@") { s = Source { path: id[1..id.len()].clone(), outside: true } }
             else if id.starts_with("=") { s = Source { path: "/files/${id[1..id.len()]}" } }
-            else { s = Source { path: "/files/$id/preview" } }
+            else { s = Source { path: if a.no_preview.contains(key) { "/files/$id" } else { "/files/$id/preview" } } }
         }
         // The same, turned: "R:<quarter turns>:<file>".
         "R" => {
@@ -50,6 +50,19 @@ pub fn App.pic_source(a: App, key: str) -> Option<Source> {
         s.outside = false
     }
     .Some(s)
+}
+
+/// A file the server has no preview of: a drawing (400), a moving WebP although promised (404). The file itself is shown.
+pub fn App.preview_missing(mut a: App, mut u: gx.Ui, e: eb.native.Event) -> bool {
+    if e.f[0] != eb.native.PIC_FAILED || (e.f[2] != 404 && e.f[2] != 400) || e.f[1] < PIC_BASE { return false }
+    let i = (e.f[1] - PIC_BASE).to_u64()
+    if i >= u.x.list.len() { return false }
+    let key = u.x.list[i].key.clone()
+    if !(key.starts_with("f:") || key.starts_with("F:")) || key.starts_with("F:=") || key.starts_with("F:@") || a.no_preview.contains(key) { return false }
+    let _ = a.no_preview.insert(key)
+    u.x.list[i].state = P_WANTED
+    u.x.want.push(i)
+    true
 }
 
 /// Asks the loader for the pictures the last drawing missed.
@@ -125,4 +138,21 @@ fn App.pic_file(a: App, key: str, s: Source, scale: f32) -> str needs { Io } {
     let k: f32 = if key.starts_with("v:") { scale } else { 1.0 }
     let whole = if key.starts_with("F:") || key.starts_with("R:") { "/full" } else { "" }
     sys_path("${images_dir(a.net.base)}$whole/${hex_sha("${s.path} ${s.w * k} ${s.h * k}")}")
+}
+
+test "a file without a preview is shown itself" {
+    let a = App {}
+    let u = gx.Ui {}
+    // The small picture and the whole one are asked for at once, and both are refused.
+    for key in ["f:x", "F:x", "u:x"] { u.x.list.push(Pic { key: key.clone(), state: P_LOADING }) }
+    let refused = eb.native.Event { f: [eb.native.PIC_FAILED, PIC_BASE, 400, 0, 0, 0], data: [] }
+    assert a.preview_missing(mut u, refused)
+    refused.f[1] = PIC_BASE + 1
+    assert a.preview_missing(mut u, refused) && u.x.want.len() == 2
+    assert (a.pic_source("f:x") ?? Source {}).path == "/files/x" && (a.pic_source("F:x") ?? Source {}).path == "/files/x"
+    assert (a.pic_source("f:y") ?? Source {}).path == "/files/y/preview"
+    // Refused once more, or no file's preview at all: it has failed.
+    assert !a.preview_missing(mut u, refused)
+    refused.f[1] = PIC_BASE + 2
+    assert !a.preview_missing(mut u, refused)
 }

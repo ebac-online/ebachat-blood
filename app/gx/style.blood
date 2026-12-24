@@ -104,6 +104,8 @@ pub struct Hover {
     border: Color = UNSET
     opacity: f32 = -1.0
     underline: bool = false
+    /// Only a pointer brings it: see `Style.pointer_only`.
+    pointer: bool = false
     show: bool = false
     shadow: u8 = 0
 }
@@ -486,3 +488,5 @@ pub fn Style.by_group(s: Style, id: u8) -> Style { Style { hover_: Hover { on: t
 /// `invisible` until its hover condition holds.
 @inline
 pub fn Style.hover_show(s: Style) -> Style { Style { hover_: Hover { on: true, show: true, ..s.hover_ }, ..s } }
+/// What shows or goes under the pointer does so only there; else it always shows where there is no pointer, on a phone.
+pub fn Style.pointer_only(s: Style) -> Style { Style { hover_: Hover { pointer: true, ..s.hover_ }, ..s } }

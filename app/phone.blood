@@ -1,0 +1,141 @@
+/// A phone's side of the window: the on-screen keyboard's copy of the input typed into, Back, the colours of the system's bars, and
+/// staying connected out of sight. The system's own side of it is `native/android`.
+namespace eb.phone
+
+/// What the system has been told.
+pub struct State {
+    /// The keyboard's copy: which input (0 none), the KIND_ bits, the text, the selection; `seq` is the last change of its that has been taken.
+    field: u64 = 0
+    kind: i64 = 0
+    text: Vec<u8> = []
+    a: u64 = 0
+    b: u64 = 0
+    seq: i64 = 0
+    top: i64 = -1
+    bottom: i64 = -1
+    online: bool = false
+}
+/// Mirrored in native/android/java/…/Screen.java.
+const KIND_FIELD: i64 = 1
+const KIND_LINES: i64 = 2
+const KIND_SECRET: i64 = 4
+/// Bring the keyboard up.
+const KIND_SHOW: i64 = 8
+const KIND_FIXED: i64 = 16
+/// Cut, copy, paste over what the finger rests on.
+const KIND_EDIT: i64 = 32
+
+/// The name of an input as the other side knows it.
+fn short(k: u64) -> u64 { k & 0x7FFFFF }
+
+/// Something the phone says.
+pub fn event(mut u: gx.Ui, mut a: eb.App, e: eb.native.Event) needs { eb.Io } {
+    match e.f[1] {
+        eb.native.PHONE_TYPED => {
+            let seq = e.f[2] & 0xFFFFFFFF
+            // For an input that has gone meanwhile: the next push says so.
+            if a.hand.field == 0 || (e.f[2] >> 32).to_u64() != short(a.hand.field) || u.focus != a.hand.field { a.hand.seq = seq; return }
+            let (from, to) = low_high(e.f[3])
+            a.hand.seq = seq
+            a.hand.text = e.data.clone()
+            a.hand.a = from
+            a.hand.b = to
+            let (c, d) = if e.f[4] < 0 { (0u64, 0u64) } else { low_high(e.f[4]) }
+            u.typed(e.data, from, to, c, d)
+        }
+        eb.native.PHONE_BACK => a.back(mut u)
+        eb.native.PHONE_FRESH => a.hand = State {}
+        eb.native.PHONE_FILES => if a.signed_in { a.upload(mut u, a.focused_pane(u) ?? .Center, eb.native.text(e.data).lines()) }
+        eb.native.PHONE_GROUPS => for g in eb.native.text(e.data).lines() { if !a.s.desktop.told_of.contains(g) { a.s.desktop.told_of.push(g.clone()) } }
+        _ => {}
+    }
+}
+fn low_high(x: i64) -> (u64, u64) { ((x & 0xFFFFFFFF).to_u64(), ((x >> 32) & 0xFFFFFFFF).to_u64()) }
+
+/// Back closes the topmost thing, as Escape does; with nothing left to close the app goes behind the others, still running.
+fn eb.App.back(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.signed_in { a.key_pressed(mut u, gx.KEY_ESC, ui.Mods {}) } else if !a.login_back(mut u) { a.leave() }
+}
+pub fn eb.App.leave(a: eb.App) needs { eb.Io } { let _ = eb.native.Sys.phone(eb.native.ASK_LEAVE, 0, 0, [], [], []) }
+
+/// After each turn of the loop: tells the phone what has changed for it.
+pub fn eb.App.tell_phone(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if !a.phone { return }
+    a.tell_field(mut u)
+    let (top, bottom) = if !a.signed_in { (gx.WHITE, gx.WHITE) } else if a.lightbox_on { (gx.BLACK, gx.BLACK) } else { (a.t.sidebar_bg, if a.drawer { a.t.sidebar_bg } else { a.t.center_bg }) }
+    let (t, b) = (bar(top), bar(bottom))
+    if t != a.hand.top || b != a.hand.bottom {
+        a.hand.top = t
+        a.hand.bottom = b
+        let _ = eb.native.Sys.phone(eb.native.ASK_BARS, t, b, [], [], [])
+    }
+    if a.signed_in != a.hand.online {
+        a.hand.online = a.signed_in
+        let words = "${a.tr("Messages")}\n${a.tr("Background connection")}\n${eb.desktop.APP_NAME}\n${a.fmt("Connected to {server}", [("server", eb.ws.server_label(a.net.base))])}"
+        let _ = eb.native.Sys.phone(eb.native.ASK_ONLINE, if a.signed_in { 1 } else { 0 }, 0, std.bytes.of_str(words), [], [])
+    }
+}
+fn part(x: f32) -> i64 { (x * 255.0 + 0.5).to_i64() }
+/// A bar's colour; bit 24: dark icons are seen on it.
+fn bar(c: gx.Color) -> i64 {
+    (part(c.r) << 16) | (part(c.g) << 8) | part(c.b) | (if c.r * 0.299 + c.g * 0.587 + c.b * 0.114 > 0.5 { 1 << 24 } else { 0 })
+}
+/// Inputs that get the focus by themselves, with more to see around them than to type: their keyboard waits for a tap.
+fn quiet(k: u64) -> bool { k == eb.Pane.Center.box() || k == eb.Pane.Rhs.box() || k == gx.id(eb.pickers.QUERY) }
+/// The input with the keyboard, when it is not what the phone's keyboard has already.
+priv fn eb.App.tell_field(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let tapped = u.keys_up
+    let ask = (if tapped || (u.focus != a.hand.field && !quiet(u.focus)) { KIND_SHOW } else { 0 }) | (if u.edit_bar { KIND_EDIT } else { 0 })
+    u.keys_up = false
+    u.edit_bar = false
+    // Between a tap's two halves the focus may be nowhere, and the keyboard would jump.
+    if u.focus == 0 && u.held { return }
+    let at = u.fi(u.focus)
+    // One that isn't on the screen: about to be drawn, or gone with its dialog.
+    if at is .Some(k) && u.fields[k].seen != u.frame_no { if u.dirty { return }; at = .None }
+    let .Some(i) = at else {
+        if a.hand.kind != 0 {
+            a.hand.kind = 0
+            a.hand.field = 0
+            let _ = eb.native.Sys.phone(eb.native.ASK_FIELD, a.hand.seq, 0, [], [], [])
+        }
+        return
+    }
+    let f = u.fields[i]
+    let kind = KIND_FIELD | (if f.multi { KIND_LINES } else { 0 }) | (if f.mask { KIND_SECRET } else { 0 }) | (if f.read_only { KIND_FIXED } else { 0 })
+    let (from, to) = (f.lo(), f.hi())
+    let same = f.text == a.hand.text && a.hand.field == u.focus
+    if same && kind == a.hand.kind && from == a.hand.a && to == a.hand.b && ask == 0 { return }
+    // The keyboard goes with the input it was for: from the search into the channel found.
+    if a.hand.kind != 0 && a.hand.field != u.focus && quiet(u.focus) && !tapped { let _ = eb.native.Sys.phone(eb.native.ASK_FIELD, a.hand.seq, 0, [], [], []) }
+    if !same { u.composed = gx.Mark {}; a.hand.text = f.text.clone() }
+    a.hand.field = u.focus
+    a.hand.kind = kind
+    a.hand.a = from
+    a.hand.b = to
+    let _ = eb.native.Sys.phone(eb.native.ASK_FIELD, a.hand.seq | (kind | ask) << 32 | short(u.focus).to_i64() << 40, from.to_i64() | to.to_i64() << 32, a.hand.text, [], [])
+}
+
+test "what a phone's keyboard types" {
+    let u = gx.Ui { touch: true }
+    u.field_set(7, "привет мир")
+    u.focus_on(7)
+    u.out.clear()
+    // A word in the middle is changed and still being composed.
+    u.typed(std.bytes.of_str("привет, мир"), 14, 14, 0, 13)
+    assert u.field_text(7) == "привет, мир" && u.field_caret(7) == (14, 14) && u.composed.a == 0 && u.composed.b == 13
+    assert u.out.len() == 1
+    // Only the caret moves: nothing has changed.
+    u.typed(std.bytes.of_str("привет, мир"), 0, 0, 0, 0)
+    assert u.field_caret(7) == (0, 0) && u.out.len() == 1
+    // More than the input takes stays out, line ends do not get into one line.
+    let i = u.fi(7) ?? 0
+    u.fields[i].max = 5
+    u.field_set(7, "abc")
+    u.typed(std.bytes.of_str("abcdefgh"), 8, 8, 0, 0)
+    assert u.field_text(7) == "abc"
+    u.typed(std.bytes.of_str("ab\nc"), 4, 4, 0, 0)
+    assert u.field_text(7) == "ab c"
+    assert low_high(3 | 5 << 32) == (3, 5)
+    assert bar(gx.WHITE) == 0x1FFFFFF && bar(gx.BLACK) == 0
+}

@@ -318,8 +318,8 @@ const LINE: f32 = 1.618034
 /// A shade over the end of a folded text that darkens with the row it stands in.
 fn fade(mut u: gx.Ui, s: gx.Style, bg: gx.Color, over: gx.Color, group: u8) {
     if group == 0 { u.leaf_el(s.gradient(bg.alpha(0.0), bg, 0.0, 1.0)); return }
-    u.leaf_el(s.gradient(bg.alpha(0.0), bg, 0.0, 1.0).by_group(group).hover_opacity(0.0))
-    u.leaf_el(s.gradient(over.alpha(0.0), over, 0.0, 1.0).invisible().by_group(group).hover_show())
+    u.leaf_el(s.gradient(bg.alpha(0.0), bg, 0.0, 1.0).by_group(group).hover_opacity(0.0).pointer_only())
+    u.leaf_el(s.gradient(over.alpha(0.0), over, 0.0, 1.0).invisible().by_group(group).hover_show().pointer_only())
 }
 /// "Show more" between two lines.
 priv fn eb.App.fold_toggle(a: eb.App, mut u: gx.Ui, k: str, open: bool) needs { eb.Io } {
@@ -444,7 +444,8 @@ priv fn eb.App.render_post(a: eb.App, mut u: gx.Ui, id: str, cont: bool, pane: e
     }
     u.end()
 
-    if actions && (menu_open || on_tools || u.is_over(rid)) {
+    // Fingers have the menu of a long press for it.
+    if actions && !a.phone && (menu_open || on_tools || u.is_over(rid)) {
         let b = gx.hflex().absolute().p(4.0).rounded(4.0).bg(t.center_bg).border_1().border_color(t.fg(0.2)).shadow_sm()
         u.el(if centered { b.top(0.0 - 16.0 - pad).right(0.0) } else { b.top(-16.0).right(20.0) })
         u.set_id(bar_id)
@@ -465,7 +466,7 @@ priv fn eb.App.gutter(a: eb.App, mut u: gx.Ui, p: eb.Post, cont: bool, compact: 
     if cont || compact {
         let busy = a.is_sending(p.id)
         let s = gx.div().w(if compact { 52.0 } else { 32.0 }).shrink0().pt(if compact { 2.0 } else { 3.0 }).text_size(if compact { 12.0 } else { 10.0 }).text_color(t.fg(if cont { 0.5 } else { 0.56 }))
-        u.el(if cont && !busy { s.invisible().by_group(POST).hover_show() } else { s })
+        u.el(if cont && !busy { s.invisible().by_group(POST).hover_show().pointer_only() } else { s })
         u.tip(a.lang.full_date_time(a.local(p.create_at), a.prefs.military()))
         if busy { a.clock(mut u) } else {
             let at = a.local(p.create_at)
@@ -828,7 +829,7 @@ pub fn eb.App.webhook_avatar(a: eb.App, mut u: gx.Ui, p: eb.Post, size: f32) nee
 /// The round button that folds a picture away, in its corner.
 priv fn eb.App.hide_button(a: eb.App, mut u: gx.Ui, post: str) needs { eb.Io } {
     let t = a.t
-    u.el(gx.div().absolute().top(-6.0).left(-2.0).size(24.0).rounded_full().border_1().border_color(t.fg(0.16)).bg(t.center_bg).shadow_sm().flex().items_center().justify_center().pointer().invisible().by_group(FILE).hover_show())
+    u.el(gx.div().absolute().top(-6.0).left(-2.0).size(24.0).rounded_full().border_1().border_color(t.fg(0.16)).bg(t.center_bg).shadow_sm().flex().items_center().justify_center().pointer().invisible().by_group(FILE).hover_show().pointer_only())
     u.stop_press()
     u.on_click(.MediaGallery(.Toggle(post.clone())))
     u.caret(true, t.fg(0.75), 18.0)
@@ -950,7 +951,7 @@ pub fn eb.App.render_file(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, post: str, si
 pub fn eb.App.image_tools(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, group: u8) needs { eb.Io } {
     let t = a.t
     let s = gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer()
-    u.el(gx.Style { shadow: gx.LIFT + 1, ..gx.hflex().p(4.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).invisible().by_group(group).hover_show() })
+    u.el(gx.Style { shadow: gx.LIFT + 1, ..gx.hflex().p(4.0).rounded(4.0).border_1().border_color(t.fg(0.16)).bg(t.center_bg).invisible().by_group(group).hover_show().pointer_only() })
     u.stop_press()
     if a.config_is("EnablePublicLink") {
         let copied = a.link_copied == f.id

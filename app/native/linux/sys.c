@@ -40,6 +40,7 @@ void eb_init(void) {
 void eb_window(uint64_t host, int32_t main) { if (main) host_set(host); desk_window(host); }
 void eb_max_button(int32_t x, int32_t y, int32_t w, int32_t h) { (void)x; (void)y; (void)w; (void)h; }
 
+int64_t eb_phone(int32_t what, int64_t a, int64_t b, const uint8_t *x, size_t xn, const uint8_t *y, size_t yn, const uint8_t *z, size_t zn) { (void)what; (void)a; (void)b; (void)x; (void)xn; (void)y; (void)yn; (void)z; (void)zn; return 0; } // native/android
 int64_t eb_win(uint64_t host, int32_t cmd, int64_t a) {
     if (cmd == EB_W_FLASH) { desk_flash(a != 0); return 1; }
     // A test copy takes nobody's keyboard, but its window is the only one on a screen made for it.
