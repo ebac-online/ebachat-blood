@@ -77,6 +77,7 @@ $env:EBACHAT_SESSION = "$PWD\test-session.json"; .\ebachat-blood-windows.exe
 
 ```sh
 . tools/env.sh                                  # Blood и clang в PATH
+blood pkg fetch                                 # один раз: закреплённый в package.lock пакет
 blood check                                     # проверка типов
 blood test app/chat/composer.blood              # тесты одного файла
 blood build --dev eb.main -o .blood/app.exe     # быстрая сборка
