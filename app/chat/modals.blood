@@ -330,7 +330,7 @@ priv fn eb.App.render_status_reset(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let st = a.s.modals.status.clone()
     let ooo = st == "ooo"
     let label = match st { "offline" => "Offline", "dnd" => "Do Not Disturb", "ooo" => "Out of office", _ => "Away" }
-    a.modal_begin(mut u, "Your status is set to \"$label\"", 560.0, .Modals(.Close))
+    a.modal_begin(mut u, a.fmt("Your status is set to \"{status}\"", [("status", a.tr(label).to_owned())]), 560.0, .Modals(.Close))
     u.el(gx.vflex().gap(24.0))
     u.label(gx.div().text_size(14.0), a.tr(if ooo { "Would you like to switch your status to \"Online\" and disable automatic replies?" } else { "Would you like to switch your status to \"Online\"?" }))
     if !ooo {
@@ -342,7 +342,7 @@ priv fn eb.App.render_status_reset(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         u.end()
         u.end()
     }
-    a.modal_buttons(mut u, if ooo { "Stay \"Out of office\"" } else { "Stay as \"$label\"" }, .Modals(.StatusDone(false)), "Set status to \"Online\"", .Primary, .Modals(.StatusDone(true)))
+    a.modal_buttons(mut u, if ooo { "Stay \"Out of office\"" } else { a.fmt("Stay as \"{status}\"", [("status", a.tr(label).to_owned())]) }, .Modals(.StatusDone(false)), "Set status to \"Online\"", .Primary, .Modals(.StatusDone(true)))
     u.end()
     a.modal_end(mut u)
 }
@@ -375,10 +375,10 @@ priv fn eb.App.render_forward(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         let talk = if a.channels.get(s.target) is .Some(c) { c.is_private_talk() } else { false }
         u.el(gx.hflex().gap(10.0).p(16.0).rounded(4.0).bg(t.link.alpha(0.08)).border_1().border_color(t.link.alpha(0.16)).text_size(14.0))
         u.icon_in(gx.div().text_color(t.link), "info", 18.0)
-        u.label(gx.div().flex_1().min_w0(), if talk { "This message is from a private conversation and can only be shared with $name" } else { "This message is from a private channel and can only be shared with ~$name" })
+        u.label(gx.div().flex_1().min_w0(), a.fmt(if talk { "This message is from a private conversation and can only be shared with {name}" } else { "This message is from a private channel and can only be shared with ~{name}" }, [("name", name)]))
         u.end()
     } else {
-        a.input_box(mut u, gx.id(FWD_TO), "Select channel or people")
+        a.input_box(mut u, gx.id(FWD_TO), a.tr("Select channel or people"))
         if !s.target.is_empty() {
             u.el(gx.hflex().gap(6.0).text_size(14.0))
             u.label(gx.div().text_color(t.fg(0.64)), a.tr("To:"))

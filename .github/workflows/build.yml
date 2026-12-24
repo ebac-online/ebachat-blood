@@ -18,6 +18,8 @@ jobs:
       - name: The image it is linked against and tried in
         run: docker build -q -t ebachat-linux -f tools/linux.Dockerfile tools
       - run: bash tools/linux-check/run.sh
+      - uses: actions/cache@v6 # ffmpeg.org is slow at times
+        with: { path: .blood/src, key: "src-${{ hashFiles('tools/libs.sh') }}" }
       - name: What the builds on Windows take from here
         run: |
           bash tools/linux-sysroot.sh

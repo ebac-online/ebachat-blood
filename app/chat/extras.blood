@@ -639,10 +639,10 @@ priv fn eb.App.local_time(a: eb.App, x: eb.User) -> Option<(str, str)> needs { e
     let there = eb.Time.at(a.now_ms, off)
     let mine = (here.day * 86400 + (here.hour * 3600 + here.min * 60 + here.sec).to_i64()) - a.now_ms / 1000
     let diff = off - mine
-    let rel = if diff == 0 { "" } else { " (${hours(if diff < 0 { -diff } else { diff })} hr ${if diff > 0 { "ahead" } else { "behind" }})" }
+    let rel = if diff == 0 { "" } else { " ${a.fmt(if diff > 0 { "({hours} hr ahead)" } else { "({hours} hr behind)" }, [("hours", hours(if diff < 0 { -diff } else { diff }))])}" }
     let min = eb.pad2(there.min)
     let time = if a.prefs.military() { "${eb.pad2(there.hour)}:$min" } else { "${if there.hour % 12 == 0 { 12u32 } else { there.hour % 12 }}:$min ${if there.hour < 12 { "AM" } else { "PM" }}" }
-    .Some(("Local Time (${gmt(off)})", "$time$rel"))
+    .Some((a.fmt("Local Time ({zone})", [("zone", gmt(off))]), "$time$rel"))
 }
 
 priv fn eb.App.card_line(a: eb.App, mut u: gx.Ui, s: gx.Style, text: str) needs { eb.Io } { u.label(s.w_full().px(16.0).text_center().truncate(), text) }

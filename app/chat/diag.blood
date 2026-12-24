@@ -70,6 +70,6 @@ test "a kept line in the report" {
 pub fn eb.App.save_diagnostics(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let t = clock(a.now_ms)
     let path = eb.sys_path("${eb.folder(2)}/ebachat-diagnostics-${t.year}${eb.pad2(t.month)}${eb.pad2(t.mday)}-${eb.pad2(t.hour)}${eb.pad2(t.min)}${eb.pad2(t.sec)}.txt")
-    if eb.native.Sys.file_write(path, a.report(), 0) != 0 { a.reveal(path) } else { a.error = .Some("Save diagnostics: $path") }
+    if eb.native.Sys.file_write(path, a.report(), 0) != 0 { a.reveal(path) } else { a.error = .Some(a.fmt("The file could not be written: {path}", [("path", path)])) }
     u.dirty = true
 }

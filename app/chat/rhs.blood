@@ -99,14 +99,14 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             let p = eb.Post.read(n)
             a.apply_post(mut u, p, false)
             a.rhs = .None
-            a.show_toast(mut u, "Restored Message", .Rhs(.Undo(p.id.clone())))
+            a.show_toast(mut u, a.tr("Restored Message").to_owned(), .Rhs(.Undo(p.id.clone())))
         }
         .Undo(post) => if eb.is_id(post) { a.get("/posts/$post/edit_history", .Rhs(.UndoFound(post))) }
         // The newest version is the text the restored one took the place of.
         .UndoFound(post) => {
             let id = ""
             if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); if it.next(n) is .Some(e) { id = eb.js.s(e, "id") } } }
-            if eb.is_id(id) { a.post("/posts/$post/restore/$id", "", .Rhs(.Undone)) } else { a.error = .Some("nothing to undo") }
+            if eb.is_id(id) { a.post("/posts/$post/restore/$id", "", .Rhs(.Undone)) } else { a.error = .Some(a.tr("Nothing to undo").to_owned()) }
         }
         .Undone => if r.root() is .Some(n) { a.apply_post(mut u, eb.Post.read(n), false) }
         .Close => a.close_rhs(mut u)

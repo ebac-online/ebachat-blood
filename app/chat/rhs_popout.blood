@@ -38,7 +38,7 @@ pub fn eb.App.start_popout(mut a: eb.App, kind: str, what: str) needs { eb.Io } 
     let main = if a.popout { a.s.rhs_popout.main } else { eb.native.Sys.pid().to_i64() }
     let ch = if kind == "channel" { what.clone() } else { a.channel_id.clone() }
     let pid = eb.native.Sys.spawn("--popout $kind --show ${eb.url_encode(what)} --team ${eb.url_encode(a.team_id)} --channel ${eb.url_encode(ch)} --main $main")
-    if pid == 0 { a.error = .Some("could not open the window"); return }
+    if pid == 0 { a.error = .Some(a.tr("The window could not be opened").to_owned()); return }
     if a.popout { let _ = eb.native.Sys.tell(main, "kid:$pid") } else { a.s.rhs_popout.kids.push(pid) }
 }
 /// Started as a pop-out: takes what to show from the command line.

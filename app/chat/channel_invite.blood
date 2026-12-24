@@ -265,7 +265,7 @@ priv fn eb.App.invite_list(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         if x.is_bot { a.bot_tag(mut u) }
         if shown != x.username { u.label(gx.div().ml(4.0).min_w0().truncate().opacity(0.73), "@${x.username}") }
         u.end()
-        if d.members.contains(id) || a.known_member(d.channel, id) { u.label(gx.div().absolute().right(20.0).opacity(0.73), "Already in channel") }
+        if d.members.contains(id) || a.known_member(d.channel, id) { u.label(gx.div().absolute().right(20.0).opacity(0.73), a.tr("Already in channel")) }
         u.end()
     }
 }

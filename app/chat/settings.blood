@@ -728,7 +728,7 @@ priv fn eb.App.save_section(mut a: eb.App, mut u: gx.Ui, k: str, text: str) need
         }
         "theme" => {
             let json = if a.pending_is("theme_type", "custom") { text.clone() } else { eb.theme_json(a.pending("theme")) }
-            if eb.js.doc(std.bytes.of_str(json)).is_empty() { a.error = .Some("That isn't valid theme JSON"); return }
+            if eb.js.doc(std.bytes.of_str(json)).is_empty() { a.error = .Some(a.tr("This theme\u{2019}s JSON is not valid").to_owned()); return }
             let team = a.team_id.clone()
             if a.pending_is("theme_all", "true") {
                 for i in 0..a.teams.len() {
