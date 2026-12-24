@@ -1,0 +1,253 @@
+/// Newer versions of the program: found among the releases on GitHub, checked against their signature and put in place of this
+/// one, which goes on until it is restarted. tools/sign.sh makes the list that is read here.
+namespace eb.updates
+
+pub const HOME: str = "https://github.com/ebac-online/ebachat-blood"
+/// The public half of the key the releases are signed with.
+const KEY: str = "4c2a6061dcbf3ea07c46d000b34931277fc8c8791bf391dfa299314289c3d789"
+const FIRST: u64 = 15000
+/// A check that failed is made again after that long, one that went well after six hours.
+const AGAIN: u64 = 900000
+const EVERY: u64 = 21600000000000
+/// Above it something is wrong: the largest file has 12 MB.
+const MAX_SIZE: u64 = 134217728
+
+@derive(Copy, Eq)
+pub enum Step { Idle, Asking, Loading, Placing }
+/// A newer version: none, in place of this one (on a phone: loaded, for its installer), or to be fetched by hand.
+@derive(Copy, Eq)
+pub enum Found { None, Ready, ByHand }
+struct Release { version: str = "", file: str = "", size: u64 = 0, sha: str = "" }
+pub struct State {
+    /// Not in a development build, a pop-out or a second copy.
+    on: bool = false
+    step: Step = .Idle
+    found: Found = .None
+    /// The version found, and the one being fetched.
+    version: str = ""
+    next: Release = Release {}
+    ask: i64 = 0
+    /// How the last check went: "", "latest" or "failed", and when.
+    last: str = ""
+    checked: u64 = 0
+    closed: bool = false
+}
+pub enum Msg { Tick, Check, Listed, Loaded, Go, News, Close }
+
+pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
+    match m {
+        .Tick => {
+            let s = a.s.updates
+            if s.last != "latest" || ui.WindowHost.now_ns() - s.checked >= EVERY { a.look_for_update() }
+            a.later(AGAIN, .Updates(.Tick))
+        }
+        .Check => a.look_for_update()
+        .Listed => {
+            if a.s.updates.step != .Asking || r.ask != a.s.updates.ask { return }
+            a.s.updates.step = .Idle
+            let list = if r.ok { eb.read_file(part("latest.txt")) } else { [] }
+            let .Some(n) = read_list(list, KEY, system(a)) else { a.s.updates.last = "failed"; u.dirty = true; return }
+            a.s.updates.last = "latest"
+            a.s.updates.checked = ui.WindowHost.now_ns()
+            let have = if a.s.updates.found == .None { own_version() } else { a.s.updates.version.clone() }
+            if newer(n.version, have) {
+                if eb.native.Sys.update_ready() == 1 {
+                    a.s.updates.step = .Loading
+                    a.s.updates.ask = a.fetch_file("${source()}/download/v${n.version}/${n.file}", part("new"), .Updates(.Loaded))
+                } else { a.update_found(.ByHand, n.version) }
+                a.s.updates.next = n
+            }
+        }
+        .Loaded => {
+            if a.s.updates.step != .Loading || r.ask != a.s.updates.ask { return }
+            a.s.updates.step = .Idle
+            if !r.ok { a.s.updates.last = "failed"; u.dirty = true; return }
+            // A phone waits for the button, or for the app to be out of sight.
+            if !a.phone { a.place_update(false) } else if checked(a.s.updates.next) {
+                a.update_found(.Ready, a.s.updates.next.version.clone())
+                a.update_out_of_sight()
+            } else { a.s.updates.last = "failed" }
+        }
+        .Go => match a.s.updates.found {
+            .None => {}
+            .ByHand => { let _ = eb.native.Sys.open("$HOME/releases/latest", 0) }
+            .Ready => if a.phone { a.place_update(true) } else { a.again = true; a.exit_app(mut u) }
+        }
+        .News => { let _ = eb.native.Sys.open("$HOME/releases/tag/v${a.s.updates.version}", 0) }
+        .Close => a.s.updates.closed = true
+    }
+    u.dirty = true
+}
+pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
+pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
+
+// ---- Finding and fetching -----------------------------------------------------------------------
+
+/// EBACHAT_UPDATE: "off", or for a try "<the version to take this one for> [<an address in place of GitHub's>]"; a second copy
+/// looks for updates only with it. What is found must be signed all the same.
+fn pretended(i: u64) -> str needs { eb.Io } { eb.app_env("UPDATE").split(" ").get_cloned(i) ?? "" }
+pub fn own_version() -> str needs { eb.Io } { let v = pretended(0); if v.is_empty() || v == "off" { eb.diag.VERSION.clone() } else { v } }
+fn source() -> str needs { eb.Io } { let v = pretended(1); if v.is_empty() { "$HOME/releases" } else { v } }
+/// What is being fetched is kept there.
+fn part(name: str) -> str needs { eb.Io } { eb.sys_path("${eb.cache_root()}/update/$name") }
+fn system(a: eb.App) -> str { if a.phone { "android" } else if eb.on_linux() { "linux" } else if eb.on_mac() { "mac" } else { "windows" } }
+
+pub fn eb.App.updates_start(mut a: eb.App) needs { eb.Io } {
+    let word = pretended(0)
+    if a.popout || word == "off" || (word.is_empty() && !eb.desktop.is_main_copy()) || eb.native.Sys.update_ready() < 0 { return }
+    a.s.updates.on = true
+    a.later(FIRST, .Updates(.Tick))
+}
+fn eb.App.look_for_update(mut a: eb.App) needs { eb.Io } {
+    if !a.s.updates.on || a.s.updates.step != .Idle { return }
+    a.s.updates.step = .Asking
+    a.s.updates.ask = a.fetch_file("${source()}/latest/download/latest.txt", part("latest.txt"), .Updates(.Listed))
+}
+fn eb.App.update_found(mut a: eb.App, how: Found, version: str) {
+    a.s.updates.found = how
+    a.s.updates.version = version.clone()
+    a.s.updates.closed = false
+}
+/// The file fetched, if it is the one the list promised.
+/// ponytail: read and summed at once on the window's thread, some 20 ms for 12 MB; in parts if the files grow tenfold.
+fn whole(n: Release) -> Vec<u8> needs { eb.Io } {
+    let b = eb.read_file(part("new"))
+    if b.len() == n.size && sum(b) == n.sha { b } else { [] }
+}
+fn checked(n: Release) -> bool needs { eb.Io } { !whole(n).is_empty() }
+fn sum(b: [u8]) -> str {
+    let out = std.bytes.Bytes.new()
+    for x in std.crypto.sha256(b) { out.push_hex(x.to_u64(), 2, .Lower) }
+    std.text.from_utf8_lossy(out.view_of())
+}
+/// Puts the fetched version in place of this one: the answer is an UPDATE.
+fn eb.App.place_update(mut a: eb.App, asked: bool) needs { eb.Io } {
+    let b = whole(a.s.updates.next)
+    if b.is_empty() {
+        a.s.updates.last = "failed"
+        // The system may have emptied a phone's cache since: it is fetched again.
+        if a.phone { a.s.updates.found = .None; a.look_for_update() }
+        return
+    }
+    if !a.phone { a.s.updates.step = .Placing } else {
+        let words = "${eb.desktop.APP_NAME}\n${a.fmt("Version {version} is installed.", [("version", a.s.updates.next.version.clone())])}"
+        let _ = eb.native.Sys.phone(eb.native.ASK_INSTALLED, 0, 0, std.bytes.of_str(words), [], [])
+    }
+    eb.native.Sys.update(b, if asked { 1 } else { 0 })
+}
+/// A phone installs what is ready by itself while nobody looks, if it lets the app do so.
+pub fn eb.App.update_out_of_sight(mut a: eb.App) needs { eb.Io } { if a.phone && !a.active && a.s.updates.found == .Ready { a.place_update(false) } }
+/// The system's word on it.
+pub fn eb.App.update_placed(mut a: eb.App, ok: bool) needs { eb.Io } {
+    a.s.updates.step = .Idle
+    if a.phone && ok { return }
+    a.update_found(if ok { .Ready } else { .ByHand }, a.s.updates.next.version.clone())
+    if !a.phone { eb.native.Sys.file_remove(part("new")) }
+}
+
+// ---- The list -----------------------------------------------------------------------------------
+
+/// Is version x later than y? Numbers with dots between them.
+fn newer(x: str, y: str) -> bool {
+    let a = x.split(".")
+    let b = y.split(".")
+    for i in 0..std.num.max(a.len(), b.len()) {
+        let p = number(a.get_cloned(i) ?? "0")
+        let q = number(b.get_cloned(i) ?? "0")
+        if p != q { return p > q }
+    }
+    false
+}
+fn number(s: str) -> u64 { std.num.parse_u64(s) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 } }
+/// The bytes of hexadecimal digits, none when they are not.
+fn unhex(s: str) -> Vec<u8> {
+    let v: Vec<u8> = []
+    let _ = v.push_hex_decoded(s) catch { std.Malformed { .. } => { return [] } }
+    v
+}
+/// What a system gets from "<signature>\nebachat-blood <version>\n<system> <file> <size> <sha256>\n…"; none when anything is wrong.
+/// The signature is Ed25519's, over all that follows its line.
+fn read_list(b: [u8], key: str, system: str) -> Option<Release> {
+    if b.len() < 130 || b.len() > 65536 || b[128] != '\n' { return .None }
+    let half = unhex(key)
+    let sign = unhex(std.text.from_utf8_lossy(b[0..128]))
+    if half.len() != 32 || sign.len() != 64 { return .None }
+    let k: [u8; 32] = [0; 32]
+    for i in 0u64..32 { k[i] = half[i] }
+    let body = b[129..b.len()]
+    if std.crypto.ed25519_verify_bytes(k, body, sign) != .Valid { return .None }
+    let lines = std.text.from_utf8_lossy(body).lines()
+    let head = (lines.get_cloned(0) ?? "").split(" ")
+    if head.len() != 2 || head[0] != "ebachat-blood" { return .None }
+    for l in lines {
+        let w = l.split(" ")
+        if w.len() == 4 && w[0] == system && number(w[2]) > 0 && number(w[2]) <= MAX_SIZE { return .Some(Release { version: head[1].clone(), file: w[1].clone(), size: number(w[2]), sha: w[3].clone() }) }
+    }
+    .None
+}
+
+test "versions go by their numbers" {
+    assert newer("0.2.0", "0.1.9") && newer("0.10.0", "0.9.9") && newer("1.0", "0.9.9") && newer("1.0.1", "1.0")
+    assert !newer("0.2.0", "0.2.0") && !newer("1.0", "1.0.0") && !newer("0.1.9", "0.2.0") && !newer("", "0.1.0")
+}
+
+test "only a list signed by the release's key counts" {
+    // Made by tools/sign.sh out of two small files.
+    let list = "2794f3734a97c6d2d801810d2cc16dcdfa8c700e350af1b90f85e5df0908041faa5d8ae5b54d2ce7e334bca9b2910d1e6f8cb1a6ca974f09ef809eba23a03301\nebachat-blood 0.2.0\nwindows ebachat-blood-windows.exe 12 02791de25d2210dd3f08b79fc408209879e190b9233fe14e99c62fbc08b97e78\nlinux ebachat-blood-linux 16 26536cef0a722e27da3e9688fa5e67b70390cca56a888d45cb2d502291be2977\n"
+    let b = std.bytes.of_str(list)
+    let n = read_list(b, KEY, "linux") ?? Release {}
+    assert n.version == "0.2.0" && n.file == "ebachat-blood-linux" && n.size == 16 && n.sha == sum("program of nine\n")
+    assert (read_list(b, KEY, "windows") ?? Release {}).size == 12
+    assert read_list(b, KEY, "mac").is_none() && read_list(b, KEY.replace("4c", "4d"), "linux").is_none()
+    // Any other character anywhere.
+    for i in 0..b.len() {
+        let c = b.clone()
+        c[i] = c[i] ^ 1
+        assert read_list(c, KEY, "linux").is_none()
+    }
+    for k in [0u64, 1, 128, 129, 130, b.len() - 1] { assert read_list(b[0..k], KEY, "linux").is_none() }
+}
+
+// ---- What is seen -------------------------------------------------------------------------------
+
+pub fn eb.App.render_update_bar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.updates
+    if s.closed || s.found == .None { return }
+    let c = a.t.button_bg
+    u.el(gx.hflex().gap(12.0).px(20.0).py(6.0).bg(a.t.center_bg.blend(c.alpha(0.1))).border_b(1.0).border_color(c.alpha(0.3)).text_color(a.t.center_text).text_size(13.0))
+    u.icon_in(gx.div().text_color(c), "download", 16.0)
+    let words = if s.found == .ByHand { "EBAChat {version} is out." } else if a.phone { "EBAChat {version} is ready to install." } else { "EBAChat {version} is installed. Restart to use it." }
+    u.label(gx.div().flex_1().min_w0(), a.fmt(words, [("version", s.version.clone())]))
+    if !a.mobile() { a.bar_button(mut u, a.tr("What's new"), .Updates(.News)) }
+    a.bar_button(mut u, a.tr(if s.found == .ByHand { "Download" } else if a.phone { "Update" } else { "Restart" }), .Updates(.Go))
+    u.el(gx.div().shrink0().pointer())
+    u.on_click(.Updates(.Close))
+    u.icon("x", 14.0)
+    u.end()
+    u.end()
+}
+/// The line under "App version" in Settings.
+pub fn eb.App.update_words(a: eb.App) -> str needs { eb.Io } {
+    let s = a.s.updates
+    let own = own_version()
+    let more = match s.step {
+        .Asking => a.tr("Checking for updates\u{2026}").to_owned()
+        .Loading | .Placing => a.fmt("Downloading {version}\u{2026} {percent}%", [("version", s.next.version.clone()), ("percent", "${if s.step == .Placing { 100 } else { a.percent(s.ask) }}")])
+        .Idle => if s.found != .None { a.fmt(if s.found == .ByHand { "EBAChat {version} is out." } else if a.phone { "EBAChat {version} is ready to install." } else { "EBAChat {version} is installed. Restart to use it." }, [("version", s.version.clone())]) }
+            else if s.last == "failed" { a.tr("Couldn't check for updates.").to_owned() }
+            else if s.last == "latest" { a.tr("This is the latest version.").to_owned() } else { "" }
+    }
+    if more.is_empty() { own } else { "$own. $more" }
+}
+/// The link next to it.
+pub fn eb.App.update_link(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    let s = a.s.updates
+    if !s.on { return }
+    let busy = s.step != .Idle
+    let row = gx.hflex().shrink0().gap(4.0)
+    u.el(if busy { row.text_color(a.t.link.alpha(0.48)) } else { row.text_color(a.t.link).pointer() })
+    if !busy { u.on_click(.Updates(if s.found == .None { .Check } else { .Go })) }
+    u.icon(if s.found == .None { "refresh-cw" } else { "download" }, 14.0)
+    u.text(a.tr(match s.found { .None => "Check for updates", .ByHand => "Download", .Ready => if a.phone { "Update" } else { "Restart" } }))
+    u.end()
+}

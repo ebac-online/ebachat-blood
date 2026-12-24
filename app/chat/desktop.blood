@@ -227,6 +227,7 @@ pub fn eb.App.desktop_start(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     eb.native.Sys.shell_start(icon)
     if a.popout { return }
     a.tidy_cache()
+    a.updates_start()
     a.later(30000, .Desktop(.Prefetch))
 }
 /// The session is over: says so, as the window may be out of sight.

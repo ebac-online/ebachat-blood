@@ -72,7 +72,7 @@ fn App.focus_changed(mut a: App, mut u: gx.Ui, on: bool) needs { Io } {
     // Another window came to the front: nothing goes on that the pointer began here.
     if !on { let _ = a.autoscroll_stop(mut u); a.drag_end(mut u) }
     // A phone may end what is out of sight without a word.
-    if !on && a.phone { if a.signed_in { a.commit_drafts(mut u, []) }; a.save_session() }
+    if !on && a.phone { if a.signed_in { a.commit_drafts(mut u, []) }; a.save_session(); a.update_out_of_sight() }
     if !on || !a.signed_in { return }
     a.window_seen(mut u)
     a.back_in_sight(mut u)
@@ -117,6 +117,7 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
             u.dirty = true
         }
         eb.native.PHONE => eb.phone.event(mut u, mut a, e)
+        eb.native.UPDATE => { a.update_placed(e.f[2] == 1); u.dirty = true }
         eb.native.CACHE => if e.f[1] <= 0 { update(mut u, mut a, Reply {}, .Settings(.Counted(e.f[2]))) }
         _ => { let _ = eb.desktop.native_event(mut u, mut a, e) }
     }
@@ -299,6 +300,8 @@ pub fn main() -> u8 needs { std.sys.Env } {
         }
         eb.native.Sys.shell_stop()
         let _ = ui.WindowHost.close(host)
+        // The next copy waits until this one is gone.
+        if s.a.again { let _ = eb.native.Sys.spawn("") }
         0
     }
 }

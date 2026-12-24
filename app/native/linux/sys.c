@@ -179,6 +179,21 @@ int64_t eb_folder(int32_t which, uint8_t *out, size_t n) {
     return 0;
 }
 
+// 1: this program's file can be replaced by a newer one, 0: its folder is closed to us, -1: a development build, never updated.
+int32_t eb_update_ready(void) {
+    if (!pack_there()) return -1;
+    char *d = g_path_get_dirname(exe_path()); bool ok = !access(d, W_OK); g_free(d);
+    return ok;
+}
+// The program that runs keeps the file it was started from, though it has no name any more.
+bool update_put(const uint8_t *p, size_t n, bool asked) {
+    (void)asked;
+    char fresh[4200]; struct stat st; snprintf(fresh, sizeof fresh, "%s.new", exe_path());
+    bool ok = !stat(exe_path(), &st) && file_put(fresh, p, n) && !chmod(fresh, (st.st_mode & 0777) | S_IXUSR) && !rename(fresh, exe_path());
+    if (!ok) unlink(fresh);
+    return ok;
+}
+
 // A library of ours: it comes out of the program, and the memory it is unpacked to stands in for its file.
 void *own_lib(const char *name) {
     Buf b = { 0 }; char path[4600]; snprintf(path, sizeof path, "linux/%s", name);

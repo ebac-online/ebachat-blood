@@ -25,7 +25,7 @@ EOF
 
 P=.blood/mac/ebachat-mac run=tools/mac/check/run
 [ -f .blood/mac/fixtures/a.pdf ] || bash tools/mac/fixtures.sh
-[ -f .blood/src/ffmpeg-7.1.1.tar.xz ] || { echo "no FFmpeg: tools/libs.sh fetches it"; exit 1; }
+bash tools/libs.sh ffmpeg
 rm -rf "$P"; mkdir -p "$P/tools/linux-check" "$P/$run"
 for f in app/native/mac/* app/native/unix/* app/native/*.h app/native/{pack,film}.c vendor/ui/*.h vendor/ui/mac/*; do case $f in */smoke_*) ;; *) install -D -m 644 "$f" "$P/$f" ;; esac; done
 cp tools/linux-check/{net.c,srv.py} "$P/tools/linux-check/"; cp -r $run/. "$P/$run/"; cp -r .blood/mac/fixtures "$P/$run/files"

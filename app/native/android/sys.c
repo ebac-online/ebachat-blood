@@ -117,6 +117,8 @@ int64_t eb_folder(int32_t which, uint8_t *out, size_t n) {
     return give(p, out, n);
 }
 const char *exe_path(void) { return ""; }
+int32_t eb_update_ready(void) { return 1; }
+bool update_put(const uint8_t *p, size_t n, bool asked) { return ask(ASK_INSTALL, asked, 0, (Part){ p, n }, NONE, NONE, NULL) != 0; } // Update.java
 void sha1(const void *p, size_t n, uint8_t out[20]) { Buf b = { 0 }; ask(ASK_SHA1, 0, 0, (Part){ p, n }, NONE, NONE, &b); if (b.len == 20) memcpy(out, b.p, 20); else memset(out, 0, 20); free(b.p); }
 bool proxy_of(const char *url, char *out, size_t cap) { (void)url; (void)out; (void)cap; return false; } // Java's connections find it themselves
 // The session's file is in the app's own folder, which no other app reads: the token stays in it.

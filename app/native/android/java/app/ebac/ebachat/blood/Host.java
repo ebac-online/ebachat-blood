@@ -52,11 +52,11 @@ final class Host {
     /** A result for the program: the kinds are those of ../ebwin.h. */
     static native void event(long kind, long id, long a, long b, long c, byte[] data);
     static native void front(boolean on);
-    static final int HTTP = 1, CLOCK = 12, TOAST = 14, PHONE = 22;
+    static final int HTTP = 1, CLOCK = 12, TOAST = 14, PHONE = 22, UPDATE = 23;
     static final int TYPED = 1, BACK = 2, FILES = 3, GROUPS = 4, FRESH = 5; // the ids of PHONE, mirrored in app/native.blood
 
     static final int OPEN = 1, ZONE = 2, ZONE_NAME = 3, COPY = 4, PASTE = 5, PASTE_HTML = 6, PASTE_FILES = 7, COPY_PICTURE = 8, NOTIFY = 9, NOTIFY_CLEAR = 10, SILENCED = 11, PICK = 12, SAVED = 13,
-        ANIMATIONS = 14, OS = 15, FIELD = 16, BARS = 17, PLAY = 18, ONLINE = 19, LEAVE = 20, QUIT = 21, DRAWN = 22, SHA1 = 23;
+        ANIMATIONS = 14, OS = 15, FIELD = 16, BARS = 17, PLAY = 18, ONLINE = 19, LEAVE = 20, QUIT = 21, DRAWN = 22, SHA1 = 23, INSTALL = 24, INSTALLED = 25;
 
     static byte[] bytes(String s) { return s.getBytes(StandardCharsets.UTF_8); }
     private static String str(byte[] b) { return b == null ? "" : new String(b, StandardCharsets.UTF_8); }
@@ -98,6 +98,8 @@ final class Host {
             case QUIT: over = true; onScreen(Main::finishAndRemoveTask); return main == null ? 0 : 1;
             case DRAWN: onScreen(Main::drawn); return 1;
             case SHA1: out[0] = java.security.MessageDigest.getInstance("SHA-1").digest(x); return 1;
+            case INSTALL: return Update.install(x, a != 0, kept().getString("done", "")) ? 1 : 0;
+            case INSTALLED: kept().edit().putString("done", str(x)).apply(); return 1;
             default: return 0;
         }
     }
@@ -147,6 +149,15 @@ final class Host {
             if (Build.VERSION.SDK_INT >= 33 && m.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) m.requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
             try { m.startForegroundService(new Intent(m, Online.class)); } catch (IllegalStateException e) { /* it is behind others by now: the next time it is opened */ }
         });
+    }
+
+    /** What to say once the version now being installed is there, to whoever asked for it; null: nobody did. */
+    static void updated(String words) { kept().edit().putString("updated", words).commit(); } // at once: this process is about to end
+    /** The new version has taken over, and the app was closed for it: a tap brings it back. */
+    static void tellUpdated() {
+        String w = kept().getString("updated", null);
+        updated(null);
+        if (w != null) notify("", "", w);
     }
 
     // ---------------------------------------------------------------- files

@@ -30,6 +30,7 @@ public final class Online extends Service {
     public static final class Again extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             Host.app = c.getApplicationContext();
+            if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) Host.tellUpdated();
             if (Host.online() != null) try { c.startForegroundService(new Intent(c, Online.class)); } catch (IllegalStateException e) { /* not now, says the system */ }
         }
     }

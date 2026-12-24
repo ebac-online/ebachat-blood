@@ -1678,6 +1678,49 @@ int32_t eb_file_write(const uint8_t *path, size_t pn, const uint8_t *bytes, size
 }
 void eb_file_remove(const uint8_t *path, size_t n) { wchar_t *w = eb_wide(path, n); if (w) DeleteFileW(w); free(w); }
 
+// ---------------------------------------------------------------- a newer version of the program, in place of this one
+
+// The program's file with this after its name.
+static bool beside(wchar_t out[MAX_PATH * 2], const wchar_t *end) {
+    DWORD n = GetModuleFileNameW(NULL, out, MAX_PATH * 2);
+    if (!n || n + wcslen(end) >= MAX_PATH * 2) return false;
+    wcscpy_s(out + n, MAX_PATH * 2 - n, end);
+    return true;
+}
+static const wchar_t *const OLD[] = { L".0.old", L".1.old", L".2.old", L".3.old" }; // several: one that still runs can't be thrown away
+// Throws away what the last update left. 1: this file can be replaced, 0: its folder is closed to us, -1: a development build, never updated.
+int32_t eb_update_ready(void) {
+    wchar_t p[MAX_PATH * 2];
+    if (!pack_there()) return -1;
+    for (int i = 0; i < 4; i++) if (beside(p, OLD[i])) DeleteFileW(p);
+    HANDLE f = beside(p, L".new") ? CreateFileW(p, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, NULL) : INVALID_HANDLE_VALUE;
+    if (f == INVALID_HANDLE_VALUE) return 0;
+    CloseHandle(f);
+    return 1;
+}
+// A program that runs can't be written over, but it can be renamed.
+static bool replace_own(const uint8_t *p, size_t n) {
+    wchar_t own[MAX_PATH * 2], fresh[MAX_PATH * 2], old[MAX_PATH * 2]; DWORD put = 0;
+    if (!beside(own, L"") || !beside(fresh, L".new")) return false;
+    HANDLE f = CreateFileW(fresh, GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, 0, NULL);
+    if (f == INVALID_HANDLE_VALUE) return false;
+    bool ok = WriteFile(f, p, (DWORD)n, &put, NULL) && put == n && FlushFileBuffers(f), away = false;
+    CloseHandle(f);
+    for (int i = 0; ok && !away && i < 4; i++) away = beside(old, OLD[i]) && MoveFileExW(own, old, MOVEFILE_REPLACE_EXISTING);
+    ok = away && MoveFileExW(fresh, own, 0);
+    if (ok) SetFileAttributesW(old, FILE_ATTRIBUTE_HIDDEN);
+    else { if (away) MoveFileExW(old, own, 0); DeleteFileW(fresh); }
+    return ok;
+}
+static void update_job(void *a) { Put *p = a; eb_push(EB_UPDATE, 0, replace_own(p->p, p->n), 0, 0, NULL, 0); free(p->p); free(p); }
+// The new file's bytes, checked by now. UPDATE says how it went. `asked`: for a phone.
+void eb_update(const uint8_t *bytes, size_t n, int32_t asked) {
+    (void)asked;
+    Put *p = calloc(1, sizeof(Put));
+    if (p) { p->p = (uint8_t *)dup8(bytes, n); p->n = n; if (p->p && eb_run(0, update_job, p)) return; free(p->p); free(p); }
+    eb_push(EB_UPDATE, 0, 0, 0, 0, NULL, 0);
+}
+
 typedef struct { wchar_t *path; uint64_t at, size; } Kept;
 static void walk(const wchar_t *dir, int depth, Kept **list, size_t *n, size_t *cap) {
     wchar_t pat[MAX_PATH * 2]; WIN32_FIND_DATAW d;

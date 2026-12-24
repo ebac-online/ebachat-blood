@@ -2,33 +2,54 @@
 
 Перенос нативного клиента Mattermost `ebac-messenger` (Rust + GPUI) на язык [Blood](https://github.com/anomalyco/blood) 0.0.22, под Windows, Linux, macOS и Android. Экран рисует свой слой поверх Direct3D 12, Vulkan, Metal или OpenGL ES (`vendor/ui`), сервер и данные те же, что у оригинала. Сверено с его `main` по `f5154e8` (24.12.2026) и с запросами на слияние, которые тогда ещё не влили: !184, !201, !218, !228.
 
+## Скачать
+
+| | |
+|---|---|
+| Windows 10 и 11 | [ebachat-blood-windows.exe](https://github.com/ebac-online/ebachat-blood/releases/latest/download/ebachat-blood-windows.exe) |
+| macOS 13 и новее, Apple Silicon и Intel | [ebachat-blood-mac.zip](https://github.com/ebac-online/ebachat-blood/releases/latest/download/ebachat-blood-mac.zip) |
+| Linux, x86-64 | [ebachat-blood-linux](https://github.com/ebac-online/ebachat-blood/releases/latest/download/ebachat-blood-linux) |
+| Android 8 и новее, ARM64 | [ebachat-blood-android.apk](https://github.com/ebac-online/ebachat-blood/releases/latest/download/ebachat-blood-android.apk) |
+
+Что нового в каждой версии — в [CHANGELOG.md](CHANGELOG.md) и на [странице релизов](https://github.com/ebac-online/ebachat-blood/releases).
+
+## Обновления
+
+Клиент проверяет релизы сам: через 15 секунд после запуска и потом каждые шесть часов. Скачанное он ставит на место своего файла и показывает полоску «Перезапустить»; на телефоне — «Обновить», а после первого раза новая версия встаёт сама, пока приложение свёрнуто (Android 12 и новее). Если программа лежит там, куда ей нельзя писать, полоска предложит скачать новую версию руками. Проверить сразу: Настройки → Дополнительно → «Проверить обновления». Выключить: переменная `EBACHAT_UPDATE=off`.
+
+Ставится только то, что подписано ключом релизов: в `latest.txt` каждого релиза лежат размеры и суммы SHA-256 всех файлов и подпись Ed25519, открытая половина ключа зашита в клиент (`app/chat/updates.blood`). APK вдобавок подписан своим ключом, его проверяет сам Android.
+
 ## Запуск
 
-Клиент — один файл: `ebachat-blood.exe` под Windows, `ebachat-blood` под Linux, приложение `EBAChat.app` на маке, `ebachat-blood.apk` на телефоне. Шрифты, значки, переводы, звуки, декодеры и словари лежат внутри него, рядом ничего не нужно, докачивать тоже. Чьи это работы и на каких условиях, покажет `ebachat-blood --licenses`.
+Клиент — один файл: под Windows и Linux это сама программа, на маке приложение `EBAChat.app`, на телефоне APK. Шрифты, значки, переводы, звуки, декодеры и словари лежат внутри него, рядом ничего не нужно, докачивать тоже. Чьи это работы и на каких условиях, покажет `ebachat-blood --licenses`.
 
 Живёт отдельно от Rust-клиента: своя сессия, свой кеш (`%LOCALAPPDATA%\ebachat-blood`), свой ярлык «EBAChat Blood», поэтому войти нужно один раз заново.
 
-Вторая копия со своей сессией (ярлык и автозапуск не трогает):
+### Windows
+
+Подписи Microsoft у программы нет, поэтому при первом запуске SmartScreen скажет «Система Windows защитила ваш компьютер»: «Подробнее» → «Выполнить в любом случае». Положить её лучше в свою папку, а не в `Program Files`, иначе она не сможет обновляться сама.
+
+Вторая копия со своей сессией (ярлык и автозапуск не трогает, обновлений не ищет):
 
 ```powershell
-$env:EBACHAT_SESSION = "$PWD\.blood\test-session.json"; .\ebachat-blood.exe
+$env:EBACHAT_SESSION = "$PWD\test-session.json"; .\ebachat-blood-windows.exe
 ```
 
 ### Linux
 
-Положить `ebachat-blood` куда угодно, разрешить ему запуск (`chmod +x ebachat-blood`) и запустить; ярлык в меню программ он создаст сам. Работает под Wayland и X11, x86-64, glibc 2.35 и новее (Ubuntu 22.04, Debian 12, Fedora 36). Сессия лежит в `~/.ebachat-blood.json`, кеш в `~/.cache/ebachat-blood`.
+Положить `ebachat-blood-linux` в свою папку, разрешить ему запуск (`chmod +x ebachat-blood-linux`) и запустить; ярлык в меню программ он создаст сам. Работает под Wayland и X11, x86-64, glibc 2.35 и новее (Ubuntu 22.04, Debian 12, Fedora 36). Сессия лежит в `~/.ebachat-blood.json`, кеш в `~/.cache/ebachat-blood`.
 
 От системы нужны драйвер Vulkan и библиотеки, которые есть в любом GNOME или KDE: GLib, GdkPixbuf, librsvg, Cairo, HarfBuzz, FreeType, Fontconfig, libcurl, xkbcommon, Wayland, XCB; для звука libpulse-simple (её понимает и PipeWire) или ALSA.
 
 ### macOS
 
-`EBAChat.app` одно на Apple Silicon и Intel, macOS 13 и новее. Подписи Apple у него нет, поэтому на чужом маке первый запуск — правой кнопкой, «Открыть». Сессия лежит в `~/.ebachat-blood.json`, кеш в `~/Library/Caches/ebachat-blood`. Красная кнопка прячет окно, клик в Dock возвращает его, Cmd+Q выходит.
+`EBAChat.app` одно на Apple Silicon и Intel, macOS 13 и новее. Перенести его в «Программы»: из «Загрузок» он работает, но обновиться сам не может. Подписи Apple у него нет, поэтому первый запуск система остановит: «Системные настройки» → «Конфиденциальность и безопасность» → «Всё равно открыть» (до macOS 15 хватает правой кнопки и «Открыть»). Сессия лежит в `~/.ebachat-blood.json`, кеш в `~/Library/Caches/ebachat-blood`. Красная кнопка прячет окно, клик в Dock возвращает его, Cmd+Q выходит.
 
 Проверено на Intel-маке с macOS 13.7; на Apple Silicon ещё не запускалась.
 
 ### Android
 
-`ebachat-blood.apk` (5,4 МБ) ставится из файла, если разрешить установку из этого источника. Нужны Android 8 и новее и 64-битный процессор ARM: под 32-битные Blood не собирает. Все данные лежат внутри приложения и пропадают вместе с ним.
+`ebachat-blood-android.apk` (5,5 МБ) ставится из файла, если разрешить установку из этого источника; Play Защита может предложить проверить незнакомое приложение. Нужны Android 8 и новее и 64-битный процессор ARM: под 32-битные Blood не собирает. Все данные лежат внутри приложения и пропадают вместе с ним.
 
 Сообщения приходят по своему соединению, без серверов Google: пока выполнен вход, в шторке висит тихая строка «Connected to …». Соединение остаётся, когда приложение смахнули из списка недавних, и поднимается само после перезагрузки телефона. Прошивки, которые сами закрывают фоновые программы (Xiaomi, Huawei), надо попросить этого не делать: в настройках батареи для EBAChat выбрать «Без ограничений».
 
@@ -89,9 +110,21 @@ APK собирается здесь же, секунд за двадцать, б
 bash tools/release.sh android   # dist/ebachat-blood.apk
 ```
 
-Подписан он отладочным ключом этого компьютера. Для раздачи людям нужен свой ключ, один навсегда: обновление с другой подписью поверх не ставится. Путь к нему кладут в `EBACHAT_KEYSTORE`, пароль в `EBACHAT_KEYSTORE_PASS`.
+Подписан он отладочным ключом этого компьютера и поверх релиза не встанет: у того свой ключ. Другой ключ для сборки: путь в `EBACHAT_KEYSTORE`, пароль в `EBACHAT_KEYSTORE_PASS`.
 
 Чужие библиотеки уже собраны и лежат в репозитории: `app/native/film.lib`, `assets/linux`, `assets/spell`. `bash tools/libs.sh` скачивает исходники FFmpeg, Hunspell, PDFium и словари по контрольным суммам и собирает их заново; это нужно для новой версии или после правки `app/native/film.c`.
+
+## Релиз
+
+Описать новое в `CHANGELOG.md` под заголовком с номером, закоммитить и выполнить
+
+```sh
+bash tools/publish.sh 0.3.0
+```
+
+Он запишет номер в программу, поставит метку `v0.3.0` и отправит её на GitHub. Там `.github/workflows/build.yml` соберёт и проверит клиенты всех систем, подпишет их (`tools/sign.sh`), даст прежней версии обновиться на новую под Windows, Linux и macOS (`tools/update-check.sh`) и только тогда опубликует. Занимает это около получаса. То же без подписи и публикации идёт на каждую отправку в `main` и на каждый запрос на слияние; собранное лежит в артефактах сборки.
+
+Ключи лежат в секретах окружения `release`, доступных только меткам `v*`: `UPDATE_KEY` подписывает список обновлений, `ANDROID_KEYSTORE` с `ANDROID_KEYSTORE_PASS` — APK. Терять их нельзя: установленные клиенты не примут обновление, подписанное другими.
 
 ## Устройство
 

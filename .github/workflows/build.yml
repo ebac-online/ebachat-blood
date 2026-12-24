@@ -1,0 +1,134 @@
+# The clients of every system, built and tried on each push to main and each pull request. A tag v1.2.3 (tools/publish.sh) makes a
+# release of them: signed, updated to by the clients themselves here first, and only then published.
+name: Build
+on:
+  push: { branches: [main], tags: ["v*"] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "${{ github.ref }}", cancel-in-progress: true }
+defaults: { run: { shell: bash } }
+
+jobs:
+  linux:
+    name: Linux layer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: The image it is linked against and tried in
+        run: docker build -q -t ebachat-linux -f tools/linux.Dockerfile tools
+      - run: bash tools/linux-check/run.sh
+      - name: What the builds on Windows take from here
+        run: |
+          bash tools/linux-sysroot.sh
+          bash tools/mac/fixtures.sh
+          bash tools/libs.sh ffmpeg
+          tar -cf base.tar .blood/linux-sysroot .blood/mac/fixtures .blood/src
+      - uses: actions/upload-artifact@v7
+        with: { name: base, path: base.tar, compression-level: 1, retention-days: 1 }
+
+  build:
+    name: ${{ matrix.what }}
+    needs: linux
+    runs-on: windows-2025
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { what: [tests, windows, linux, android, mac] }
+    env:
+      BLOOD: 0.0.22
+      BLOOD_SHA256: 52292dd17861f8f33edab7b8f395e52487d184c5da01c6e2392d2cb2132cfbff
+    steps:
+      - uses: actions/checkout@v7
+      - name: Blood
+        run: |
+          curl -fsSL --retry 3 -o blood.zip "https://github.com/anomalyco/blood/releases/download/v$BLOOD/blood-$BLOOD-windows-x86_64.zip"
+          echo "$BLOOD_SHA256 *blood.zip" | sha256sum -c -
+          unzip -q blood.zip -d "$LOCALAPPDATA/Programs/Blood/bin"; rm blood.zip
+          . tools/env.sh; blood --version; clang --version | head -1
+      - uses: actions/download-artifact@v8
+        if: matrix.what == 'linux' || matrix.what == 'mac'
+        with: { name: base }
+      - if: matrix.what == 'linux' || matrix.what == 'mac'
+        run: tar -xf base.tar; rm base.tar
+      - if: matrix.what == 'tests'
+        run: . tools/env.sh; blood check; blood test --all-reaching
+      - if: matrix.what == 'mac'
+        run: bash tools/build-mac.sh
+      - if: matrix.what != 'tests' && matrix.what != 'mac'
+        run: bash tools/release.sh ${{ matrix.what }}
+      - name: As it is called in a release
+        if: matrix.what != 'tests' && matrix.what != 'mac'
+        run: cd dist; for f in ebachat-blood*; do e=${f#ebachat-blood}; mv "$f" "ebachat-blood-${{ matrix.what }}$e"; done; ls -l
+      - uses: actions/upload-artifact@v7
+        if: matrix.what != 'tests'
+        with: { name: "${{ matrix.what == 'mac' && 'half-mac' || format('ebachat-blood-{0}', matrix.what) }}", path: dist, retention-days: 14 }
+
+  mac:
+    name: Mac app
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: half-mac }
+      - run: ditto -x -k ebachat-mac.zip . && cd ebachat-mac && bash build.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: report-mac, path: ebachat-mac/ebachat-report.zip, retention-days: 14 }
+      - run: mkdir dist && ditto -c -k --keepParent ebachat-mac/EBAChat.app dist/ebachat-blood-mac.zip
+      - uses: actions/upload-artifact@v7
+        with: { name: ebachat-blood-mac, path: dist, retention-days: 14 }
+
+  sign:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, mac]
+    runs-on: ubuntu-24.04
+    environment: release # the keys are its secrets, for tags v* alone
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { pattern: ebachat-blood-*, path: dist, merge-multiple: true }
+      - name: Sign
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          EBACHAT_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          version=$(sed -n 's/^pub const VERSION: str = "\(.*\)"/\1/p' app/chat/diag.blood)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "the program calls itself $version"; exit 1; }
+          umask 077; export EBACHAT_UPDATE_KEY=$RUNNER_TEMP/update.pem EBACHAT_KEYSTORE=$RUNNER_TEMP/android.p12
+          trap 'rm -f "$EBACHAT_UPDATE_KEY" "$EBACHAT_KEYSTORE"' EXIT
+          printf '%s\n' "$UPDATE_KEY" > "$EBACHAT_UPDATE_KEY"; base64 -d <<< "$ANDROID_KEYSTORE" > "$EBACHAT_KEYSTORE"
+          bash tools/sign.sh dist "$version"
+          [ "$(grep -c ' ebachat-blood-' dist/latest.txt)" = 4 ]
+      - uses: actions/upload-artifact@v7
+        with: { name: release, path: dist, retention-days: 14 }
+
+  try:
+    name: Update on ${{ matrix.on }}
+    needs: sign
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 15
+    strategy: { matrix: { on: [windows-2025, ubuntu-24.04, macos-15] } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: dist }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends xvfb mesa-vulkan-drivers libvulkan1 librsvg2-2 libxkbcommon-x11-0 libxcb-randr0 libwayland-cursor0 > /dev/null
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} bash tools/update-check.sh dist
+
+  publish:
+    needs: try
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: dist }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          { sed -n "/^## $version\$/,/^## /{/^## /!p}" CHANGELOG.md; cat .github/files.md; } > notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "EBAChat $version" --notes-file notes.md dist/*

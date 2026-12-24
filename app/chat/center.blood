@@ -41,6 +41,7 @@ pub fn eb.App.render_center_frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.view != .Channel {
         u.el(if a.thread_pane() { gx.vflex().h_full().w(a.threads_list_w()).shrink0() } else { gx.vflex().h_full().flex_1().min_w0() })
         a.render_conn_bar(mut u)
+        a.render_update_bar(mut u)
         a.render_center(mut u)
         u.end()
         return
@@ -52,6 +53,7 @@ pub fn eb.App.render_center_frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.render_channel_header(mut u)
     u.end()
     a.render_conn_bar(mut u)
+    a.render_update_bar(mut u)
     if a.error is .Some(e) {
         u.el(gx.hflex().gap(12.0).px(20.0).py(6.0).bg(a.t.error).text_color(a.t.button_text).text_size(13.0))
         u.label(gx.div().flex_1().min_w0(), e)

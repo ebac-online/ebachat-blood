@@ -261,8 +261,8 @@ pub fn App.answer(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> Opt
     r.headers = std.text.from_utf8_lossy(e.data[0..head])
     if head < e.data.len() { js.parse(mut r.doc, e.data[head..e.data.len()]) }
     r.ok = r.status >= 200 && r.status < 300 && e.f[3] == 0
-    // The server is there again: the bar that said otherwise goes by itself.
-    if r.ok { a.net_error = false }
+    // The server is there again: the bar that said otherwise goes by itself. An address of its own is another server's (updates).
+    if r.ok && !path.starts_with("http") { a.net_error = false }
     if !r.ok {
         r.lost = lost && !cancelled
         r.unreached = r.lost && q.again

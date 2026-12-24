@@ -107,6 +107,7 @@ pub enum Msg {
     Teams(eb.teams.Msg)
     Threads(eb.threads.Msg)
     Tray(eb.tray.Msg)
+    Updates(eb.updates.Msg)
     Users(eb.users.Msg)
     VideoPoster(eb.video_poster.Msg)
     View(eb.view.Msg)
@@ -208,6 +209,7 @@ pub struct Modules {
     teams: eb.teams.State = eb.teams.State {}
     threads: eb.threads.State = eb.threads.State {}
     tray: eb.tray.State = eb.tray.State {}
+    updates: eb.updates.State = eb.updates.State {}
     users: eb.users.State = eb.users.State {}
     video_poster: eb.video_poster.State = eb.video_poster.State {}
     view: eb.view.State = eb.view.State {}
@@ -316,6 +318,7 @@ pub fn update(mut u: gx.Ui, mut a: App, r: Reply, move m: Msg) needs { Io } {
         .Teams(x) => eb.teams.update(mut u, mut a, r, move x)
         .Threads(x) => eb.threads.update(mut u, mut a, r, move x)
         .Tray(x) => eb.tray.update(mut u, mut a, r, move x)
+        .Updates(x) => eb.updates.update(mut u, mut a, r, move x)
         .Users(x) => eb.users.update(mut u, mut a, r, move x)
         .VideoPoster(x) => eb.video_poster.update(mut u, mut a, r, move x)
         .View(x) => eb.view.update(mut u, mut a, r, move x)
@@ -417,6 +420,7 @@ fn field(mut u: gx.Ui, mut a: App, k: u64, what: u8) needs { Io } {
     if eb.teams.field(mut u, mut a, k, what) { return }
     if eb.threads.field(mut u, mut a, k, what) { return }
     if eb.tray.field(mut u, mut a, k, what) { return }
+    if eb.updates.field(mut u, mut a, k, what) { return }
     if eb.users.field(mut u, mut a, k, what) { return }
     if eb.video_poster.field(mut u, mut a, k, what) { return }
     if eb.view.field(mut u, mut a, k, what) { return }
@@ -517,6 +521,7 @@ pub fn keys(mut u: gx.Ui, mut a: App, code: i32, m: ui.Mods) -> bool needs { Io 
     if eb.teams.key(mut u, mut a, code, m) { return true }
     if eb.threads.key(mut u, mut a, code, m) { return true }
     if eb.tray.key(mut u, mut a, code, m) { return true }
+    if eb.updates.key(mut u, mut a, code, m) { return true }
     if eb.users.key(mut u, mut a, code, m) { return true }
     if eb.video_poster.key(mut u, mut a, code, m) { return true }
     if eb.widgets.key(mut u, mut a, code, m) { return true }

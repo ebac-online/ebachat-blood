@@ -253,6 +253,14 @@ int32_t eb_file_write(const uint8_t *path, size_t pn, const uint8_t *bytes, size
     return ok;
 }
 void eb_file_remove(const uint8_t *path, size_t n) { char *p = dup8(path, n); if (p) unlink(p); free(p); }
+static void update_job(void *a) { Put *p = a; eb_push(EB_UPDATE, 0, update_put(p->p, p->n, p->path != NULL), 0, 0, NULL, 0); free(p->path); free(p->p); free(p); }
+// A newer version of the program, whose bytes are checked by now, in place of this one. UPDATE says how it went.
+// `asked`: somebody has pressed the button, a phone may ask them back.
+void eb_update(const uint8_t *bytes, size_t n, int32_t asked) {
+    Put *p = calloc(1, sizeof(Put));
+    if (p) { *p = (Put){ asked ? strdup("") : NULL, (uint8_t *)dup8(bytes, n), n }; if (p->p && eb_run(0, update_job, p)) return; free(p->path); free(p->p); free(p); }
+    eb_push(EB_UPDATE, 0, 0, 0, 0, NULL, 0);
+}
 typedef struct { char *path; int64_t at, size; } Kept;
 static void walk(const char *dir, int depth, Kept **list, size_t *n, size_t *cap) {
     DIR *d = opendir(dir);

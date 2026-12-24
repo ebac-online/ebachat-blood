@@ -70,6 +70,7 @@ const char *exe_path(void);
 const char *run_dir(void);                // the user's own folder for what lives as long as the session
 char *copy_words(void);                   // what a second start says to the first ("show:" and what lets it come to the front); free() it
 void sha1(const void *p, size_t n, uint8_t out[20]);
+bool update_put(const uint8_t *p, size_t n, bool asked); // the new program in place of this one
 bool proxy_of(const char *url, char *out, size_t cap); // the system's, where curl doesn't look for itself
 
 typedef struct { double bw, bh; bool cover, jpeg; uint32_t W, H, w, h; } Fit; // the box is the picture's as it lies in the file

@@ -2,16 +2,18 @@
 # Builds what the client carries of others' work, out of their own releases: FFmpeg (videos and sound) as app/native/film.lib for
 # Windows and assets/linux/libfilm.so for Linux, Hunspell as assets/linux/libspell.so, PDFium as it is published, the
 # dictionaries of assets/spell. Everything is kept in the repository: run it after a change of app/native/film.c or tools/libs,
-# or for a newer version (the archive's name and sum below). `tools/libs.sh [linux|windows]`, both without a word.
+# or for a newer version (the archive's name and sum below). `tools/libs.sh [linux|windows]`, both without a word; `ffmpeg` only
+# fetches its source, for tools/build-mac.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . tools/env.sh
-root=$(cygpath -m "$PWD"); src=.blood/src; mkdir -p $src .blood/libs assets/linux assets/spell
+root=$(cygpath -m "$PWD" 2> /dev/null || pwd); src=.blood/src; mkdir -p $src .blood/libs assets/linux assets/spell
 get() { # name sum address
     [ -f "$src/$1" ] || { curl -fsSL --retry 3 -o "$src/$1.part" "$3"; mv "$src/$1.part" "$src/$1"; }
     echo "$2 *$src/$1" | sha256sum -c --quiet -
 }
 get ffmpeg-7.1.1.tar.xz 733984395e0dbbe5c046abda2dc49a5544e7e0e1e2366bba849222ae9e3a03b1 https://ffmpeg.org/releases/ffmpeg-7.1.1.tar.xz
+[ "${1:-}" != ffmpeg ] || exit 0
 # Only what a chat's videos are made of; LGPL parts alone.
 common='--disable-everything --disable-programs --disable-doc --disable-avdevice --disable-avfilter --disable-postproc --disable-network --disable-autodetect --disable-debug --disable-iamf --enable-small
     --enable-demuxer=mov,matroska --enable-decoder=h264,hevc,vp8,vp9 --enable-parser=h264,hevc,vp8,vp9'

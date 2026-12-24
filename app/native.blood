@@ -123,6 +123,11 @@ pub extern service Sys {
     fn cache_tidy(dir: [u8], days: i32, max_bytes: i64) -> i64 = "eb_cache_tidy"
     /// On another thread; what is left comes as a CACHE result, `days` as its id.
     fn cache_tidy_later(dir: [u8], days: i32, max_bytes: i64) = "eb_cache_tidy_later"
+    /// Can this program's file be replaced by a newer version? 1 yes, 0 not from here, -1 a development build. Clears up after the last time.
+    fn update_ready() -> i32 = "eb_update_ready"
+    /// Puts a newer version, whose bytes have been checked, in place of this one; UPDATE says how it went. `asked`: somebody pressed
+    /// the button, so a phone may ask them back; otherwise it only does what goes without a word.
+    fn update(bytes: [u8], asked: i32) = "eb_update"
     /// What only a phone does, an ASK_: 0 elsewhere.
     fn phone(what: i32, a: i64, b: i64, x: [u8], y: [u8], z: [u8]) -> i64 = "eb_phone"
 }
@@ -151,6 +156,8 @@ pub const FILM: i64 = 20
 pub const SPELL: i64 = 21
 /// A phone says something; its id is one of these (native/android/java/…/Host.java).
 pub const PHONE: i64 = 22
+/// 1: the newer version is in place, on a phone: with its installer; 0: it can't be put there.
+pub const UPDATE: i64 = 23
 /// The on-screen keyboard has changed the input: its copy's number and the input, the selection, what is being composed (-1: nothing); the text.
 pub const PHONE_TYPED: i64 = 1
 pub const PHONE_BACK: i64 = 2
@@ -173,6 +180,8 @@ pub const ASK_PLAY: i32 = 18
 pub const ASK_ONLINE: i32 = 19
 /// Goes behind the other apps.
 pub const ASK_LEAVE: i32 = 20
+/// `x`: what the notification says once the update that was asked for is in, a line for the title and one for the text.
+pub const ASK_INSTALLED: i32 = 25
 
 /// Window commands for `Sys.win`.
 pub const W_MINIMIZE: i32 = 1

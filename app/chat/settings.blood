@@ -244,13 +244,13 @@ const DISPLAY: [(str, str); 17] = [
     ("language", "Language"), ("zoom", "Zoom (this computer)")
 ]
 const SIDEBAR: [(str, str); 2] = [("unread_section", "Group unread channels separately"), ("dm_limit", "Number of direct messages to show")]
-const ADVANCED: [(str, str); 12] = [
+const ADVANCED: [(str, str); 13] = [
     ("ctrl_enter", "Send Messages on CTRL+ENTER"), ("formatting", "Enable Post Formatting"), ("join_leave", "Enable Join/Leave Messages"),
     ("perf_debug", "Performance Debugging"), ("unread_scroll", "Scroll position when viewing an unread channel"),
     ("sync_drafts", "Allow message drafts to sync with the server"), ("deactivate", "Deactivate Account"),
     ("bg_fps", "Background frame rate (this computer)"), ("bg_hover", "Full frame rate while the pointer is over the window (this computer)"),
     ("close_to_tray", "Leave app running in notification area when application window is closed"), ("autostart", "Start app on login"),
-    ("cache", "Cache on this computer")
+    ("cache", "Cache on this computer"), ("version", "App version")
 ]
 const PROFILE: [(str, str); 6] = [
     ("full_name", "Full Name"), ("username", "Username"), ("nickname", "Nickname"), ("position", "Position"), ("email", "Email"), ("picture", "Profile Picture")
@@ -482,6 +482,7 @@ priv fn eb.App.summary(a: eb.App, k: str) -> str needs { eb.Io } {
         "message_display" => a.tr(if a.prefs.compact() { "Compact" } else { "Standard" }).to_owned()
         "perf_debug" => if a.typing_off_pref() { a.fmt("{count, number} {count, plural, one {setting} other {settings}} enabled", [("count", "1")]) } else { a.tr("No settings enabled").to_owned() }
         "deactivate" => a.tr("Click 'Edit' to deactivate your account").to_owned()
+        "version" => a.update_words()
         "cache" => match a.s.settings.cache {
             CLEARING => a.tr("Clearing\u{2026}").to_owned()
             COUNTING => a.tr("Counting\u{2026}").to_owned()
@@ -910,8 +911,8 @@ priv fn eb.App.settings_section(a: eb.App, mut u: gx.Ui, k: str, title: str) nee
     let t = a.t
     let open = a.s.settings.editing == k
     let blocked = k == "desktop" && a.s.settings.blocked
-    // Nothing to edit in the cache, nor in what another service keeps.
-    let editable = k != "cache" && !((k == "email" || k == "password") && !a.me.auth_service.is_empty())
+    // Nothing to edit in the cache and the version, nor in what another service keeps.
+    let editable = k != "cache" && k != "version" && !((k == "email" || k == "password") && !a.me.auth_service.is_empty())
     u.key(gx.id("settings-$k"))
     let s = gx.vflex().p(if open { 12.0 } else { 14.0 }).gap(5.0).text_size(14.0).border_b(1.0).border_color(t.fg(0.08))
     u.el(if open { s.bg(t.fg(0.04)) } else { s })
@@ -933,7 +934,7 @@ priv fn eb.App.settings_section(a: eb.App, mut u: gx.Ui, k: str, title: str) nee
         u.icon("trash", 14.0)
         u.text(a.tr("Clear cache"))
         u.end()
-    } else if !open && editable {
+    } else if k == "version" { a.update_link(mut u) } else if !open && editable {
         u.el(gx.hflex().shrink0().gap(4.0).pointer().text_color(t.link))
         u.on_click(.Settings(.Edit(k.clone())))
         u.icon("pencil", 14.0)

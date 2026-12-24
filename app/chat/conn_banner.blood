@@ -73,7 +73,7 @@ pub fn eb.App.render_conn_bar(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     }
     u.end()
 }
-priv fn eb.App.bar_button(a: eb.App, mut u: gx.Ui, label: str, move m: eb.Msg) needs { eb.Io } {
+pub fn eb.App.bar_button(a: eb.App, mut u: gx.Ui, label: str, move m: eb.Msg) needs { eb.Io } {
     u.el(gx.div().shrink0().px(8.0).py(2.0).rounded(4.0).border_1().border_color(a.t.fg(0.4)).semibold().pointer().hover_bg(a.t.fg(0.08)))
     u.on_click(move m)
     u.text(label)

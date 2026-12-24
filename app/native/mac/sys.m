@@ -212,6 +212,38 @@ int64_t eb_folder(int32_t which, uint8_t *out, size_t n) {
     }
     return 0;
 }
+// The bundle this program runs in, nil when it is in none.
+static NSString *own_app(void) { NSString *p = NSBundle.mainBundle.bundlePath; return [p.pathExtension isEqual:@"app"] ? p : nil; }
+// 1: the bundle can be replaced by a newer one, 0: it is closed to us, -1: a development build, never updated.
+int32_t eb_update_ready(void) {
+    NSString *app = own_app();
+    if (!app || !pack_there()) return -1;
+    // What was just downloaded runs from a copy that can't be written, until it is moved by hand.
+    return ![app containsString:@"/AppTranslocation/"] && !access(app.fileSystemRepresentation, W_OK) && !access(app.stringByDeletingLastPathComponent.fileSystemRepresentation, W_OK);
+}
+static bool tool(NSString *name, NSArray<NSString *> *args) {
+    NSTask *t = [NSTask new]; t.executableURL = [NSURL fileURLWithPath:name]; t.arguments = args;
+    t.standardOutput = t.standardError = NSFileHandle.fileHandleWithNullDevice;
+    if (![t launchAndReturnError:nil]) return false;
+    [t waitUntilExit];
+    return t.terminationStatus == 0;
+}
+// A zip with the new bundle. It is unpacked next to the old one: only within one disk do they change places at once.
+bool update_put(const uint8_t *p, size_t n, bool asked) {
+    (void)asked;
+    @autoreleasepool {
+        NSFileManager *f = NSFileManager.defaultManager; NSString *app = own_app(), *fresh = nil;
+        if (!app) return false;
+        NSString *dir = [app.stringByDeletingLastPathComponent stringByAppendingPathComponent:@".ebachat-update"], *zip = [dir stringByAppendingPathComponent:@"new.zip"];
+        [f removeItemAtPath:dir error:nil];
+        bool ok = file_put(zip.fileSystemRepresentation, p, n) && tool(@"/usr/bin/ditto", @[ @"-x", @"-k", zip, dir ]);
+        for (NSString *x in [f contentsOfDirectoryAtPath:dir error:nil]) if ([x.pathExtension isEqual:@"app"]) fresh = [dir stringByAppendingPathComponent:x];
+        ok = ok && fresh && tool(@"/usr/bin/codesign", @[ @"--verify", @"--deep", @"--strict", fresh ])
+            && [f replaceItemAtURL:[NSURL fileURLWithPath:app] withItemAtURL:[NSURL fileURLWithPath:fresh] backupItemName:nil options:NSFileManagerItemReplacementUsingNewMetadataOnly resultingItemURL:nil error:nil];
+        [f removeItemAtPath:dir error:nil];
+        return ok;
+    }
+}
 // From the internet: the system asks before a program in it runs, as with a browser's downloads.
 void downloaded(NSString *path) {
     [[NSURL fileURLWithPath:path] setResourceValue:@{ @"LSQuarantineAgentName" : @"EBAChat", @"LSQuarantineType" : @"LSQuarantineTypeWebDownload" } forKey:NSURLQuarantinePropertiesKey error:nil];

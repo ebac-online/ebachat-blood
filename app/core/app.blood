@@ -292,6 +292,8 @@ pub struct App {
     channel_names: Map<str, str> = Map.new<str, str>()
     save_session_at: u64 = 0
     quit: bool = false
+    /// Started again once it has closed.
+    again: bool = false
 
     /// Channels picked in the sidebar with Ctrl and Shift.
     selection: Vec<str> = []
