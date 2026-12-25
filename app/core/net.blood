@@ -22,6 +22,8 @@ pub struct Reply {
 }
 
 pub fn Reply.root(r: Reply) -> Option<std.json.DocNode> from { r } { js.root(r.doc) }
+/// The network or the server was away, so the answer says nothing: to be asked again.
+pub fn Reply.away(r: Reply) -> bool { !r.ok && (r.lost || r.status >= 500 || r.status == 429) }
 /// The error as the bar shows it.
 pub fn Reply.words(r: Reply) -> str {
     if r.status == 0 { return "${r.what}: ${r.message}" }
@@ -70,9 +72,11 @@ struct Ws {
     seq: i64 = 1
     expected: i64 = 0
     checked: u64 = 0
+    /// The same moment by the clock on the wall, ms.
+    checked_ms: i64 = 0
+    /// When it was asked whether it outlived a sleep, 0 when it was not.
+    probed: u64 = 0
     last_active: u64 = 0
-    /// Said hello at least once.
-    greeted: bool = false
 }
 
 pub fn normalize_server(s: str) -> str {
@@ -310,8 +314,9 @@ pub fn App.ws_stop(mut a: App) needs { Io } {
     a.net.ws = Ws { id: a.net.ws.id }
     eb.native.Sys.ws_close()
 }
-/// Tries again now instead of waiting (the banner's button).
-pub fn App.ws_wake(mut a: App) { if a.net.ws.wanted && a.net.ws.state == 0 { a.net.ws.retry = 1 } }
+/// Tries again now instead of waiting (the banner's button); an open connection is looked at now, as the computer has just woken.
+pub fn App.ws_wake(mut a: App) { if a.net.ws.wanted && a.net.ws.state == 0 { a.net.ws.retry = 1 } else { a.net.ws.checked = 0 } }
+pub fn Net.online(n: Net) -> bool { n.ws.state == 2 }
 priv fn App.ws_connect(mut a: App, now: u64) needs { Io } {
     a.net.ws.state = 1
     a.net.ws.id += 1
@@ -342,6 +347,12 @@ priv fn App.ws_closed(mut a: App, mut r: Reply, now: u64, why: str, silent: bool
 fn silence(quiet: u64, pinged: bool, gap: u64) -> u8 {
     if quiet < 60000000000 { 0 } else if pinged && gap < 15000000000 { 2 } else { 1 }
 }
+/// Has the computer slept since the last look, `gap` ns ago by a clock that stands still meanwhile on some systems, `wall` ms by
+/// the one on the wall? That one set right looks the same: a ping too many.
+fn slept(gap: u64, wall: i64) -> bool { gap >= 15000000000 || wall >= (gap / 1000000).to_i64() + 10000 }
+test "a sleep is seen by either clock" {
+    assert !slept(5000000000, 5000) && !slept(5000000000, -3600000) && slept(5000000000, 3600000) && slept(3600000000000, 3600000)
+}
 test "a sleep is no silence of the network" {
     assert silence(59000000000, true, 5000000000) == 0
     assert silence(61000000000, true, 5000000000) == 2
@@ -357,8 +368,16 @@ pub fn App.ws_tick(mut a: App, mut r: Reply, now: u64) -> bool needs { Io } {
     if a.net.ws.state != 2 || now < a.net.ws.checked + 5000000000 { return false }
     let gap = now - a.net.ws.checked
     a.net.ws.checked = now
+    let wall = a.now_ms - a.net.ws.checked_ms
+    a.net.ws.checked_ms = a.now_ms
     let quiet = now - std.num.min(a.net.ws.heard, now)
-    let dead = silence(quiet, a.net.ws.pinged, gap)
+    let dead = if a.net.ws.probed != 0 && now >= a.net.ws.probed + 10000000000 { 1 } else { silence(quiet, a.net.ws.pinged, gap) }
+    // Awake again: the connection may be gone without a word, and what came meanwhile with it.
+    if dead == 0 && a.net.ws.probed == 0 && slept(gap, wall) {
+        a.net.ws.probed = now
+        a.net.ws.pinged = true
+        a.ws_say("ping", "{}")
+    }
     if dead != 0 {
         eb.native.Sys.ws_close()
         a.ws_closed(mut r, now, if dead == 2 { "no answer to ping" } else { "asleep" }, dead == 2)
@@ -380,7 +399,7 @@ pub fn App.ws_say(mut a: App, action: str, data: str) needs { Io } {
     let _ = eb.native.Sys.ws_send("{\"seq\":${a.net.ws.seq},\"action\":\"$action\",\"data\":$data}")
 }
 /// Something from the websocket. Fills in the event to handle and answers true; its name is in `what`: the server's own,
-/// "closed" when the connection went away, "hello" again after a reconnect with `status` 1.
+/// "closed" when the connection went away, "hello" when it stands.
 pub fn App.ws_came(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> bool needs { Io } {
     if e.f[1] != a.net.ws.id || !a.net.ws.wanted { return false }
     if e.f[0] == eb.native.WS_OPEN {
@@ -389,6 +408,8 @@ pub fn App.ws_came(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> bo
         a.net.ws.heard = now
         a.net.ws.pinged = false
         a.net.ws.checked = now
+        a.net.ws.checked_ms = a.now_ms
+        a.net.ws.probed = 0
         a.net.ws.seq = 1
         a.net.ws.expected = 0
         a.net.ws.last_active = 0
@@ -405,6 +426,7 @@ pub fn App.ws_came(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> bo
     }
     a.net.ws.heard = now
     a.net.ws.pinged = false
+    a.net.ws.probed = 0
     js.parse(mut r.doc, e.data)
     let name: str = ""
     let gap = false
@@ -417,10 +439,6 @@ pub fn App.ws_came(mut a: App, mut r: Reply, e: eb.native.Event, now: u64) -> bo
         }
     }
     if name.is_empty() { return false }
-    if name == "hello" {
-        r.status = if a.net.ws.greeted { 1 } else { 0 }
-        a.net.ws.greeted = true
-    }
     if gap {
         // Something was missed: connect again, and the hello after it brings everything up to date.
         eb.native.Sys.ws_close()

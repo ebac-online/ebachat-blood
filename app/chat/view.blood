@@ -59,6 +59,7 @@ pub fn eb.App.settle(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.pane_h = u.height - eb.widgets.HEADER_H
     a.active = u.active
     if !a.signed_in {
+        if a.s.desktop.mentions != 0 || a.s.desktop.dot { a.show_badge(mut u, 0, false, false) }
         a.set_window_title(u, if a.s.login.expired { a.fmt("* Session Expired - {siteName}", [("siteName", eb.desktop.APP_NAME)]) } else { eb.desktop.APP_NAME })
         return
     }
@@ -75,6 +76,7 @@ pub fn eb.App.settle(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.restore_place(mut u)
     a.watch_lists(mut u)
     a.remember_place()
+    a.update_badge(mut u)
     a.settle_console(mut u)
     if a.rhs_window && a.rhs is .None { a.quit = true }
     if !(a.mobile() || a.rhs_window) { a.drawer = false }

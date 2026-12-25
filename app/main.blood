@@ -112,7 +112,7 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
         eb.native.FILM => a.film_came(mut u, e)
         eb.native.SPELL => { a.s.spelling.seen = ["", "", ""]; u.dirty = true }
         eb.native.CLOCK => {
-            if e.f[2] == 1 { a.ws_wake() }
+            if e.f[2] == 1 { a.boot_again(); a.ws_wake() }
             u.reduce_motion = eb.native.Sys.animations() == 0
             u.dirty = true
         }
@@ -263,6 +263,9 @@ pub fn main() -> u8 needs { std.sys.Env } {
         u.reduce_motion = eb.native.Sys.animations() == 0
         a.phone = eb.native.Sys.win(host, eb.native.W_PHONE, 0) == 1
         u.touch = a.phone
+        // Nobody looks until the system says so: a start into the tray, or by a phone's system, must not read the open channel.
+        u.active = false
+        a.active = false
         let _ = ui.WindowHost.set_min_size(host, 400.0, 300.0)
         if a.popout { eb.native.Sys.win_center(host, if a.rhs_window { 800.0 } else { 900.0 }, 700.0) }
         else { eb.native.Sys.win_put(host, place[0], place[1], place[2], place[3], if a.session.maximized { 1 } else { 0 }) }

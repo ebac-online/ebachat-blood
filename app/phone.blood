@@ -46,7 +46,7 @@ pub fn event(mut u: gx.Ui, mut a: eb.App, e: eb.native.Event) needs { eb.Io } {
         eb.native.PHONE_BACK => a.back(mut u)
         eb.native.PHONE_FRESH => a.hand = State {}
         eb.native.PHONE_FILES => if a.signed_in { a.upload(mut u, a.focused_pane(u) ?? .Center, eb.native.text(e.data).lines()) }
-        eb.native.PHONE_GROUPS => for g in eb.native.text(e.data).lines() { if !a.s.desktop.told_of.contains(g) { a.s.desktop.told_of.push(g.clone()) } }
+        eb.native.PHONE_GROUPS => for g in eb.native.text(e.data).lines() { if !a.is_told(g) { a.remember_told(eb.Told { group: g.clone() }) } }
         _ => {}
     }
 }

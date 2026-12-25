@@ -365,16 +365,19 @@ extern "C" void eb_shell_stop(void) {
     if (g_shell) PostMessageW(g_shell, M_STOP, 0, 0);
     if (g_thread) WaitForSingleObject(g_thread, 2000);
 }
-extern "C" int32_t eb_tray_up(void) { return g_tray_up != 0; }
+extern "C" int32_t eb_tray_up(void) { return env(L"EB_HIDDEN") == L"tray" || g_tray_up != 0; } // a hidden test run may pretend to have one
 static void post(UINT m, void *p) { if (!g_shell || !PostMessageW(g_shell, m, 0, (LPARAM)p)) { if (m == M_BADGE) delete (Badge *)p; else if (m == M_TOAST) delete (Note *)p; else if (m == M_CLEAR) delete (W *)p; } }
+// A hidden test run says what it would have shown.
+static void hidden_says(const char *what, const uint8_t *s, size_t n) { if (!env(L"EB_HIDDEN").empty()) { fprintf(stderr, "%s: %.*s\n", what, (int)n, (const char *)s); fflush(stderr); } }
 // The label on the taskbar's button ("" none), the words over the icon by the clock, whether that one has its dot.
-extern "C" void eb_badge(const uint8_t *label, size_t ln, const uint8_t *tip, size_t tn, int32_t state, int32_t pop) { post(M_BADGE, new Badge{ wide(label, ln), wide(tip, tn), state, pop != 0 }); }
+extern "C" void eb_badge(const uint8_t *label, size_t ln, const uint8_t *tip, size_t tn, int32_t state, int32_t pop) { hidden_says("badge", label, ln); post(M_BADGE, new Badge{ wide(label, ln), wide(tip, tn), state, pop != 0 }); }
 // The taskbar made the window's button anew: its badge is gone.
 extern "C" void eb_badge_again(void) { if (g_shell) PostMessageW(g_shell, M_BADGE, 0, 0); }
 extern "C" void eb_toast(const uint8_t *id, size_t in, const uint8_t *group, size_t gn, const uint8_t *title, size_t tn, const uint8_t *body, size_t bn) {
+    hidden_says("toast", group, gn);
     if (g_speaks) post(M_TOAST, new Note{ wide(id, in), wide(group, gn), wide(title, tn), wide(body, bn) });
 }
-extern "C" void eb_toast_clear(const uint8_t *group, size_t n) { if (g_speaks) post(M_CLEAR, new W(wide(group, n))); }
+extern "C" void eb_toast_clear(const uint8_t *group, size_t n) { hidden_says("clear", group, n); if (g_speaks) post(M_CLEAR, new W(wide(group, n))); }
 // As last asked; asks again, and a change comes as an EB_TOAST of 2.
 extern "C" int32_t eb_toasts_blocked(void) { if (g_speaks && g_shell) PostMessageW(g_shell, M_SETTING, 0, 0); return g_blocked; }
 

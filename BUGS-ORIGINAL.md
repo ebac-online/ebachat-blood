@@ -98,12 +98,27 @@ All of them are fixed in the port, except for the last section. Nothing was chan
 78. 20 of the client's own strings have no Russian translation: they are missing from `OWN` in `scripts/i18n.py`.
 79. Saved and Pinned say "1 results", and always in English (`rhs.rs:716`).
 
+## The badge and the notifications
+
+By the code; the port had taken all of them over, and there they showed live (`tools/news-check.py`).
+
+80. A mention or a thread read on another device in a team that is not open keeps its number in the team bar and on the badge until a restart (`ws.rs`, "multiple_channels_viewed"; `threads.rs`, "thread_read_changed").
+81. A thread in a direct message, read by a client with another team open, stays unread: the event names that team and is ignored.
+82. After a reconnect the counts of the other teams are not loaded again (`resync`), and a load that fails is not repeated.
+83. Started before the network is there, the client gives up after the first requests and never connects; "Try again" does not help (`chat.rs`, `bootstrap`).
+84. A channel or a thread read without a network is never reported to the server: it stays unread on other devices.
+85. The other way round, a channel that only looks read here stays so, whatever the server counts.
+86. A notification left from the last run stays after its message has been read elsewhere. So does one from another team, read there while this client had no connection.
+87. The first direct message from somebody new brings no notification: its channel is not loaded yet. Neither does a channel of another team joined since the start (`ws.rs`, `notify_desktop`).
+88. Messages about who joined and left count as unread until the next load, though the server does not count them.
+89. What came while there was no connection never brings a notification, only a number.
+
 ## Seen once, could not be repeated
 
-80. Ctrl+Alt+P did not turn the preview off.
-81. Enter pressed right after typing added a line instead of sending.
+90. Ctrl+Alt+P did not turn the preview off.
+91. Enter pressed right after typing added a line instead of sending.
 
 ## The same in the port as in the original
 
-82. Arabic and Hebrew are drawn left to right, so words read backwards: the text engine has no bidi.
-83. The scrollbar's thumb does not get lighter under the mouse, although the theme has a colour for it (`scrollbar_thumb_hover` in `theme.rs` does not reach the component).
+92. Arabic and Hebrew are drawn left to right, so words read backwards: the text engine has no bidi.
+93. The scrollbar's thumb does not get lighter under the mouse, although the theme has a colour for it (`scrollbar_thumb_hover` in `theme.rs` does not reach the component).

@@ -49,6 +49,10 @@ public final class Main extends Activity {
         android.util.DisplayMetrics d = Host.app.getResources().getDisplayMetrics();
         start(Host.app.getAssets(), Host.app.getFilesDir().getPath(), Host.app.getCacheDir().getPath(), Locale.getDefault().toLanguageTag().replace('-', '_'), d.widthPixels, d.heightPixels, d.density);
         Host.groups();
+        // The network is back, or is another one now: the connection is made or looked at again at once.
+        Host.app.getSystemService(android.net.ConnectivityManager.class).registerDefaultNetworkCallback(new android.net.ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(android.net.Network n) { Host.event(Host.CLOCK, 0, 1, 0, 0, null); }
+        });
     }
     /** A tap on a notification: the post it is about. */
     private static void post(Intent i) {

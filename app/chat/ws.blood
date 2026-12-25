@@ -1,14 +1,44 @@
 /// What the server tells over the websocket. Ported from `src/chat/ws.rs`.
 namespace eb.ws
 
-pub struct State {}
+pub struct State {
+    /// Channels read here that the server has not answered for yet.
+    views: Map<str, View> = Map.new<str, View>()
+    /// When a channel's reading was last heard of from the server.
+    seen: Map<str, u64> = Map.new<str, u64>()
+    /// The counts are asked for again in `wait` ms.
+    again: bool = false
+    wait: u64 = WAIT
+    /// Said hello in this run.
+    greeted: bool = false
+    /// When the newest message known came: at the start of the run (`known`), and when the connection was made again (`since`, 0: nothing
+    /// is looked for). What is newer was missed: it is looked for in the places left in `look` and told of, `few` times at most.
+    known: i64 = 0
+    since: i64 = 0
+    look: u8 = 0
+    few: u64 = 0
+}
+/// The open team's channels, its threads, the other teams.
+pub const HERE: u8 = 1
+pub const THREADS: u8 = 2
+pub const ELSEWHERE: u8 = 4
+const WAIT: u64 = 15000
+/// `total`: the messages the channel had then; `lost`: the word of it never got to the server.
+@derive(Copy)
+struct View { total: i64 = 0, lost: bool = false }
 
 pub enum Msg {
     Event
+    /// Counts that did not come are asked for again.
+    Again
     /// Somebody stopped typing.
     TypingOver
     Count(str)
-    Viewed
+    Viewed(str)
+    /// The newest messages of a channel, of a thread; true: they mention us.
+    Missed(str, bool)
+    MissedReply(str, bool)
+    MissedThreads
 }
 
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
@@ -24,28 +54,66 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             u.dirty = true
         }
         .Count(ch) => if r.root() is .Some(n) { a.member_counts.insert(ch, eb.js.i(n, "member_count")) }
-        .Viewed => {}
+        .Viewed(ch) => {
+            if r.away() {
+                if a.s.ws.views.lookup(ch) is .Some(v) { a.s.ws.views.insert(ch, View { total: v.total, lost: true }) }
+            } else {
+                let _ = a.s.ws.views.remove(ch)
+                a.s.ws.seen.insert(ch, a.now)
+            }
+            if !r.ok { a.fail(mut u, r) }
+        }
+        .Again => { a.s.ws.again = false; if a.net.online() { a.resync(mut u) } }
+        .Missed(ch, mentioned) => a.tell_missed(mut u, r, ch, false, mentioned)
+        .MissedReply(id, mentioned) => a.tell_missed(mut u, r, id, true, mentioned)
+        .MissedThreads => if r.root() is .Some(n) { a.missed_replies(eb.threads.threads_in(n)) }
     }
 }
 pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
 pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
 
-/// Asks for everything on the screen again, after the connection was lost.
+/// Asks for everything on the screen and every count again: the connection has just been made, and what came before it is not known.
 pub fn eb.App.resync(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let cur = a.channel_id.clone()
     for i in 0..a.chan.list.len() { if a.chan.keys[i] != cur { a.chan.list[i].loaded = false } }
     a.drafts_team = ""
     a.s.header.stats_at.clear()
+    a.say_reads_again()
     a.load_sidebar(mut u, false)
     a.load_threads(mut u)
+    if !a.popout { a.load_team_unreads(mut u) }
     a.load_posts(mut u, cur, false)
+}
+/// Counts did not come: they are asked for again after a while, longer each time. Without a connection the next one does it.
+pub fn eb.App.counts_lost(mut a: eb.App) needs { eb.Io } {
+    if a.s.ws.again { return }
+    a.s.ws.again = true
+    a.later(a.s.ws.wait, .Ws(.Again))
+    a.s.ws.wait = std.num.min(a.s.ws.wait * 2, 300000)
+}
+/// Channels whose counts here go before those of a load begun at `since`: read after that or just before, as the server's answer may
+/// come from a copy of its database a little behind, or it has not been told yet. `now`: the channels it brought. One of them read
+/// without a connection is told of again, unless more has come there meanwhile.
+pub fn eb.App.read_here(mut a: eb.App, since: u64, now: eb.Table<eb.Channel>) -> Set<str> needs { eb.Io } {
+    let out = Set.new<str>()
+    a.s.ws.seen.for_each { ch, at => if at + 10000000000 >= since { let _ = out.insert(ch.clone()) } }
+    let lost: Vec<(str, bool)> = []
+    a.s.ws.views.for_each { ch, v =>
+        // Another team's waits for the load of that team.
+        let same = if now.get(ch) is .Some(c) { c.total_msg_count_root == v.total } else { return }
+        if v.lost { lost.push((ch.clone(), same)) }
+        if !v.lost || same { let _ = out.insert(ch.clone()) }
+    }
+    for x in lost { if x.1 { a.view_channel(x.0) } else { let _ = a.s.ws.views.remove(x.0) } }
+    out
 }
 
 /// Marks the channel read on the server.
 pub fn eb.App.view_channel(mut a: eb.App, ch: str) needs { eb.Io } {
     let w = eb.js.obj()
     w.str("channel_id", ch)
-    a.post_again("/channels/members/me/view", w.done(), .Ws(.Viewed))
+    a.s.ws.views.insert(ch.clone(), View { total: if a.channels.get(ch) is .Some(c) { c.total_msg_count_root } else { 0 } })
+    a.post_again_or("/channels/members/me/view", w.done(), .Ws(.Viewed(ch.clone())))
 }
 
 priv fn post_in(r: eb.Reply, k: str) -> Option<eb.Post> {
@@ -69,7 +137,16 @@ priv fn eb.App.on_ws(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
     let ch = r.cast("channel_id")
     match r.what {
         // Whose status changed before the connection stood, ours too, is asked for again.
-        "hello" => { a.poll_statuses(); if r.status == 1 { a.resync(mut u) } }
+        "hello" => {
+            a.poll_statuses()
+            a.s.ws.wait = WAIT
+            // At the start of a run only a phone looks for what was missed: its system starts us out of sight.
+            a.s.ws.since = if a.s.ws.greeted { a.newest_known() } else if a.phone && !a.active { a.s.ws.known } else { 0 }
+            a.s.ws.greeted = true
+            a.s.ws.look = HERE | THREADS | ELSEWHERE
+            a.s.ws.few = 5
+            a.resync(mut u)
+        }
         "posted" => if post_in(r, "post") is .Some(p) { a.posted(mut u, r, p) }
         "open_dialog" => a.open_dialog(mut u, r.data("dialog"))
         "ephemeral_message" => if post_in(r, "post") is .Some(p) {
@@ -125,6 +202,9 @@ priv fn eb.App.on_ws(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
             if ids.is_empty() { ids.push((r.data("channel_id"), 0)) }
             for x in ids {
                 a.clear_notifications(x.0)
+                a.s.ws.seen.insert(x.0.clone(), a.now)
+                // In another team: its count goes down too.
+                if !a.members.has(x.0) { a.team_unreads_soon() }
                 if a.members.find(x.0) is .Some(i) {
                     if a.channels.get(x.0) is .Some(c) {
                         let at = if x.1 > 0 { x.1 } else { c.last_post_at }
@@ -137,6 +217,9 @@ priv fn eb.App.on_ws(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
             }
         }
         "post_unread" => {
+            let _ = a.s.ws.seen.remove(ch)
+            let _ = a.s.ws.views.remove(ch)
+            if !a.members.has(ch) { a.team_unreads_soon() }
             if a.members.find(ch) is .Some(i) {
                 a.members.list[i].msg_count_root = number(r, "msg_count_root", a.members.list[i].msg_count_root)
                 a.members.list[i].mention_count_root = number(r, "mention_count_root", a.members.list[i].mention_count_root)
@@ -241,15 +324,17 @@ priv fn eb.App.posted(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, p: eb.Post) need
         if team.is_empty() || team == a.team_id { a.load_sidebar(mut u, false) } else if !own && !a.muted_other.contains(p.channel_id) {
             if urgent { let _ = a.team_urgent.insert(team.clone()) }
             let x = a.team_unread.lookup(team) ?? (0, 0)
-            if p.root_id.is_empty() { x = (x.0 + 1, x.1 + (if mentioned { 1 } else { 0 })) } else if mentioned { x = (x.0, x.1 + 1) }
+            if p.root_id.is_empty() { x = (x.0 + (if p.is_join_leave() { 0 } else { 1 }), x.1 + (if mentioned { 1 } else { 0 })) } else if mentioned { x = (x.0, x.1 + 1) }
             a.team_unread.insert(team, x)
+            a.team_unreads_moved()
         }
     }
     a.show_dm(mut u, p.channel_id)
     if p.root_id.is_empty() {
         let current = a.shows_channel(p.channel_id)
         if a.channels.find(p.channel_id) is .Some(i) {
-            a.channels.list[i].total_msg_count_root += 1
+            // Who joined and left is no message to the server either.
+            if !p.is_join_leave() { a.channels.list[i].total_msg_count_root += 1 }
             a.channels.list[i].last_post_at = p.create_at
             if a.members.find(p.channel_id) is .Some(k) {
                 if own || (current && a.active) {
@@ -266,13 +351,91 @@ priv fn eb.App.posted(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, p: eb.Post) need
             a.unseen = if a.unseen is .Some(x) { .Some((x.0.clone(), x.1 + 1)) } else { .Some((p.id.clone(), 1)) }
         }
     }
-    a.notify_desktop(mut u, p, mentioned, listed(r, "followers", a.me.id), r.data("sender_name"))
+    a.notify_desktop(mut u, r, p, mentioned, listed(r, "followers", a.me.id))
     a.apply_post(mut u, p, true)
 }
 
+// ---- What came without a connection -------------------------------------------------------------
+
+pub fn eb.App.newest_known(a: eb.App) -> i64 {
+    let at: i64 = 0
+    for c in a.channels.list { at = std.num.max(at, c.last_post_at) }
+    for t in a.threads { at = std.num.max(at, t.last_reply_at) }
+    for t in a.session.told { at = std.num.max(at, t.at) }
+    at
+}
+/// Is something missed to be looked for there? `done`: it is, now.
+pub fn eb.App.looks_for_missed(mut a: eb.App, place: u8, done: bool) -> bool {
+    if a.popout || a.s.ws.since == 0 || (a.s.ws.look & place) == 0 { return false }
+    if done { a.s.ws.look = a.s.ws.look - place }
+    true
+}
+/// Asks for what it was, unless there have been enough.
+pub fn eb.App.ask_missed(mut a: eb.App, ch: str, mentioned: bool) needs { eb.Io } {
+    if a.s.ws.few == 0 { return }
+    a.s.ws.few -= 1
+    a.get_or("/channels/$ch/posts?per_page=10&collapsedThreads=true", .Ws(.Missed(ch.clone(), mentioned)))
+}
+/// In the open team's channels, the latest first.
+pub fn eb.App.missed_here(mut a: eb.App) needs { eb.Io } {
+    let kind = if a.phone { "push" } else { "desktop" }
+    let found: Vec<(i64, str, bool)> = []
+    for c in a.channels.list {
+        if c.last_post_at <= a.s.ws.since || a.dm_deactivated(c) { continue }
+        if a.members.get(c.id) is .Some(m) {
+            if m.muted() || m.last_viewed_at >= c.last_post_at { continue }
+            let mentioned = m.mention_count_root > 0
+            if mentioned || c.is_private_talk() || own_or(m.notify_props, kind, a.me.np(kind)) == "all" { found.push((c.last_post_at, c.id.clone(), mentioned)) }
+        }
+    }
+    found.sort_by { x, y => y.0.cmp(x.0) }
+    for x in found { a.ask_missed(x.1, x.2) }
+}
+pub fn eb.App.missed_replies(mut a: eb.App, threads: [eb.UserThread]) needs { eb.Io } {
+    for t in threads {
+        if t.unread_replies == 0 || t.last_reply_at <= a.s.ws.since || a.s.ws.few == 0 { continue }
+        a.s.ws.few -= 1
+        a.get_or("/posts/${t.id}/thread", .Ws(.MissedReply(t.id.clone(), t.unread_mentions > 0)))
+    }
+}
+/// The message to tell of: the latest that names us, or the latest.
+fn pick_missed(posts: [eb.Post], since: i64, me: str, root: str, keys: [str]) -> Option<u64> {
+    let best: Option<u64> = .None
+    let hit = false
+    let at: i64 = 0
+    for i in 0..posts.len {
+        if posts[i].create_at <= since || posts[i].delete_at != 0 || posts[i].user_id == me || posts[i].root_id != root || posts[i].is_join_leave() { continue }
+        let text = eb.lower(posts[i].message)
+        let names = false
+        for k in keys { names = names || text.contains(eb.lower(k)) }
+        if best.is_none() || (names && !hit) || (names == hit && posts[i].create_at > at) { best = .Some(i); hit = names; at = posts[i].create_at }
+    }
+    best
+}
+test "of what was missed the mention is told" {
+    let l: Vec<eb.Post> = []
+    for x in [(5i64, "@me", "x"), (11, "hi", "x"), (12, "@Me?", "x"), (13, "well", "x"), (14, "@me", "me")] { l.push(eb.Post { create_at: x.0, message: x.1.clone(), user_id: x.2.clone() }) }
+    assert (pick_missed(l, 10, "me", "", ["@me"]) ?? 9) == 2
+    assert (pick_missed(l, 10, "me", "", ["@you"]) ?? 9) == 3
+    assert pick_missed(l, 13, "me", "", ["@me"]).is_none() && pick_missed(l, 10, "me", "root", ["@me"]).is_none()
+}
+priv fn eb.App.tell_missed(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, id: str, reply: bool, mentioned: bool) needs { eb.Io } {
+    let .Some(n) = r.root() else { return }
+    let l = eb.PostList.read(n)
+    let keys = a.mention_search_keys()
+    for k in ["@channel", "@all", "@here"] { keys.push(k.clone()) }
+    let .Some(i) = pick_missed(l.posts, a.s.ws.since, a.me.id, if reply { id } else { "" }, keys) else { return }
+    // It came by itself in the meantime.
+    for t in a.session.told { if t.group == id && t.at >= l.posts[i].create_at { return } }
+    // ponytail: somebody not met before is "Someone" in it; to name them, tell only after their profile has come.
+    a.ensure_users([l.posts[i].user_id.clone()])
+    a.notify_desktop(mut u, r, l.posts[i], mentioned, reply && a.me.np("desktop_threads") != "mention")
+}
+
 /// Tells about a message with the system's notification, when the settings want it.
-priv fn eb.App.notify_desktop(mut a: eb.App, mut u: gx.Ui, p: eb.Post, mentioned: bool, following: bool, sender: str) needs { eb.Io } {
+priv fn eb.App.notify_desktop(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, p: eb.Post, mentioned: bool, following: bool) needs { eb.Io } {
     if p.user_id == a.me.id { return }
+    let sender = r.data("sender_name")
     let c = eb.Channel {}
     let props = Map.new<str, str>()
     let muted = a.muted_other.contains(p.channel_id)
@@ -287,7 +450,9 @@ priv fn eb.App.notify_desktop(mut a: eb.App, mut u: gx.Ui, p: eb.Post, mentioned
             }
         }
     }
-    if c.id.is_empty() || muted { return }
+    if muted { return }
+    // Not loaded: somebody's first direct message, a channel we have just been added to. The event says enough of it.
+    if c.id.is_empty() { c = eb.Channel { id: p.channel_id.clone(), team_id: r.data("team_id"), kind: r.data("channel_type"), name: r.data("channel_name"), display_name: r.data("channel_display_name") } }
     let reply = !p.root_id.is_empty()
     // A phone goes by Mattermost's mobile settings, as Mattermost's app does. The server lists a reply's followers by their desktop
     // one. ponytail: a thread followed with desktop replies off and mobile ones on is missed.
@@ -306,7 +471,8 @@ priv fn eb.App.notify_desktop(mut a: eb.App, mut u: gx.Ui, p: eb.Post, mentioned
     if (if on.is_empty() { a.me.np("desktop_sound") != "false" } else { on == "on" }) {
         a.notification_sound(own_or(props, "desktop_notification_sound", a.me.np("desktop_notification_sound")))
     }
-    a.notify(mut u, p.id, if reply { p.root_id } else { p.channel_id }, "${server_label(a.net.base)}: $title", body)
+    let told = eb.Told { group: if reply { p.root_id.clone() } else { p.channel_id.clone() }, team: c.team_id.clone(), at: p.create_at, thread: reply }
+    a.notify(mut u, p.id, told, "${server_label(a.net.base)}: $title", body)
 }
 /// The channel's own setting, or the general one.
 priv fn own_or(m: Map<str, str>, k: str, other: str) -> str {

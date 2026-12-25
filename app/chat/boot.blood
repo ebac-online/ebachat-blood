@@ -5,8 +5,11 @@ namespace eb.boot
 pub struct State {
     /// How many of the first answers are still on their way.
     left: u64 = 0
+    /// One of them was lost; all are asked again in a while (`waiting`).
+    lost: bool = false
+    waiting: bool = false
+    tries: u64 = 0
     teams: Vec<eb.Team> = []
-    unread: Vec<(str, i64, i64)> = []
     prefs: Vec<eb.Pref> = []
     config: Map<str, str> = Map.new<str, str>()
     emoji_page: u64 = 0
@@ -16,11 +19,11 @@ pub struct State {
 pub enum Msg {
     Me
     Teams
-    Unreads
     Prefs
     Config
     License
     Emoji
+    Again
     SaveSession
     Saved
 }
@@ -28,24 +31,22 @@ pub enum Msg {
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
     match m {
         .Me => {
-            if !r.ok { a.fail(mut u, r); return }
+            if !r.ok { a.not_arrived(mut u, r); return }
             if r.root() is .Some(n) { a.me = eb.User.read(n) }
             a.arrived(mut u)
         }
         .Teams => {
-            if !r.ok { a.fail(mut u, r); return }
+            if !r.ok { a.not_arrived(mut u, r); return }
             a.s.boot.teams = read_teams(r)
             a.arrived(mut u)
         }
-        .Unreads => {
-            a.s.boot.unread = read_unreads(r)
-            a.arrived(mut u)
-        }
         .Prefs => {
+            if r.away() { a.not_arrived(mut u, r); return }
             a.s.boot.prefs = read_prefs(r)
             a.arrived(mut u)
         }
         .Config => {
+            if r.away() { a.not_arrived(mut u, r); return }
             if r.root() is .Some(n) { a.s.boot.config = read_config(n) }
             a.arrived(mut u)
         }
@@ -75,6 +76,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
                 a.save_start_soon()
             }
         }
+        .Again => a.boot_again()
         .SaveSession => {
             if a.save_session_at != 0 { a.save_session_at = 0; a.save_session() }
         }
@@ -87,20 +89,6 @@ pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { e
 pub fn read_teams(r: eb.Reply) -> Vec<eb.Team> {
     let out: Vec<eb.Team> = []
     if r.root() is .Some(n) { if n.is_array() { let it = n.elems(); while it.next(n) is .Some(e) { out.push(eb.Team.read(e)) } } }
-    out
-}
-/// (team, unread, mentions), threads counted in.
-pub fn read_unreads(r: eb.Reply) -> Vec<(str, i64, i64)> {
-    let out: Vec<(str, i64, i64)> = []
-    if r.root() is .Some(n) {
-        if n.is_array() {
-            let it = n.elems()
-            while it.next(n) is .Some(e) {
-                out.push((eb.js.s(e, "team_id"), eb.js.i(e, "msg_count_root") + eb.js.i(e, "thread_count"),
-                    eb.js.i(e, "mention_count_root") + eb.js.i(e, "thread_mention_count")))
-            }
-        }
-    }
     out
 }
 pub fn read_prefs(r: eb.Reply) -> Vec<eb.Pref> { if r.root() is .Some(n) { prefs_in(n) } else { [] } }
@@ -135,25 +123,46 @@ pub fn eb.App.start(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if !a.session.team_id.is_empty() {
         a.team_id = a.session.team_id.clone()
         a.restore_start(mut u)
+        a.s.ws.known = a.newest_known()
         let ch = a.session.channel_id.clone()
         if a.channels.has(ch) { a.open_channel(mut u, ch) } else if !ch.is_empty() { a.load_posts(mut u, ch, false) }
         let none = a.channel_id.is_empty()
         a.load_sidebar(mut u, none)
         a.load_threads(mut u)
     }
-    a.s.boot.left = 5
-    a.get_or("/users/me", .Boot(.Me))
-    a.get_or("/users/me/teams", .Boot(.Teams))
-    a.get_or("/users/me/teams/unread?include_collapsed_threads=true", .Boot(.Unreads))
-    a.get_or("/users/me/preferences", .Boot(.Prefs))
-    a.get_or("/config/client?format=old", .Boot(.Config))
+    a.s.boot.tries = 0
+    a.ask_first()
     u.dirty = true
 }
+priv fn eb.App.ask_first(mut a: eb.App) needs { eb.Io } {
+    a.s.boot.left = 4
+    a.s.boot.lost = false
+    a.s.boot.waiting = false
+    a.get_or("/users/me", .Boot(.Me))
+    a.get_or("/users/me/teams", .Boot(.Teams))
+    a.get_or("/users/me/preferences", .Boot(.Prefs))
+    a.get_or("/config/client?format=old", .Boot(.Config))
+}
+/// The start that found no network goes on.
+pub fn eb.App.boot_again(mut a: eb.App) needs { eb.Io } { if a.signed_in && a.s.boot.waiting { a.ask_first() } }
+/// Started before the network was there, as with the system: the first questions are asked until they are answered.
+priv fn eb.App.not_arrived(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
+    a.s.boot.lost = true
+    // Said once: a night without a network would push all else out of the diagnostics.
+    if a.s.boot.tries == 0 || !r.away() { a.fail(mut u, r) } else if r.lost { a.net_error = true; u.dirty = true }
+    a.arrived(mut u)
+}
 
-/// One of the first five answers has come; with the last of them the app is up.
+/// One of the first four answers has come; with the last of them the app is up.
 priv fn eb.App.arrived(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.s.boot.left > 0 { a.s.boot.left -= 1 }
     if a.s.boot.left > 0 { return }
+    if a.s.boot.lost {
+        a.s.boot.waiting = true
+        a.s.boot.tries += 1
+        a.later(std.num.min(5000 * a.s.boot.tries, 30000), .Boot(.Again))
+        return
+    }
     a.put_user(mut u, a.me.clone())
     if a.session.user_id != a.me.id {
         a.session.user_id = a.me.id.clone()
@@ -165,10 +174,9 @@ priv fn eb.App.arrived(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.sync_automatic_timezone(mut u)
     a.teams = std.mem.take(mut a.s.boot.teams)
     a.sort_teams(mut u)
-    a.team_unread.clear()
-    for x in a.s.boot.unread { a.team_unread.insert(x.0.clone(), (x.1, x.2)) }
     a.add_fake_teams(mut u)
     a.teams_changed(mut u)
+    a.prefetch_teams()
     let looks = false
     for k in ["TeammateNameDisplay", "EnableJoinLeaveMessageByDefault", "HideGuestTags", "HasImageProxy"] {
         if (a.s.boot.config.get_cloned_str(k) ?? "") != a.prefs.cfg(k) { looks = true }

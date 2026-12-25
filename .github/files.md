@@ -1,7 +1,7 @@
 
 ### Which file to take
 
-| | |
+| System | File |
 |---|---|
 | Windows 10 and 11 | `ebachat-blood-windows.exe` |
 | macOS 13 and later | `ebachat-blood-mac.zip`: unpack it and move `EBAChat.app` to Applications |

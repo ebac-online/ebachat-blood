@@ -768,7 +768,8 @@ pub fn eb.App.mark_viewed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         if a.channels.list[c].delete_at != 0 && member.is_none() { return }
         if member is .Some(m) {
             let total = a.channels.list[c].total_msg_count_root
-            if a.members.list[m].msg_count_root == total && a.members.list[m].mention_count_root == 0 { return }
+            let untold = if a.s.ws.views.lookup(ch) is .Some(v) { v.lost } else { false }
+            if a.members.list[m].msg_count_root == total && a.members.list[m].mention_count_root == 0 && !untold { return }
             a.members.list[m].msg_count_root = total
             a.members.list[m].mention_count_root = 0
             a.members.list[m].urgent_mention_count = 0
@@ -776,7 +777,7 @@ pub fn eb.App.mark_viewed(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         }
     }
     a.view_channel(ch)
-    a.update_badge(mut u)
+    u.dirty = true
 }
 pub fn eb.App.apply_post(mut a: eb.App, mut u: gx.Ui, p: eb.Post, new: bool) needs { eb.Io } {
     a.adopt_pending(mut u, p)

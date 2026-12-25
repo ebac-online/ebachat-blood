@@ -6,7 +6,7 @@ The port matches the original's `main` as of `f5154e8` (24 December 2026), plus 
 
 ## Download
 
-| | |
+| System | File |
 |---|---|
 | Windows 10 and 11 | [ebachat-blood-windows.exe](https://github.com/ebac-online/ebachat-blood/releases/latest/download/ebachat-blood-windows.exe) |
 | macOS 13 and later, Apple Silicon and Intel | [ebachat-blood-mac.zip](https://github.com/ebac-online/ebachat-blood/releases/latest/download/ebachat-blood-mac.zip) |
@@ -102,6 +102,7 @@ blood check                                     # type check
 blood test app/chat/composer.blood              # the tests of one file
 blood build --dev eb.main -o .blood/app.exe     # a quick build
 bash tools/release.sh windows                   # one file with everything: dist/ebachat-blood.exe
+python tools/news-check.py                      # its badge and notifications against a server that drops the connection
 ```
 
 A build made without `tools/release.sh` takes its files from `assets` in the current folder, so run it from the project's root. A release has them packed and appended to the program (`tools/pack.py`; `app/native/pack.c` reads them).
@@ -158,7 +159,7 @@ It writes the version into the program, tags `v0.3.0` and pushes. On GitHub, `.g
 1. builds and checks the clients of all systems;
 2. signs them (`tools/sign.sh`);
 3. lets an older client update to the new one on Windows, Linux and macOS (`tools/update-check.sh`);
-4. publishes the release, if all of that went well.
+4. publishes the release, if all of that went well. Only a machine GitHub doesn't have free for the third step is not waited for; the run then carries a warning.
 
 This takes about half an hour. Pushes to `main` and pull requests get the same build and checks without signing and publishing; what they built is among the run's artifacts.
 

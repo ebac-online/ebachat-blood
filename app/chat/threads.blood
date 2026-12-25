@@ -27,6 +27,8 @@ pub struct State {
     looking: bool = false
     /// The open thread was marked unread by hand: it stays so until it is opened again.
     unread_by_hand: str = ""
+    /// Threads read here the server could not be told of: the team, when.
+    unsaid: Map<str, (str, i64)> = Map.new<str, (str, i64)>()
 }
 pub enum Msg {
     /// A team, and how many notifications had been shown when it was asked for.
@@ -37,7 +39,7 @@ pub enum Msg {
     /// The list's end is near; the same once the list is laid out.
     NearEnd
     Look
-    Read
+    Read(str, str, i64)
     /// The thread to mark unread came.
     Newest(str)
     MarkedUnread
@@ -62,7 +64,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .Loaded(team, told) => {
             if a.threads_team != team { return }
             a.threads_loading = false
-            if !r.ok { a.fail(mut u, r); return }
+            if !r.ok { a.fail(mut u, r); if r.away() { a.counts_lost() }; return }
             let .Some(n) = r.root() else { return }
             a.threads_unread = eb.js.i(n, "total_unread_threads")
             a.threads_mentions = eb.js.i(n, "total_unread_mentions")
@@ -71,6 +73,8 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             page_end(mut a.s.threads.all, page)
             a.take_threads(mut u, page, true)
             a.clear_read_notifications(told)
+            if a.threads_unread == 0 { a.clear_read_threads(team, told); a.clear_read_threads("", told) }
+            if a.looks_for_missed(eb.ws.THREADS, true) { a.missed_replies(page) }
             // One that came unread while it was open.
             if a.active { a.read_open_thread(mut u) }
         }
@@ -88,7 +92,10 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .NearEnd => a.more_threads_soon(mut u)
         .Look => { a.s.threads.looking = false; if a.view == .Threads { a.more_threads_if_near_end(mut u) } }
         // The list may still hold a thread unfollowed elsewhere: nothing to read there (404).
-        .Read => if !r.ok && r.status != 404 { a.fail(mut u, r) }
+        .Read(id, team, at) => {
+            if r.away() { a.s.threads.unsaid.insert(id, (team, at)) }
+            if !r.ok && r.status != 404 { a.fail(mut u, r) }
+        }
         .Newest(id) => {
             let at: i64 = -1
             let newest = ""
@@ -154,7 +161,7 @@ pub fn eb.App.threads_list_max(a: eb.App) -> f32 {
 
 // ---- Loading ------------------------------------------------------------------------------------
 
-priv fn threads_in(n: std.json.DocNode) -> Vec<eb.UserThread> {
+pub fn threads_in(n: std.json.DocNode) -> Vec<eb.UserThread> {
     let v: Vec<eb.UserThread> = []
     let .Some(list) = eb.js.get(n, "threads") else { return v }
     if !list.is_array() { return v }
@@ -318,12 +325,23 @@ fn drop_thread(mut threads: Vec<eb.UserThread>, mut totals: Totals, id: str) -> 
     true
 }
 
+/// Is the thread in a direct or group message? Those are in every team's list, and events of them name the team they were read in.
+fn eb.App.direct_thread(a: eb.App, id: str, ch: str) -> bool {
+    let c = ch.clone()
+    if place_of(a.threads, id) is .Some(i) { c = a.threads[i].post.channel_id.clone() }
+    if a.channels.get(c) is .Some(x) { x.is_private_talk() } else { false }
+}
 /// A thread was updated, read or unfollowed, here or in another client. What can't be placed asks for the list again.
 pub fn eb.App.on_thread_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { eb.Io } {
     // In any team.
     if r.what == "thread_read_changed" && eb.ws.number(r, "unread_replies", 0) == 0 { a.clear_notifications(r.data("thread_id")) }
     let team = r.cast("team_id")
-    if !team.is_empty() && team != a.team_id { return }
+    if !team.is_empty() && team != a.team_id {
+        let id = r.data("thread_id")
+        // All of them read there: those in direct messages with them, and these are in every team.
+        if id.is_empty() { a.threads_changed(mut u) }
+        if id.is_empty() || !a.direct_thread(id, r.data("channel_id")) { a.team_unreads_soon(); return }
+    }
     // The answer on its way may be older than this.
     if a.threads_loading { a.threads_changed(mut u); return }
     let was = (eb.ws.number(r, "previous_unread_replies", 0), eb.ws.number(r, "previous_unread_mentions", 0))
@@ -362,7 +380,8 @@ pub fn eb.App.on_thread_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { 
             }
         }
     }
-    if id.is_empty() { a.threads_changed(mut u); return }
+    // Those of a whole channel, of any team, were read.
+    if id.is_empty() { a.threads_changed(mut u); a.team_unreads_soon(); return }
     a.threads_unread = totals.threads
     a.threads_mentions = totals.mentions
     a.remeasure_post(mut u, id)
@@ -371,7 +390,17 @@ pub fn eb.App.on_thread_event(mut a: eb.App, mut u: gx.Ui, r: eb.Reply) needs { 
 
 // ---- Read and unread ----------------------------------------------------------------------------
 
-priv fn eb.App.say_read(mut a: eb.App, id: str, at: i64) needs { eb.Io } { a.put_again_or("/users/me/teams/${a.team_id}/threads/$id/read/$at", "{}", .Threads(.Read)) }
+priv fn eb.App.say_read(mut a: eb.App, id: str, at: i64) needs { eb.Io } { let team = a.team_id.clone(); a.say_read_in(team, id, at) }
+priv fn eb.App.say_read_in(mut a: eb.App, team: str, id: str, at: i64) needs { eb.Io } {
+    a.put_again_or("/users/me/teams/$team/threads/$id/read/$at", "{}", .Threads(.Read(id.clone(), team.clone(), at)))
+}
+/// Tells of what was read without a connection.
+pub fn eb.App.say_reads_again(mut a: eb.App) needs { eb.Io } {
+    let all = std.mem.take(mut a.s.threads.unsaid)
+    let list: Vec<(str, str, i64)> = []
+    all.for_each { id, x => list.push((id.clone(), x.0.clone(), x.1)) }
+    for x in list { a.say_read_in(x.1, x.0, x.2) }
+}
 pub fn eb.App.mark_thread_read(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
     if place_of(a.threads, id) is .Some(i) { a.threads[i].unread_replies = 0; a.threads[i].unread_mentions = 0 }
     if a.s.threads.unread_by_hand == id { a.s.threads.unread_by_hand = "" }
@@ -388,6 +417,7 @@ pub fn eb.App.read_open_thread(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 /// Unread from its newest post on.
 pub fn eb.App.mark_thread_unread(mut a: eb.App, mut u: gx.Ui, id: str) needs { eb.Io } {
     a.s.threads.unread_by_hand = id.clone()
+    let _ = a.s.threads.unsaid.remove(id)
     a.get("/posts/$id/thread", .Threads(.Newest(id.clone())))
 }
 

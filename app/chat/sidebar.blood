@@ -6,6 +6,8 @@ pub const FAKE_TEAM: str = "fake-team-"
 /// A team's channels on their way: three answers that count only together.
 struct Load {
     no: u64 = 0
+    /// When it began.
+    at: u64 = 0
     team: str = ""
     open_default: bool = false
     /// For another team, to have it at hand.
@@ -23,15 +25,20 @@ struct Muted { team: str = "", members: Vec<eb.Member> = [], urgent: Vec<str> = 
 pub struct State {
     sync: eb.sync.Sync = eb.sync.Sync {}
     loads: Vec<Load> = []
-    /// Unread counts of the teams: rows (team, unread, mentions, urgent), then the others' muted channels.
+    /// Unread counts of the teams: rows (team, unread, mentions, urgent, unread threads), then the others' muted channels.
     unread_no: u64 = 0
     unread_left: u64 = 0
-    unread_rows: Vec<(str, i64, i64, bool)> = []
+    /// They are on their way; a message counted meanwhile (`moved`) may be missing from them, so they are asked for once more.
+    unread_busy: bool = false
+    unread_moved: bool = false
+    unread_soon: bool = false
+    /// How many notifications had been shown when they were asked for.
+    unread_told: u64 = 0
+    unread_rows: Vec<(str, i64, i64, bool, bool)> = []
     unread_muted: Vec<Muted> = []
     prefetched: bool = false
-    /// What the taskbar shows.
-    badge_n: i64 = 0
-    badge_dot: bool = false
+    /// The other teams' channels have been asked for.
+    snapped: bool = false
 }
 
 pub enum Msg {
@@ -56,6 +63,7 @@ pub enum Msg {
     GmNames
     Teams
     Unreads(u64)
+    UnreadsSoon
     UnreadMembers(u64, str)
     CatsSaved(Vec<str>)
     MuteSaved(str)
@@ -122,10 +130,16 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             a.take_teams(mut u, eb.boot.read_teams(r))
         }
         .Unreads(no) => a.take_unreads(mut u, no, r)
+        .UnreadsSoon => { a.s.sidebar.unread_soon = false; a.load_team_unreads(mut u) }
         .UnreadMembers(no, team) => {
             if no != a.s.sidebar.unread_no { return }
+            // Without them the mentions of muted channels would count.
+            if r.away() { a.s.sidebar.unread_no += 1; a.s.sidebar.unread_busy = false; a.counts_lost(); return }
             let x = Muted { team: team.clone() }
             for m in read_members(r) {
+                a.clear_seen(m)
+                // ponytail: elsewhere only mentions are told of afterwards, not the channels one is told everything of.
+                if m.mention_count_root > 0 && !m.muted() && !a.channels.has(m.channel_id) && a.looks_for_missed(eb.ws.ELSEWHERE, false) { a.ask_missed(m.channel_id, true) }
                 if m.muted() { x.members.push(m.clone()) } else if m.urgent_mention_count > 0 { x.urgent.push(m.channel_id.clone()) }
             }
             a.s.sidebar.unread_muted.push(x)
@@ -399,7 +413,7 @@ priv fn eb.App.load_of(a: eb.App, no: u64) -> Option<u64> {
 priv fn eb.App.lost(mut a: eb.App, mut u: gx.Ui, i: u64, r: eb.Reply) needs { eb.Io } {
     let first = a.s.sidebar.loads[i].ok && !a.s.sidebar.loads[i].snap
     a.s.sidebar.loads[i].ok = false
-    if first { a.fail(mut u, r) }
+    if first { a.fail(mut u, r); if r.away() { a.counts_lost() } }
 }
 priv fn eb.App.ask_team(mut a: eb.App, move l: Load) needs { eb.Io } {
     let no = l.no
@@ -413,7 +427,7 @@ pub fn eb.App.load_sidebar(mut a: eb.App, mut u: gx.Ui, open_default: bool) need
     if a.team_id.is_empty() { return }
     let no = a.s.sidebar.sync.started()
     let team = a.team_id.clone()
-    a.ask_team(Load { no, team, open_default, told: a.s.desktop.told })
+    a.ask_team(Load { no, at: a.now, team, open_default, told: a.s.desktop.told })
 }
 pub fn eb.App.load_categories(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.team_id.is_empty() { return }
@@ -437,13 +451,16 @@ priv fn eb.App.load_step(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
     a.sidebar_loaded = true
     if a.s.sidebar.sync.fresh_categories(l.no) { a.take_categories(l.no, l.cats.clone()) }
     if a.s.sidebar.sync.fresh_channels(l.no) {
-        eb.sync.keep_newer_counts(a.channels, a.members, mut channels, mut members)
+        let read = a.read_here(l.at, channels)
+        eb.sync.keep_newer_counts(a.channels, a.members, read, mut channels, mut members)
         a.s.sidebar.sync.over_members(l.no, mut members)
         // An archived channel stays while it is open.
         if a.channels.get(a.channel_id) is .Some(open) { if open.delete_at != 0 && !channels.has(open.id) { channels.put(open.id, open.to_owned()) } }
         a.channels = channels
         a.members = members
+        for t in a.session.told.clone() { if a.members.get(t.group) is .Some(m) { let read = t.seen(m); if read { a.clear_notifications(t.group) } } }
         a.clear_read_notifications(l.told)
+        if a.looks_for_missed(eb.ws.HERE, true) { a.missed_here() }
     }
     let dm: Vec<str> = []
     let names: Vec<str> = []
@@ -469,7 +486,8 @@ priv fn eb.App.load_step(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
     if a.drafts_team != a.team_id { a.load_drafts(mut u) }
     a.save_start_soon()
     let gone = !a.channel_id.is_empty() && !a.channels.has(a.channel_id)
-    if l.open_default || gone {
+    // None is open when the load that was to open one got lost.
+    if l.open_default || gone || a.channel_id.is_empty() {
         let saved = a.session.channel_id.clone()
         let to = if a.channels.has(saved) && !gone { saved } else { a.town_square() }
         if to.is_empty() && a.channels.len() > 0 { to = a.channels.keys[0].clone() }
@@ -478,7 +496,7 @@ priv fn eb.App.load_step(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io } {
         if !to.is_empty() { a.open_channel(mut u, to) }
         if asked { a.modal = .StatusReset }
     }
-    a.update_badge(mut u)
+    u.dirty = true
 }
 priv fn eb.App.town_square(a: eb.App) -> str {
     for c in a.channels.list { if c.name == "town-square" { return c.id.clone() } }
@@ -496,7 +514,10 @@ priv fn eb.App.use_categories(mut a: eb.App, move cats: Vec<eb.Category>) {
     for c in cats { if c.collapsed { let _ = a.collapsed.insert(c.id.clone()) } }
     a.categories = cats
 }
-priv fn eb.App.prefetch_teams(mut a: eb.App) needs { eb.Io } {
+/// Once, behind the first sidebar and the list of teams, whichever comes last.
+pub fn eb.App.prefetch_teams(mut a: eb.App) needs { eb.Io } {
+    if a.s.sidebar.snapped || !a.sidebar_loaded || a.teams.is_empty() { return }
+    a.s.sidebar.snapped = true
     let ids: Vec<str> = []
     for t in a.teams { if t.id != a.team_id && !t.id.starts_with(FAKE_TEAM) && !a.team_snaps.has(t.id) { ids.push(t.id.clone()) } }
     for team in ids {
@@ -569,13 +590,23 @@ priv fn eb.App.take_teams(mut a: eb.App, mut u: gx.Ui, move teams: Vec<eb.Team>)
     for t in a.teams { if t.id == a.team_id { return } }
     if a.teams.is_empty() { a.ready = true; a.open_no_team(mut u) } else { a.switch_team(mut u, a.teams[0].id.clone()) }
 }
+/// Something was read or came unread in another team: its counts are asked for in a second, once for all of that second.
+pub fn eb.App.team_unreads_soon(mut a: eb.App) needs { eb.Io } {
+    if a.s.sidebar.unread_soon || a.popout { return }
+    a.s.sidebar.unread_soon = true
+    a.later(1000, .Sidebar(.UnreadsSoon))
+}
+pub fn eb.App.team_unreads_moved(mut a: eb.App) { a.s.sidebar.unread_moved = a.s.sidebar.unread_busy }
 pub fn eb.App.load_team_unreads(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.s.sidebar.unread_no += 1
+    a.s.sidebar.unread_busy = true
+    a.s.sidebar.unread_moved = false
+    a.s.sidebar.unread_told = a.s.desktop.told
     a.get_or("/users/me/teams/unread?include_collapsed_threads=true", .Sidebar(.Unreads(a.s.sidebar.unread_no)))
 }
 priv fn eb.App.take_unreads(mut a: eb.App, mut u: gx.Ui, no: u64, r: eb.Reply) needs { eb.Io } {
     if no != a.s.sidebar.unread_no { return }
-    if !r.ok { a.fail(mut u, r); return }
+    if !r.ok { a.s.sidebar.unread_busy = false; a.fail(mut u, r); if r.away() { a.counts_lost() }; return }
     a.s.sidebar.unread_rows.clear()
     a.s.sidebar.unread_muted.clear()
     if r.root() is .Some(n) {
@@ -583,19 +614,26 @@ priv fn eb.App.take_unreads(mut a: eb.App, mut u: gx.Ui, no: u64, r: eb.Reply) n
             let it = n.elems()
             while it.next(n) is .Some(e) {
                 a.s.sidebar.unread_rows.push((eb.js.s(e, "team_id"), eb.js.i(e, "msg_count_root") + eb.js.i(e, "thread_count"),
-                    eb.js.i(e, "mention_count_root") + eb.js.i(e, "thread_mention_count"), eb.js.i(e, "thread_urgent_mention_count") > 0))
+                    eb.js.i(e, "mention_count_root") + eb.js.i(e, "thread_mention_count"), eb.js.i(e, "thread_urgent_mention_count") > 0, eb.js.i(e, "thread_count") > 0))
+                if eb.js.i(e, "thread_count") == 0 { a.clear_read_threads(eb.js.s(e, "team_id"), a.s.sidebar.unread_told) }
             }
         }
     }
     let others: Vec<str> = []
     for x in a.s.sidebar.unread_rows { if x.0 != a.team_id { others.push(x.0.clone()) } }
     a.s.sidebar.unread_left = others.len() + 1
+    for x in a.s.sidebar.unread_rows.clone() {
+        if x.0 != a.team_id && x.4 && a.looks_for_missed(eb.ws.ELSEWHERE, false) { a.get_or("/users/me/teams/${x.0}/threads?extended=true&unread=true&per_page=5", .Ws(.MissedThreads)) }
+    }
     for t in others { a.get_or("/users/me/teams/$t/channels/members", .Sidebar(.UnreadMembers(no, t.clone()))) }
     a.unread_step(mut u)
 }
 priv fn eb.App.unread_step(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.s.sidebar.unread_left -= 1
     if a.s.sidebar.unread_left > 0 { return }
+    a.s.sidebar.unread_busy = false
+    let _ = a.looks_for_missed(eb.ws.ELSEWHERE, true)
+    if a.s.sidebar.unread_moved { a.team_unreads_soon() }
     let muted = std.mem.take(mut a.s.sidebar.unread_muted)
     let rows = std.mem.take(mut a.s.sidebar.unread_rows)
     a.team_urgent.clear()
@@ -617,7 +655,7 @@ priv fn eb.App.unread_step(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         next.insert(x.0.clone(), (x.1, std.num.max(mentions, 0)))
     }
     a.team_unread = next
-    a.update_badge(mut u)
+    u.dirty = true
 }
 pub fn eb.App.switch_team(mut a: eb.App, mut u: gx.Ui, team: str) needs { eb.Io } {
     let left = a.team_id.clone()
@@ -746,7 +784,7 @@ pub fn eb.App.ask_leave_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb
 }
 pub fn eb.App.leave_channel(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } { a.del("/channels/$ch/members/${a.me.id}", .Sidebar(.Reload)) }
 
-/// The number on the taskbar button.
+/// The number on the taskbar button; on every change to anything, seen or not (`settle`).
 pub fn eb.App.update_badge(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if a.popout { return }
     let n: i64 = a.threads_mentions
@@ -761,9 +799,7 @@ pub fn eb.App.update_badge(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         if t.id == a.team_id { continue }
         if a.team_unread.lookup(t.id) is .Some(x) { n += x.1; dot = dot || x.0 > 0 }
     }
-    if n == a.s.sidebar.badge_n && dot == a.s.sidebar.badge_dot { return }
-    a.s.sidebar.badge_n = n
-    a.s.sidebar.badge_dot = dot
+    if n == a.s.desktop.mentions && dot == a.s.desktop.dot { return }
     // Only news makes the button flash.
     let news = a.mention_at != 0 && u.now - std.num.min(a.mention_at, u.now) < 30000000000
     a.show_badge(mut u, n, dot, news)

@@ -2,6 +2,11 @@
 /// sits in the system's credential store and never in the file.
 namespace eb
 
+/// A notification that may still be out: the channel or thread it is in, its team, when its message came (0: not known).
+pub struct Told { group: str = "", team: str = "", at: i64 = 0, thread: bool = false }
+/// Has its channel been looked at since?
+pub fn Told.seen(t: Told, m: Member) -> bool { !t.thread && t.at > 0 && t.group == m.channel_id && m.last_viewed_at >= t.at }
+
 pub struct Session {
     server: str = ""
     token: str = ""
@@ -34,6 +39,7 @@ pub struct Session {
     /// Drawings a second while the window is in the background, 0 for no limit; `bg_hover`: none of it under the pointer.
     bg_fps: u32 = 10
     bg_hover: bool = true
+    told: Vec<Told> = []
 }
 
 /// The word after `name` on the command line, "" without one.
@@ -135,6 +141,12 @@ pub fn Session.load() -> Session needs { Io } {
         s.browse_show_archived = js.b(r, "browse_show_archived")
         if js.has(r, "bg_fps") { let f = js.i(r, "bg_fps"); if f >= 0 && f <= 1000 { s.bg_fps = f.to_u32() } }
         if js.has(r, "bg_hover") { s.bg_hover = js.b(r, "bg_hover") }
+        if js.get(r, "told") is .Some(v) {
+            if v.is_array() {
+                let it = v.elems()
+                while it.next(v) is .Some(e) { s.told.push(Told { group: js.s(e, "group"), team: js.s(e, "team"), at: js.i(e, "at"), thread: js.b(e, "thread") }) }
+            }
+        }
     }
     if s.token.is_empty() {
         let b = std.Vec.filled<u8>(1024, 0)
@@ -187,6 +199,10 @@ pub fn Session.save(s: Session) needs { Io } {
     w.bool("browse_show_archived", s.browse_show_archived)
     w.int("bg_fps", s.bg_fps.to_i64())
     w.bool("bg_hover", s.bg_hover)
+    w.key("told")
+    w.open_list()
+    for t in s.told { w.open(); w.str("group", t.group); w.str("team", t.team); w.int("at", t.at); w.bool("thread", t.thread); w.close() }
+    w.close_list()
     let _ = eb.native.Sys.file_write(path, w.done(), 0)
 }
 

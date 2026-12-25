@@ -10,9 +10,8 @@ pub struct State {
     lit: i64 = -1
     /// When a notification last made its sound.
     rang: u64 = 0
-    /// How many notifications this run has shown, and the channels and threads the last of them are in.
+    /// How many notifications this run has shown.
     told: u64 = 0
-    told_of: Vec<str> = []
 }
 pub enum Msg { Tidy, Prefetch }
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
@@ -36,25 +35,46 @@ pub fn eb.App.site_name(a: eb.App) -> str { site_or_app(a.prefs.cfg("SiteName"))
 /// One window tells the news: the main one, or a pop-out once that is gone.
 priv fn tells(a: eb.App) -> bool needs { eb.Io } { eb.native.Sys.is_teller() != 0 }
 
-/// Shows a notification; a click on it opens the post `id`. `group` is the channel or the thread.
-pub fn eb.App.notify(mut a: eb.App, mut u: gx.Ui, id: str, group: str, title: str, body: str) needs { eb.Io } {
+/// Shows a notification; a click on it opens the post `id`.
+pub fn eb.App.notify(mut a: eb.App, mut u: gx.Ui, id: str, t: eb.Told, title: str, body: str) needs { eb.Io } {
     if !tells(a) { return }
     a.s.desktop.told += 1
-    if !a.s.desktop.told_of.contains(group) { a.s.desktop.told_of.push(group.clone()) }
-    if a.s.desktop.told_of.len() > 64 { let _ = a.s.desktop.told_of.remove(0) catch { std.NotFound { .. } => "" } }
-    eb.native.Sys.toast(id, group, title, body)
+    a.remember_told(t)
+    eb.native.Sys.toast(id, t.group, title, body)
+}
+pub fn eb.App.is_told(a: eb.App, group: str) -> bool {
+    for t in a.session.told { if t.group == group { return true } }
+    false
+}
+/// The last notifications outlive the run, as the system keeps them: what is read elsewhere meanwhile takes them away at the next start.
+pub fn eb.App.remember_told(mut a: eb.App, t: eb.Told) {
+    a.session.told = a.session.told.filter { x => x.group != t.group }
+    a.session.told.push(t.clone())
+    if a.session.told.len() > 64 { let _ = a.session.told.remove(0) catch { std.NotFound { .. } => eb.Told {} } }
+    a.save_session_soon()
 }
 /// Takes the notifications of a channel or a thread away: they have been read, here or on another device.
 pub fn eb.App.clear_notifications(mut a: eb.App, group: str) needs { eb.Io } {
     if group.is_empty() { return }
-    a.s.desktop.told_of = a.s.desktop.told_of.filter { x => x != group }
+    let n = a.session.told.len()
+    a.session.told = a.session.told.filter { x => x.group != group }
+    if a.session.told.len() != n { a.save_session_soon() }
     eb.native.Sys.toast_clear(group)
+}
+/// Takes away that of a channel, of any team, that was looked at after it came.
+pub fn eb.App.clear_seen(mut a: eb.App, m: eb.Member) needs { eb.Io } {
+    for t in a.session.told { if t.seen(m) { a.clear_notifications(m.channel_id); return } }
+}
+/// Takes away those of the threads of a team without unread ones. `told`: as below.
+pub fn eb.App.clear_read_threads(mut a: eb.App, team: str, told: u64) needs { eb.Io } {
+    if a.s.desktop.told != told { return }
+    for t in a.session.told.clone() { if t.thread && t.team == team { a.clear_notifications(t.group) } }
 }
 /// Takes away those of what the counts just loaded show read: the event of the reading may have been missed.
 /// `told`: how many had been shown before the load. The counts may be older than one shown since: the next load does it.
 pub fn eb.App.clear_read_notifications(mut a: eb.App, told: u64) needs { eb.Io } {
     if a.s.desktop.told != told { return }
-    for g in a.s.desktop.told_of.clone() { if a.group_read(g) { a.clear_notifications(g) } }
+    for t in a.session.told.clone() { if a.group_read(t.group) { a.clear_notifications(t.group) } }
 }
 /// Is this channel or thread read? What isn't loaded, another team's, is not known to be.
 fn eb.App.group_read(a: eb.App, group: str) -> bool {
@@ -73,6 +93,9 @@ test "what the loaded counts show read needs no notification" {
     a.threads = [eb.UserThread { id: "root" }, eb.UserThread { id: "new", unread_replies: 2 }]
     assert a.group_read("read") && a.group_read("root")
     for g in ["unread", "mention", "new", "elsewhere"] { assert !a.group_read(g) }
+    let t = eb.Told { group: "c", at: 7 }
+    assert t.seen(eb.Member { channel_id: "c", last_viewed_at: 7 }) && !t.seen(eb.Member { channel_id: "c", last_viewed_at: 6 })
+    assert !t.seen(eb.Member { channel_id: "d", last_viewed_at: 9 }) && !eb.Told { group: "c" }.seen(eb.Member { channel_id: "c", last_viewed_at: 9 })
 }
 /// Many messages at once ring once.
 pub fn eb.App.notification_sound(mut a: eb.App, name: str) needs { eb.Io } {

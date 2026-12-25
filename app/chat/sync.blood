@@ -89,8 +89,8 @@ pub fn Sync.over_members(mut s: Sync, load: u64, mut members: eb.Table<eb.Member
         if members.find(x.0) is .Some(i) { members.list[i].notify_props.insert("mark_unread", if x.1 == "true" { "mention" } else { "all" }) }
     }
 }
-/// Counts the websocket has already moved past those of an answer stay.
-pub fn keep_newer_counts(old_c: eb.Table<eb.Channel>, old_m: eb.Table<eb.Member>, mut channels: eb.Table<eb.Channel>, mut members: eb.Table<eb.Member>) {
+/// Counts the websocket has already moved past those of an answer stay, and those of channels just read here (`read`).
+pub fn keep_newer_counts(old_c: eb.Table<eb.Channel>, old_m: eb.Table<eb.Member>, read: Set<str>, mut channels: eb.Table<eb.Channel>, mut members: eb.Table<eb.Member>) {
     for i in 0..channels.len() {
         let id = channels.keys[i].clone()
         let newer = false
@@ -103,7 +103,7 @@ pub fn keep_newer_counts(old_c: eb.Table<eb.Channel>, old_m: eb.Table<eb.Member>
         }
         let .Some(m) = members.find(id) else { continue }
         if old_m.get(id) is .Some(o) {
-            if newer || o.last_viewed_at > members.list[m].last_viewed_at {
+            if newer || (read.contains(id) && o.last_viewed_at > members.list[m].last_viewed_at) {
                 members.list[m].msg_count_root = o.msg_count_root
                 members.list[m].mention_count_root = o.mention_count_root
                 members.list[m].urgent_mention_count = o.urgent_mention_count
@@ -113,6 +113,21 @@ pub fn keep_newer_counts(old_c: eb.Table<eb.Channel>, old_m: eb.Table<eb.Member>
     }
 }
 
+test "what was read here stays read, what only seems so does not" {
+    for x in [(true, 2i64, 0i64), (false, 1, 1)] {
+        let c = eb.Table<eb.Channel> {}
+        c.put("c", eb.Channel { id: "c", total_msg_count_root: 2, last_post_at: 9 })
+        let old = eb.Table<eb.Member> {}
+        old.put("c", eb.Member { channel_id: "c", msg_count_root: 2, last_viewed_at: 9 })
+        let new = eb.Table<eb.Member> {}
+        new.put("c", eb.Member { channel_id: "c", msg_count_root: 1, mention_count_root: 1, last_viewed_at: 5 })
+        let read = Set.new<str>()
+        if x.0 { let _ = read.insert("c") }
+        let now = c.clone()
+        keep_newer_counts(c, old, read, mut now, mut new)
+        assert new.list[0].msg_count_root == x.1 && new.list[0].mention_count_root == x.2
+    }
+}
 test "the last edit wins and an old load does not undo it" {
     let p = Pending {}
     p.set("c", "1")

@@ -60,6 +60,10 @@ jobs:
         run: bash tools/build-mac.sh
       - if: matrix.what != 'tests' && matrix.what != 'mac'
         run: bash tools/release.sh ${{ matrix.what }}
+      - name: The badge and the notifications, whatever happens to the network
+        if: matrix.what == 'windows'
+        run: python tools/news-check.py
+        timeout-minutes: 10
       - name: As it is called in a release
         if: matrix.what != 'tests' && matrix.what != 'mac'
         run: cd dist; for f in ebachat-blood*; do e=${f#ebachat-blood}; mv "$f" "ebachat-blood-${{ matrix.what }}$e"; done; ls -l
@@ -123,10 +127,17 @@ jobs:
       - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} bash tools/update-check.sh dist
 
   publish:
-    needs: try
+    needs: [sign, try]
+    if: ${{ !cancelled() && needs.sign.result == 'success' }}
     runs-on: ubuntu-24.04
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     steps:
+      # One GitHub had no machine for (it gives up after 15 minutes; a Mac at times) has no steps and holds nothing up.
+      - name: Did the clients update?
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" --jq '.jobs[] | select((.name | startswith("Update on")) and .conclusion != "success") | "\(.steps | length) \(.name)"' > not.txt
+          while read -r steps name; do [ "$steps" = 0 ] || { echo "$name failed"; exit 1; }; echo "::warning::$name was not tried: GitHub had no machine for it"; done < not.txt
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: release, path: dist }
