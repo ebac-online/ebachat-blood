@@ -12,7 +12,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
 pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } { false }
 pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { eb.Io } { false }
 
-pub const VERSION: str = "0.2.1"
+pub const VERSION: str = "0.2.2"
 
 /// "2026-12-24 05:41:07".
 priv fn stamp(t: eb.Time) -> str { "${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)} ${eb.pad2(t.hour)}:${eb.pad2(t.min)}:${eb.pad2(t.sec)}" }
