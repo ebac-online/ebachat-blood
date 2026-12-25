@@ -3,7 +3,7 @@
 /// Blood, by the script tools/build-mac.sh packs. The phone's is linked in by tools/build-android.sh.
 Package {
     name: "eb"
-    version: "0.2.2"
+    version: "0.2.3"
     entry: "eb.main"
     caps: [.Fs, .Env, .Stdio, .Clock]
     deps: [
