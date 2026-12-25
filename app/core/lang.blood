@@ -331,7 +331,7 @@ pub fn Lang.relative_time(l: Lang, t: Time, now: Time, secs: i64) -> str {
 // ---- Letters ------------------------------------------------------------------------------------
 
 /// Lower case for Latin, Greek and Cyrillic, which is what names here are made of.
-/// ponytail: no full Unicode case table; add it if someone's language needs one.
+/// ponytail: no full Unicode case table, only the alphabets with letters of two cases that somebody writes names in.
 pub fn low(c: u32) -> u32 {
     if c >= 65 && c <= 90 { return c + 32 }
     if c < 0xC0 { return c }
@@ -342,7 +342,17 @@ pub fn low(c: u32) -> u32 {
         if c == 0x178 { return 0xFF }
         return if c % 2 == 0 && c != 0x138 { c + 1 } else { c }
     }
-    if c >= 0x391 && c <= 0x3A9 { return c + 32 }
+    if c == 0x1A0 || c == 0x1A2 || c == 0x1A4 || c == 0x1AF { return c + 1 }
+    if c >= 0x1CD && c <= 0x1DC { return if c % 2 == 1 { c + 1 } else { c } }
+    if c >= 0x1DE && c <= 0x1EF || c >= 0x1F8 && c <= 0x233 && c != 0x220 && c != 0x221 { return if c % 2 == 0 { c + 1 } else { c } }
+    if c >= 0x391 && c <= 0x3AB && c != 0x3A2 { return c + 32 }
+    if c == 0x386 { return 0x3AC }
+    if c >= 0x388 && c <= 0x38A { return c + 37 }
+    if c == 0x38C { return 0x3CC }
+    if c == 0x38E || c == 0x38F { return c + 63 }
+    if c >= 0x531 && c <= 0x556 { return c + 48 }
+    if c >= 0x1C90 && c <= 0x1CBA { return c - 3008 }
+    if c >= 0x1E96 && c <= 0x1E9F { return if c == 0x1E9E { 0xDF } else { c } }
     if c >= 0x410 && c <= 0x42F { return c + 32 }
     if c >= 0x400 && c <= 0x40F { return c + 80 }
     if c >= 0x460 && c <= 0x52F && !(c >= 0x482 && c <= 0x48A) && !(c >= 0x4C0 && c <= 0x4CF) { return if c % 2 == 0 { c + 1 } else { c } }
@@ -359,7 +369,16 @@ pub fn high(c: u32) -> u32 {
         if (c >= 0x139 && c <= 0x148) || (c >= 0x179 && c <= 0x17E) { return if c % 2 == 0 { c - 1 } else { c } }
         return if c % 2 == 1 { c - 1 } else { c }
     }
-    if c >= 0x3B1 && c <= 0x3C9 && c != 0x3C2 { return c - 32 }
+    if c == 0x1A1 || c == 0x1A3 || c == 0x1A5 || c == 0x1B0 { return c - 1 }
+    if c >= 0x1CD && c <= 0x1DC { return if c % 2 == 0 { c - 1 } else { c } }
+    if c >= 0x1DE && c <= 0x1EF || c >= 0x1F8 && c <= 0x233 && c != 0x221 { return if c % 2 == 1 { c - 1 } else { c } }
+    if c >= 0x3B1 && c <= 0x3CB && c != 0x3C2 { return c - 32 }
+    if c == 0x3AC { return 0x386 }
+    if c >= 0x3AD && c <= 0x3AF { return c - 37 }
+    if c == 0x3CC { return 0x38C }
+    if c == 0x3CD || c == 0x3CE { return c - 63 }
+    if c >= 0x561 && c <= 0x586 { return c - 48 }
+    if c >= 0x1E96 && c <= 0x1E9F { return c }
     if c >= 0x430 && c <= 0x44F { return c - 32 }
     if c >= 0x450 && c <= 0x45F { return c - 80 }
     if c >= 0x460 && c <= 0x52F && !(c >= 0x482 && c <= 0x48A) && !(c >= 0x4C0 && c <= 0x4CF) { return if c % 2 == 1 { c - 1 } else { c } }
@@ -456,6 +475,10 @@ priv fn units(s: str) -> Vec<u64> {
     out
 }
 
+test "letters of two cases" {
+    assert lower("ƠN ƯU ĐẶNG") == "ơn ưu đặng" && lower("ΆΈΉΊΌΎΏ ΟΔΌΣ") == "άέήίόύώ οδόσ" && lower("ԱՐԱՄ Șț Ǎ ẞ") == "արամ șț ǎ ß"
+    for c in "Ąßяёǎơưșțάέόώաֆẽ".chars() { assert low(high(c)) == c || low(c) != c || c == 0xDF }
+}
 test "texts, plurals and dates" {
     let l = Lang { code: "ru" }
     l.texts.insert("{n} replies", "{n, plural, one {# ответ} few {# ответа} many {# ответов}}")

@@ -139,6 +139,7 @@ int32_t eb_shortcut(int32_t on) { (void)on; return 0; }
 // ---------------------------------------------------------------- what else the system tells
 
 int32_t eb_dark_system(void) { return [[NSApp.effectiveAppearance bestMatchFromAppearancesWithNames:@[ NSAppearanceNameAqua, NSAppearanceNameDarkAqua ]] isEqualToString:NSAppearanceNameDarkAqua]; }
+int32_t eb_click_ms(void) { return (int32_t)(NSEvent.doubleClickInterval * 1000.0); }
 int32_t eb_animations(void) { return !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 
 static NSMutableArray *g_watches; // kept: a source let go stops

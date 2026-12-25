@@ -29,6 +29,8 @@ fn fonts(host: u64) needs { ui.WindowHost } {
     let _ = ui.WindowHost.font(host, gx.FACE_HEAD_ELSE.to_u64(), if std.os.target_os() != 2 { "${dir}OpenSans-SemiBold.ttf" } else { "Segoe UI" }, 2)
     // There is no bold italic: the italic thickened, as DirectWrite makes it for GPUI. 3 is bold, 4 more italic.
     let _ = ui.WindowHost.font(host, gx.FACE_BOLD_ITALIC.to_u64(), "${dir}OpenSans-Italic.ttf", 3)
+    // Windows slants Metropolis, and Segoe UI has an italic of its own.
+    let _ = if std.os.target_os() != 2 { ui.WindowHost.font(host, gx.FACE_HEAD_ITALIC.to_u64(), "${dir}OpenSans-Italic.ttf", 3) } else { ui.WindowHost.font(host, gx.FACE_HEAD_ITALIC.to_u64(), "${dir}Metropolis-SemiBold.otf", 6) }
     let mono = if on_linux() { "monospace" } else if on_mac() { "Menlo" } else { "Consolas" }
     let _ = ui.WindowHost.font(host, gx.FACE_MONO.to_u64(), mono, 0)
     let _ = ui.WindowHost.font(host, gx.FACE_MONO_BOLD.to_u64(), mono, 3)

@@ -370,6 +370,7 @@ priv fn Ui.paint_text(mut u: Ui, n: u32, alpha: f32, col: Color, c: Clip, line: 
             let base = y + l.up
             if tx.lit { u.paint_found(nd.aux, tx, l, x, y, alpha, c) }
             if tx.sel != 0 || tx.sa < tx.sb { u.paint_selection(tx, l, x, y, c) }
+            if tx.field != 0 { u.paint_more(tx, l, x, y, c) }
             let last_x = x
             let last_col = col
             let last_face = tx.face

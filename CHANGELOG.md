@@ -2,6 +2,41 @@
 
 The section of a version becomes the description of its release on GitHub, which the client's "What's new" button opens.
 
+## 0.2.3
+
+Compared with the first client screen by screen and line by line; what had been lost on the way is back.
+
+The pointer and text:
+
+- The pointer is a hand again over an author's name and the time of a message, and over everything else that can be clicked. It hides while you type.
+- A double click takes a word as the system does ("don't", "3,14"), and dragging on goes by words; a triple click takes a line. Page Up and Page Down work in long messages, and dragging past the edge keeps scrolling.
+- Undo takes back typing and erasing in separate steps.
+- Every input has the right-click menu, not only the message box.
+- Alt+click puts one more caret in a message, and dragging with Alt selects a block.
+- Cells copied from a table stay in rows. Ctrl+A after a click on a message selects that message.
+- A click with the wheel opens a link in the browser. The menu of a picture inside a message is back.
+- Mentions, channels and hashtags can be clicked in quotes and message previews too.
+- After a dialog or the search is closed, typing goes to the message box again.
+
+Pictures and files:
+
+- A picture that didn't load because of the network is asked for again: after a second, after three, and once the connection is back.
+- GIF, JPEG and SVG pictures are pasted as they are (Windows).
+- A file dropped on a list or on a dialog is no longer attached to the open channel by accident.
+
+Also:
+
+- Words in headings can be slanted again.
+- A refusal by the server shows its reason instead of "request failed" in more places. Lists the server refuses to continue are no longer asked for over and over.
+- The wheel follows the system's "lines at a time", and a double click its speed. A right click on the title bar opens the window's menu (Windows).
+- Ctrl+Shift+E closes the emoji picker and returns to the box it was opened from.
+- Several channels picked in the sidebar are dragged together also right after a key press.
+- macOS: Writing Tools are in the message box's right-click menu (macOS 15.2 and later with Apple Intelligence).
+- Linux: no minimize and maximize buttons where the desktop doesn't support them.
+- Android: the "Cut, Copy" menu stays at the text when the keyboard opens or closes, and Back closes that menu before anything else.
+- Ctrl+X in a password field no longer erases what it can't copy.
+- Search finds Vietnamese, Romanian, Greek, Armenian and Georgian words in any letter case.
+
 ## 0.2.2
 
 The number on the icon, the notifications and a lost network:

@@ -240,6 +240,7 @@ typedef struct LinuxShell {
     uint32_t  btn_down;                   // the buttons held, a bit each as `mods` numbers them
     bool      hovered, maximized, pending_max;
     uint32_t  tiled, pending_tiled;       // the edges that touch another window or the screen's, as XDG_TOPLEVEL_RESIZE_EDGE_*
+    uint8_t   cant;                       // what the compositor told it does not do: 1 minimize, 2 maximize
     bool      own_frame;                  // the compositor draws no frame: the app moves and resizes the window
     uint32_t  rest_w, rest_h;             // the size to go back to from maximized or fullscreen
     uint32_t  cursor;                     // UI_CURSOR_*, or one of CUR_* over an edge
@@ -273,7 +274,7 @@ typedef struct LinuxShell {
     struct X11Clip *x11_clip;
     uint64_t  input_ns;                   // when somebody last touched this window
     uint32_t  x11_time;                   // the last input's time, for the calls that ask for one
-    uint32_t  x11_cursor[7];
+    uint32_t  x11_cursor[10];
 
     // Reusable per-shell scratch buffers for lowering IconRun entries into TextRuns.
     TextRun  *icon_runs;
@@ -367,7 +368,7 @@ UI_LINUX_INTERNAL void     x11_set_icon(LinuxShell *s, const uint8_t *argb, int 
 
 // desk_linux.c: the clipboard's contents, one per process, and the news for the app's own layer.
 typedef struct { char mime[64]; uint8_t *p; size_t n; } ClipItem;
-enum { CUR_NWSE = 5u, CUR_NESW = 6u };
+enum { CUR_NWSE = 8u, CUR_NESW = 9u };
 UI_LINUX_INTERNAL const ClipItem *clip_item(const char *mime);
 UI_LINUX_INTERNAL uint32_t clip_items(const ClipItem **out);
 UI_LINUX_INTERNAL void     clip_lost(void);

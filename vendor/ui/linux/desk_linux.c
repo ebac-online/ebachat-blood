@@ -209,6 +209,7 @@ int64_t ui_linux_win(uint64_t host, int32_t cmd, int64_t a) {
         case UI_LINUX_W_HOVERED: return s->hovered;
         case UI_LINUX_W_IS_FULL: return s->fullscreen;
         case UI_LINUX_W_OWN_FRAME: return s->own_frame;
+        case UI_LINUX_W_CANT: return s->cant;
         default: r = 0;
     }
     if (wl && wl_display_flush(s->wl_dpy) < 0 && errno != EAGAIN) shell_die(s);

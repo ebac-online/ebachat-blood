@@ -77,7 +77,6 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
 }
 pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
     if k == gx.id(FWD_TO) || k == gx.id(FWD_NOTE) {
-        if what == gx.F_ENTER { u.out.push(.Modals(.Forward)) }
         u.dirty = true
         return true
     }

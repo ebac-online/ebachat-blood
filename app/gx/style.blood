@@ -88,6 +88,8 @@ pub const CUR_HAND: u8 = 2
 pub const CUR_TEXT: u8 = 3
 pub const CUR_EW: u8 = 4
 pub const CUR_NS: u8 = 5
+pub const CUR_GRAB: u8 = 6
+pub const CUR_GRABBING: u8 = 7
 
 pub const SANS: u8 = 1
 pub const HEAD: u8 = 2
@@ -423,6 +425,9 @@ pub fn Style.cursor_text(s: Style) -> Style { Style { cursor: CUR_TEXT, ..s } }
 pub fn Style.cursor_ew(s: Style) -> Style { Style { cursor: CUR_EW, ..s } }
 @inline
 pub fn Style.cursor_ns(s: Style) -> Style { Style { cursor: CUR_NS, ..s } }
+/// The open hand, or the one that holds.
+@inline
+pub fn Style.cursor_grab(s: Style, held: bool) -> Style { Style { cursor: if held { CUR_GRABBING } else { CUR_GRAB }, ..s } }
 
 @inline
 pub fn Style.text_color(s: Style, c: Color) -> Style { Style { color: c, ..s } }

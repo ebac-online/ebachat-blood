@@ -24,6 +24,8 @@ pub struct Act {
     lets_wheel: bool = false
     /// Its press is its own: what it lies in does not see it, and the focus stays.
     stop: bool = false
+    /// A press on it is no press outside of others.
+    beside: bool = false
     /// It is the scroll bar of this area.
     bar: u64 = 0
     /// Tooltip text in the frame's bytes.
@@ -242,6 +244,11 @@ pub struct Ui {
     sel_color: Color = Color { r: 0.2, g: 0.5, b: 1.0, a: 0.3 }
     cursor: u8 = 0
     focus: u64 = 0
+    /// It has been drawn since it got the focus; what had it when it went off the screen.
+    focus_seen: bool = false
+    asleep: u64 = 0
+    /// How long after a click another makes it a double one.
+    click_ms: u64 = 500
     /// The user's zoom; `scale` has it in already.
     zoom: f32 = 1.0
     /// The scale the texts were measured at.
@@ -473,6 +480,8 @@ pub fn Ui.occlude(mut u: Ui) { let a = u.act(); u.acts[a].occlude = true }
 pub fn Ui.occlude_but_wheel(mut u: Ui) { let a = u.act(); u.acts[a].occlude = true; u.acts[a].lets_wheel = true }
 /// Its press is its own: no click, drag or loss of focus for what it lies in, which still lights up.
 pub fn Ui.stop_press(mut u: Ui) { let a = u.act(); u.acts[a].stop = true }
+/// It goes with what is open: a press on it closes nothing that a press outside would.
+pub fn Ui.goes_with(mut u: Ui) { let a = u.act(); u.acts[a].beside = true }
 pub fn Ui.focusable(mut u: Ui) {
     let a = u.act()
     u.acts[a].focusable = true
@@ -660,6 +669,11 @@ pub fn Ui.selectable(mut u: Ui, group: u64, key: u64) {
     u.texts[t].key = key
     u.texts[t].live = true
 }
+
+/// How many texts there are; with `beside`, whether something wrote one.
+pub fn Ui.text_count(u: Ui) -> u64 { u.texts.len() }
+/// Text `t`, if there is one, stands beside the one before it: copied, they share a line.
+pub fn Ui.beside(mut u: Ui, t: u64) { if t < u.texts.len() { u.texts[t].beside = true } }
 
 /// The same, saying whose text it is.
 pub fn Ui.selectable_of(mut u: Ui, group: u64, key: u64, owner: u64) {
@@ -979,6 +993,7 @@ pub fn Ui.finish(mut u: Ui) -> bool {
         prio = next
         if next == 0xffffffff { break }
     }
+    u.focus_drawn()
     u.mark_selection()
     u.find_over()
     u.hover_changed()

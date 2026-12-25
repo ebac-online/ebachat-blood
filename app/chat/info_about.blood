@@ -51,7 +51,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             if r.ok {
                 if r.root() is .Some(n) { if a.channels.find(ch) is .Some(i) { a.channels.list[i].purpose = eb.js.s(n, "purpose") } }
                 if here { a.close_modal(mut u) }
-            } else if here { a.s.info_about.error = r.words() }
+            } else if here { a.s.info_about.error = r.reason() }
         }
     }
 }

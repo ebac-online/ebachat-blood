@@ -137,7 +137,9 @@ uint64_t blood_ui_set_visible(uint64_t host, uint64_t on) { (void)host; (void)on
 uint64_t blood_ui_set_title(uint64_t host, const uint8_t *s, uint64_t n) { (void)host; (void)s; (void)n; return 1; }
 uint64_t blood_ui_set_min_size(uint64_t host, float w, float h) { (void)host; (void)w; (void)h; return 1; }
 uint64_t blood_ui_set_cursor(uint64_t host, uint32_t kind) { (void)host; (void)kind; return 1; }
-uint64_t blood_ui_set_ime_cursor(uint64_t host, const ImeCursor *c, uint64_t n) { (void)host; (void)c; (void)n; return 1; }
+static _Atomic float g_caret = -1;
+float ui_android_caret(void) { return g_caret; }
+uint64_t blood_ui_set_ime_cursor(uint64_t host, const ImeCursor *c, uint64_t n) { (void)host; if (n) g_caret = (c->y + c->h / 2) * ui_android_scale(); return 1; }
 uint64_t blood_ui_ime_preedit(uint64_t host, uint8_t *out, uint64_t cap) { (void)host; (void)out; (void)cap; return 0; }
 uint64_t blood_ui_ime_commit(uint64_t host, uint8_t *out, uint64_t cap) { (void)host; (void)out; (void)cap; return 0; }
 uint64_t blood_ui_toggle_fullscreen(uint64_t host) { (void)host; return 0; }

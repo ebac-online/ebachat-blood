@@ -30,6 +30,7 @@ void ui_android_size(int width, int height, float scale); // until there is a su
 void ui_android_surface(ANativeWindow *w, int width, int height, float scale); // NULL: it is gone; comes back once nothing draws to it
 bool ui_android_visible(void);
 float ui_android_scale(void);
+float ui_android_caret(void); // the middle of the caret, in pixels from the top; -1: there has been none
 extern void (*ui_android_drawn)(void); // the first frame on a new surface is there
 extern void (*ui_android_copy)(const uint8_t *s, size_t n);
 extern uint8_t *(*ui_android_paste)(size_t *n); // free() it

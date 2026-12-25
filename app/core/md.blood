@@ -337,6 +337,11 @@ pub fn parse(src: str, names: Map<str, str>) -> Doc {
         a = e + 1
     }
     p.shut(s, 0)
+    // Only the definitions' so far, as written.
+    for i in 0..p.d.links.len() {
+        p.d.links[i].url = decoded(std.bytes.of_str(p.d.links[i].url), names)
+        p.d.links[i].title = decoded(std.bytes.of_str(p.d.links[i].title), names)
+    }
     for j in 0..p.jobs.len() {
         let job = p.jobs[j]
         p.join(s, job.l0, job.l1)
@@ -1033,23 +1038,12 @@ fn P.definition(mut p: P, i: u64, up: u32) -> (u64, u64) {
     if !named && !done { return (0, 0) }
     let name = normal(b[i + 1..le])
     let l = p.d.links.len().to_u32()
-    p.d.links.push(Link { kind: 2, url: plain_of(b[d0..d1]), title: if named { plain_of(b[t0..t1]) } else { "" }, a: p.src(i.to_u32()), b: p.src_end(e.to_u32()) })
+    p.d.links.push(Link { kind: 2, url: str_of(b[d0..d1]), title: if named { str_of(b[t0..t1]) } else { "" }, a: p.src(i.to_u32()), b: p.src_end(e.to_u32()) })
     if !p.defs.contains(name) { p.defs.insert(move name, l) }
     let _ = p.add(DEF, up)
     let lines: u64 = 1
     for k in i..std.num.min(e, b.len()) { if b[k] == '\n' { lines += 1 } }
     (e + 1, lines)
-}
-/// ponytail: escapes only, `&amp;` stays; `P.inline` decodes both where links are common.
-fn plain_of(b: [u8]) -> str {
-    let out: Vec<u8> = []
-    let i: u64 = 0
-    while i < b.len {
-        if b[i] == '\\' && i + 1 < b.len && punct(b[i + 1]) { i += 1 }
-        out.push(b[i])
-        i += 1
-    }
-    str_of(out)
 }
 
 // ---- Inside a paragraph -----------------------------------------------------------------------

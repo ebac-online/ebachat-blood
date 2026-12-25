@@ -395,12 +395,13 @@ priv fn eb.App.render_post(a: eb.App, mut u: gx.Ui, id: str, cont: bool, pane: e
     if !cont && !compact { a.post_header(mut u, p, sys, unsent, pane) }
 
     let answered = ""
-    if !deleted && !editing { if a.reply_split(p) is .Some(x) { answered = x.1.clone(); a.render_reply_quote(mut u, answered, p, 0, "", pane, id) } }
+    let body = p.message.clone()
+    if !deleted && !editing { if a.reply_split(p) is .Some(x) { body = x.0.clone(); answered = x.1.clone(); a.render_reply_quote(mut u, answered, p, 0, "", pane, id) } }
 
     // The message, folded when it is long.
     let fold_key = "$id:${pane.ix()}"
     let unfolded = a.unfolded.contains(fold_key)
-    let foldable = !deleted && !editing && (p.message.len() > 800 || lines_in(p.message) > 12 || p.message.contains("!["))
+    let foldable = !deleted && !editing && (body.len() > 800 || lines_in(body) > 12 || body.contains("!["))
     if editing { a.render_edit(mut u) } else {
         if compact {
             u.el(gx.hflex().items_start().gap(6.0))
@@ -1024,9 +1025,9 @@ test "any letter anywhere in a message" {
             let list = a.pieces(p)
             for i in 0..list.len() { let _ = eb.md.parse(a.piece_md(p, list[i], i + 1 == list.len()), a.entities) }
             for kind in ["system_header_change", "system_purpose_change", "system_displayname_change"] { let _ = a.system_markdown(eb.Post { kind: kind.clone(), message: s.clone(), props: "{\"username\":\"$x\",\"old_header\":\"$x\",\"new_header\":\"a $x\",\"new_purpose\":\"$x\",\"old_displayname\":\"$x\",\"new_displayname\":\"$x\"}" }) }
-            let _ = eb.markup.strip_markdown(s)
+            let _ = eb.markup.strip_markdown(s, a.entities)
             let _ = eb.reply_ref.plain_markdown(s)
-            let _ = eb.reply_ref.quote_summary(s, "")
+            let _ = eb.reply_ref.quote_summary(s, "", a.entities)
             let _ = eb.reply_ref.split_quotes("$s\n$s", "https://a.b")
             let _ = a.quoted_md(s)
             let _ = eb.post_box.has_at_mention(s)

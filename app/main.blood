@@ -25,7 +25,7 @@ fn handle(mut u: gx.Ui, mut a: App, e: ui.engine.HostEvent) needs { Io } {
             a.key_pressed(mut u, k, m)
         }
         // The mouse's side buttons; a dialog lies over what they would turn.
-        EV_HOTKEY => if a.signed_in && a.modal == .None && !a.switcher_on { if e.a == 9001 { a.go_history(mut u, true) } else if e.a == 9002 { a.go_history(mut u, false) } }
+        EV_HOTKEY => if a.signed_in && a.modal == .None && !a.switcher_on && !u.covered { if e.a == 9001 { a.go_history(mut u, true) } else if e.a == 9002 { a.go_history(mut u, false) } }
         EV_TEXT => {
             u.keyed = true
             // Plain letters come only as text: an open menu looks for its shortcuts first.
@@ -43,13 +43,13 @@ fn handle(mut u: gx.Ui, mut a: App, e: ui.engine.HostEvent) needs { Io } {
         EV_REOPEN => { a.show_window(u); u.dirty = true }
         EV_MOVE | EV_DOWN | EV_UP => {
             if a.autoscroll_on && a.autoscroll_input(mut u, match e.kind { EV_MOVE => 0, EV_DOWN => 1, _ => 2 }, (e.mods >> 16) & 3, e.a.to_f32() / 16.0 / u.zoom, e.b.to_f32() / 16.0 / u.zoom) { return }
+            feed(mut u, e)
             if e.kind == EV_DOWN && ((e.mods >> 16) & 3) == 0 && !a.selection.is_empty() {
                 let m = ui.engine.mac_mods(e.mods)
                 let on = false
                 for x in a.selection { on = on || u.is_over(gx.id("ch-$x")) }
                 if !m.cmd && !m.shift && !on { let _ = a.clear_channel_selection(mut u) }
             }
-            feed(mut u, e)
             if e.kind == EV_MOVE && a.drag != .None { a.drag_move(mut u) }
             // What was in hand is dropped by the messages of the release, which end the drag too.
             if e.kind == EV_UP && a.drag != .None { a.drag_end(mut u) }
@@ -84,6 +84,11 @@ pub fn App.back_in_sight(mut a: App, mut u: gx.Ui) needs { Io } {
     a.read_open_thread(mut u)
 }
 
+/// What the system's settings say of motion and clicks.
+fn system_ways(mut u: gx.Ui) needs { eb.native.Sys } {
+    u.reduce_motion = eb.native.Sys.animations() == 0
+    u.click_ms = std.num.clamp(eb.native.Sys.click_ms(), 100, 5000).to_u64()
+}
 fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
     match e.f[0] {
         eb.native.HTTP => {
@@ -110,10 +115,11 @@ fn native_event(mut u: gx.Ui, mut a: App, e: eb.native.Event) needs { Io } {
         eb.native.WEB => a.web_came(mut u, e)
         eb.native.PDF => a.pdf_came(mut u, e)
         eb.native.FILM => a.film_came(mut u, e)
+        eb.native.TOOLS => a.rewritten(mut u, e.f[1].to_u64(), e.f[2].to_u64(), e.f[3].to_u64(), eb.native.text(e.data))
         eb.native.SPELL => { a.s.spelling.seen = ["", "", ""]; u.dirty = true }
         eb.native.CLOCK => {
             if e.f[2] == 1 { a.boot_again(); a.ws_wake() }
-            u.reduce_motion = eb.native.Sys.animations() == 0
+            system_ways(mut u)
             u.dirty = true
         }
         eb.native.PHONE => eb.phone.event(mut u, mut a, e)
@@ -159,11 +165,17 @@ fn draw(mut u: gx.Ui, mut a: App) needs { Io } {
     // A window without the system's frame has no shadow either: a line keeps it apart from what is behind it.
     if eb.on_linux() && eb.native.Sys.win(u.host, eb.native.W_OWN_FRAME, 0) != 0 && eb.native.Sys.win(u.host, eb.native.W_IS_MAX, 0) == 0 && eb.native.Sys.win(u.host, eb.native.W_IS_FULL, 0) == 0 { u.edge(gx.rgb(0x808080).alpha(0.6)) }
     u.present()
-    let _ = ui.WindowHost.set_cursor(u.host, match u.cursor { gx.CUR_HAND => 1, gx.CUR_TEXT => 2, gx.CUR_EW => 3, gx.CUR_NS => 4, _ => 0 })
+    let _ = ui.WindowHost.set_cursor(u.host, cursor_kind(u))
     a.ask_pics(mut u)
     u.sweep_pics()
     // What the views asked for is done in the next turn, not at the next event.
     if !u.out.is_empty() { u.dirty = true }
+}
+
+/// `UI_CURSOR_*` for the pointer: none from a key until the mouse moves, as in the original.
+fn cursor_kind(u: gx.Ui) -> u32 {
+    if u.keyed && !u.touch { return 7 }
+    match u.cursor { gx.CUR_HAND => 1, gx.CUR_TEXT => 2, gx.CUR_EW => 3, gx.CUR_NS => 4, gx.CUR_GRAB => 5, gx.CUR_GRABBING => 6, _ => 0 }
 }
 
 /// When the next drawing may come: at once in the window being used, 50 times a second in one nobody has touched for
@@ -260,7 +272,7 @@ pub fn main() -> u8 needs { std.sys.Env } {
         let u = gx.Ui { host, width: 1280.0, height: 820.0 }
         u.zoom = a.session.zoom.to_f32() / 100.0
         u.scale = screen_scale(host) * u.zoom
-        u.reduce_motion = eb.native.Sys.animations() == 0
+        system_ways(mut u)
         a.phone = eb.native.Sys.win(host, eb.native.W_PHONE, 0) == 1
         u.touch = a.phone
         // Nobody looks until the system says so: a start into the tray, or by a phone's system, must not read the open channel.

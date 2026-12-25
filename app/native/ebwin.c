@@ -1181,6 +1181,16 @@ int64_t eb_win(uint64_t host, int32_t cmd, int64_t a) {
         case EB_W_IS_FRONT: return GetForegroundWindow() == h;
         case EB_W_IS_VISIBLE: return IsWindowVisible(h) && !IsIconic(h);
         case EB_W_FLASH: { FLASHWINFO f = { sizeof f, h, a ? FLASHW_TRAY | FLASHW_TIMERNOFG : FLASHW_STOP, 0, 0 }; FlashWindowEx(&f); return 1; }
+        case EB_W_MENU: { // the system's menu of the window, at the pointer
+            HMENU m = GetSystemMenu(h, FALSE); POINT p; bool z = IsZoomed(h);
+            if (!m || !GetCursorPos(&p)) return 0;
+            EnableMenuItem(m, SC_RESTORE, z ? MF_ENABLED : MF_GRAYED);
+            EnableMenuItem(m, SC_MAXIMIZE, z ? MF_GRAYED : MF_ENABLED);
+            EnableMenuItem(m, SC_MOVE, z ? MF_GRAYED : MF_ENABLED);
+            EnableMenuItem(m, SC_SIZE, z ? MF_GRAYED : MF_ENABLED);
+            int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, h, NULL);
+            if (c) PostMessageW(h, WM_SYSCOMMAND, (WPARAM)c, 0);
+            return 1; }
         case EB_W_DPI: return GetDpiForWindow(h);
         case EB_W_HWND: return (int64_t)(intptr_t)h;
         case EB_W_IS_FULL: return is_full(h);
@@ -1258,13 +1268,16 @@ int64_t eb_clip_files(uint8_t *out, size_t n) {
 
 void eb_no_window(void) { MessageBoxW(NULL, L"EBAChat can't open its window: it needs a video driver with Direct3D 12.", L"EBAChat", MB_ICONERROR); }
 void eb_tray_menu(const uint8_t *labels, size_t n) { (void)labels; (void)n; } // the app draws that menu itself here
-// A copied picture (a screenshot), written as a PNG at path. 1 when there was one.
+// A copied picture, written at path: 1 a PNG (a screenshot too), 2 a GIF, 3 a JPEG, 4 an SVG, 0 when there is none.
 int32_t eb_clip_picture(const uint8_t *path, size_t pn) {
-    int32_t ok = 0; UINT png = RegisterClipboardFormatW(L"PNG");
+    int32_t ok = 0; UINT kinds[] = { RegisterClipboardFormatW(L"PNG"), RegisterClipboardFormatW(L"GIF"), RegisterClipboardFormatW(L"JFIF"), RegisterClipboardFormatW(L"image/svg+xml") };
     if (!OpenClipboard(NULL)) return 0;
-    HGLOBAL g = GetClipboardData(png); wchar_t *w = eb_wide(path, pn);
+    // The first of them is what the program that copied it holds best.
+    int32_t kind = 0;
+    for (UINT f = 0; !kind && (f = EnumClipboardFormats(f)) != 0;) for (int32_t i = 0; i < 4; i++) if (f == kinds[i]) kind = i + 1;
+    HGLOBAL g = kind ? GetClipboardData(kinds[kind - 1]) : NULL; wchar_t *w = eb_wide(path, pn);
     if (w && (g || IsClipboardFormatAvailable(CF_DIB))) make_parent(w);
-    if (g && w) { size_t k = GlobalSize(g); const uint8_t *p = GlobalLock(g); if (p) { put_now(w, p, k); GlobalUnlock(g); ok = GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES; } }
+    if (g && w) { size_t k = GlobalSize(g); const uint8_t *p = GlobalLock(g); if (p) { put_now(w, p, k); GlobalUnlock(g); ok = GetFileAttributesW(w) != INVALID_FILE_ATTRIBUTES ? kind : 0; } }
     if (!ok && (g = GetClipboardData(CF_DIB))) {
         size_t k = GlobalSize(g); const BITMAPINFO *bi = GlobalLock(g);
         if (bi && k > sizeof(BITMAPINFOHEADER)) {
@@ -1400,6 +1413,7 @@ int64_t eb_key_of(int64_t ch) {
     int vk = k & 0xFF;
     return (k != -1 && vk >= 'A' && vk <= 'Z' ? vk + 32 : ch & 0xFFFF) | (GetKeyState(VK_SHIFT) < 0 ? 0x10000 : 0);
 }
+int32_t eb_click_ms(void) { return (int32_t)GetDoubleClickTime(); }
 int32_t eb_animations(void) { BOOL on = TRUE; SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &on, 0); return on; }
 int32_t eb_dark_system(void) { DWORD v = 1, n = sizeof v; RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize", L"AppsUseLightTheme", RRF_RT_REG_DWORD, NULL, &v, &n); return !v; }
 
@@ -1486,6 +1500,8 @@ int64_t eb_spell_suggest(const uint8_t *word, size_t n, uint8_t *out, size_t cap
     }
     free(w); return (int64_t)at;
 }
+int64_t eb_tools_list(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; } // the Mac's Writing Tools
+void eb_tools_open(int64_t tag, int64_t box, const uint8_t *s, size_t n, int64_t a, int64_t b) { (void)tag; (void)box; (void)s; (void)n; (void)a; (void)b; }
 void eb_spell_add(const uint8_t *word, size_t n) { spell_init(); wchar_t *w = eb_wide(word, n); if (w && g_spell_n) ISpellChecker_Add(g_spell[0], w); free(w); }
 
 #pragma clang diagnostic push

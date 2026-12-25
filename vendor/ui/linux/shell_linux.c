@@ -1875,7 +1875,7 @@ uint64_t blood_ui_set_min_size(uint64_t host, float min_w_pt, float min_h_pt) {
 }
 
 uint64_t blood_ui_set_cursor(uint64_t host, uint32_t kind) {
-    if (kind > UI_CURSOR_RESIZE_NS) return 0u;
+    if (kind > UI_CURSOR_HIDDEN) return 0u;
     BORROW_SHELL(s, host);
     if (!s || s->dead) return 0u;
     if (s->cursor == kind || s->on_edge) return 1u;

@@ -468,6 +468,7 @@ pub fn eb.App.handle_link(mut a: eb.App, mut u: gx.Ui, url: str, pos: (f32, f32)
             a.open_picture(mut u, eb.FileInfo { id: "@$rest", extension: eb.composer.ext_of(name), name })
             return
         }
+        "mm:imagemenu" => { a.open_image_menu(mut u, "m:$rest", "", eb.image_menu.name_from_url(rest), pos.0, pos.1); return }
         "mm:addmembers" => { a.add_mentioned(mut u, rest); return }
         "mm:action" => { a.inline_action(mut u, rest); return }
         "mm:expand" => { a.expand_activity(mut u, rest); return }
@@ -583,9 +584,10 @@ pub fn eb.App.load_newer(mut a: eb.App, mut u: gx.Ui, ch: str) needs { eb.Io } {
     a.get_or("/channels/$ch/posts?per_page=${eb.posts.PAGE_SIZE}&${eb.posts.CRT}&after=${a.chan.list[i].ids[n - 1]}", .Extras(.Newer(ch.clone())))
 }
 priv fn eb.App.newer_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, ch: str) needs { eb.Io } {
+    // Refused, it is not asked for again: the row on the screen would do so with every frame.
+    if !r.ok { a.fail(mut u, r); if r.away() { a.later(5000, .Posts(.Again(ch.clone(), true))) }; return }
     let i = a.chan_ix(ch)
     a.chan.list[i].loading = false
-    if !r.ok { a.fail(mut u, r); return }
     let l = if r.root() is .Some(n) { eb.PostList.read(n) } else { eb.PostList {} }
     let users: Vec<str> = []
     for p in l.posts { users.push(p.user_id.clone()); a.store(mut u, p) }

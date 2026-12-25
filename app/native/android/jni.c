@@ -67,6 +67,7 @@ JNIEXPORT void FN(Screen_surface)(JNIEnv *e, jclass k, jobject s, jint w, jint h
     if (other) eb_push(EB_PLACED, 0, 0, 0, 0, NULL, 0); // another screen, or the size of things was set anew
 }
 JNIEXPORT void FN(Screen_touch)(JNIEnv *e, jclass k, jint kind, jint mods, jfloat x, jfloat y) { (void)e; (void)k; ui_android_event((uint32_t)kind, (uint32_t)mods, x, y); }
+JNIEXPORT jfloat FN(Screen_caret)(JNIEnv *e, jclass k) { (void)e; (void)k; return ui_android_caret(); }
 JNIEXPORT void FN(Screen_key)(JNIEnv *e, jclass k, jint kind, jint mods, jint a, jint b) { (void)e; (void)k; ui_android_key((uint32_t)kind, (uint32_t)mods, a, b); }
 
 int main(int argc, char **argv); // Blood's

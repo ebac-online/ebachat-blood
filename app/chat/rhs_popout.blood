@@ -93,6 +93,13 @@ pub fn eb.App.window_told(mut a: eb.App, mut u: gx.Ui, what: str) needs { eb.Io 
             if a.popout { a.s.rhs_popout.zoom = z }
             a.set_zoom(mut u, z)
         }
+        "pacing" => {
+            let p = rest.split(":")
+            if p.len() == 2 {
+                a.session.bg_fps = std.num.min(std.num.parse_u64(p[0]) catch { std.Malformed { .. } => a.session.bg_fps.to_u64(), std.Overflow { .. } => 0 }, 1000).to_u32()
+                a.session.bg_hover = p[1] == "1"
+            }
+        }
         // A pop-out behind another one has nothing to take back.
         "sees" => if shown_by(rest).1 != "" || shown_by(rest).0 == shown_by(a.s.rhs_popout.seen).0 { a.s.rhs_popout.seen = rest }
         "channel" => if a.signed_in && !rest.is_empty() { a.show_window(u); a.open_channel(mut u, rest) }
@@ -128,6 +135,8 @@ pub fn eb.App.popouts_tick(mut a: eb.App) needs { eb.Io } {
     if first { return }
     if a.popout { let _ = eb.native.Sys.tell(a.s.rhs_popout.main, "zoom:$z") } else { a.tell_popouts("zoom:$z") }
 }
+/// How often a window behind others is drawn is said to those that are open.
+pub fn eb.App.tell_pacing(mut a: eb.App) needs { eb.Io } { a.tell_popouts("pacing:${a.session.bg_fps}:${if a.session.bg_hover { "1" } else { "0" }}") }
 pub fn eb.App.tell_popouts(mut a: eb.App, what: str) needs { eb.Io } {
     let left: Vec<i64> = []
     for k in a.s.rhs_popout.kids { if eb.native.Sys.tell(k, what) != 0 { left.push(k) } }

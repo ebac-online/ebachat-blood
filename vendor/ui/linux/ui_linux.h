@@ -107,7 +107,7 @@ uint64_t blood_linux_window_display(uint64_t host, UiDisplayMetrics *out, uint64
 // ui_linux_wake, ui_linux_token and ui_linux_clip_set; the rest are for the thread the window belongs to.
 enum {
     UI_LINUX_W_MINIMIZE = 1, UI_LINUX_W_TOGGLE_MAX, UI_LINUX_W_CLOSE, UI_LINUX_W_DRAG, UI_LINUX_W_SHOW, UI_LINUX_W_IS_MAX, UI_LINUX_W_IS_FRONT,
-    UI_LINUX_W_IS_VISIBLE, UI_LINUX_W_DPI = 10, UI_LINUX_W_HOVERED = 12, UI_LINUX_W_IS_FULL, UI_LINUX_W_OWN_FRAME, UI_LINUX_W_SCALE_120, UI_LINUX_W_MENU,
+    UI_LINUX_W_IS_VISIBLE, UI_LINUX_W_DPI = 10, UI_LINUX_W_HOVERED = 12, UI_LINUX_W_IS_FULL, UI_LINUX_W_OWN_FRAME, UI_LINUX_W_SCALE_120, UI_LINUX_W_MENU, UI_LINUX_W_CANT = 18,
 };
 enum { UI_LINUX_ACTIVE = 1, UI_LINUX_PLACED, UI_LINUX_DROP };
 // ACTIVE: a = in front. PLACED: a = maximized, b = minimized, c = the scale changed. DROP: a = 0 gone, 1 over the

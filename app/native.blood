@@ -43,6 +43,7 @@ pub extern service Sys {
     fn win_put(host: u64, x: f32, y: f32, w: f32, h: f32, maximized: i32) = "eb_win_put"
     fn clip_html(mut out: [u8]) -> i64 = "eb_clip_html"
     fn clip_files(mut out: [u8]) -> i64 = "eb_clip_files"
+    /// Writes a copied picture at `path`: 1 a PNG, 2 a GIF, 3 a JPEG, 4 an SVG, 0 there is none.
     fn clip_picture(path: [u8]) -> i32 = "eb_clip_picture"
     /// The picture file there onto the clipboard, then deletes the file.
     fn clip_put_file(path: [u8]) = "eb_clip_put_file"
@@ -53,6 +54,8 @@ pub extern service Sys {
     fn now_ms() -> i64 = "eb_now_ms"
     fn idle_ms() -> i64 = "eb_idle_ms"
     fn animations() -> i32 = "eb_animations"
+    /// How long after a click another makes it a double one, ms.
+    fn click_ms() -> i32 = "eb_click_ms"
     fn key_of(ch: i64) -> i64 = "eb_key_of"
     fn dark_system() -> i32 = "eb_dark_system"
     fn env(name: [u8], mut out: [u8]) -> i64 = "eb_env"
@@ -62,6 +65,10 @@ pub extern service Sys {
     fn spell_ok(word: [u8]) -> i32 = "eb_spell_ok"
     fn spell_suggest(word: [u8], mut out: [u8]) -> i64 = "eb_spell_suggest"
     fn spell_add(word: [u8]) = "eb_spell_add"
+    /// The Mac's Writing Tools: the menu's title, then lines "tag\ttitle" and empty ones between groups; nothing elsewhere.
+    fn tools_list(mut out: [u8]) -> i64 = "eb_tools_list"
+    /// Opens one for the text of input `box`, on its bytes a..b; what it writes comes as TOOLS.
+    fn tools_open(tag: i64, box: i64, text: [u8], a: i64, b: i64) = "eb_tools_open"
     fn pick_files(id: i64, host: u64, many: i32) = "eb_pick_files"
     fn save_as(id: i64, host: u64, dir: [u8], name: [u8]) = "eb_save_as"
     /// The size of a file in bytes, -1 when there is none or it is a folder.
@@ -158,6 +165,8 @@ pub const SPELL: i64 = 21
 pub const PHONE: i64 = 22
 /// 1: the newer version is in place, on a phone: with its installer; 0: it can't be put there.
 pub const UPDATE: i64 = 23
+/// The Mac's Writing Tools rewrote bytes a..b of a pane's text (its id) as the data.
+pub const TOOLS: i64 = 24
 /// The on-screen keyboard has changed the input: its copy's number and the input, the selection, what is being composed (-1: nothing); the text.
 pub const PHONE_TYPED: i64 = 1
 pub const PHONE_BACK: i64 = 2
@@ -201,10 +210,12 @@ pub const W_IS_FULL: i32 = 13
 pub const W_OWN_FRAME: i32 = 14
 /// Linux: the scale times 120.
 pub const W_SCALE: i32 = 15
-/// Linux: the system's menu of the window, at the pointer.
+/// Windows and Linux: the system's menu of the window, at the pointer.
 pub const W_MENU: i32 = 16
 /// 1 on a phone.
 pub const W_PHONE: i32 = 17
+/// Linux: what the desktop does not do with a window: 1 minimize, 2 maximize.
+pub const W_CANT: i32 = 18
 
 /// One result: `f` holds the kind, its id, three numbers and the payload's length.
 pub struct Event {

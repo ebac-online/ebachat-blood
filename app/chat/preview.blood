@@ -598,7 +598,8 @@ priv fn eb.App.preview_picture(a: eb.App, mut u: gx.Ui, f: eb.FileInfo, full: bo
     if free { let b = fit ?? size; size = (b.0 * z.scale, b.1 * z.scale) }
     u.el(gx.div().relative().flex_none().w(size.0).h(size.1))
     // Moved by twice the shift's margin on one side: the row keeps its middle.
-    u.el(gx.div().absolute().left(if free { z.x } else { 0.0 }).top(if free { z.y } else { 0.0 }).w(size.0).h(size.1))
+    let img = gx.div().absolute().left(if free { z.x } else { 0.0 }).top(if free { z.y } else { 0.0 }).w(size.0).h(size.1)
+    u.el(if free && z.scale > 1.0 { img.cursor_grab(!z.grab.is_none()) } else { img })
     u.set_id(gx.id("preview-img"))
     u.on_click(.None)
     u.on_right(.Preview(.Menu))

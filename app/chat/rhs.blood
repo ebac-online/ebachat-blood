@@ -518,8 +518,8 @@ priv fn eb.App.edit_version(a: eb.App, mut u: gx.Ui, p: eb.Post, current: bool) 
     let muted = t.fg(0.75)
     let open = a.s.rhs.open.contains(p.id)
     let s = gx.vflex().px(16.0).py(8.0).gap(4.0)
-    u.key(gx.id(p.id))
     u.el(if open { s.bg(t.button_bg.alpha(0.04)) } else { s })
+    u.key(gx.id(p.id))
     u.el(gx.hflex().min_h(22.0).pointer())
     u.on_click(.Rhs(.Version(p.id.clone())))
     u.el(gx.div().w(37.0).flex().justify_center().text_color(muted))
@@ -704,7 +704,7 @@ pub fn eb.App.render_rhs_frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.end()
     if a.rhs is .Thread(_) {
         a.render_reply(mut u)
-        if a.files_over { a.drop_overlay(mut u, true) }
+        if a.files_over == .Some(.Rhs) { a.drop_overlay(mut u, true) }
     }
     u.end()
 }

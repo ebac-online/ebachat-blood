@@ -86,6 +86,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             a.settings_page = true
             a.s.settings.tab = t
             a.s.settings.editing = ""
+            u.scroll_to(gx.id(BODY), 0.0)
             if t == .Advanced { a.count_cache(false) }
         }
         .Edit(k) => if !a.held_back(mut u, .Settings(.Edit(k.clone()))) { a.open_section(mut u, k) }
@@ -103,7 +104,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .Me => if r.root() is .Some(n) { a.apply_me(mut u, eb.User.read(n)) }
         .Saved(k) => {
             if r.status == 401 { a.fail(mut u, r); return }
-            if !r.ok { a.set_pending(ERROR, r.words()); return }
+            if !r.ok { a.set_pending(ERROR, r.reason()); return }
             let .Some(n) = r.root() else { return }
             let me = eb.User.read(n)
             let renamed = me.username != a.me.username || me.first_name != a.me.first_name || me.last_name != a.me.last_name || me.nickname != a.me.nickname
@@ -774,8 +775,8 @@ priv fn eb.App.save_section(mut a: eb.App, mut u: gx.Ui, k: str, text: str) need
             a.set_prefs(mut u, l)
         }
         "perf_debug" => { let v = a.pending("disable_typing"); a.set_pref(mut u, "performance_debugging", "disable_typing_messages", v) }
-        "bg_fps" => { a.session.bg_fps = number(a.pending(k)); a.save_session() }
-        "bg_hover" => { a.session.bg_hover = a.pending_is(k, "true"); a.save_session() }
+        "bg_fps" => { a.session.bg_fps = number(a.pending(k)); a.save_session(); a.tell_pacing() }
+        "bg_hover" => { a.session.bg_hover = a.pending_is(k, "true"); a.save_session(); a.tell_pacing() }
         "close_to_tray" => { a.session.close_to_tray = if a.pending_is(k, "true") { 1 } else { 0 }; a.save_session() }
         "autostart" => {
             let wrong = eb.desktop.set_autostart(a.pending_is(k, "true"))
@@ -913,9 +914,9 @@ priv fn eb.App.settings_section(a: eb.App, mut u: gx.Ui, k: str, title: str) nee
     let blocked = k == "desktop" && a.s.settings.blocked
     // Nothing to edit in the cache and the version, nor in what another service keeps.
     let editable = k != "cache" && k != "version" && !((k == "email" || k == "password") && !a.me.auth_service.is_empty())
-    u.key(gx.id("settings-$k"))
     let s = gx.vflex().p(if open { 12.0 } else { 14.0 }).gap(5.0).text_size(14.0).border_b(1.0).border_color(t.fg(0.08))
     u.el(if open { s.bg(t.fg(0.04)) } else { s })
+    u.key(gx.id("settings-$k"))
     u.el(gx.hflex().items_start())
     let head = gx.hflex().flex_1().min_w0().pr(12.0).gap(8.0)
     u.el(if open { head } else { head.semibold() })
@@ -1261,8 +1262,8 @@ priv fn eb.App.troubleshooting(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
         "error" => ("Error sending test notification", "triangle-alert")
         _ => ("Send a test notification", "")
     }
-    u.key(gx.id("settings-troubleshooting"))
     u.el(gx.hflex().w_full().mt(24.0).mb(16.0).p(20.0).gap(10.0).items_start().rounded(4.0).border_1().border_color(t.button_bg.alpha(0.16)).bg(t.button_bg.alpha(0.08)))
+    u.key(gx.id("settings-troubleshooting"))
     u.icon_in(gx.div().shrink0().text_color(t.button_bg), "lightbulb", 24.0)
     u.el(gx.vflex().flex_1().min_w0().gap(4.0).text_size(14.0))
     u.label(gx.div().semibold(), a.tr("Troubleshooting notifications"))

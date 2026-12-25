@@ -267,6 +267,8 @@ priv fn eb.App.login_go(mut a: eb.App, mut u: gx.Ui, step: Step) {
     a.s.login.step = step
     a.s.login.notice = ""
     a.s.login.resent = .None
+    // Each secret is shown for itself: the token's box must not open because the password's did.
+    a.s.login.show_pass = false
     a.login_clean()
     u.focus_on(match step { .Server => gx.id(SERVER), .Login => gx.id(USER), .Mfa => gx.id(MFA), .Token => gx.id(TOKEN), .Forgot | .Signup => gx.id(EMAIL), _ => 0 })
     u.dirty = true
@@ -291,7 +293,7 @@ priv fn eb.App.login_site(mut a: eb.App, r: eb.Reply) needs { eb.Io } {
         name: eb.desktop.site_or_app(name)
         description: eb.js.s(n, "CustomDescriptionText")
         version: eb.js.s(n, "Version")
-        brand_text: if brand { eb.markup.strip_markdown(eb.js.s(n, "CustomBrandText")) } else { "" }
+        brand_text: if brand { eb.markup.strip_markdown(eb.js.s(n, "CustomBrandText"), a.entities) } else { "" }
         brand
         email: eb.js.s(n, "EnableSignInWithEmail") != "false"
         username: eb.js.s(n, "EnableSignInWithUsername") != "false"
@@ -567,13 +569,15 @@ priv fn eb.App.login_panel(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.label(gx.div().heading().text_size(19.0).semibold(), eb.desktop.APP_NAME)
     u.end()
 
-    let pic = known && s.brand && u.has_pic("brand:image")
+    // By the server: another one's picture must not stand for this one's.
+    let brand = "brand:${s.base}"
+    let pic = known && s.brand && u.has_pic(brand)
     if pic || (known && !s.brand_text.is_empty()) {
         u.el(gx.vflex().gap(20.0).max_w(320.0))
         if pic {
-            if u.pic_size("brand:image") is .Some(z) {
+            if u.pic_size(brand) is .Some(z) {
                 let k = std.num.min(std.num.min(320.0 / z.0, 160.0 / z.1), 1.0)
-                let _ = u.pic(gx.div().w(z.0 * k).h(z.1 * k), "brand:image", 1)
+                let _ = u.pic(gx.div().w(z.0 * k).h(z.1 * k), brand, 1)
             }
         }
         if !s.brand_text.is_empty() { u.label(gx.div().text_size(15.0).line_height(22.0).text_color(gx.WHITE.alpha(0.78)), s.brand_text) }
@@ -799,5 +803,6 @@ pub fn eb.App.render_login(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.on_right(.Widgets(.CaptionMenu))
     a.window_buttons(mut u, TEXT.alpha(0.72), TEXT.alpha(0.06), .Widgets(.Close))
     u.end()
+    a.render_edit_menu(mut u)
     u.end()
 }

@@ -560,7 +560,8 @@ pub fn eb.App.send_typing(mut a: eb.App, mut u: gx.Ui, parent: str) needs { eb.I
     let w = eb.js.obj()
     w.str("channel_id", a.channel_id)
     w.str("parent_id", parent)
-    a.post_again_or("/users/me/typing", w.done(), .Composer(.None))
+    // Never asked again: "is typing" seconds later would be wrong.
+    a.post_or("/users/me/typing", w.done(), .Composer(.None))
 }
 pub fn eb.App.redraw_typing(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } { u.dirty = true }
 pub fn eb.App.typing_text(a: eb.App, ch: str, parent: str) -> str {
@@ -733,12 +734,12 @@ priv fn eb.App.place_files(mut a: eb.App, mut all: Vec<eb.FileInfo>, files: [eb.
 
 /// Files over the window: `what` 0 gone, 1 moving, 2 dropped with their paths, one a line.
 pub fn eb.App.files_dragged(mut a: eb.App, mut u: gx.Ui, what: i64, x: f32, y: f32, paths: str) needs { eb.Io } {
-    a.files_over = what == 1
     u.moved(x, y)
     u.dirty = true
-    if what != 2 { return }
-    let right = a.rhs is .Thread(_) && x >= a.vw - a.rhs_pane_w()
-    a.upload(mut u, if right { .Rhs } else { .Center }, lines_of(paths))
+    // Only the channel and an open thread take them, not a list, a dialog or what else is in front.
+    let over: Option<eb.Pane> = if a.rhs is .Thread(_) && u.is_over(gx.id("rhs-frame")) { .Some(.Rhs) } else if a.view == .Channel && u.is_over(gx.id("center")) { .Some(.Center) } else { .None }
+    a.files_over = if what == 1 { over } else { .None }
+    if what == 2 && over is .Some(p) { a.upload(mut u, p, lines_of(paths)) }
 }
 
 // ---- Pasting --------------------------------------------------------------------------------------
@@ -747,10 +748,12 @@ pub fn eb.App.files_dragged(mut a: eb.App, mut u: gx.Ui, what: i64, x: f32, y: f
 priv fn eb.App.paste_files(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) -> bool needs { eb.Io } {
     let done = false
     let file = eb.sys_path("${eb.cache_root()}/paste/${a.now}.png")
-    if eb.native.Sys.clip_picture(file) == 1 {
+    let kind = eb.native.Sys.clip_picture(file)
+    if kind != 0 {
         done = true
+        let end = match kind { 2 => "gif", 3 => "jpg", 4 => "svg", _ => "png" }
         let t = a.today()
-        let name = "Image Pasted at ${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)} ${eb.pad2(t.hour)}-${eb.pad2(t.min)}-${eb.pad2(t.sec)}.png"
+        let name = "Image Pasted at ${t.year}-${eb.pad2(t.month)}-${eb.pad2(t.mday)} ${eb.pad2(t.hour)}-${eb.pad2(t.min)}-${eb.pad2(t.sec)}.$end"
         if a.admit(pane, [(name.clone(), eb.native.Sys.file_size(file))]).is_empty() { eb.native.Sys.file_remove(file) } else { a.start_upload(pane, name, file, true) }
     }
     let paths = clip_files()

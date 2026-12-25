@@ -196,6 +196,11 @@ priv fn eb.App.chat_body(a: eb.App, mut u: gx.Ui, bar: bool) needs { eb.Io } {
 pub fn eb.App.key_pressed(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) needs { eb.Io } {
     u.tip_on = false
     if !a.signed_in {
+        if a.menu.is_some() && (code == gx.KEY_ESC || eb.overlay.key(mut u, mut a, code, m)) {
+            if code == gx.KEY_ESC { a.menu = .None }
+            u.dirty = true
+            return
+        }
         if !eb.login.key(mut u, mut a, code, m) { let _ = u.key_down(code, m) }
         return
     }
@@ -204,6 +209,7 @@ pub fn eb.App.key_pressed(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) ne
         a.preview_step(mut u, if code == gx.KEY_LEFT { -1 } else { 1 })
         return
     }
+    if code == gx.KEY_ESC && !m.shift && !file && a.menu.is_none() && u.one_caret() { return }
     if a.key_first(mut u, code, m) {
         if file { let _ = a.close_lightbox(mut u) }
         u.dirty = true
@@ -344,7 +350,8 @@ priv fn eb.App.shortcut(mut a: eb.App, mut u: gx.Ui, code: i32, m: ui.Mods) -> b
     true
 }
 priv fn eb.App.toggle_emoji_key(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
-    let pane: eb.Pane = if u.focus == eb.Pane.Rhs.box() { .Rhs } else if u.focus == eb.Pane.Edit.box() { .Edit } else { .Center }
+    // Open, its own search has the focus: it closes and gives the caret back to the box it was opened for.
+    let pane = if a.emoji_on && a.s.pickers.target is .Compose(p) { p } else { a.focused_pane(u) ?? .Center }
     a.key_emoji(mut u, pane)
 }
 
@@ -358,8 +365,8 @@ pub fn eb.App.escape(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     if !menu && a.settings_hold_close(mut u) { return }
     if !menu && a.invite_escape(mut u) { return }
     if a.menu is .Some(x) {
-        if x.menu is .Spelling(pane, _, _) {
-            let k = pane.box()
+        let k: u64 = if x.menu is .Spelling(pane, _, _, _) { pane.box() } else if x.menu is .Edit(k) { k } else { 0 }
+        if k != 0 {
             a.menu = .None
             a.submenu = .None
             u.focus_on(k)

@@ -583,6 +583,7 @@ priv fn eb.App.take_teams(mut a: eb.App, mut u: gx.Ui, move teams: Vec<eb.Team>)
         }
     }
     a.teams = teams
+    if a.modal == .TeamSettings { a.ts_show_code(mut u) }
     a.sort_teams(mut u)
     a.load_team_unreads(mut u)
     a.add_fake_teams(mut u)

@@ -69,7 +69,7 @@ pub fn eb.App.render_center_frame(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     }
     a.render_center(mut u)
     a.render_center_composer(mut u)
-    if a.files_over { a.drop_overlay(mut u, false) }
+    if a.files_over == .Some(.Center) { a.drop_overlay(mut u, false) }
     u.end()
 }
 

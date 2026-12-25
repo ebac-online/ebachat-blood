@@ -26,27 +26,49 @@ pub const F_ENTER: u8 = 1
 pub const F_FOCUS: u8 = 2
 pub const F_BLUR: u8 = 3
 pub const F_ESCAPE: u8 = 4
+/// A right click in it: its menu is wanted.
+pub const F_MENU: u8 = 5
 
-struct Past { text: Vec<u8>, a: u64, b: u64 }
+struct Past { text: Vec<u8> = [], a: u64 = 0, b: u64 = 0, more: Vec<Caret> = [] }
+/// A caret or a selection, as `Field.a`, `b` and `goal`.
+@derive(Copy)
+struct Caret {
+    a: u64 = 0
+    b: u64 = 0
+    goal: f32 = -1.0
+    main: bool = false
+}
+fn Caret.lo(c: Caret) -> u64 { std.num.min(c.a, c.b) }
+fn Caret.hi(c: Caret) -> u64 { std.num.max(c.a, c.b) }
 
 pub struct Field {
     text: Vec<u8> = []
     /// The selection's fixed end and the caret.
     a: u64 = 0
     b: u64 = 0
+    /// More of them, put with Alt in an input of many lines: all write, erase and move at once.
+    more: Vec<Caret> = []
+    /// Where in the text a press with Alt began to mark a block, device pixels.
+    block: Option<(f32, f32)> = .None
     multi: bool = false
     mask: bool = false
     read_only: bool = false
     past: Vec<Past> = []
     future: Vec<Past> = []
-    /// Typing on from here joins the last undo step.
+    /// Typing on from here joins the last undo step, if it goes the same way: 1 writes, 2 erases back, 3 forward.
     typed_at: u64 = 0
+    typed: u8 = 0
     x: f32 = 0.0
     y: f32 = 0.0
     /// How tall its text and its window are.
     ch: f32 = 0.0
     vh: f32 = 0.0
     goal: f32 = -1.0
+    /// The word or the line a drag began on, which stays selected.
+    ua: u64 = 0
+    ub: u64 = 0
+    /// Filled in by the app: a line longer than its box shows its beginning.
+    fresh: bool = false
     /// Its text in the last frame, and the box it scrolls in.
     t: u32 = 0
     seen: u32 = 0
@@ -69,6 +91,12 @@ pub struct FieldOpts {
 /// The words the speller does not know, as byte ranges of the field being drawn.
 @derive(Copy)
 pub struct Mark { a: u32 = 0, b: u32 = 0 }
+
+/// Is there something selected in it, and may it be copied, changed?
+pub fn Ui.field_can(u: Ui, k: u64) -> (bool, bool) {
+    let .Some(i) = u.fi(k) else { return (false, false) }
+    (u.fields[i].a != u.fields[i].b && !u.fields[i].mask, !u.fields[i].read_only)
+}
 
 pub fn Ui.field_text(u: Ui, k: u64) -> str {
     if u.fi(k) is .Some(i) { std.text.from_utf8_lossy(u.fields[i].text) } else { "" }
@@ -100,11 +128,13 @@ pub fn Ui.field_set(mut u: Ui, k: u64, s: str) {
     let i = u.field_ix_for(k)
     u.fields[i].text.clear()
     u.fields[i].text.push_str(s)
+    u.fields[i].more.clear()
     u.fields[i].a = u.fields[i].text.len()
     u.fields[i].b = u.fields[i].a
     u.fields[i].past.clear()
     u.fields[i].future.clear()
     u.fields[i].reveal = true
+    u.fields[i].fresh = u.focus != k || u.fields[i].seen + 1 < u.frame_no
     u.dirty = true
 }
 
@@ -112,6 +142,7 @@ pub fn Ui.field_set(mut u: Ui, k: u64, s: str) {
 pub fn Ui.field_replace(mut u: Ui, k: u64, from: u64, to: u64, s: str) {
     let i = u.field_ix_for(k)
     let n = u.fields[i].text.len()
+    u.fields[i].more.clear()
     u.fields[i].a = std.num.min(from, n)
     u.fields[i].b = std.num.min(to, n)
     u.fields[i].put(std.bytes.of_str(s), false, 0)
@@ -120,6 +151,7 @@ pub fn Ui.field_replace(mut u: Ui, k: u64, from: u64, to: u64, s: str) {
 
 pub fn Ui.field_select(mut u: Ui, k: u64, from: u64, to: u64) {
     let i = u.field_ix_for(k)
+    u.fields[i].more.clear()
     u.fields[i].a = std.num.min(from, u.fields[i].text.len())
     u.fields[i].b = std.num.min(to, u.fields[i].text.len())
     u.fields[i].reveal = true
@@ -134,8 +166,28 @@ pub fn Ui.field_drop(mut u: Ui, k: u64) {
     if u.focus == k { u.focus = 0 }
 }
 
+/// What has the focus and is not drawn any more (its pane is hidden, its dialog closed) hears no keys: typing would go
+/// nowhere anyone sees. Drawn again, it has them back.
+fn Ui.focus_drawn(mut u: Ui) {
+    if u.focus != 0 {
+        if u.tabs.contains(u.focus) { u.focus_seen = true } else if u.focus_seen {
+            u.asleep = u.focus
+            u.focus = 0
+            u.preedit = ""
+            u.composed = Mark {}
+        }
+    } else if u.asleep != 0 && u.tabs.contains(u.asleep) {
+        u.focus = u.asleep
+        u.asleep = 0
+        u.blink = u.now
+        u.again = true
+    }
+}
+
 pub fn Ui.focus_on(mut u: Ui, k: u64) {
+    u.asleep = 0
     if u.focus == k { return }
+    u.focus_seen = false
     if u.focus != 0 && u.field_ix.contains(u.focus) { u.out.push(.Field(u.focus, F_BLUR)) }
     u.focus = k
     u.blink = u.now
@@ -151,25 +203,94 @@ fn Field.hi(f: Field) -> u64 { std.num.max(f.a, f.b) }
 
 fn Field.keep(mut f: Field) {
     if f.past.len() >= 200 { f.past.drop_front(50) }
-    f.past.push(Past { text: f.text.clone(), a: f.a, b: f.b })
+    f.past.push(f.now_as_past())
     f.future.clear()
 }
+fn Field.now_as_past(f: Field) -> Past { Past { text: f.text.clone(), a: f.a, b: f.b, more: f.more.clone() } }
+/// A step back or forth through what was written.
+fn Field.travel(mut f: Field, back: bool) -> bool {
+    if (if back { f.past.len() } else { f.future.len() }) == 0 { return false }
+    let p = if back { f.past.pop() ?? Past {} } else { f.future.pop() ?? Past {} }
+    if back { f.future.push(f.now_as_past()) } else { f.past.push(f.now_as_past()) }
+    f.text = p.text
+    f.a = p.a
+    f.b = p.b
+    f.more = p.more
+    f.typed_at = 0
+    f.reveal = true
+    true
+}
 
-/// Replaces the selection. `typing` joins neighbouring keystrokes into one undo step.
+/// All the carets in the order of the text; those that met are one, with the main one's direction.
+fn Field.carets(f: Field) -> Vec<Caret> {
+    let all = f.more.clone()
+    all.push(Caret { a: f.a, b: f.b, goal: f.goal, main: true })
+    all.sort_by { x, y => x.lo().cmp(y.lo()) }
+    let out: Vec<Caret> = []
+    for c in all {
+        if out.is_empty() || c.lo() > out[out.len() - 1].hi() { out.push(c); continue }
+        let on = out[out.len() - 1]
+        let back = if c.main { c.b < c.a } else { on.b < on.a }
+        let (x, y) = (on.lo(), std.num.max(on.hi(), c.hi()))
+        out[out.len() - 1] = Caret { a: if back { y } else { x }, b: if back { x } else { y }, main: on.main || c.main }
+    }
+    out
+}
+fn Field.set_carets(mut f: Field, all: [Caret]) {
+    f.more.clear()
+    for c in all { if c.main { f.a = c.a; f.b = c.b; f.goal = c.goal } else { f.more.push(c) } }
+}
+/// Puts the `j`th caret in the main one's place, and the main one in its; again puts them back. 0 is the main one.
+fn Field.turn(mut f: Field, j: u64) {
+    if j == 0 { return }
+    let c = f.more[j - 1]
+    f.more[j - 1] = Caret { a: f.a, b: f.b, goal: f.goal }
+    f.a = c.a
+    f.b = c.b
+    f.goal = c.goal
+}
+/// What is selected, a line for each caret.
+fn Field.picked(f: Field) -> Vec<u8> {
+    let out: Vec<u8> = []
+    for c in f.carets() {
+        if c.a == c.b { continue }
+        if !out.is_empty() { out.push('\n') }
+        out.push_bytes(f.text[c.lo()..c.hi()])
+    }
+    out
+}
+
+/// Replaces what every caret has selected. `typing` joins neighbouring keystrokes into one undo step. Pasted lines, as many
+/// as there are carets, go one to each.
 fn Field.put(mut f: Field, s: [u8], typing: bool, now: u64) {
-    if f.max > 0 && f.text.len() - (f.hi() - f.lo()) + s.len > f.max { return }
-    if !(typing && now - std.num.min(f.typed_at, now) < 800000000 && !f.past.is_empty()) { f.keep() }
+    let all = f.carets()
+    let lines: u64 = 1
+    for c in s { if c == '\n' { lines += 1 } }
+    let share = !typing && s.len > 1 && all.len() > 1 && lines == all.len()
+    let out: Vec<u8> = Vec.with_capacity(f.text.len() + s.len * all.len())
+    let bare = true
+    let at: u64 = 0
+    let from: u64 = 0
+    for i in 0..all.len() {
+        let c = all[i]
+        if c.a != c.b { bare = false }
+        out.push_bytes(f.text[at..c.lo()])
+        at = c.hi()
+        let to = s.len
+        if share { to = from; while to < s.len && s[to] != '\n' { to += 1 } }
+        out.push_bytes(s[from..to])
+        if share { from = std.num.min(to + 1, s.len) }
+        all[i] = Caret { a: out.len(), b: out.len(), main: c.main }
+    }
+    out.push_bytes(f.text[at..])
+    if f.max > 0 && out.len() > f.max { return }
+    let how: u8 = if s.len > 0 { 1 } else if f.a < f.b { 2 } else { 3 }
+    let on = typing && how == f.typed && (how != 1 || bare) && now - std.num.min(f.typed_at, now) < 800000000
+    if !on || f.past.is_empty() { f.keep() }
     f.typed_at = if typing { now } else { 0 }
-    let lo = f.lo()
-    let hi = f.hi()
-    let out: Vec<u8> = Vec.with_capacity(f.text.len() + s.len)
-    out.push_bytes(f.text[0..lo])
-    out.push_bytes(s)
-    out.push_bytes(f.text[hi..])
+    f.typed = how
     f.text = out
-    f.a = lo + s.len
-    f.b = f.a
-    f.goal = -1.0
+    f.set_carets(all)
     f.reveal = true
 }
 
@@ -212,7 +333,25 @@ priv fn kind_of(c: u32) -> u8 {
         let b = c.to_u8()
         return if (b >= '0' && b <= '9') || (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || b == '_' { 1 } else { 2 }
     }
+    if c >= 0x2000 && c <= 0x200A || c == 0x202F || c == 0x3000 { return 0 }
+    // Quotes, dashes, dots, arrows, signs and emoji are no letters.
+    if c < 0xC0 && c != 0xAA && c != 0xB5 && c != 0xBA || c == 0xD7 || c == 0xF7 { return 2 }
+    if c >= 0x2010 && c < 0x2C00 && c != 0x203F && c != 0x2040 || c > 0x3000 && c < 0x3040 || c >= 0xFF01 && c < 0xFF10 || c >= 0x1F000 && c < 0x20000 { return 2 }
     1
+}
+/// `don't`, `e.g`, `3,14`: the mark between two letters or two digits, `n` bytes at `at`, is part of the word.
+fn in_word(t: [u8], at: u64, n: u64) -> bool {
+    if at == 0 || at + n >= t.len { return false }
+    let (c, _n) = scalar(t, at)
+    if c != '\'' && c != 0x2019 && c != '.' && c != ',' && c != ':' && c != ';' { return false }
+    let i = at - 1
+    while i > 0 && !is_lead(t[i]) { i -= 1 }
+    let (a, _a) = scalar(t, i)
+    let (b, _b) = scalar(t, at + n)
+    if kind_of(a) != 1 || kind_of(b) != 1 { return false }
+    let nums = a >= '0' && a <= '9' && b >= '0' && b <= '9'
+    let word = !(a >= '0' && a <= '9') && !(b >= '0' && b <= '9')
+    c != ',' && c != ';' && word || c != ':' && nums
 }
 
 fn word_left(t: [u8], at: u64) -> u64 {
@@ -221,8 +360,8 @@ fn word_left(t: [u8], at: u64) -> u64 {
     while i > 0 {
         let j = i - 1
         while j > 0 && !is_lead(t[j]) { j -= 1 }
-        let (c, _n) = scalar(t, j)
-        let k = kind_of(c)
+        let (c, n) = scalar(t, j)
+        let k = if in_word(t, j, n) { 1 } else { kind_of(c) }
         if kind != 0 && k != kind { return i }
         kind = k
         i = j
@@ -235,7 +374,7 @@ fn word_right(t: [u8], at: u64) -> u64 {
     let kind: u8 = 9
     while i < t.len {
         let (c, n) = scalar(t, i)
-        let k = kind_of(c)
+        let k = if in_word(t, i, n) { 1 } else { kind_of(c) }
         if kind == 9 { kind = k } else if k != kind {
             if k != 0 { return i }
             kind = 0
@@ -243,6 +382,27 @@ fn word_right(t: [u8], at: u64) -> u64 {
         i += n
     }
     t.len
+}
+
+/// The end of the word at or after `at`.
+fn word_end(t: [u8], at: u64) -> u64 {
+    let i = at
+    let kind: u8 = 0
+    while i < t.len {
+        let (c, n) = scalar(t, i)
+        let k = if in_word(t, i, n) { 1 } else { kind_of(c) }
+        if kind != 0 && k != kind { return i }
+        kind = k
+        i += n
+    }
+    t.len
+}
+/// Where a step by words leads from the caret. On Windows it is where the next word begins, elsewhere where this one ends.
+/// What is masked is one word: its spaces are nobody's business.
+fn Field.step_word(f: Field, left: bool) -> u64 {
+    if f.mask { return if left { 0 } else { f.text.len() } }
+    if left { return word_left(f.text, f.b) }
+    if eb.on_mac() || eb.on_linux() { word_end(f.text, f.b) } else { word_right(f.text, f.b) }
 }
 
 /// The word (or run of the same kind) around a byte.
@@ -255,6 +415,8 @@ fn word_at(t: [u8], at: u64) -> (u64, u64) {
     }
     let (c, _n) = scalar(t, i)
     let kind = kind_of(c)
+    // A mark stands alone.
+    if kind == 2 && c < 128 { return (i, i + 1) }
     let a = i
     while a > 0 {
         let j = a - 1
@@ -388,7 +550,10 @@ fn Ui.place_field(mut u: Ui, n: u32) -> (f32, f32) {
     let wide = if multi { inner.w } else { u.caret_at(t, (tx.b - tx.a).to_u64(), inner.w).0 }
     // All of it selected: it stays where it is.
     let all = !u.fields[i].text.is_empty() && u.fields[i].hi() - u.fields[i].lo() == u.fields[i].text.len()
-    let reveal = u.fields[i].reveal && !all
+    let fresh = u.fields[i].fresh && !multi
+    let reveal = u.fields[i].reveal && !all && !fresh
+    if fresh { x = 0.0 }
+    u.fields[i].fresh = false
     if reveal { if cy - y < 0.0 { y = cy } else if cy + lh - y > ih { y = cy + lh - ih } }
     u.fields[i].reveal = false
     x = snap(line_x(x, cx, wide, iw, clear, reveal))
@@ -445,6 +610,17 @@ fn Ui.row_at(u: Ui, tx: Text, y: f32) -> u64 {
     let li = tx.l0.to_u64()
     while li + 1 < tx.l1.to_u64() && y >= u.tlines[li + 1].y { li += 1 }
     li - tx.l0.to_u64()
+}
+
+/// Has the pointer text `t` under it? One with pictures in it ends where its line ends, as in the original.
+fn Ui.on_letters(u: Ui, t: u64) -> bool {
+    let tx = u.texts[t]
+    if tx.l1 <= tx.l0 { return false }
+    if !tx.flow { return true }
+    let nd = u.nodes[tx.node.to_u64()]
+    let l = u.tlines[tx.l0.to_u64() + u.row_at(tx, u.my - nd.ay)]
+    let x = u.mx - nd.ax - (if tx.align == A_CENTER { (nd.aw - l.w) / 2.0 } else if tx.align == A_END { nd.aw - l.w } else { 0.0 })
+    x >= 0.0 && x < l.w
 }
 
 /// The frame byte nearest to a window point in text `t` (which must have been laid out).
@@ -580,11 +756,29 @@ pub fn Ui.selected_of(u: Ui, owner: u64) -> str {
     if u.sel.group != 0 {
         for tx in u.texts {
             if tx.sel != u.sel.group || tx.sb <= tx.sa || owner != 0 && tx.owner != owner { continue }
-            if !out.is_empty() { out.push_str("\n") }
+            // The cells of a table's row stay on one line.
+            if !out.is_empty() { out.push_str(if tx.beside { " " } else { "\n" }) }
             out.push_bytes(u.bytes[tx.sa.to_u64()..tx.sb.to_u64()])
         }
     }
     std.text.from_utf8_lossy(out.view_of())
+}
+
+/// All of the message (or the other text of one owner) that was clicked.
+priv fn Ui.select_owner(mut u: Ui) {
+    let owner: Option<u64> = .None
+    for tx in u.texts { if tx.sel == u.sel.group && tx.key == u.sel.ka { owner = .Some(tx.owner) } }
+    let .Some(o) = owner else { return }
+    let any = false
+    for tx in u.texts {
+        if tx.sel != u.sel.group || tx.owner != o { continue }
+        if !any { u.sel = Sel { group: tx.sel, ka: tx.key, a: 0, hit: true } }
+        any = true
+        u.sel.kb = tx.key
+        u.sel.b = tx.b - tx.a
+    }
+    u.selecting = false
+    u.dirty = true
 }
 
 pub fn Ui.unselect(mut u: Ui) {
@@ -605,6 +799,16 @@ fn Ui.paint_selection(mut u: Ui, tx: Text, l: TLine, x: f32, y: f32, c: Clip) {
     let xa = if a > l.a { x + u.x_in(l, std.num.min(a, l.b)) } else if tx.sa < l.a && tx.field == 0 { nd.ax } else { x }
     let xb = if more { if tx.field == 0 { nd.ax + nd.aw } else { x + l.w + 0.26 * tx.size * u.scale } } else if b >= l.b { x + l.w } else { x + u.x_in(l, b) }
     if xb > xa { u.fill(snap(xa), y, snap(xb) - snap(xa), l.h, 0.0, u.sel_color, c) }
+}
+
+/// What the other carets of an input have selected.
+fn Ui.paint_more(mut u: Ui, tx: Text, l: TLine, x: f32, y: f32, c: Clip) {
+    if u.focus != tx.field || !u.preedit.is_empty() { return }
+    let .Some(i) = u.fi(tx.field) else { return }
+    for j in 0..u.fields[i].more.len() {
+        let m = u.fields[i].more[j]
+        if m.a != m.b { u.paint_selection(Text { sa: tx.a + m.lo().to_u32(), sb: tx.a + m.hi().to_u32(), ..tx }, l, x, y, c) }
+    }
 }
 
 /// Paints what `found` marked on one line of text `t`.
@@ -634,11 +838,19 @@ fn Ui.paint_caret(mut u: Ui, tx: Text, li: u64, l: TLine, x: f32, y: f32, c: Cli
     let _ = l
     if u.focus != tx.field || !u.active { return }
     let .Some(i) = u.fi(tx.field) else { return }
+    for j in 0..u.fields[i].more.len() {
+        let (cx, line) = u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), std.num.min(tx.a + u.fields[i].more[j].b.to_u32(), tx.b))
+        if line == li { u.fill_caret(tx, x + cx, y, c) }
+    }
     let at = if tx.hint { tx.a } else { tx.a + u.field_to_shown(i, u.fields[i].b).to_u32() + u.preedit_at.to_u32() }
     let (cx, line) = if tx.hint { (ZERO, tx.l0.to_u64()) } else { u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), std.num.min(at, tx.b)) }
     if line != li { return }
     let k = u.scale
+    u.fill_caret(tx, x + cx, y, c)
     let _ = ui.WindowHost.set_ime_cursor(u.host, [ui.ImeCursor { x: (x + cx) / k, y: y / k, w: 1.0, h: tx.lh / k, sel_start: 0, sel_end: 0, active: 1, pad: 0 }])
+}
+fn Ui.fill_caret(mut u: Ui, tx: Text, x: f32, y: f32, c: Clip) {
+    let k = u.scale
     let ms = (u.now - std.num.min(u.blink, u.now)) / 1000000
     // It stays lit after ten idle seconds: nothing to redraw then.
     if ms < 10000 {
@@ -646,7 +858,7 @@ fn Ui.paint_caret(mut u: Ui, tx: Text, li: u64, l: TLine, x: f32, y: f32, c: Cli
         if (ms / 500) % 2 == 1 { return }
     }
     let h = snap(fmin(tx.size * 1.25 * k, tx.lh))
-    u.fill(snap(x + cx), snap(y + (tx.lh - h) / 2.0), snap_stroke(k), h, 0.0, u.caret_color, c)
+    u.fill(snap(x), snap(y + (tx.lh - h) / 2.0), snap_stroke(k), h, 0.0, u.caret_color, c)
 }
 
 // ---- Long lists -------------------------------------------------------------------------------
@@ -1045,7 +1257,11 @@ fn Ui.hover_changed(mut u: Ui) {
                     if tip != u.tip_id { u.tip_t = if u.moving { u.now } else { 0 } }
                     u.tip_text = std.text.from_utf8_lossy(u.bytes[on.ta.to_u64()..on.tb.to_u64()])
                 }
-            } else if cur == 0 && (u.texts[t].sel != 0 || u.texts[t].field != 0) { cur = CUR_TEXT }
+            } else if cur == 0 && (u.texts[t].sel != 0 && u.on_letters(t) || u.texts[t].field != 0) {
+                // An author's name can be selected, but a click opens the card: its own element has the say.
+                let own = u.styles[nd.parent.to_u64()].cursor
+                cur = if own != 0 { own } else { CUR_TEXT }
+            }
         } else if cur == 0 { cur = u.styles[n.to_u64()].cursor }
         if tip == 0 && nd.act != 0 {
             let a = u.acts[nd.act.to_u64() - 1]
@@ -1094,8 +1310,12 @@ pub fn Ui.moved(mut u: Ui, x: f32, y: f32) {
     if (u.held || u.touch) && u.field_drag != 0 {
         // A long press has taken a word: the finger only trembles on it at first.
         if u.touch && !far { return }
+        // Neither is a click with Alt a block.
+        if !far && u.fi(u.field_drag) is .Some(i) { if u.fields[i].block.is_some() { return } }
         u.press_x = 0.0 - 100000.0
-        u.field_point(u.field_drag, true, 1)
+        u.field_point(u.field_drag, true, 0)
+        // Past the edge of many lines `drag_scroll` brings the rest, not the caret at once.
+        if u.held && u.fi(u.field_drag) is .Some(i) { if u.fields[i].multi { u.fields[i].reveal = false } }
         return
     }
     if u.held && far && !u.dragging && u.drag_from != 0 {
@@ -1106,10 +1326,11 @@ pub fn Ui.moved(mut u: Ui, x: f32, y: f32) {
     let before = u.over.clone()
     u.find_over()
     let span = u.span_over
+    let cur = u.cursor
     u.moving = true
     u.hover_changed()
     u.moving = false
-    if before != u.over || span != u.span_over { u.dirty = true }
+    if before != u.over || span != u.span_over || cur != u.cursor { u.dirty = true }
     if u.dragging { u.out.push(.DragMove) }
     for i in 0..u.over.len() {
         let a = u.nodes[u.over[i].to_u64()].act
@@ -1129,7 +1350,7 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
     let k = u.scale
     let near = (u.mx - u.click_x) * (u.mx - u.click_x) + (u.my - u.click_y) * (u.my - u.click_y) < 25.0 * k * k
     if button == 0 {
-        u.clicks = if near && t - std.num.min(u.click_t, t) < 500000000 { u.clicks + 1 } else { 1 }
+        u.clicks = if near && t - std.num.min(u.click_t, t) < u.click_ms * 1000000 { u.clicks + 1 } else { 1 }
         u.click_t = t
         u.click_x = u.mx
         u.click_y = u.my
@@ -1138,8 +1359,11 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
         u.press_x = u.mx
         u.press_y = u.my
     }
-    // Presses outside.
+    // Presses outside. The menu of a field in a picker or a panel leaves it open.
+    let beside = false
+    for n in u.over { let a = u.nodes[n.to_u64()].act; beside = beside || a != 0 && u.acts[a.to_u64() - 1].beside }
     for i in 0..u.nodes.len() {
+        if beside { break }
         let a = u.nodes[i].act
         if a != 0 && u.acts[a.to_u64() - 1].out != 0 && !u.inside(i.to_u32()) { u.fire(u.acts[a.to_u64() - 1].out) }
     }
@@ -1154,6 +1378,10 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
     for i in 0..u.over.len() {
         let n = u.over[i].to_u64()
         let nd = u.nodes[n]
+        if button == 2 && nd.kind == K_TEXT && u.span_over != 0 {
+            u.press_id = hash(nd.id, u.span_over.to_u64())
+            break
+        }
         if button == 0 && nd.kind == K_TEXT {
             if u.span_over != 0 && u.press_id == 0 { u.press_id = hash(nd.id, u.span_over.to_u64()) }
             let tx = u.texts[nd.aux.to_u64()]
@@ -1164,7 +1392,11 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
             }
             continue
         }
-        if button == 1 && nd.field { u.field_right(nd.id); if u.touch { u.field_drag = nd.id; break } }
+        if button == 1 && nd.field {
+            u.field_right(nd.id)
+            if u.touch { u.field_drag = nd.id } else { u.out.push(.Field(nd.id, F_MENU)) }
+            break
+        }
         if nd.act == 0 { continue }
         let a = u.acts[nd.act.to_u64() - 1]
         if button == 0 {
@@ -1173,7 +1405,8 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
             if a.focusable && focus == 0 { focus = nd.id }
             if nd.field && u.field_drag == 0 {
                 u.field_drag = nd.id
-                u.focus_on(nd.id)
+                // Pressed again, it may want its list back.
+                if u.focus == nd.id { u.out.push(.Field(nd.id, F_FOCUS)) } else { u.focus_on(nd.id) }
                 u.keys_up = u.touch
                 u.field_point(nd.id, u.mods.shift, u.clicks)
                 break
@@ -1229,7 +1462,7 @@ pub fn Ui.pressed(mut u: Ui, x: f32, y: f32, button: u32, t: u64) {
         }
         // A link in a text takes the press and leaves the focus where it is.
         let link = u.span_over != 0 && u.spans[u.span_over.to_u64() - 1].act != 0
-        if u.focus != focus && (focus != 0 || text || !over) && !(link && focus == 0) && u.field_drag == 0 { u.focus_on(focus) }
+        if (focus != 0 || text || !over) && !(link && focus == 0) && u.field_drag == 0 { u.focus_on(focus) }
         u.dirty = true
     }
 }
@@ -1265,6 +1498,8 @@ pub fn Ui.released(mut u: Ui, x: f32, y: f32, button: u32) {
     u.find_over()
     u.hover_changed()
     if button == 1 && u.touch && u.field_drag != 0 { u.field_drag = 0; u.edit_bar = true }
+    // The middle button opens a link too.
+    if button == 2 && u.press_id != 0 { u.click_over(); return }
     if button != 0 { return }
     u.held = false
     u.selecting = false
@@ -1283,7 +1518,11 @@ pub fn Ui.released(mut u: Ui, x: f32, y: f32, button: u32) {
         u.dirty = true
         return
     }
-    if u.press_id == 0 { return }
+    if u.press_id != 0 { u.click_over() }
+}
+
+/// What was pressed is let go: a click, if the pointer is still over it.
+priv fn Ui.click_over(mut u: Ui) {
     let id = u.press_id
     u.press_id = 0
     for i in 0..u.over.len() {
@@ -1349,9 +1588,9 @@ pub fn Ui.wheeled(mut u: Ui, dx: f32, dy: f32) {
             let .Some(fi) = u.fi(nd.id) else { continue }
             let step = if u.fine { u.scale } else { u.texts[u.fields[fi].t.to_u64()].lh * 3.0 }
             let y = fmax(0.0, fmin(u.fields[fi].y - dy * step, fmax(nd.ch - nd.h, 0.0)))
-            if y == u.fields[fi].y { continue }
-            u.fields[fi].y = y
-            u.dirty = true
+            // What is longer than its box keeps the wheel to itself, at its ends too.
+            if nd.ch <= nd.h { continue }
+            if y != u.fields[fi].y { u.fields[fi].y = y; u.dirty = true }
             dy = 0.0
             continue
         }
@@ -1466,13 +1705,21 @@ fn Ui.drag_scroll(mut u: Ui) {
     let ms = fmin(((u.now - std.num.min(u.sel_t, u.now)) / 1000000).to_f32(), 48.0)
     u.sel_t = u.now
     u.pulled = false
-    if !u.held || !u.selecting || u.sel_box == 0 { return }
-    let id = u.sel_box
+    let field = u.held && u.field_drag != 0 && !u.touch
+    if !field && (!u.held || !u.selecting || u.sel_box == 0) { return }
+    let id = if field { u.field_drag } else { u.sel_box }
     for k in 0..u.nodes.len() {
         let nd = u.nodes[k]
-        if nd.id != id || !(nd.list || u.lays[k].oy == SCROLL) { continue }
+        if nd.id != id || !(nd.list || nd.field || u.lays[k].oy == SCROLL) { continue }
         let s = u.scroll_at(id)
         let (before, left) = (s.y, s.max_y - s.y)
+        let fi: u64 = 0
+        if nd.field {
+            fi = u.fi(id) ?? 0
+            if !u.fields[fi].multi { return }
+            before = u.fields[fi].y
+            left = u.fields[fi].ch - u.fields[fi].vh - before
+        }
         if nd.list {
             let .Some(i) = u.li(id) else { return }
             before = u.lists[i].before
@@ -1486,7 +1733,11 @@ fn Ui.drag_scroll(mut u: Ui) {
             if up <= 0.0 || before <= 0.0 { return }
             by = 0.0 - by
         }
-        if nd.list { u.list_by(id, by) } else {
+        if nd.field {
+            u.fields[fi].y = fmax(0.0, before + fmin(by * u.scale, left))
+            u.field_point(id, true, 0)
+            u.fields[fi].reveal = false
+        } else if nd.list { u.list_by(id, by) } else {
             s.y = fmax(0.0, fmin(s.y + by * u.scale, s.max_y))
             u.scrolls.insert(id, s)
         }
@@ -1496,22 +1747,53 @@ fn Ui.drag_scroll(mut u: Ui) {
     }
 }
 
-/// Puts the caret of input `k` under the pointer.
+/// The selection from what the drag began on to the byte `at`.
+fn Field.drag_to(mut f: Field, at: u64) {
+    f.a = if at < f.ua { f.ub } else { f.ua }
+    f.b = if at < f.ua { at } else { std.num.max(at, f.ub) }
+}
+
+/// Puts the caret of input `k` under the pointer. `clicks`: 0 while dragging.
 pub fn Ui.field_point(mut u: Ui, k: u64, extend: bool, clicks: u32) {
     let .Some(i) = u.fi(k) else { return }
     let t = u.fields[i].t.to_u64()
     if t >= u.texts.len() || u.texts[t].field != k { return }
     let at = u.field_from_shown(i, (u.byte_in(t, u.mx, u.my, clicks == 2) - u.texts[t].a).to_u64())
-    if clicks == 2 {
-        let (a, b) = word_at(u.fields[i].text, at)
-        u.fields[i].a = a
-        u.fields[i].b = b
-    } else if clicks >= 3 {
-        u.fields[i].a = 0
-        u.fields[i].b = u.fields[i].text.len()
-    } else {
+    if clicks == 0 {
+        if u.fields[i].block.is_some() { u.block_to(i) } else { u.fields[i].drag_to(at) }
+    } else if clicks == 1 && u.mods.opt && u.fields[i].multi {
+        // Alt puts one more caret, or marks a block when dragged; with Shift (on Linux with Ctrl too) only a block.
+        let nd = u.nodes[u.texts[t].node.to_u64()]
+        u.fields[i].block = .Some((u.mx - nd.ax, u.my - nd.ay))
+        if extend || eb.on_linux() && u.mods.cmd {
+            u.fields[i].more.clear()
+            u.fields[i].a = at
+            u.fields[i].b = at
+        } else {
+            for c in u.fields[i].carets() { if at == c.b || (at >= c.lo() && at < c.hi()) { return } }
+            u.fields[i].more.push(Caret { a: at, b: at })
+        }
+    } else if clicks == 1 {
+        u.fields[i].more.clear()
+        u.fields[i].block = .None
         u.fields[i].b = at
         if !extend { u.fields[i].a = at }
+        u.fields[i].ua = u.fields[i].a
+        u.fields[i].ub = u.fields[i].a
+    } else {
+        u.fields[i].more.clear()
+        u.fields[i].block = .None
+        let (a, b) = if clicks == 2 && !u.fields[i].mask { word_at(u.fields[i].text, at) } else { (0u64, u.fields[i].text.len()) }
+        if clicks >= 3 && u.fields[i].multi {
+            a = at
+            b = at
+            while a > 0 && u.fields[i].text[a - 1] != '\n' { a -= 1 }
+            while b < u.fields[i].text.len() && u.fields[i].text[b] != '\n' { b += 1 }
+        }
+        u.fields[i].a = a
+        u.fields[i].b = b
+        u.fields[i].ua = a
+        u.fields[i].ub = b
     }
     u.fields[i].goal = -1.0
     u.fields[i].typed_at = 0
@@ -1520,16 +1802,43 @@ pub fn Ui.field_point(mut u: Ui, k: u64, extend: bool, clicks: u32) {
     u.dirty = true
 }
 
+/// Marks the block between where the press with Alt began and the pointer, a selection on each line.
+// ponytail: a rectangle on the screen; the original counts letters, which are not of one width.
+fn Ui.block_to(mut u: Ui, i: u64) {
+    let t = u.fields[i].t.to_u64()
+    let tx = u.texts[t]
+    let nd = u.nodes[tx.node.to_u64()]
+    let (x, y) = u.fields[i].block ?? (0.0, 0.0)
+    let (r, s) = (u.row_at(tx, y), u.row_at(tx, u.my - nd.ay))
+    let all: Vec<Caret> = []
+    for row in std.num.min(r, s)..=std.num.max(r, s) {
+        let y = nd.ay + (row.to_f32() + 0.5) * tx.lh
+        all.push(Caret { a: u.field_from_shown(i, (u.byte_at(t, nd.ax + x, y) - tx.a).to_u64()), b: u.field_from_shown(i, (u.byte_at(t, u.mx, y) - tx.a).to_u64()), main: all.is_empty() })
+    }
+    u.fields[i].set_carets(all)
+}
+
+/// Takes the extra carets away; false when there were none.
+pub fn Ui.one_caret(mut u: Ui) -> bool {
+    let .Some(i) = u.fi(u.focus) else { return false }
+    if u.fields[i].more.is_empty() { return false }
+    u.fields[i].more.clear()
+    u.fields[i].typed_at = 0
+    u.dirty = true
+    true
+}
+
 /// A right press takes the focus and, outside what is selected, the caret.
 priv fn Ui.field_right(mut u: Ui, k: u64) {
     u.focus_on(k)
     let .Some(i) = u.fi(k) else { return }
     let (a, b) = (u.fields[i].a, u.fields[i].b)
+    let more = u.fields[i].more.clone()
     u.field_point(k, false, 1)
     let at = u.fields[i].b
     // A finger takes the word it rests on.
     if u.touch && (at < std.num.min(a, b) || at >= std.num.max(a, b)) { u.field_point(k, false, 2); return }
-    if at >= std.num.min(a, b) && at < std.num.max(a, b) { u.fields[i].a = a; u.fields[i].b = b }
+    if at >= std.num.min(a, b) && at < std.num.max(a, b) { u.fields[i].a = a; u.fields[i].b = b; u.fields[i].more = more }
 }
 
 /// Text typed or pasted into the focused input.
@@ -1551,6 +1860,7 @@ fn Ui.type_text_(mut u: Ui, s: [u8], typing: bool) {
 /// The on-screen keyboard has made the focused input's text `t`, with this selection, and composes the bytes `c..d` of it still.
 pub fn Ui.typed(mut u: Ui, t: [u8], from: u64, to: u64, c: u64, d: u64) {
     let .Some(i) = u.fi(u.focus) else { return }
+    u.fields[i].more.clear()
     if t != u.fields[i].text.view_of() && !u.fields[i].read_only {
         let was = u.fields[i].text.len()
         let least = std.num.min(was, t.len)
@@ -1636,6 +1946,7 @@ pub fn Ui.key_down(mut u: Ui, key: i32, m: ui.Mods) -> bool needs { ui.WindowHos
         let _ = ui.WindowHost.clipboard_write(u.host, s)
         return true
     }
+    if m.cmd && !m.opt && !m.shift && key == 97 && u.focus == 0 && u.sel.group != 0 { u.select_owner(); return true }
     if key == KEY_TAB && !m.cmd && !u.tabs.is_empty() {
         let n = u.tabs.len()
         let at = n
@@ -1672,10 +1983,48 @@ priv fn Ui.line_edge(u: Ui, i: u64, start: bool, whole: bool) -> u64 {
     to
 }
 
+/// Takes the caret where a key does, or selects what the key erases.
+fn Ui.step(mut u: Ui, i: u64, key: i32, m: ui.Mods, word: bool, far: bool, whole: bool) {
+    let b = u.fields[i].b
+    let bare = u.fields[i].a == b
+    if key == KEY_BACK || key == KEY_DEL {
+        if !bare { return }
+        let back = key == KEY_BACK
+        let edge = if far { u.line_edge(i, back, false) } else { b }
+        u.fields[i].a = if word { u.fields[i].step_word(back) } else if edge != b { edge } else if back { u.fields[i].prev(b) } else { u.fields[i].next(b) }
+        return
+    }
+    let goal: f32 = -1.0
+    let to = b
+    if key == KEY_HOME || key == KEY_END { to = u.line_edge(i, key == KEY_HOME, whole) } else if key == KEY_LEFT || key == KEY_RIGHT {
+        let left = key == KEY_LEFT
+        to = if !bare && !m.shift && !word { if left { u.fields[i].lo() } else { u.fields[i].hi() } } else if word {
+            u.fields[i].step_word(left)
+        } else if left { u.fields[i].prev(b) } else { u.fields[i].next(b) }
+    } else {
+        let up = key == KEY_UP || key == KEY_PGUP
+        let t = u.fields[i].t.to_u64()
+        let tx = u.texts[t]
+        let (x, line) = u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), tx.a + u.field_to_shown(i, b).to_u32())
+        goal = if u.fields[i].goal < 0.0 { x } else { u.fields[i].goal }
+        let by: u64 = if key == KEY_UP || key == KEY_DOWN { 1 } else { std.num.max((u.fields[i].vh / tx.lh).to_u64(), 1) }
+        if up && line == tx.l0.to_u64() { to = 0 } else if !up && line + 1 >= tx.l1.to_u64() {
+            to = u.fields[i].text.len()
+        } else {
+            let row = if up { line - tx.l0.to_u64() - std.num.min(by, line - tx.l0.to_u64()) } else { std.num.min(line + by, tx.l1.to_u64() - 1) - tx.l0.to_u64() }
+            let nd = u.nodes[tx.node.to_u64()]
+            to = u.field_from_shown(i, (u.byte_at(t, nd.ax + goal, nd.ay + (row.to_f32() + 0.5) * tx.lh) - tx.a).to_u64())
+        }
+    }
+    u.fields[i].b = to
+    if !m.shift { u.fields[i].a = to }
+    u.fields[i].goal = goal
+}
+
 priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.WindowHost } {
     // On a Mac ⌥ goes by words, ⌘ to the ends of the line and of the text; elsewhere Ctrl goes by words.
     let mac = eb.on_mac()
-    let word = if mac { m.opt } else { m.cmd }
+    let word = if mac { m.opt } else { m.cmd || eb.on_linux() && m.opt && m.shift && (key == KEY_LEFT || key == KEY_RIGHT) }
     let far = mac && m.cmd && !m.opt
     let whole = if mac { far && (key == KEY_UP || key == KEY_DOWN) } else { m.cmd }
     let key = if far { match key { KEY_LEFT | KEY_UP => KEY_HOME, KEY_RIGHT | KEY_DOWN => KEY_END, _ => key } } else { key }
@@ -1690,9 +2039,10 @@ priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.Wind
         u.type_text(" ", true)
         return true
     } else if m.cmd && !m.opt && (key == 99 || key == 120) {
-        let f = u.fields[i]
-        if f.a == f.b { return false }
-        if !f.mask { let _ = ui.WindowHost.clipboard_write(u.host, f.text[f.lo()..f.hi()]) }
+        let s = u.fields[i].picked()
+        if s.is_empty() { return false }
+        if u.fields[i].mask { return true }
+        let _ = ui.WindowHost.clipboard_write(u.host, s)
         if key == 99 || ro { return true }
         u.fields[i].put([], false, now)
         changed = true
@@ -1700,34 +2050,19 @@ priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.Wind
         let s = u.clipboard()
         if !s.is_empty() { u.type_text(s.replace("\r\n", "\n"), false) }
         return true
-    } else if key == KEY_UP || key == KEY_DOWN {
-        if !multi { return false }
-        let t = u.fields[i].t.to_u64()
-        let tx = u.texts[t]
-        let at = tx.a + u.field_to_shown(i, u.fields[i].b).to_u32()
-        let (x, line) = u.caret_in(tx, tx.l0.to_u64(), tx.l1.to_u64(), at)
-        let goal = u.fields[i].goal
-        if goal < 0.0 { goal = x }
-        let to: u64 = 0
-        if key == KEY_UP && line == tx.l0.to_u64() { to = 0 } else if key == KEY_DOWN && line + 1 >= tx.l1.to_u64() {
-            to = u.fields[i].text.len()
-        } else {
-            let row = (if key == KEY_UP { line - 1 } else { line + 1 }) - tx.l0.to_u64()
-            let nd = u.nodes[tx.node.to_u64()]
-            to = u.field_from_shown(i, (u.byte_at(t, nd.ax + goal, nd.ay + (row.to_f32() + 0.5) * tx.lh) - tx.a).to_u64())
+    } else if key == KEY_LEFT || key == KEY_RIGHT || key == KEY_HOME || key == KEY_END || multi && (key == KEY_UP || key == KEY_DOWN || key == KEY_PGUP || key == KEY_PGDN) || !ro && (key == KEY_BACK || key == KEY_DEL) {
+        // Each caret goes for itself; those that meet become one.
+        for j in 0..=u.fields[i].more.len() {
+            u.fields[i].turn(j)
+            u.step(i, key, m, word, far, whole)
+            u.fields[i].turn(j)
         }
-        u.fields[i].b = to
-        if !m.shift { u.fields[i].a = to }
-        u.fields[i].goal = goal
-        u.fields[i].typed_at = 0
-        u.fields[i].reveal = true
-    } else if key == KEY_HOME || key == KEY_END {
-        let to = u.line_edge(i, key == KEY_HOME, whole)
-        u.fields[i].b = to
-        if !m.shift { u.fields[i].a = to }
-        u.fields[i].goal = -1.0
-        u.fields[i].typed_at = 0
-        u.fields[i].reveal = true
+        let all = u.fields[i].carets()
+        u.fields[i].set_carets(all)
+        if key != KEY_BACK && key != KEY_DEL {
+            u.fields[i].typed_at = 0
+            u.fields[i].reveal = true
+        } else if !u.fields[i].picked().is_empty() { u.fields[i].put([], !word && !far, now); changed = true }
     } else if key == KEY_ENTER {
         if multi && (m.shift || u.plain_enter) && !ro {
             u.fields[i].put("\n", false, now)
@@ -1736,46 +2071,14 @@ priv fn Ui.edit(mut u: Ui, i: u64, key: i32, m: ui.Mods) -> bool needs { ui.Wind
     } else if key == KEY_ESC {
         u.out.push(.Field(k, F_ESCAPE))
     } else {
-        if key == KEY_LEFT || key == KEY_RIGHT {
-            let left = key == KEY_LEFT
-            let to = if u.fields[i].a != u.fields[i].b && !m.shift && !word { if left { u.fields[i].lo() } else { u.fields[i].hi() } } else if word {
-                if left { word_left(u.fields[i].text, u.fields[i].b) } else { word_right(u.fields[i].text, u.fields[i].b) }
-            } else if left { u.fields[i].prev(u.fields[i].b) } else { u.fields[i].next(u.fields[i].b) }
-            u.fields[i].b = to
-            if !m.shift { u.fields[i].a = to }
-            u.fields[i].goal = -1.0
-            u.fields[i].typed_at = 0
-            u.fields[i].reveal = true
-        } else if key == KEY_BACK && !ro {
-            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if word { word_left(u.fields[i].text, u.fields[i].b) } else if far && u.line_edge(i, true, false) != u.fields[i].b { u.line_edge(i, true, false) } else { u.fields[i].prev(u.fields[i].b) } }
-            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !word && !far, now); changed = true }
-        } else if key == KEY_DEL && !ro {
-            if u.fields[i].a == u.fields[i].b { u.fields[i].a = if word { word_right(u.fields[i].text, u.fields[i].b) } else if far && u.line_edge(i, false, false) != u.fields[i].b { u.line_edge(i, false, false) } else { u.fields[i].next(u.fields[i].b) } }
-            if u.fields[i].a != u.fields[i].b { u.fields[i].put([], !word && !far, now); changed = true }
-        } else if m.cmd && !m.opt && key == 97 {
+        if m.cmd && !m.opt && key == 97 {
+            u.fields[i].more.clear()
             u.fields[i].a = 0
             u.fields[i].b = u.fields[i].text.len()
         } else if m.cmd && !m.opt && !ro && (key == 122 && !m.shift) {
-            if !u.fields[i].past.is_empty() {
-                let p = u.fields[i].past.pop() ?? Past { text: [], a: 0, b: 0 }
-                u.fields[i].future.push(Past { text: u.fields[i].text.clone(), a: u.fields[i].a, b: u.fields[i].b })
-                u.fields[i].text = p.text
-                u.fields[i].a = p.a
-                u.fields[i].b = p.b
-                u.fields[i].typed_at = 0
-                u.fields[i].reveal = true
-                changed = true
-            }
+            changed = u.fields[i].travel(true)
         } else if m.cmd && !m.opt && !ro && (key == 121 || key == 122) {
-            if !u.fields[i].future.is_empty() {
-                let p = u.fields[i].future.pop() ?? Past { text: [], a: 0, b: 0 }
-                u.fields[i].past.push(Past { text: u.fields[i].text.clone(), a: u.fields[i].a, b: u.fields[i].b })
-                u.fields[i].text = p.text
-                u.fields[i].a = p.a
-                u.fields[i].b = p.b
-                u.fields[i].reveal = true
-                changed = true
-            }
+            changed = u.fields[i].travel(false)
         } else { used = false }
     }
     if changed { u.out.push(.Field(k, F_CHANGE)) }
@@ -1847,6 +2150,31 @@ test "what comes under a still pointer shows no tooltip" {
     assert u.tip_on
 }
 
+test "a name that can be selected keeps the hand, a message has the text cursor" {
+    for (box, want) in [(div().pointer(), CUR_HAND), (div(), CUR_TEXT)] {
+        let u = Ui { width: 100.0, height: 100.0, now: 1000000000 }
+        u.begin()
+        u.el(box.w(50.0).h(50.0))
+        u.rich_begin()
+        u.selectable(1, 2)
+        u.texts[0].flow = true
+        u.nodes[u.top()].w = 50.0
+        u.end()
+        u.end()
+        let _ = u.finish()
+        // No font here: a line of letters 30 wide.
+        u.texts[0].l0 = u.tlines.len().to_u32()
+        u.tlines.push(TLine { w: 30.0 })
+        u.texts[0].l1 = u.tlines.len().to_u32()
+        u.moved(10.0, 10.0)
+        u.hover_changed()
+        assert u.cursor == want
+        u.moved(40.0, 10.0)
+        u.hover_changed()
+        assert u.cursor == if want == CUR_HAND { CUR_HAND } else { 0 }
+    }
+}
+
 test "a composition replaces the selection and is typed once done" {
     let u = Ui { width: 100.0, height: 100.0, now: 1000000000 }
     u.field_set(7, "abc")
@@ -1873,4 +2201,76 @@ test "the wheel moves the inner box, and the outer one once that is at its end" 
     let last = s.wheel(0.0, 0.0 - 1.0, 1.0)
     assert !last.1
     assert s.wheel(0.0, 1.0, 1.0).1
+}
+
+test "words end at any punctuation, an apostrophe is inside" {
+    let t = "say “слово”… don't, e.g. 3,14 it's—ok"
+    let words = ["say", "слово", "don't", "e.g", "3,14", "it's", "ok"]
+    for w in words {
+        let at = t.find(w) catch { std.NotFound { .. } => 0 }
+        assert word_left(std.bytes.of_str(t), at + w.len()) == at
+        assert word_end(std.bytes.of_str(t), at) == at + w.len()
+    }
+    assert word_right(std.bytes.of_str(t), 0) == 4 && word_end(std.bytes.of_str(t), 3) == 7
+    let i = t.find("слово") catch { std.NotFound { .. } => 0 }
+    assert word_at(std.bytes.of_str(t), i + 2) == (i, i + 10)
+}
+
+test "writing and erasing are undone apart" {
+    let u = Ui { width: 300.0, height: 100.0, now: 1000000000 }
+    u.field_set(7, "")
+    u.focus_on(7)
+    let i = u.field_ix_for(7)
+    for c in ["a", "b", "c"] { u.type_text(c, true) }
+    for _ in 0..2 { u.fields[i].a = u.fields[i].b - 1; u.fields[i].put([], true, u.now) }
+    u.type_text("d", true)
+    let steps: Vec<str> = []
+    while !u.fields[i].past.is_empty() { let p = u.fields[i].past.pop() ?? Past {}; steps.push(std.text.from_utf8_lossy(p.text)) }
+    assert std.text.join(steps, ",") == "a,abc,"
+}
+
+test "several carets write, erase and are undone at once, and become one where they meet" {
+    let f = Field { text: std.bytes.of_str("one\ntwo\nsix"), a: 3, b: 3, multi: true }
+    f.more = [Caret { a: 11, b: 11 }, Caret { a: 7, b: 7 }]
+    f.put("!", true, 1)
+    assert std.text.from_utf8_lossy(f.text) == "one!\ntwo!\nsix!" && f.b == 4
+    for j in 0..=f.more.len() { f.turn(j); f.a = 0 + f.b - 2; f.turn(j) }
+    assert std.text.from_utf8_lossy(f.picked()) == "e!\no!\nx!"
+    // As many lines as carets: one to each.
+    f.put("1\n2\n3", false, 1)
+    assert std.text.from_utf8_lossy(f.text) == "on1\ntw2\nsi3"
+    assert f.travel(true) && f.travel(true) && !f.travel(true)
+    assert std.text.from_utf8_lossy(f.text) == "one\ntwo\nsix" && f.more.len() == 2
+    f.a = 0
+    f.b = 5
+    f.more = [Caret { a: 9, b: 4 }, Caret { a: 11, b: 11 }]
+    let all = f.carets()
+    assert all.len() == 2 && all[0].a == 0 && all[0].b == 9 && all[0].main
+}
+
+test "what has the focus loses it out of sight and has it again once drawn" {
+    let u = Ui { width: 300.0, height: 100.0, now: 1000000000 }
+    u.focus_on(7)
+    for (drawn, want) in [(false, 7u64), (true, 7), (false, 0), (true, 7), (false, 0)] {
+        u.tabs.clear()
+        if drawn { u.tabs.push(7) }
+        u.focus_drawn()
+        assert u.focus == want
+    }
+    u.focus_on(0)
+    u.tabs.push(7)
+    u.focus_drawn()
+    assert u.focus == 0
+}
+
+test "a word taken by a double click stays while the mouse trembles, and grows whole" {
+    let u = Ui { width: 300.0, height: 100.0, now: 1000000000 }
+    let i = u.field_ix_for(7)
+    u.field_set(7, "one two three")
+    u.fields[i].ua = 4
+    u.fields[i].ub = 7
+    for (at, want) in [(5u64, (4u64, 7u64)), (1, (7, 1)), (10, (4, 10))] {
+        u.fields[i].drag_to(at)
+        assert (u.fields[i].a, u.fields[i].b) == want
+    }
 }

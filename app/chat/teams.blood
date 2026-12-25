@@ -45,7 +45,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         }
         .Joined(id) => {
             a.s.teams.joining = ""
-            if !r.ok { a.s.teams.error = r.words(); return }
+            if !r.ok { a.s.teams.error = r.reason(); return }
             a.s.teams.select = false
             let have = false
             for t in a.teams { if t.id == id { have = true } }

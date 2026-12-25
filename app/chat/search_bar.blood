@@ -156,14 +156,15 @@ pub const BOX: u64 = 0x5ea4c4b0
 /// The three history buttons with their gaps, the least of the team's name, what stands at the right.
 const NAV_W: f32 = 104.0
 const TEAM_MIN: f32 = 100.0
-/// Four buttons, the avatar and the window's own three.
-const RIGHT_NEED: f32 = 319.0
+/// Four buttons and the avatar, and the window's three when they are ours.
+const RIGHT_NEED: f32 = 173.0
+const WINDOW_NEED: f32 = 146.0
 
 /// Where the search field sits in the title bar: x and width.
-pub fn eb.App.search_field(a: eb.App, u: gx.Ui) -> (f32, f32) {
+pub fn eb.App.search_field(a: eb.App, u: gx.Ui) -> (f32, f32) needs { eb.Io } {
     if a.mobile() { return (44.0, std.num.max(a.vw - 44.0 - 8.0 - 28.0 - 4.0 - 32.0 - 8.0, 0.0)) }
     let bar = a.teambar_w()
-    field_geometry(a.vw, 8.0 + bar + a.lhs_w() + NAV_W, 8.0 + bar + TEAM_MIN + NAV_W, RIGHT_NEED + (if a.custom_status(a.me.id) is .Some((e, _w)) && !e.is_empty() { 32.0 } else { 0.0 }))
+    field_geometry(a.vw, 8.0 + bar + a.lhs_w() + NAV_W, 8.0 + bar + TEAM_MIN + NAV_W, RIGHT_NEED + (if eb.widgets.own_buttons(u) { WINDOW_NEED } else { 0.0 }) + (if a.custom_status(a.me.id) is .Some((e, _w)) && !e.is_empty() { 32.0 } else { 0.0 }))
 }
 /// In the middle of the window, as wide as what stands at its sides allows; `left_min` when they are tight.
 pub fn field_geometry(vw: f32, left_full: f32, left_min: f32, right: f32) -> (f32, f32) {

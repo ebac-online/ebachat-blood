@@ -78,12 +78,12 @@ pub fn App.ask_pics(mut a: App, mut u: gx.Ui) needs { Io } {
     }
     if u.x.want.is_empty() { return }
     let want = std.mem.take(mut u.x.want)
-    // Pictures inside messages first.
-    for pass in 0..2 {
+    // Pictures inside messages first, their emoji next, faces last.
+    for pass in 0..3 {
         for i in want {
             let key = u.x.list[i].key.clone()
-            let inside = key.starts_with("s:") || key.starts_with("c:") || key.starts_with("m:") || key.starts_with("f:") || key.starts_with("e:")
-            if inside != (pass == 0) { continue }
+            let rank = if key.starts_with("m:") || key.starts_with("f:") || key.starts_with("e:") { 0 } else if key.starts_with("s:") || key.starts_with("c:") { 1 } else { 2 }
+            if rank != pass { continue }
             // A picture of the app's own: "a:onboarding/tour-customize.png".
             if key.starts_with("a:") {
                 u.x.list[i].state = P_LOADING

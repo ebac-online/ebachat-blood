@@ -201,7 +201,7 @@ fn embedded(p: eb.Post, id: str) -> Option<eb.Post> {
     .None
 }
 /// A message in a line or two: its words, or those of its first attachment.
-pub fn quote_summary(message: str, props: str) -> str {
+pub fn quote_summary(message: str, props: str, names: Map<str, str>) -> str {
     let more = ""
     if props.contains("\"attachments\"") {
         let d = eb.js.doc(std.bytes.of_str(props))
@@ -224,8 +224,8 @@ pub fn quote_summary(message: str, props: str) -> str {
             }
         }
     }
-    let own = eb.markup.strip_markdown(message)
-    let rest = eb.markup.strip_markdown(more)
+    let own = eb.markup.strip_markdown(message, names)
+    let rest = eb.markup.strip_markdown(more, names)
     if own.is_empty() { rest } else if rest.is_empty() { own } else { "$own — $rest" }
 }
 /// `text` as markdown that shows it letter for letter.
@@ -270,7 +270,7 @@ pub fn eb.App.own_words(a: eb.App, p: eb.Post, between: str) -> str {
     if a.reply_split(p) is .Some(x) { x.0.clone() } else { p.message.clone() }
 }
 priv fn eb.App.quote_text(a: eb.App, p: eb.Post) -> str {
-    let t = quote_summary(a.own_words(p, "\n\n"), p.props)
+    let t = quote_summary(a.own_words(p, "\n\n"), p.props, a.entities)
     if t.is_empty() && !p.files.is_empty() { p.files[0].name.clone() } else { t }
 }
 /// Text to quote as markdown; a lone emoji stays small.

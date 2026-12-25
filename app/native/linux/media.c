@@ -189,6 +189,8 @@ int64_t eb_spell_suggest(const uint8_t *word, size_t n, uint8_t *out, size_t cap
     for (int i = 0; i < MAX_DICTS; i++) free(of[i]);
     free(w); return (int64_t)at;
 }
+int64_t eb_tools_list(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; } // the Mac's Writing Tools
+void eb_tools_open(int64_t tag, int64_t box, const uint8_t *s, size_t n, int64_t a, int64_t b) { (void)tag; (void)box; (void)s; (void)n; (void)a; (void)b; }
 void eb_spell_add(const uint8_t *word, size_t n) {
     char *w = spell_ready() ? dup8(word, n) : NULL;
     if (!w || strchr(w, '\n')) { free(w); return; }

@@ -67,7 +67,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             if seq != a.s.emoji_page.seq || !a.emoji_page_on || term.is_empty() { return }
             let w = eb.js.obj()
             w.str("term", term)
-            a.post("/emoji/search", w.done(), .EmojiPage(.Found(seq)))
+            a.post_again("/emoji/search", w.done(), .EmojiPage(.Found(seq)))
         }
         .Found(seq) => {
             let found = a.read_emoji(r)

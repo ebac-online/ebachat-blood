@@ -506,7 +506,7 @@ static IDWriteFontFile *font_in_memory(IDWriteFactory3 *f, const uint8_t *p, siz
     return loader && SUCCEEDED(loader->lpVtbl->CreateInMemoryFontFileReference(loader, f, p, (UINT32)n, NULL, &file)) ? file : NULL;
 }
 
-static bool resolve_font_file(UiText *t, const WCHAR *wpath, const uint8_t *own, size_t own_n, DWRITE_FONT_WEIGHT weight, FaceSlot *out) {
+static bool resolve_font_file(UiText *t, const WCHAR *wpath, const uint8_t *own, size_t own_n, DWRITE_FONT_WEIGHT weight, DWRITE_FONT_STYLE style, FaceSlot *out) {
     if (!t || !t->factory || !wpath || wpath[0] == 0) return false;
     IDWriteFontFile *ffile = own ? font_in_memory(t->factory, own, own_n) : NULL;
     HRESULT hr = own ? (ffile ? S_OK : E_FAIL) : t->factory->lpVtbl->CreateFontFileReference(t->factory, wpath, NULL, &ffile);
@@ -547,7 +547,7 @@ static bool resolve_font_file(UiText *t, const WCHAR *wpath, const uint8_t *own,
     extract_family_name(ff, fam_name, FAMILY_CAP);
 
     IDWriteFont *font = NULL;
-    hr = ff->lpVtbl->GetFirstMatchingFont(ff, weight, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL, &font);
+    hr = ff->lpVtbl->GetFirstMatchingFont(ff, weight, DWRITE_FONT_STRETCH_NORMAL, style, &font); // ebachat patch: an upright file is slanted here
     if (FAILED(hr) || !font) {
         hr = ff->lpVtbl->GetFont(ff, 0u, &font);
     }
@@ -563,7 +563,7 @@ static bool resolve_font_file(UiText *t, const WCHAR *wpath, const uint8_t *own,
     memset(out, 0, sizeof(*out));
     memcpy(out->family, fam_name, sizeof(fam_name));
     out->weight = weight;
-    out->style = got;
+    out->style = style != DWRITE_FONT_STYLE_NORMAL ? style : got; // ebachat patch: letters from another font are asked for in a true italic, not slanted
     out->collection = col; // Takes ownership of col1 ref.
     out->face = face;
     face->lpVtbl->GetMetrics(face, &out->metrics);
@@ -751,7 +751,7 @@ bool ui_text_register_face(UiText *t, uint32_t face, const uint8_t *spec, uint64
     if (spec_is_file_path(spec, spec_len)) {
         char name[256]; size_t n = 0; const uint8_t *own = NULL;
         if (ebac_ui_file && spec_len < sizeof name) { memcpy(name, spec, (size_t)spec_len); name[spec_len] = 0; own = ebac_ui_file(name, &n); }
-        ok = resolve_font_file(t, wspec, own, n, dw_w, &found);
+        ok = resolve_font_file(t, wspec, own, n, dw_w, style, &found);
     } else {
         ok = resolve_family_in_collection(t, t->sys_col, wspec, dw_w, style, true, &found);
     }

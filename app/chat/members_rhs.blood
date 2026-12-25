@@ -349,8 +349,8 @@ pub fn eb.App.render_members(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
 priv fn eb.App.member_row(a: eb.App, mut u: gx.Ui, m: Row) needs { eb.Io } {
     let t = a.t
     let .Some(x) = a.users.get(m.id) else { return }
-    u.key(gx.id(m.id))
     u.el(gx.hflex().group(ROW).h(48.0).px(16.0).py(8.0).rounded(4.0).hover_bg(t.fg(0.08)))
+    u.key(gx.id(m.id))
     a.avatar(mut u, m.id, 24.0, if x.is_bot { gx.UNSET } else { t.center_bg })
     u.el(gx.hflex().flex_1().min_w0().pointer())
     u.on_click(.MembersRhs(.Profile(m.id.clone())))

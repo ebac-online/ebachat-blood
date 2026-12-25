@@ -68,7 +68,7 @@ public final class Main extends Activity {
     @Override protected void onStart() { super.onStart(); seen = true; }
     @Override protected void onStop() { super.onStop(); seen = false; Host.front(false); }
     @SuppressWarnings("deprecation") // the new way needs the whole app to promise it
-    @Override public void onBackPressed() { Host.event(Host.PHONE, Host.BACK, 0, 0, 0, null); }
+    @Override public void onBackPressed() { if (!screen.closeEdit()) Host.event(Host.PHONE, Host.BACK, 0, 0, 0, null); }
     @Override protected void onActivityResult(int request, int result, Intent data) { super.onActivityResult(request, result, data); Host.picked(request, result == RESULT_OK ? data : null); }
     @Override protected void onDestroy() {
         super.onDestroy();

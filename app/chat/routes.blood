@@ -108,7 +108,7 @@ priv fn eb.App.open_messages_link(mut a: eb.App, mut u: gx.Ui, who: str) needs {
     } else if who.contains("@") {
         a.get_or("/users/email/${eb.url_encode(who)}", .Routes(.User))
     } else if eb.is_id(who) {
-        a.post_or("/users/ids", "[\"$who\"]", .Routes(.Users))
+        a.post_again_or("/users/ids", "[\"$who\"]", .Routes(.Users))
     }
 }
 priv fn eb.App.message_found(mut a: eb.App, mut u: gx.Ui, x: eb.User) needs { eb.Io } {

@@ -537,12 +537,9 @@ pub fn is_jumbo(md: str) -> bool {
     n > 0 && n <= 8
 }
 
-/// The message without its markdown, one line.
-pub fn strip_markdown(s: str) -> str {
+/// The message without its markdown, one line. `names`: `App.entities`.
+pub fn strip_markdown(s: str, names: Map<str, str>) -> str {
     if eb.md.too_deep(s) { return s.trim() }
-    // ponytail: the entities people type; the whole table is `App.entities`.
-    let names = Map.new<str, str>()
-    for x in [("amp", "&"), ("lt", "<"), ("gt", ">"), ("quot", "\""), ("nbsp", "\u{A0}")] { names.insert(x.0.clone(), x.1.clone()) }
     let d = eb.md.parse(unopened_fences(s), names)
     let out = std.bytes.Bytes.new()
     strip_block(d, 0, mut out)
@@ -840,7 +837,8 @@ pub fn eb.App.code_actions(a: eb.App, mut u: gx.Ui, group: u8, code: str, lang: 
     u.el(gx.hflex().absolute().top(8.0).right(8.0).gap(4.0).rounded(6.0).bg(t.code_bg()).invisible().by_group(group).hover_show())
     u.el(gx.div().size(28.0).rounded(4.0).flex().items_center().justify_center().pointer().text_color(if done { t.online } else { t.fg(0.75) }).hover_bg(t.fg(0.08)))
     u.on_click(.Markup(.CopyBlock(k, code.clone())))
-    u.occlude()
+    // Not `occlude`: the message has to stay under the pointer, or the button it shows goes away.
+    u.stop_press()
     u.tip(a.tr(if done { "Copied" } else { "Copy code" }))
     u.icon(if done { "check" } else { "copy" }, 18.0)
     u.end()
@@ -1031,7 +1029,8 @@ fn eb.App.run(a: eb.App, mut u: gx.Ui, mut d: Draw, r: eb.md.Run) needs { eb.Io 
     if lit { ink = gx.Ink { bg: t.mention_highlight_bg, boxed: 1, pl: 1.0, pr: 1.0, ..ink } }
     if role == R_WORD { u.ink(label, ink); return }
     u.ink(label, gx.Ink { hover_line: true, ..ink })
-    if live { u.span_click(.Links(.Open(url))) }
+    // Also on a card, a quote and a thread's preview, where a link belongs to the whole.
+    u.span_click(.Links(.Open(url)))
 }
 fn link_id(url: str) -> u32 { (gx.id(url) & 0x7fffffff).to_u32() | 1 }
 fn one_line(s: str) -> str { s.replace("\n", " ").replace("\t", " ") }
@@ -1100,7 +1099,9 @@ fn eb.App.table(a: eb.App, mut u: gx.Ui, mut d: Draw, b: u32, gap: f32) needs { 
             u.el(if al == 'c' { cs.text_center() } else if al == 'r' { cs.text_right() } else { cs })
             if cell != eb.md.NIL {
                 let z = d.e.doc.blocks[cell.to_u64()]
+                let first = u.text_count()
                 a.md_words(mut u, mut d, z.r0, z.r1)
+                if i > 0 { u.beside(first) }
                 cell = z.next
             }
             u.end()
@@ -1190,5 +1191,9 @@ test "names, tags, words and emoji become links" {
     assert is_jumbo(a.prepare(":smile: :smile:")) && !is_jumbo(a.prepare(":smile: a"))
 }
 test "text without markdown" {
-    assert strip_markdown("# A\n\n**b** `c`\nd") == "A b c d"
+    let names = Map.new<str, str>()
+    names.insert("mdash", "—")
+    assert strip_markdown("# A\n\n**b** `c`\nd &mdash;", names) == "A b c d —"
+    let d = eb.md.parse("[x]\n\n[x]: https://a.b/?q=\\_&mdash;", names)
+    assert d.links[0].url == "https://a.b/?q=_—"
 }

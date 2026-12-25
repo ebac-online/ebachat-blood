@@ -21,7 +21,7 @@ pub enum Msg {
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
     match m {
         .Caption => { let _ = eb.native.Sys.win(u.host, if u.clicks >= 2 { eb.native.W_TOGGLE_MAX } else { eb.native.W_DRAG }, 0) }
-        .CaptionMenu => if eb.on_linux() { let _ = eb.native.Sys.win(u.host, eb.native.W_MENU, 0) }
+        .CaptionMenu => { let _ = eb.native.Sys.win(u.host, eb.native.W_MENU, 0) }
         .Minimize => { let _ = eb.native.Sys.win(u.host, eb.native.W_MINIMIZE, 0) }
         .Maximize => { let _ = eb.native.Sys.win(u.host, eb.native.W_TOGGLE_MAX, 0) }
         .Close => a.close_window(mut u)
@@ -90,24 +90,30 @@ const CODE: str = " applescript as atom bas bash boot c c++ cake cc cjsx cl2 clj
 /// A file's picture by its kind.
 pub fn gx.Ui.file_icon(mut u: gx.Ui, s: gx.Style, kind: str, w: f32, h: f32) needs { eb.Io } { u.art(s, "file-icons/${kind}.svg", w, h) }
 
+/// A Mac and most Linux desktops give the window a frame with buttons of its own.
+pub fn own_buttons(u: gx.Ui) -> bool needs { eb.Io } { std.os.target_os() == 2 || eb.native.Sys.win(u.host, eb.native.W_OWN_FRAME, 0) != 0 }
 /// Minimize, maximize and close at the end of a title bar. `close` is what the cross sends.
 pub fn eb.App.window_buttons(a: eb.App, mut u: gx.Ui, fg: gx.Color, hover: gx.Color, move close: eb.Msg) needs { eb.Io } {
-    // A Mac and most Linux desktops give the window a frame with buttons of its own.
-    if std.os.target_os() != 2 && eb.native.Sys.win(u.host, eb.native.W_OWN_FRAME, 0) == 0 { return }
+    if !own_buttons(u) { return }
     let max = eb.native.Sys.win(u.host, eb.native.W_IS_MAX, 0) != 0
+    let cant = eb.native.Sys.win(u.host, eb.native.W_CANT, 0)
     let b = gx.div().w(46.0).h_full().flex().items_center().justify_center().text_color(fg)
     u.el(gx.hflex().h_full().ml(8.0).shrink0())
-    u.el(b.hover_bg(hover))
-    u.occlude()
-    u.on_click(.Widgets(.Minimize))
-    u.icon("window-minimize", 16.0)
-    u.end()
-    u.el(b.hover_bg(hover))
-    u.set_id(gx.id("win-max"))
-    u.occlude()
-    u.on_click(.Widgets(.Maximize))
-    u.icon(if max { "window-restore" } else { "window-maximize" }, 16.0)
-    u.end()
+    if cant & 1 == 0 {
+        u.el(b.hover_bg(hover))
+        u.occlude()
+        u.on_click(.Widgets(.Minimize))
+        u.icon("window-minimize", 16.0)
+        u.end()
+    }
+    if cant & 2 == 0 {
+        u.el(b.hover_bg(hover))
+        u.set_id(gx.id("win-max"))
+        u.occlude()
+        u.on_click(.Widgets(.Maximize))
+        u.icon(if max { "window-restore" } else { "window-maximize" }, 16.0)
+        u.end()
+    }
     u.el(b.hover_bg(gx.rgb(0xe81123)).hover_text(gx.WHITE))
     u.occlude()
     u.on_click(move close)

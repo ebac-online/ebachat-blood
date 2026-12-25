@@ -146,6 +146,17 @@ pub fn emoji_order(a: str, a_custom: bool, b: str, b_custom: bool, search: str) 
     if up_a && down_b { return .Less }
     if down_a && up_b { return .Greater }
     if a_custom != b_custom { return if b_custom { .Less } else { .Greater } }
-    name_order(a, b)
+    let n = std.num.min(a.len(), b.len())
+    for i in 0..n { let (x, y) = (sign_order(a.byte(i)), sign_order(b.byte(i))); if x != y { return x.cmp(y) } }
+    a.len().cmp(b.len())
+}
+/// Marks go first, then digits one by one (not "2" before "10"), then letters.
+fn sign_order(c: u8) -> u32 {
+    match c { '_' => 0, '-' => 1, '+' => 2, _ => c.to_u32() + 3 }
+}
+test "found emoji go digit by digit" {
+    assert emoji_order("a10", false, "a2", false, "a") is .Less
+    assert emoji_order("a_b", false, "a1", false, "a") is .Less
+    assert emoji_order("ab", false, "a1", false, "a") is .Greater
 }
 pub const MAX_RECENT: u64 = 27

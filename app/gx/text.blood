@@ -84,6 +84,8 @@ pub struct Text {
     lit: bool = false
     /// Whose text it is, for `Ui.selected_of`.
     owner: u64 = 0
+    /// On one line with the text before it: a cell of a table's row.
+    beside: bool = false
     /// The part of its box that shows, from and to: a folded message keeps texts below its fold.
     y0: f32 = 0.0
     y1: f32 = 0.0
@@ -143,10 +145,11 @@ pub const FACE_MONO_BOLD: u8 = 23
 pub const FACE_MONO_ITALIC: u8 = 24
 /// What Windows takes for the letters the heading font lacks.
 pub const FACE_HEAD_ELSE: u8 = 25
+pub const FACE_HEAD_ITALIC: u8 = 26
 priv const FACES: u64 = 32
 
 pub fn face_of(family: u8, weight: u16, slant: bool) -> u8 {
-    if family == HEAD { return FACE_HEAD }
+    if family == HEAD { return if slant { FACE_HEAD_ITALIC } else { FACE_HEAD } }
     if family == MONO {
         return if weight >= 600 { FACE_MONO_BOLD } else if slant { FACE_MONO_ITALIC } else { FACE_MONO }
     }
@@ -261,7 +264,7 @@ fn Ui.prepare(mut u: Ui, t: u64) needs { ui.WindowHost } {
         }
         // DirectWrite counts the fonts a line ends up in, the one behind the heading font too.
         // ponytail: Segoe UI for every script; ask the shaper for the font it took if CJK headings stand off.
-        if !tx.flow && sp.face == FACE_HEAD && head_lacks(u.bytes[sp.a.to_u64()..sp.b.to_u64()]) {
+        if !tx.flow && (sp.face == FACE_HEAD || sp.face == FACE_HEAD_ITALIC) && head_lacks(u.bytes[sp.a.to_u64()..sp.b.to_u64()]) {
             let fm = u.face_m(FACE_HEAD_ELSE, sp.size)
             tx.asc = fmax(tx.asc, fm.asc)
             tx.desc = fmax(tx.desc, fm.desc)

@@ -12,12 +12,17 @@ pub struct State {
     /// The text the marks are for.
     seen: [str; 3] = ["", "", ""]
     marks: [Vec<gx.Mark>; 3] = [[], [], []]
-    waits: u64 = 0
+    waits: Vec<u64> = [0, 0, 0]
     /// What the system's speller said of a word.
     known: Map<str, bool> = Map.new<str, bool>()
     /// The open menu: what the word may be, and for a right click the edit items, with whether text is selected.
     fixes: Vec<str> = []
     edits: Option<bool> = .None
+    /// The input the menu is for can be written in.
+    writes: bool = true
+    /// The Mac's Writing Tools as `tools_list` gives them, and the text a tool was given.
+    tools: Option<str> = .None
+    given: str = ""
 }
 
 pub enum Msg {
@@ -26,15 +31,17 @@ pub enum Msg {
     /// Bytes from, to, the word there and the one instead.
     Fix(eb.Pane, u64, u64, str, str)
     Learn(str)
-    /// Ctrl and this letter in a box.
-    Do(eb.Pane, i32)
+    /// Ctrl and this letter in an input.
+    Do(u64, i32)
+    /// A tool of the Mac's Writing Tools, on the selection or on all of the text.
+    Tool(eb.Pane, i64)
 }
 
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
     u.dirty = true
     match m {
         .Menu(p) => a.spelling_menu(mut u, p)
-        .Paused(p, wait) => if wait == a.s.spelling.waits { a.mark_spelling(mut u, p, false) }
+        .Paused(p, wait) => if wait == a.s.spelling.waits[p.ix()] { a.mark_spelling(mut u, p, false) }
         .Fix(p, from, to, word, fix) => {
             let text = u.field_text(p.box())
             if from > to || to > text.len() || !std.text.matches_at(text, from, word) || to - from != word.len() { return }
@@ -43,10 +50,17 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             a.box_changed(mut u, p)
         }
         .Learn(word) => a.learn_spelling(mut u, word)
-        .Do(p, code) => {
-            u.focus_on(p.box())
-            if code == 'v' { if a.paste(mut u, p) { a.box_changed(mut u, p); return } }
+        .Do(k, code) => {
+            u.focus_on(k)
+            if code == 'v' && eb.composer.pane_of(k) is .Some(p) { if a.paste(mut u, p) { a.box_changed(mut u, p); return } }
             let _ = u.key_down(code, ui.Mods { cmd: true })
+        }
+        .Tool(p, tag) => {
+            u.focus_on(p.box())
+            if u.field_caret(p.box()).0 == u.field_caret(p.box()).1 { let _ = u.key_down('a', ui.Mods { cmd: true }) }
+            let (at, from) = u.field_caret(p.box())
+            a.s.spelling.given = u.field_text(p.box())
+            eb.native.Sys.tools_open(tag, p.ix().to_i64(), std.bytes.of_str(a.s.spelling.given), std.num.min(at, from).to_i64(), std.num.max(at, from).to_i64())
         }
     }
 }
@@ -173,8 +187,8 @@ priv fn eb.App.mark_spelling(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane, typing:
         if typing && w.1 == caret.1 { waiting = true } else { marks.push(gx.Mark { a: w.0.to_u32(), b: w.1.to_u32() }) }
     }
     a.s.spelling.marks[pane.ix()] = marks
-    a.s.spelling.waits += 1
-    if waiting { a.later(TYPING_PAUSE, .Spelling(.Paused(pane, a.s.spelling.waits))) }
+    a.s.spelling.waits[pane.ix()] += 1
+    if waiting { a.later(TYPING_PAUSE, .Spelling(.Paused(pane, a.s.spelling.waits[pane.ix()]))) }
 }
 
 priv fn eb.App.spelling_menu(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs { eb.Io } {
@@ -186,6 +200,11 @@ priv fn eb.App.spelling_menu(mut a: eb.App, mut u: gx.Ui, pane: eb.Pane) needs {
     }
     a.s.spelling.fixes = if word.is_empty() { [] } else { suggestions(word) }
     a.s.spelling.edits = .Some(caret.0 != caret.1)
+    if a.s.spelling.tools.is_none() {
+        let b = std.Vec.filled<u8>(8192, 0)
+        let n = eb.native.Sys.tools_list(mut b)
+        a.s.spelling.tools = .Some(if n > 0 { std.text.from_utf8_lossy(b[0..n.to_u64()]) } else { "" })
+    }
     a.menu_here(mut u, .Spelling(pane, from, to, word))
 }
 /// Ctrl+Space: what the last misspelt word before the caret may be, over the caret.
@@ -209,11 +228,61 @@ pub fn eb.App.spelling_items(a: eb.App, pane: eb.Pane, from: u64, to: u64, word:
     for f in a.s.spelling.fixes { v.push(eb.overlay.raw_item(f, "", .Spelling(.Fix(pane, from, to, word.clone(), f.clone())))) }
     let .Some(selected) = a.s.spelling.edits else { return v }
     if !word.is_empty() { v.push(eb.overlay.item("Add to dictionary", "", .Spelling(.Learn(word.clone())))) }
-    v.push(eb.overlay.Item { sep: !v.is_empty(), ..eb.overlay.item("Cut", "", if selected { .Spelling(.Do(pane, 'x')) } else { .None }) })
-    v.push(eb.overlay.item("Copy", "", if selected { .Spelling(.Do(pane, 'c')) } else { .None }))
-    v.push(eb.overlay.item("Paste", "", .Spelling(.Do(pane, 'v'))))
-    v.push(eb.overlay.Item { sep: true, ..eb.overlay.item("Select All", "", .Spelling(.Do(pane, 'a'))) })
+    edit_items(mut v, pane.box(), selected, true)
+    let tools = a.s.spelling.tools ?? ""
+    let sub = tool_items(tools, pane)
+    if !sub.is_empty() { v.push(eb.overlay.Item { sep: true, sub, ..eb.overlay.raw_item(tools.split("\n")[0], "", .None) }) }
     v
+}
+/// The items of the Mac's Writing Tools (`tools_list`).
+fn tool_items(tools: str, pane: eb.Pane) -> Vec<eb.overlay.Item> {
+    let sub: Vec<eb.overlay.Item> = []
+    let gap = false
+    let lines = tools.split("\n")
+    for i in 1..lines.len() {
+        let parts = lines[i].split("\t")
+        if parts.len() < 2 { gap = true; continue }
+        let tag = std.num.parse_i64(parts[0]) catch { std.Malformed { .. } => 0, std.Overflow { .. } => 0 }
+        sub.push(eb.overlay.Item { sep: gap, ..eb.overlay.raw_item(parts[1], "", .Spelling(.Tool(pane, tag))) })
+        gap = false
+    }
+    sub
+}
+test "the Mac's Writing Tools make a menu with its groups apart" {
+    let v = tool_items("Инструменты\n1\tКорректура\n2\tПереписать\n\n30\tКратко", .Center)
+    assert v.len() == 3 && v[1].label == "Переписать" && !v[1].sep && v[2].sep
+    assert v[2].action is .Spelling(.Tool(_, 30))
+    assert tool_items("", .Center).is_empty()
+}
+/// Writing Tools rewrote bytes `from..to` of a pane's box; nothing when the text is no longer the one they were given.
+pub fn eb.App.rewritten(mut a: eb.App, mut u: gx.Ui, ix: u64, from: u64, to: u64, s: str) needs { eb.Io } {
+    for p in PANES {
+        if p.ix() != ix || from > to || u.field_text(p.box()) != a.s.spelling.given { continue }
+        u.field_replace(p.box(), from, to, s)
+        a.s.spelling.given = u.field_text(p.box())
+        a.box_changed(mut u, p)
+    }
+}
+/// What any input's menu has. `text`: there is something to copy.
+fn edit_items(mut v: Vec<eb.overlay.Item>, k: u64, text: bool, writes: bool) {
+    v.push(eb.overlay.Item { sep: !v.is_empty(), ..eb.overlay.item("Cut", "", if text && writes { .Spelling(.Do(k, 'x')) } else { .None }) })
+    v.push(eb.overlay.item("Copy", "", if text { .Spelling(.Do(k, 'c')) } else { .None }))
+    v.push(eb.overlay.item("Paste", "", if writes { .Spelling(.Do(k, 'v')) } else { .None }))
+    v.push(eb.overlay.Item { sep: true, ..eb.overlay.item("Select All", "", .Spelling(.Do(k, 'a'))) })
+}
+/// The menu of an input that is no message box.
+pub fn eb.App.field_items(a: eb.App, k: u64) -> Vec<eb.overlay.Item> {
+    let v: Vec<eb.overlay.Item> = []
+    edit_items(mut v, k, a.s.spelling.edits ?? false, a.s.spelling.writes)
+    v
+}
+/// A right click in an input: a message box's menu knows its words, any other's only edits.
+pub fn eb.App.field_menu(mut a: eb.App, mut u: gx.Ui, k: u64) needs { eb.Io } {
+    for p in [eb.Pane.Center, eb.Pane.Rhs, eb.Pane.Edit] { if p.box() == k { a.spelling_menu(mut u, p); return } }
+    let (text, writes) = u.field_can(k)
+    a.s.spelling.edits = .Some(text)
+    a.s.spelling.writes = writes
+    a.menu_here(mut u, .Edit(k))
 }
 pub fn eb.App.learn_spelling(mut a: eb.App, mut u: gx.Ui, word: str) needs { eb.Io } {
     eb.native.Sys.spell_add(std.bytes.of_str(word))

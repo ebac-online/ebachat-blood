@@ -96,7 +96,10 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             }
         }
         .Close => a.close_request_join(mut u)
-        .Withdrawn(ch) => { let _ = a.s.join_requests.mine.remove(ch) }
+        .Withdrawn(ch) => {
+            let _ = a.s.join_requests.mine.remove(ch)
+            if a.switcher_on { a.switcher_on = false; u.focus_on(0) }
+        }
         .Queue(ch) => {
             if !r.ok { return }
             let list: Vec<Request> = []

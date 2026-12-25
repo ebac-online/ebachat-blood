@@ -43,7 +43,11 @@ pub enum Msg {
 
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
     match m {
-        .Event => a.on_ws(mut u, r)
+        .Event => {
+            a.on_ws(mut u, r)
+            // What just became unread or was renamed is so in the switcher too.
+            if a.switcher_on { a.switcher_fill() }
+        }
         .TypingOver => {
             let now = a.now
             for i in 0..a.typing.list.len() {
@@ -53,7 +57,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             }
             u.dirty = true
         }
-        .Count(ch) => if r.root() is .Some(n) { a.member_counts.insert(ch, eb.js.i(n, "member_count")) }
+        .Count(ch) => if r.ok { if r.root() is .Some(n) { a.member_counts.insert(ch, eb.js.i(n, "member_count")) } }
         .Viewed(ch) => {
             if r.away() {
                 if a.s.ws.views.lookup(ch) is .Some(v) { a.s.ws.views.insert(ch, View { total: v.total, lost: true }) }
@@ -74,6 +78,7 @@ pub fn key(mut u: gx.Ui, mut a: eb.App, code: i32, m: ui.Mods) -> bool needs { e
 
 /// Asks for everything on the screen and every count again: the connection has just been made, and what came before it is not known.
 pub fn eb.App.resync(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    u.pics_online()
     let cur = a.channel_id.clone()
     for i in 0..a.chan.list.len() { if a.chan.keys[i] != cur { a.chan.list[i].loaded = false } }
     a.drafts_team = ""
@@ -510,7 +515,7 @@ priv fn eb.App.notification_body(a: eb.App, who: str, p: eb.Post) -> str {
             }
         }
     }
-    let text = eb.markup.strip_markdown(message)
+    let text = eb.markup.strip_markdown(message, a.entities)
     if !text.is_empty() { return "@$who: $text" }
     let pic = false
     for f in p.files { if f.mime_type.starts_with("image/") { pic = true } }

@@ -791,7 +791,7 @@ priv fn eb.App.found_step(mut a: eb.App) {
     if a.s.pickers.left == 0 { a.switcher_fill() }
 }
 /// Works out the rows for what is typed; called when that or what the server found changes.
-priv fn eb.App.switcher_fill(mut a: eb.App) {
+pub fn eb.App.switcher_fill(mut a: eb.App) {
     let term = eb.lower(a.s.pickers.term.trim())
     if term.is_empty() {
         let (unread, recent) = a.switcher_recents()
@@ -917,12 +917,15 @@ priv fn eb.App.switcher_pick(mut a: eb.App, mut u: gx.Ui, i: u64) needs { eb.Io 
         .Person(id) => { a.switcher_on = false; a.message_user(mut u, id) }
         .Channel(id, member) => {
             let .Some(c) = a.switcher_channel(id) else { return }
-            a.switcher_on = false
             if a.requestable(c) {
+                // Refused, it stays open under the error.
+                if a.join_requested(id) { a.withdraw_join_request(mut u, id); return }
+                a.switcher_on = false
                 u.focus_on(0)
-                if a.join_requested(id) { a.withdraw_join_request(mut u, id) } else { a.open_request_join(mut u, c) }
+                a.open_request_join(mut u, c)
                 return
             }
+            a.switcher_on = false
             if member { a.open_team_channel(mut u, c); return }
             let w = eb.js.obj()
             w.str("user_id", a.me.id)

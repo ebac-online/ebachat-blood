@@ -1331,9 +1331,9 @@ static void x11_put(LinuxShell *s, float x, float y, float w) {
 // The user's cursors come from libXcursor, which every desktop has, over a connection of its own: a cursor may be
 // used by any program once it is there. Without it, the server's plain ones.
 UI_LINUX_INTERNAL void x11_set_cursor(LinuxShell *s) {
-    static const char *const name[] = { "left_ptr", "hand2", "xterm", "sb_h_double_arrow", "sb_v_double_arrow", "bottom_right_corner", "bottom_left_corner" };
-    static const uint16_t glyph[] = { 68, 60, 152, 108, 116, 14, 12 };
-    uint32_t i = s->cursor < 7u ? s->cursor : 0u;
+    static const char *const name[] = { "left_ptr", "hand2", "xterm", "sb_h_double_arrow", "sb_v_double_arrow", "hand1", "fleur", "", "bottom_right_corner", "bottom_left_corner" };
+    static const uint16_t glyph[] = { 68, 60, 152, 108, 116, 58, 52, 0, 14, 12 };
+    uint32_t i = s->cursor < 10u ? s->cursor : 0u;
     static void *dpy;
     static unsigned long (*load)(void *, const char *);
     static int (*sync_x)(void *, int);
@@ -1345,6 +1345,17 @@ UI_LINUX_INTERNAL void x11_set_cursor(LinuxShell *s) {
         sync_x = x ? (int (*)(void *, int))dlsym(x, "XSync") : NULL;
         load = c ? (unsigned long (*)(void *, const char *))dlsym(c, "XcursorLibraryLoadCursor") : NULL;
         dpy = open_display && sync_x && load ? open_display(NULL) : NULL;
+    }
+    if (i == UI_CURSOR_HIDDEN && !s->x11_cursor[i]) { // one empty dot
+        xcb_pixmap_t dot = xcb_generate_id(s->xcb);
+        xcb_gcontext_t gc = xcb_generate_id(s->xcb);
+        s->x11_cursor[i] = xcb_generate_id(s->xcb);
+        xcb_create_pixmap(s->xcb, 1, dot, s->xwin, 1, 1);
+        xcb_create_gc(s->xcb, gc, dot, XCB_GC_FOREGROUND, &(uint32_t){ 0 });
+        xcb_poly_fill_rectangle(s->xcb, dot, gc, 1, &(xcb_rectangle_t){ 0, 0, 1, 1 });
+        xcb_create_cursor(s->xcb, s->x11_cursor[i], dot, dot, 0, 0, 0, 0, 0, 0, 0, 0);
+        xcb_free_gc(s->xcb, gc);
+        xcb_free_pixmap(s->xcb, dot);
     }
     if (!s->x11_cursor[i] && dpy) { s->x11_cursor[i] = (uint32_t)load(dpy, name[i]); sync_x(dpy, 0); }
     if (!s->x11_cursor[i]) {

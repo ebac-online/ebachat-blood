@@ -121,6 +121,8 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             let left: Vec<Who> = []
             for x in a.s.invite.picked { if x != w { left.push(x.clone()) } }
             a.s.invite.picked = left
+            a.s.invite.menu_closed = false
+            u.focus_on(gx.id(INPUT))
         }
         .Over(i) => a.s.invite.sel = i
         .CloseMenu => a.s.invite.menu_closed = true
@@ -172,6 +174,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
 }
 pub fn field(mut u: gx.Ui, mut a: eb.App, k: u64, what: u8) -> bool needs { eb.Io } {
     if k != gx.id(INPUT) { return false }
+    if what == gx.F_FOCUS { a.s.invite.menu_closed = false }
     if what == gx.F_CHANGE {
         let text = u.field_text(k)
         let pasted = eb.count(text) > eb.count(a.s.invite.text) + 1

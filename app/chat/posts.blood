@@ -418,7 +418,10 @@ priv fn eb.App.page_came(mut a: eb.App, mut u: gx.Ui, r: eb.Reply, ch: str, olde
         // Said once however long the connection is away, as for a thread.
         if !r.unreached || a.s.rhs.asked.insert("c-$ch") { a.fail(mut u, r) }
         let i = a.chan_ix(ch)
-        if r.unreached { a.later(5000, .Posts(.Again(ch.clone(), older))) } else { a.chan.list[i].loading = false }
+        if r.unreached { a.later(5000, .Posts(.Again(ch.clone(), older))) } else {
+            // Older ones refused are not asked for again: the row on the screen would do so with every frame.
+            a.chan.list[i].loading = older
+        }
         return
     }
     let _ = a.s.rhs.asked.remove("c-$ch")

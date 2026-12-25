@@ -1572,6 +1572,7 @@
 "{count, number} of {total, number}": "{count, number} de {total, number}",
 "{count, number} {count, plural, one {member} other {members}} of {total, number} total": "{count, number} {count, plural, one {membro} other {membros}} de {total, number} no total",
 "{count, number} {count, plural, one {setting} other {settings}} enabled": "{count, number} {count, plural, one {configuração} other {configurações}} habilitada",
+"{count, plural, =1 {# result} other {# results}}": "{count, plural, =1 {# resultado} other {# resultados}}",
 "{count, plural, one {# item} other {# items}}": "{count, plural, one {# item} other {# itens}}",
 "{count} Results": "{count} Resultados",
 "{count} selected": "{count} selecionados",

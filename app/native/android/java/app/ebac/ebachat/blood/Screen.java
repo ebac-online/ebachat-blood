@@ -35,6 +35,7 @@ final class Screen extends SurfaceView implements SurfaceHolder.Callback2, Gestu
     private static native void surface(Surface s, int w, int h, float scale);
     private static native void touch(int kind, int mods, float x, float y);
     private static native void key(int kind, int mods, int a, int b);
+    private static native float caret();
     private static final int MOVE = 3, DOWN = 4, UP = 5, SCROLL = 6, KEY = 7; // vendor/ui/ui_inbox.h
     private static final int RIGHT = 1 << 16, FINE = 1 << 22, SIDEWAYS = 1 << 23; // the last is app/run.blood's
     private static final float AWAY = -10000;
@@ -78,7 +79,13 @@ final class Screen extends SurfaceView implements SurfaceHolder.Callback2, Gestu
         finished = done;
         if (!given) surfaceChanged(h, 0, getWidth(), getHeight());
     }
-    void drawn() { given = false; Runnable f = finished; finished = null; if (f != null) f.run(); }
+    void drawn() {
+        given = false;
+        Runnable f = finished;
+        finished = null;
+        if (f != null) f.run();
+        if (edit != null && caret() >= 0) { heldY = caret(); edit.invalidateContentRect(); } // the keyboard came or went, and the field moved
+    }
 
     // ---------------------------------------------------------------- fingers
 
@@ -187,7 +194,7 @@ final class Screen extends SurfaceView implements SurfaceHolder.Callback2, Gestu
     // What can be done with the text the finger has rested on.
     private ActionMode edit;
     private float heldX, heldY;
-    private void closeEdit() { if (edit != null) edit.finish(); }
+    boolean closeEdit() { if (edit == null) return false; edit.finish(); return true; }
     private final ActionMode.Callback2 over = new ActionMode.Callback2() {
         @Override public boolean onCreateActionMode(ActionMode m, Menu menu) {
             boolean some = Selection.getSelectionStart(text) != Selection.getSelectionEnd(text) && (kind & SECRET) == 0, fixed = (kind & FIXED) != 0;

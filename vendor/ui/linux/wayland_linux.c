@@ -351,12 +351,14 @@ UI_LINUX_INTERNAL void wayland_set_cursor(LinuxShell *s) {
     static const uint32_t shape[] = {
         WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_POINTER, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_TEXT,
         WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_EW_RESIZE, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NS_RESIZE,
+        WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRAB, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_GRABBING, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_DEFAULT,
         WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NWSE_RESIZE, WP_CURSOR_SHAPE_DEVICE_V1_SHAPE_NESW_RESIZE,
     };
     static const char *const name[][2] = {
         { "default", "left_ptr" }, { "pointer", "hand2" }, { "text", "xterm" }, { "ew-resize", "sb_h_double_arrow" },
-        { "ns-resize", "sb_v_double_arrow" }, { "nwse-resize", "bottom_right_corner" }, { "nesw-resize", "bottom_left_corner" },
+        { "ns-resize", "sb_v_double_arrow" }, { "grab", "hand1" }, { "grabbing", "fleur" }, { "default", "left_ptr" }, { "nwse-resize", "bottom_right_corner" }, { "nesw-resize", "bottom_left_corner" },
     };
+    if (s->cursor == UI_CURSOR_HIDDEN) { wl_pointer_set_cursor(s->wl_ptr, s->enter_serial, NULL, 0, 0); return; }
     if (s->shape_mgr && !s->shape_dev) s->shape_dev = wp_cursor_shape_manager_v1_get_pointer(s->shape_mgr, s->wl_ptr);
     if (s->shape_dev) { wp_cursor_shape_device_v1_set_shape(s->shape_dev, s->enter_serial, shape[s->cursor]); return; }
     int32_t k = (int32_t)ceilf(s->scale);
@@ -594,7 +596,18 @@ static void top_close(void *d, struct xdg_toplevel *t) {
     (void)t;
     ui_linux_push((LinuxShell *)d, (HostEvent){ .kind = EV_QUIT, .t_ns = mono_ns() });
 }
-static const struct xdg_toplevel_listener top_l = { .configure = top_configure, .close = top_close };
+static void top_bounds(void *d, struct xdg_toplevel *t, int32_t w, int32_t h) { (void)d; (void)t; (void)w; (void)h; }
+static void top_can(void *d, struct xdg_toplevel *t, struct wl_array *caps) {
+    (void)t;
+    LinuxShell *s = d;
+    s->cant = 3u;
+    const uint32_t *c;
+    wl_array_for_each(c, caps) {
+        if (*c == XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE) s->cant &= ~1u;
+        if (*c == XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE) s->cant &= ~2u;
+    }
+}
+static const struct xdg_toplevel_listener top_l = { .configure = top_configure, .close = top_close, .configure_bounds = top_bounds, .wm_capabilities = top_can };
 
 static void surf_configure(void *d, struct xdg_surface *xs, uint32_t ser) {
     LinuxShell *s = d;
@@ -727,7 +740,7 @@ static void reg_global(void *d, struct wl_registry *reg, uint32_t name, const ch
         s->wl_comp = wl_registry_bind(reg, name, &wl_compositor_interface, bind_ver);
         if (s->wl_comp) s->wl_comp_ver = bind_ver;
     } else if (strcmp(iface, xdg_wm_base_interface.name) == 0 && !s->xdg_base) {
-        s->xdg_base = wl_registry_bind(reg, name, &xdg_wm_base_interface, ver < 2u ? ver : 2u);
+        s->xdg_base = wl_registry_bind(reg, name, &xdg_wm_base_interface, ver < 5u ? ver : 5u);
         if (s->xdg_base) xdg_wm_base_add_listener(s->xdg_base, &wm_l, s);
     } else if (strcmp(iface, zxdg_decoration_manager_v1_interface.name) == 0 && !s->deco_mgr) {
         s->deco_mgr = wl_registry_bind(reg, name, &zxdg_decoration_manager_v1_interface, 1);

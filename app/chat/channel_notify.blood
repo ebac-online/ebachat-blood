@@ -49,7 +49,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         }
         .Saved(ch, props) => {
             if r.status == 401 { a.fail(mut u, r); return }
-            if !r.ok { a.s.channel_notify.error = r.words(); return }
+            if !r.ok { a.s.channel_notify.error = r.reason(); return }
             if a.members.find(ch) is .Some(i) { for p in props { a.members.list[i].notify_props.insert(p.0.clone(), p.1.clone()) } }
             a.close_modal(mut u)
             a.load_sidebar(mut u, false)

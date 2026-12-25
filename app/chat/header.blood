@@ -64,6 +64,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .Info => a.rhs = if a.rhs is .Info { .None } else { .Info }
         .AddHeader(ch) => a.open_edit_header(mut u, ch)
         .Stats(ch) => {
+            if !r.ok { return }
             if r.root() is .Some(n) {
                 a.member_counts.insert(ch.clone(), eb.js.i(n, "member_count"))
                 a.s.header.pinned.insert(ch, eb.js.i(n, "pinnedpost_count"))

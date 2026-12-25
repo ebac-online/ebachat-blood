@@ -35,7 +35,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .Joined(ch, post) => {
             if r.status == 401 { a.fail(mut u, r); return }
             // An archived channel takes no members, but may be read.
-            if !r.ok && ch.delete_at == 0 { a.error = .Some(r.words()); return }
+            if !r.ok && ch.delete_at == 0 { a.error = .Some(r.reason()); return }
             a.load_sidebar(mut u, false)
             if post is .Some(p) { a.open_permalink(mut u, p) } else { a.show_channel(mut u, ch) }
         }
@@ -78,7 +78,7 @@ pub fn eb.App.removed_from(mut a: eb.App, mut u: gx.Ui, ch: str, remover: str) n
     let to = a.default_channel()
     if !to.is_empty() { a.open_channel(mut u, to) }
     if remover.is_empty() || remover == a.me.id { return }
-    a.post_or("/users/ids", eb.js.of_strs([remover.clone()]), .ChannelAccess(.Remover(name)))
+    a.post_again_or("/users/ids", eb.js.of_strs([remover.clone()]), .ChannelAccess(.Remover(name)))
 }
 /// "Close Channel": back to the last one that can be written to.
 pub fn eb.App.close_archived(mut a: eb.App, mut u: gx.Ui) needs { eb.Io } {

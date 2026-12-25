@@ -102,6 +102,7 @@ const char *run_dir(void) { const char *s = getenv("XDG_CACHE_HOME"); return s ?
 
 // ---------------------------------------------------------------- time, names, folders
 
+int32_t eb_click_ms(void) { return 500; }
 int32_t eb_animations(void) { return (int32_t)ask(ASK_ANIMATIONS, 0, 0, NONE, NONE, NONE, NULL); }
 int32_t eb_zone_offset(const uint8_t *zone, size_t n, int64_t ms) { return n ? (int32_t)ask(ASK_ZONE, ms, 0, (Part){ zone, n }, NONE, NONE, NULL) : eb_utc_offset(ms); }
 static int64_t words(int what, uint8_t *out, size_t n) { Buf b = { 0 }; ask(what, 0, 0, NONE, NONE, NONE, &b); int64_t k = b.len && b.len <= n ? (int64_t)b.len : 0; if (k) memcpy(out, b.p, b.len); free(b.p); return k; }
@@ -128,6 +129,8 @@ int32_t eb_cred_put(const uint8_t *a, size_t an, const uint8_t *s, size_t n) { (
 int32_t eb_spell_ok(const uint8_t *w, size_t n) { (void)w; (void)n; return 1; }
 int64_t eb_spell_suggest(const uint8_t *w, size_t n, uint8_t *out, size_t cap) { (void)w; (void)n; (void)out; (void)cap; return 0; }
 void eb_spell_add(const uint8_t *w, size_t n) { (void)w; (void)n; }
+int64_t eb_tools_list(uint8_t *out, size_t cap) { (void)out; (void)cap; return 0; } // the Mac's Writing Tools
+void eb_tools_open(int64_t tag, int64_t box, const uint8_t *s, size_t n, int64_t a, int64_t b) { (void)tag; (void)box; (void)s; (void)n; (void)a; (void)b; }
 
 // ---------------------------------------------------------------- files for and from other apps
 

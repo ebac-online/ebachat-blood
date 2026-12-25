@@ -194,7 +194,8 @@ priv fn eb.App.ts_fill(mut a: eb.App, mut u: gx.Ui) {
     u.dirty = true
 }
 /// The invite code's box only shows it: whatever is typed gives way to the code.
-priv fn eb.App.ts_show_code(a: eb.App, mut u: gx.Ui) { if a.ts_team() is .Some(t) { if u.field_text(gx.id(INVITE)) != t.invite_id { u.field_set(gx.id(INVITE), t.invite_id) } } }
+/// The box shows the team's code, also one changed elsewhere (the team made private, another admin's Regenerate).
+pub fn eb.App.ts_show_code(a: eb.App, mut u: gx.Ui) { if a.ts_team() is .Some(t) { if u.field_text(gx.id(INVITE)) != t.invite_id { u.field_set(gx.id(INVITE), t.invite_id) } } }
 /// The team as the server answered it; one who may not see the invite code gets none, ours stays then.
 priv fn eb.App.ts_take(mut a: eb.App, move t: eb.Team) {
     for i in 0..a.teams.len() {

@@ -354,6 +354,7 @@ static void setting_news(GDBusConnection *c, const gchar *from, const gchar *pat
     if (!g_variant_is_of_type(v, G_VARIANT_TYPE("(ssv)"))) return;
     g_variant_get(v, "(&s&s@v)", &space, &key, &x); setting(space, key, x); g_variant_unref(x);
 }
+int32_t eb_click_ms(void) { return 500; }
 int32_t eb_animations(void) { return !g_still; }
 int32_t eb_dark_system(void) { return g_dark; }
 

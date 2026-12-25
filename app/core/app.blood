@@ -123,6 +123,8 @@ pub enum Menu {
     BrowseFilter
     /// Where, the word's bytes and the word itself; the rest is in `eb.spelling`'s state.
     Spelling(Pane, u64, u64, str)
+    /// A right click in any other input.
+    Edit(u64)
 }
 pub struct MenuAt { x: f32, y: f32, menu: Menu }
 
@@ -343,7 +345,7 @@ pub struct App {
     unread_jump: bool = false
     jump_new: bool = false
     /// Files are being dragged over the window.
-    files_over: bool = false
+    files_over: Option<Pane> = .None
 }
 
 pub fn draft_key(channel: str, root: str) -> str { "$channel/$root" }
@@ -462,6 +464,7 @@ pub fn same_menu(a: Menu, b: Menu) -> bool {
         .TeamMember(x) => b is .TeamMember(y) && x == y
         .BrowseFilter => b is .BrowseFilter
         .Spelling(_, _, _, x) => b is .Spelling(_, _, _, y) && x == y
+        .Edit(x) => b is .Edit(y) && x == y
     }
 }
 
@@ -492,7 +495,8 @@ pub fn between(x: f32, lo: f32, hi: f32) -> f32 { if x < lo { lo } else if x > h
 /// `/users/me` answered after a request was refused with 401: is it the session or only that request?
 pub fn App.session_checked(mut a: App, mut u: gx.Ui, r: Reply) needs { Io } {
     a.checking_session = false
-    if r.status == 401 { a.end_session(mut u, true) }
+    // Signed out meanwhile, it has nothing to say.
+    if r.status == 401 && !a.session.token.is_empty() { a.end_session(mut u, true) }
 }
 
 pub fn App.end_session(mut a: App, mut u: gx.Ui, expired: bool) needs { Io } {

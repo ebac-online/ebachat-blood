@@ -45,9 +45,8 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
             a.s.channel_info.files.insert(ch.clone(), Files { count: old.count, at: a.now })
             a.get_or("/channels/$ch/stats?exclude_files_count=false", .ChannelInfo(.Counted(ch)))
         }
-        .Counted(ch) => if r.ok {
-            if r.root() is .Some(n) { a.s.channel_info.files.insert(ch, Files { count: std.num.max(eb.js.i(n, "files_count"), 0), at: a.now }) }
-        } else { a.fail(mut u, r) }
+        // Not answered: the count known stays until the next try, and nobody is told of a number they didn't ask for.
+        .Counted(ch) => if r.root() is .Some(n) && r.ok { a.s.channel_info.files.insert(ch, Files { count: std.num.max(eb.js.i(n, "files_count"), 0), at: a.now }) }
         .Favorite(ch) => a.toggle_favorite(mut u, ch)
         .Mute(ch) => a.toggle_mute(mut u, ch)
         .AddPeople(ch) => {

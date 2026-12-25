@@ -36,6 +36,7 @@ pub enum Msg {
     /// The backdrop was pressed, with the right button, and that press again for what is under it.
     Close
     CloseRight
+    CloseMenu
     RightAgain
     ToastGone(u64)
     ToastClose
@@ -133,6 +134,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         .Sub(i) => a.submenu = .Some(i)
         .Run(act) => { a.close_menu(); u.out.push(act) }
         .Close => a.close_floats()
+        .CloseMenu => a.close_menu()
         .CloseRight => { a.close_floats(); a.later(1, .Overlay(.RightAgain)) }
         // A right click beside a menu opens what is under it, once a frame without the backdrop is drawn.
         .RightAgain => if !a.floats() { u.pressed(u.mx / u.scale, u.my / u.scale, 1, u.now) }
@@ -711,6 +713,7 @@ pub fn eb.App.menu_items(a: eb.App, menu: eb.Menu) -> Vec<eb.overlay.Item> needs
         .TeamMember(uid) => return a.team_member_items(uid)
         .DialogOption(name) => return a.dialog_option_items(name)
         .Spelling(pane, from, to, word) => return a.spelling_items(pane, from, to, word)
+        .Edit(k) => return a.field_items(k)
         // Its icons' colours are fixed, not the theme's.
         .Priority => {
             v.push(Item { tint: a.t.fg(0.75), check: a.priority.is_empty(), ..item("Standard", "message-square-text", .Overlay(.Priority(""))) })
@@ -848,7 +851,8 @@ priv fn eb.App.menu_panel(a: eb.App, u: gx.Ui) -> gx.Style {
 priv fn eb.App.render_menu(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let .Some(m) = a.menu else { return }
     // The profile card's own menu goes over the card.
-    let prio: u32 = if m.menu is .Email(_) { 3 } else { 2 }
+    let edit = m.menu is .Edit(_)
+    let prio: u32 = if edit { 5 } else if m.menu is .Email(_) { 3 } else { 2 }
     let id = menu_id(m)
     // GPUI places what it anchors by whole logical pixels.
     u.layer(gx.Place { corner: if a.s.overlay.up { gx.BL } else { gx.TL }, fixed: true, x: (m.x + 0.5).floor(), y: (m.y + 0.5).floor(), margin: 8.0, prio })
@@ -859,6 +863,8 @@ priv fn eb.App.render_menu(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.el(if m.menu is .Priority { s.min_w(194.0).pb(12.0) } else { s })
     u.set_id(id)
     u.occlude()
+    // The picker or the panel its input is in lies over the backdrop and stays open.
+    if edit { u.goes_with(); u.on_out(.Overlay(.CloseMenu)) }
     if m.menu is .Account { a.account_header(mut u) }
     if m.menu is .Priority {
         u.el(gx.vflex().mb(8.0))
@@ -920,6 +926,20 @@ priv fn eb.App.render_toast(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     u.end()
 }
 
+/// The menu of an input where there is nothing else over the window: the sign-in.
+pub fn eb.App.render_edit_menu(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
+    if a.menu.is_none() { return }
+    a.menu_backdrop(mut u)
+    a.render_menu(mut u)
+}
+priv fn eb.App.menu_backdrop(a: eb.App, mut u: gx.Ui) {
+    u.el(gx.div().absolute().inset0())
+    u.set_id(gx.id("menu-backdrop"))
+    u.occlude()
+    u.on_down(.Overlay(.Close))
+    u.on_right(.Overlay(.CloseRight))
+    u.end()
+}
 pub fn eb.App.render_overlays(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     let below = u.nodes.len()
     if a.autoscroll_on { a.render_autoscroll(mut u) }
@@ -942,14 +962,7 @@ pub fn eb.App.render_overlays(a: eb.App, mut u: gx.Ui) needs { eb.Io } {
     a.render_switcher(mut u)
     a.render_search(mut u)
     a.render_lightbox(mut u)
-    if a.floats() {
-        u.el(gx.div().absolute().inset0())
-        u.set_id(gx.id("menu-backdrop"))
-        u.occlude()
-        u.on_down(.Overlay(.Close))
-        u.on_right(.Overlay(.CloseRight))
-        u.end()
-    }
+    if a.floats() { a.menu_backdrop(mut u) }
     a.render_menu(mut u)
     a.render_profile(mut u)
     a.render_header_popover(mut u)

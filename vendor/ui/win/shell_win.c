@@ -309,6 +309,7 @@ typedef struct WinShell {
     WINDOWPLACEMENT   saved_placement;
     DWORD             saved_style;
     HCURSOR           hcursor;
+    bool              no_cursor; // ebachat patch
     uint32_t          last_mods;
     uint16_t          pending_high_surrogate;
     char              title[256];
@@ -570,6 +571,12 @@ static bool win_is_altgr(void) {
     return ((GetKeyState(VK_CONTROL) & 0x8000) != 0) && ((GetKeyState(VK_RMENU) & 0x8000) != 0);
 }
 
+// ebachat patch: how much more a notch turns than the usual three lines (or characters), as set in Windows' mouse settings.
+static double wheel_turn(UINT what) {
+    UINT n = 3u;
+    if (!SystemParametersInfoW(what, 0u, &n, 0u)) return 1.0;
+    return (n == WHEEL_PAGESCROLL ? 24.0 : (double)min(n, 100u)) / 3.0; // "a screen at a time": about one
+}
 static uint32_t win_current_mods(void) {
     uint32_t m = 0u;
     if ((GetKeyState(VK_CONTROL) & 0x8000) != 0) m |= UI_MOD_CMD;
@@ -1083,7 +1090,7 @@ static LRESULT CALLBACK blood_win_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM
 
         case WM_SETCURSOR:
             if (LOWORD(lp) == HTCLIENT) {
-                SetCursor(s->hcursor ? s->hcursor : LoadCursorW(NULL, IDC_ARROW));
+                SetCursor(s->no_cursor ? NULL : s->hcursor ? s->hcursor : LoadCursorW(NULL, IDC_ARROW));
                 return TRUE;
             }
             return def_window_proc_unborrowed(&wb, hwnd, msg, wp, lp);
@@ -1273,7 +1280,7 @@ static LRESULT CALLBACK blood_win_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM
 
         case WM_MOUSEWHEEL: {
             short delta = (short)HIWORD(wp);
-            double dy = ((double)delta / (double)WHEEL_DELTA) * 24.0;
+            double dy = ((double)delta / (double)WHEEL_DELTA) * 24.0 * wheel_turn(SPI_GETWHEELSCROLLLINES);
             (void)push_event_shell(s, (HostEvent){
                 .kind = EV_SCROLL,
                 .mods = win_current_mods(),
@@ -1286,7 +1293,7 @@ static LRESULT CALLBACK blood_win_wndproc(HWND hwnd, UINT msg, WPARAM wp, LPARAM
 
         case WM_MOUSEHWHEEL: {
             short delta = (short)HIWORD(wp);
-            double dx = -((double)delta / (double)WHEEL_DELTA) * 24.0;
+            double dx = -((double)delta / (double)WHEEL_DELTA) * 24.0 * wheel_turn(SPI_GETWHEELSCROLLCHARS);
             (void)push_event_shell(s, (HostEvent){
                 .kind = EV_SCROLL,
                 .mods = win_current_mods(),
@@ -1980,8 +1987,16 @@ uint64_t ui_win_set_cursor(uint64_t host, uint32_t cursor) {
         default:                        idc = IDC_ARROW; break;
     }
     HCURSOR prev = s->hcursor;
+    // ebachat patch: hidden while typing, but not when the pointer is over somebody else's window.
+    bool was = s->no_cursor;
+    s->no_cursor = cursor == UI_WIN_CURSOR_HIDDEN;
+    if (s->no_cursor) {
+        POINT p;
+        if (!was && !s->headless && s->hwnd && GetCursorPos(&p) && WindowFromPoint(p) == s->hwnd) SetCursor(NULL);
+        return 1uLL;
+    }
     s->hcursor = LoadCursorW(NULL, idc);
-    if (!s->headless && s->hwnd && s->hcursor != prev) {
+    if (!s->headless && s->hwnd && (s->hcursor != prev || was)) {
         SetCursor(s->hcursor);
     }
     return 1uLL;
@@ -2419,6 +2434,8 @@ uint64_t blood_ui_set_cursor(uint64_t host, uint32_t kind) {
         case UI_CURSOR_TEXT:      win_kind = UI_WIN_CURSOR_IBEAM; break;
         case UI_CURSOR_RESIZE_EW: win_kind = UI_WIN_CURSOR_SIZE_WE; break;
         case UI_CURSOR_RESIZE_NS: win_kind = UI_WIN_CURSOR_SIZE_NS; break;
+        case UI_CURSOR_GRAB: case UI_CURSOR_GRABBING: break; // Windows has no such hand
+        case UI_CURSOR_HIDDEN:    win_kind = UI_WIN_CURSOR_HIDDEN; break;
         default:                  return 0uLL;
     }
     return ui_win_set_cursor(host, win_kind);
@@ -3206,7 +3223,7 @@ uint64_t blood_ui_present_frame(
 uint64_t blood_ui_font(uint64_t host, uint64_t face, const uint8_t *spec, uint64_t spec_len, uint64_t weight) {
     BORROW_SHELL(s, host);
     if (!s || !s->gpu || face > 255uLL) return 0uLL;
-    return ui_gpu_register_face(s->gpu, (uint32_t)face, spec, spec_len, (uint32_t)(weight > 4uLL ? 4u : weight)) ? 1uLL : 0uLL;
+    return ui_gpu_register_face(s->gpu, (uint32_t)face, spec, spec_len, (uint32_t)(weight > 7uLL ? 0u : weight)) ? 1uLL : 0uLL;
 }
 
 // 14. blood_ui_measure_text

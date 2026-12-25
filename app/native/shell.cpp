@@ -138,8 +138,7 @@ extern "C" int64_t eb_error_text(int32_t code, uint8_t *out, size_t n) {
 static W toast_key() { return L"Software\\Classes\\AppUserModelId\\" + g_id; }
 static DWORD WINAPI enroll(void *p) {
     W icon = *(W *)p; delete (W *)p;
-    eb_shortcut(1);
-    if (eb_autostart(-1) == 1) eb_autostart(1);
+    if (g_main_copy) { eb_shortcut(1); if (eb_autostart(-1) == 1) eb_autostart(1); }
     RegSetKeyValueW(HKEY_CURRENT_USER, toast_key().c_str(), L"DisplayName", REG_SZ, NAME, sizeof NAME);
     RegSetKeyValueW(HKEY_CURRENT_USER, toast_key().c_str(), L"IconUri", REG_SZ, icon.c_str(), (DWORD)((icon.size() + 1) * 2));
     return 0;
@@ -355,8 +354,8 @@ static DWORD WINAPI shell_run(void *) {
 }
 // `icon`: the app's picture for toasts, in a place of its own.
 extern "C" void eb_shell_start(const uint8_t *icon, size_t n) {
-    // A test copy registers nothing with the system.
-    if (g_main_copy && !g_popout) CloseHandle(CreateThread(NULL, 0, enroll, new W(wide(icon, n)), 0, NULL));
+    // A hidden test run registers nothing with the system; a copy on a session of its own (another account) only its toasts' name.
+    if (env(L"EB_HIDDEN").empty() && !g_popout) CloseHandle(CreateThread(NULL, 0, enroll, new W(wide(icon, n)), 0, NULL));
     g_ready = CreateEventW(NULL, TRUE, FALSE, NULL);
     g_thread = CreateThread(NULL, 0, shell_run, NULL, 0, NULL);
     if (g_thread) WaitForSingleObject(g_ready, 3000);
