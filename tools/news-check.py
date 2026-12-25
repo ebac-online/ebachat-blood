@@ -16,7 +16,7 @@ for ch, team, kind in (("townaa", A, "O"), ("devaa", A, "O"), ("townbb", B, "O")
     chans[c] = dict(id=c, team_id=team, type=kind, name=name, display_name="" if kind == "D" else ch, create_at=1, delete_at=0, update_at=1, total_msg_count=1, total_msg_count_root=1, last_post_at=t, last_root_post_at=t, creator_id="", header="", purpose="")
     mine[c] = dict(channel_id=c, user_id=ME, roles="channel_user", msg_count=1, msg_count_root=1, mention_count=0, mention_count_root=0, urgent_mention_count=0, last_viewed_at=t, last_update_at=t, notify_props=dict(desktop="default", mark_unread="all", push="default", email="default", ignore_channel_mentions="default"))
     posts[c] = [dict(id=i("p" + ch), create_at=t, update_at=t, edit_at=0, delete_at=0, user_id=BOB, channel_id=c, root_id="", message="hello " + ch, type="", props={}, file_ids=[], reply_count=0, last_reply_at=0, participants=None)]
-user = lambda u, n: dict(id=u, create_at=1, update_at=1, delete_at=0, username=n, email=n + "@example.com", nickname="", first_name="", last_name="", position="", roles="system_user", props={}, locale="en", notify_props=dict(desktop="mention", desktop_sound="false", desktop_threads="all", comments="never", channel="true", first_name="false", mention_keys="", push="mention"), timezone=dict(automaticTimezone="Asia/Almaty", manualTimezone="", useAutomaticTimezone="true"))
+user = lambda u, n: dict(id=u, create_at=1, update_at=1, delete_at=0, username=n, email=n + "@example.com", nickname="", first_name="", last_name="", position="", roles="system_user", props={}, locale="en", notify_props=dict(desktop="mention", desktop_sound="false", desktop_threads="all", comments="never", channel="true", first_name="false", mention_keys="", push="mention"), timezone=dict(automaticTimezone="Pacific/Chatham", manualTimezone="", useAutomaticTimezone="true"))
 users = {ME: user(ME, "alice"), BOB: user(BOB, "bob")}
 team = lambda t, n: dict(id=t, create_at=1, update_at=1, delete_at=0, display_name=n, name=n.lower(), type="O", description="", email="", company_name="", allowed_domains="", invite_id="", allow_open_invite=True)
 teams = [team(A, "Alpha"), team(B, "Beta")]
@@ -78,6 +78,7 @@ team_of = lambda t: chans[t["post"]["channel_id"]]["team_id"]
 def answer(method, path, body):
     p = path.split("?")[0].split("/api/v4")[-1]; s = p.strip("/").split("/"); j = json.loads(body) if body[:1] in (b"{", b"[") else {}
     if p == "/users/me": return users[ME]
+    if p == "/users/me/patch": users[ME].update(j); return users[ME] # the computer's own time zone, told at the start
     if p == "/users/me/teams": return teams
     if p == "/users/me/teams/unread":
         out = []
