@@ -59,7 +59,10 @@ public final class Main extends Activity {
     void drawn() { ui.removeCallbacks(enough); ready = true; screen.invalidate(); screen.drawn(); }
 
     @Override public void onWindowFocusChanged(boolean on) { super.onWindowFocusChanged(on); Host.front(on); }
-    @Override protected void onStop() { super.onStop(); Host.front(false); }
+    /** Not covered as a whole: it may be so without the focus, under a dialog or beside another app. */
+    static volatile boolean seen;
+    @Override protected void onStart() { super.onStart(); seen = true; }
+    @Override protected void onStop() { super.onStop(); seen = false; Host.front(false); }
     @SuppressWarnings("deprecation") // the new way needs the whole app to promise it
     @Override public void onBackPressed() { Host.event(Host.PHONE, Host.BACK, 0, 0, 0, null); }
     @Override protected void onActivityResult(int request, int result, Intent data) { super.onActivityResult(request, result, data); Host.picked(request, result == RESULT_OK ? data : null); }

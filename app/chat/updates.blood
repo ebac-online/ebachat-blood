@@ -9,6 +9,8 @@ const FIRST: u64 = 15000
 /// A check that failed is made again after that long, one that went well after six hours.
 const AGAIN: u64 = 900000
 const EVERY: u64 = 21600000000000
+/// A phone is updated without a word only after that long out of sight: whoever picks a file for a message, or answers the system, comes back.
+const AWAY: u64 = 300000
 /// Above it something is wrong: the largest file has 12 MB.
 const MAX_SIZE: u64 = 134217728
 
@@ -31,8 +33,12 @@ pub struct State {
     last: str = ""
     checked: u64 = 0
     closed: bool = false
+    /// How many times a phone's app was left.
+    left: u64 = 0
+    /// The version somebody said no to when the phone asked (Play Protect does even about a quiet update): it waits for the button.
+    refused: str = ""
 }
-pub enum Msg { Tick, Check, Listed, Loaded, Go, News, Close }
+pub enum Msg { Tick, Check, Listed, Loaded, Go, News, Close, Away(u64) }
 
 pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.Io } {
     match m {
@@ -75,6 +81,7 @@ pub fn update(mut u: gx.Ui, mut a: eb.App, r: eb.Reply, move m: Msg) needs { eb.
         }
         .News => { let _ = eb.native.Sys.open("$HOME/releases/tag/v${a.s.updates.version}", 0) }
         .Close => a.s.updates.closed = true
+        .Away(n) => if n == a.s.updates.left && !a.active && a.s.updates.found == .Ready { a.place_update(false) }
     }
     u.dirty = true
 }
@@ -109,7 +116,7 @@ fn eb.App.update_found(mut a: eb.App, how: Found, version: str) {
     a.s.updates.closed = false
 }
 /// The file fetched, if it is the one the list promised.
-/// ponytail: read and summed at once on the window's thread, some 20 ms for 12 MB; in parts if the files grow tenfold.
+/// ponytail: read and summed at once on the window's thread, some 5 ms for 12 MB; in parts if the files grow tenfold.
 fn whole(n: Release) -> Vec<u8> needs { eb.Io } {
     let b = eb.read_file(part("new"))
     if b.len() == n.size && sum(b) == n.sha { b } else { [] }
@@ -136,11 +143,15 @@ fn eb.App.place_update(mut a: eb.App, asked: bool) needs { eb.Io } {
     eb.native.Sys.update(b, if asked { 1 } else { 0 })
 }
 /// A phone installs what is ready by itself while nobody looks, if it lets the app do so.
-pub fn eb.App.update_out_of_sight(mut a: eb.App) needs { eb.Io } { if a.phone && !a.active && a.s.updates.found == .Ready { a.place_update(false) } }
+pub fn eb.App.update_out_of_sight(mut a: eb.App) needs { eb.Io } {
+    if !a.phone || a.active || a.s.updates.found != .Ready || a.s.updates.refused == a.s.updates.next.version { return }
+    a.s.updates.left += 1
+    a.later(AWAY, .Updates(.Away(a.s.updates.left)))
+}
 /// The system's word on it.
 pub fn eb.App.update_placed(mut a: eb.App, ok: bool) needs { eb.Io } {
     a.s.updates.step = .Idle
-    if a.phone && ok { return }
+    if a.phone && ok { a.s.updates.refused = a.s.updates.next.version.clone(); return }
     a.update_found(if ok { .Ready } else { .ByHand }, a.s.updates.next.version.clone())
     if !a.phone { eb.native.Sys.file_remove(part("new")) }
 }

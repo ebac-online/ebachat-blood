@@ -12,12 +12,12 @@ import java.io.OutputStream;
 /** A newer version of the app, put in place by the phone's own installer, which also checks that it is signed by the same key. */
 public final class Update extends BroadcastReceiver {
     /**
-     * `asked`: somebody pressed the button, and the phone may ask them back. Otherwise it is only done where that takes no word: from
-     * Android 12 on, once the app may install (the first press of the button has asked for that).
+     * `asked`: somebody pressed the button, and the phone may ask them back. Otherwise it is only done where nobody sees the
+     * app and it takes no word: from Android 12 on, once the app may install (the first press of the button has asked for that).
      */
     static boolean install(byte[] apk, boolean asked, String done) throws IOException {
         Context c = Host.app; PackageInstaller all = c.getPackageManager().getPackageInstaller();
-        if (!asked && !(Build.VERSION.SDK_INT >= 31 && c.getPackageManager().canRequestPackageInstalls())) return true; // it waits for the button
+        if (!asked && (Main.seen || !(Build.VERSION.SDK_INT >= 31 && c.getPackageManager().canRequestPackageInstalls()))) return true; // it waits for the button
         for (PackageInstaller.SessionInfo s : all.getMySessions()) all.abandonSession(s.getSessionId()); // of an earlier try
         PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         p.setAppPackageName(c.getPackageName());
