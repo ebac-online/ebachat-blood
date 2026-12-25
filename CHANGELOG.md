@@ -1,16 +1,16 @@
-# Что нового
+# What's new
 
-Раздел с номером версии становится описанием релиза на GitHub, его открывает кнопка «Что нового».
+The section of a version becomes the description of its release on GitHub, which the client's "What's new" button opens.
 
 ## 0.2.1
 
-- Android: новая версия ставится сама, только если приложение не на экране уже пять минут; раньше её запуску хватало открытой шторки уведомлений или системного вопроса.
-- Android: если на вопрос телефона об установке ответить «нет», он больше не повторится, обновить можно кнопкой.
+- Android: a new version installs by itself only after the app has been off the screen for five minutes. Before, opening the notification shade or a system question was enough to start it.
+- Android: if you answer "no" when the phone asks about an update, it isn't asked again; the update waits for the button.
 
 ## 0.2.0
 
-Первый выпуск для всех: Windows, Linux, macOS и Android.
+The first release for everyone: Windows, Linux, macOS and Android.
 
-- Клиент обновляется сам. На компьютере новая версия скачивается и ставится в фоне, останется нажать «Перезапустить»; на телефоне первое обновление попросит разрешение на установку, дальше они ставятся, пока приложение свёрнуто.
-- Номер версии и кнопка «Проверить обновления»: Настройки → Дополнительно.
-- Приложение для Android: уведомления по своему соединению, без сервисов Google.
+- The client updates itself. On a computer a new version is downloaded and put in place in the background, and all that is left is to click "Restart". On a phone the first update asks for permission to install apps; later ones install while the app is in the background.
+- The version and "Check for updates" are in Settings → Advanced.
+- An Android app, with notifications over its own connection, without Google's services.

@@ -27,20 +27,20 @@ fi
 R=build/report; rm -rf $R build/obj build/try; mkdir -p $R build/obj/arm64 build/obj/x86_64 build/try/files build/try/out/c build/try/out/dl
 T0=$(date +%s); BAD=0
 say() { echo "$*"; echo "[$(($(date +%s) - T0)) s] $*" >> $R/log.txt; }
-bad() { BAD=$((BAD + 1)); say "ОШИБКА: $*"; }
+bad() { BAD=$((BAD + 1)); say "ERROR: $*"; }
 finish() {
     say "$1"; [ $BAD = 0 ] || sleep 4 # the system writes about a crash a little later
     for a in arm64 x86_64; do for f in build/obj/$a/*.txt; do [ -s "$f" ] && { echo "=== $a $f"; cat "$f"; }; done; done > $R/compiler.txt 2> /dev/null
     find ~/Library/Logs/DiagnosticReports -maxdepth 1 -newer build/started \( -name 'ebachat*' -o -name 'layer*' \) -exec cp {} $R/ \; 2> /dev/null
     rm -f ebachat-report.zip; ditto -c -k --keepParent $R ebachat-report.zip
-    echo; echo "Готово за $(($(date +%s) - T0)) с. Пришли файл: $PWD/ebachat-report.zip"
+    echo; echo "Done in $(($(date +%s) - T0)) s. The report to send: $PWD/ebachat-report.zip"
     exit "$2"
 }
 touch build/started; exec 2>> $R/script.txt # what the script itself stumbles over
 
 SDKROOT=$(xcrun --sdk macosx --show-sdk-path 2> /dev/null); export SDKROOT
 if [ -z "$SDKROOT" ] || ! clang --version > /dev/null 2>&1; then
-    echo 'Нет инструментов сборки. Выполни  xcode-select --install , дождись конца установки и запусти этот скрипт ещё раз.'; exit 1
+    echo 'There are no build tools. Run  xcode-select --install , wait until it is done and start this script again.'; exit 1
 fi
 NATIVE=$(uname -m); [ "$(sysctl -n sysctl.proc_translated 2> /dev/null)" = 1 ] && NATIVE=arm64
 N=$(sysctl -n hw.ncpu)
@@ -60,13 +60,13 @@ film() {
     ) > "$R/ffmpeg-$1.txt" 2>&1 && cp film-flags.txt "$d/done"
     if [ -f "$d/done" ]; then rm -f "$R/ffmpeg-$1.txt"; else tail -40 "$d/ffbuild/config.log" >> "$R/ffmpeg-$1.txt" 2> /dev/null; fi
 }
-say "Собираю FFmpeg (в первый раз это пара минут)"
+say "Building FFmpeg (a couple of minutes the first time)"
 film arm64 & film x86_64 & wait
-for a in arm64 x86_64; do [ -f build/ffmpeg-$a/done ] || bad "FFmpeg для $a не собрался: кадров у видео не будет"; done
+for a in arm64 x86_64; do [ -f build/ffmpeg-$a/done ] || bad "FFmpeg for $a was not built: videos will have no covers"; done
 
 # ---------------------------------------------------------------- the program
 
-say "Собираю клиент"
+say "Building the client"
 OURS=$(ls vendor/ui/mac/*_mac.m app/native/mac/*.m app/native/unix/*.c app/native/pack.c app/native/film.c)
 for f in $OURS $TRY/drive.m $TRY/layer.m; do printf '%s\n' "arm64 $f" "x86_64 $f"; done | xargs -P "$N" -L 1 bash ./build.sh --cc
 link() { # arch, name, what else
@@ -77,8 +77,8 @@ link() { # arch, name, what else
 }
 for a in arm64 x86_64; do (link $a ebachat $a.a; link $a ebachat-check $a.a build/obj/$a/drive.o; link $a layer build/obj/$a/layer.o) & done; wait
 for a in arm64 x86_64; do
-    for f in $OURS; do n=$(basename "$f"); grep -q 'error:' "build/obj/$a/${n%.*}.txt" 2> /dev/null && bad "$a: $f не компилируется ($(grep -c 'error:' "build/obj/$a/${n%.*}.txt"))"; done
-    for p in ebachat ebachat-check layer; do [ -f build/obj/$a/$p ] || bad "$a: $p не собрался"; done
+    for f in $OURS; do n=$(basename "$f"); grep -q 'error:' "build/obj/$a/${n%.*}.txt" 2> /dev/null && bad "$a: $f does not compile ($(grep -c 'error:' "build/obj/$a/${n%.*}.txt"))"; done
+    for p in ebachat ebachat-check layer; do [ -f build/obj/$a/$p ] || bad "$a: $p was not built"; done
 done
 
 plist() { # program, name, id
@@ -120,10 +120,10 @@ bundle() { # where, program, name, id
     plist "$2" "$3" "$4" > "$c/Info.plist"; cp assets.pack build/AppIcon.icns "$c/Resources/"
     codesign --force --deep -s - "$1" && codesign --verify --deep --strict "$1"
 }
-icon > $R/bundle.txt 2>&1 || bad "значок не собрался"
-bundle EBAChat.app ebachat EBAChat $ID >> $R/bundle.txt 2>&1 || bad "EBAChat.app не собрался"
-bundle build/try/Check.app ebachat-check "EBAChat check" $ID.check >> $R/bundle.txt 2>&1 || bad "проверочная сборка не собралась"
-bundle build/try/Layer.app layer "EBAChat layer" $ID.layer >> $R/bundle.txt 2>&1 || bad "проверка слоя не собралась"
+icon > $R/bundle.txt 2>&1 || bad "the icon was not built"
+bundle EBAChat.app ebachat EBAChat $ID >> $R/bundle.txt 2>&1 || bad "EBAChat.app was not built"
+bundle build/try/Check.app ebachat-check "EBAChat check" $ID.check >> $R/bundle.txt 2>&1 || bad "the build for checks was not built"
+bundle build/try/Layer.app layer "EBAChat layer" $ID.layer >> $R/bundle.txt 2>&1 || bad "the layer check was not built"
 { lipo -info EBAChat.app/Contents/MacOS/ebachat; otool -L EBAChat.app/Contents/MacOS/ebachat; ls -lR EBAChat.app; codesign -dv EBAChat.app; plutil -lint EBAChat.app/Contents/Info.plist; } >> $R/bundle.txt 2>&1
 
 # ---------------------------------------------------------------- the checks, nothing of them is seen or heard
@@ -137,9 +137,9 @@ run() { # seconds, name, command..: its words to a file; one that hangs is looke
     done
     wait $pid 2> /dev/null; code=$?
     [ $code = 0 ] || echo "FAIL ended with $code" >> "$R/$name.txt"
-    if [ $code = 0 ] && ! grep -q '^FAIL' "$R/$name.txt"; then say "  $name: всё хорошо ($(grep -c '^ok' "$R/$name.txt"))"; else bad "$name: $(grep -c '^FAIL' "$R/$name.txt") не прошло"; grep '^FAIL' "$R/$name.txt" | head -20; fi
+    if [ $code = 0 ] && ! grep -q '^FAIL' "$R/$name.txt"; then say "  $name: all ok ($(grep -c '^ok' "$R/$name.txt"))"; else bad "$name: $(grep -c '^FAIL' "$R/$name.txt") failed"; grep '^FAIL' "$R/$name.txt" | head -20; fi
 }
-say "Проверяю (окно не появится, около минуты)"
+say "Checking (no window appears, about a minute)"
 F=build/try/files; cp -r $TRY/files/. $F/; head -c 30000000 /dev/urandom > $F/big.bin
 UP=$( (printf '<pre>'; cat $F/big.bin; printf '<suf>') | md5 -q); export UP
 EB_T=$PWD/$F python3 tools/linux-check/srv.py 2> $R/srv.txt & S1=$!
@@ -154,11 +154,11 @@ app() { # arch, steps, session
 }
 for a in $NATIVE $([ "$NATIVE" = arm64 ] && echo x86_64); do
     # Rosetta knows this program's Intel instructions (AVX2) since macOS 15.
-    if [ $a != "$NATIVE" ] && { [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 15 ] || ! arch -x86_64 /usr/bin/true 2> /dev/null; }; then say "  $a: здесь не запустить, только собран"; continue; fi
+    if [ $a != "$NATIVE" ] && { [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 15 ] || ! arch -x86_64 /usr/bin/true 2> /dev/null; }; then say "  $a: cannot run here, only built"; continue; fi
     mkdir -p $R/$a; rm -rf build/try/out; mkdir -p build/try/out/c build/try/out/dl
     [ -f build/obj/$a/layer ] && run 90 $a-layer env EB_SHOTS="$PWD/$R/$a" arch -$a build/try/Layer.app/Contents/MacOS/layer icons.txt
     [ -f build/obj/$a/ebachat-check ] && { app $a login ""; app $a steps $TRY/session.json; }
 done
 cp build/try/data/{missed,asks}.txt $R/ 2> /dev/null
 
-if [ $BAD = 0 ]; then finish "Всё собралось и прошло проверки. Клиент: $PWD/EBAChat.app" 0; else finish "Ошибок: $BAD" 1; fi
+if [ $BAD = 0 ]; then finish "Everything was built and passed the checks. The client: $PWD/EBAChat.app" 0; else finish "Errors: $BAD" 1; fi

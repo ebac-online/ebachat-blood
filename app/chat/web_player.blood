@@ -120,7 +120,7 @@ fn fill(w: u32, h: u32, room: (f32, f32)) -> Option<(f32, f32)> {
     let k = std.num.min(room.0 / w.to_f32(), room.1 / h.to_f32())
     .Some((w.to_f32() * k, h.to_f32() * k))
 }
-pub fn eb.App.cant_play(a: eb.App) -> str { if a.lang.code == "ru" { "Этот файл не получается воспроизвести здесь" } else { "This file can't be played here" } }
+pub fn eb.App.cant_play(a: eb.App) -> str { a.tr("This file can't be played here").to_owned() }
 
 fn tenth(v: f32) -> u32 { (v * 0.1 * 255.0 + 0.5).to_u32() }
 
@@ -323,16 +323,15 @@ fn film_button(mut u: gx.Ui, glyph: str, label: str, ink: gx.Color, move m: eb.M
 priv fn eb.App.film_box(a: eb.App, mut u: gx.Ui, size: (f32, f32), sound: bool) needs { eb.Io } {
     let s = a.s.web_player
     if s.size.is_none() { u.on_click(.None); return }
-    let ru = a.lang.code == "ru"
     let going = playing(s)
     let at = std.num.min(s.at + (if s.mode == PLAYING { (u.now - std.num.min(s.at_t, u.now)).to_f64() / 1000000000.0 } else { 0.0 }), s.secs)
     let time = "${clock(at)} / ${clock(s.secs)}"
     let part = if s.secs > 0.0 { eb.between((at / s.secs).to_f32(), 0.0, 1.0) } else { 0.0 }
     let loud = if s.muted { 0.0 } else { s.volume }
     let play = if going { "pause" } else { "play-solid" }
-    let play_tip = if going { if ru { "Пауза" } else { "Pause" } } else if ru { "Воспроизвести" } else { "Play" }
+    let play_tip = if going { a.tr("Pause") } else { a.tr("Play") }
     let mute = if loud > 0.0 { "volume-high" } else { "volume-off" }
-    let mute_tip = if loud > 0.0 { if ru { "Выключить звук" } else { "Mute" } } else if ru { "Включить звук" } else { "Unmute" }
+    let mute_tip = if loud > 0.0 { a.tr("Mute sound") } else { a.tr("Unmute sound") }
     if sound {
         u.on_click(.None)
         let ink = gx.rgb(0x202124)
@@ -368,7 +367,7 @@ priv fn eb.App.film_box(a: eb.App, mut u: gx.Ui, size: (f32, f32), sound: bool) 
     u.leaf_el(gx.div().flex_1())
     film_button(mut u, mute, mute_tip, gx.WHITE, .WebPlayer(.Mute))
     if size.0 >= 320.0 { film_bar(mut u, gx.div().w(64.0).shrink0(), gx.id("film-volume"), loud, gx.WHITE, .WebPlayer(.Press(.Volume))) }
-    let full_tip = if s.fullscreen { if ru { "Выйти из полноэкранного режима" } else { "Exit full screen" } } else if ru { "На весь экран" } else { "Full screen" }
+    let full_tip = if s.fullscreen { a.tr("Exit full screen") } else { a.tr("Full screen") }
     film_button(mut u, if s.fullscreen { "fullscreen-exit" } else { "fullscreen" }, full_tip, gx.WHITE, .WebPlayer(.Full))
     u.end()
     film_bar(mut u, gx.div().w_full(), gx.id("film-time"), part, gx.WHITE, .WebPlayer(.Press(.Time)))

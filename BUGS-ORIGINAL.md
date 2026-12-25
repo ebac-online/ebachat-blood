@@ -1,109 +1,109 @@
-# Баги `ebac-messenger`, найденные при переносе на Blood
+# Bugs of `ebac-messenger` found during the port to Blood
 
-В порте всё перечисленное исправлено, кроме последнего раздела. В самом `ebac-messenger` ничего не менялось.
+All of them are fixed in the port, except for the last section. Nothing was changed in `ebac-messenger` itself.
 
-Пометка (код) — вывод из чтения кода, вживую не воспроизводилось. Остальное видно в запущенном приложении.
+"(code)" marks a conclusion drawn from reading the code and not reproduced live. The rest can be seen in the running app.
 
-## Падения и зависания
+## Crashes and hangs
 
-1. **Одно сообщение роняет клиент у всех, кто откроет канал.** Около 400 и больше `*` (или `_`), буква и столько же знаков после неё, всего ~800 символов: переполнение стека, `0xC00000FD`. Если канал был последним открытым, клиент падает и при каждом следующем запуске. Проверка `markdown_too_deep` (gpui-base, `src/text/format/markdown.rs`) считает вложенность цитат и списков, но не выделений. 300 знаков ещё проходят.
-2. **Одно сообщение вешает клиент.** Блок ` ```javascript ` с `''*/</ /*` внутри зацикливает подсветку (syntect) в потоке интерфейса.
+1. **One message crashes the client of everyone who opens the channel.** About 400 or more `*` (or `_`), a letter and as many of the same signs after it, some 800 characters in all: stack overflow, `0xC00000FD`. If that channel was the last one open, the client also crashes at every later start. The check `markdown_too_deep` (gpui-base, `src/text/format/markdown.rs`) counts the nesting of quotes and lists, but not of emphasis. 300 signs still pass.
+2. **One message hangs the client.** A ` ```javascript ` block with `''*/</ /*` inside sends the highlighter (syntect) into an endless loop on the interface thread.
 
-## Потеря данных и неверные действия
+## Lost data and wrong actions
 
-3. Settings: Full Name, Username, Nickname и Position открываются пустыми, Save сотрёт прежнее значение.
-4. Печать поверх открытого файла уходит в поле сообщения под ним, Enter отправит её вслепую (`preview.rs` не берёт фокус). Enter в оригинале не нажимали.
-5. Старый местный черновик затирает более новый с другого устройства (`composer.rs`, `load_drafts`) (код).
-6. Если при приглашении поиск человека оборвался из-за сети, введённое превращается в приглашение на email (`invite.rs:242`) (код).
-7. Домен команды, введённый без разделителя, не показывает панель Save и теряется при закрытии (`team_settings.rs:244`).
-8. Файлы, загруженные вместе, встают в порядке окончания загрузки, а не выбора (`composer.rs`, `start_upload`). Файлы черновика — в случайном порядке сервера (`load_drafts`).
-9. Приглашение того, кто уже в команде, отвечает «added»: не-админам сервер отдаёт `delete_at: -1` (`api.rs:2145`).
-10. Вставка ссылки или HTML над цитатой попадает в основное поле, а не к курсору (`composer.rs`, `smart_paste`) (код).
-11. Заявки на вступление: ошибка по старой заявке видна в очереди другого канала, а поздний ответ заменяет текущую очередь (`join_requests.rs:222`) (код).
+3. Settings: Full Name, Username, Nickname and Position open empty, and Save erases the previous value.
+4. Typing over an open file goes into the message box beneath it, and Enter would send it unseen (`preview.rs` does not take the focus). Enter was not pressed in the original.
+5. An old local draft overwrites a newer one from another device (`composer.rs`, `load_drafts`) (code).
+6. If the search for a person to invite is cut off by the network, what was typed becomes an invitation by email (`invite.rs:242`) (code).
+7. A team's domain typed without a separator does not bring up the Save panel and is lost on closing (`team_settings.rs:244`).
+8. Files uploaded together are ordered by when their upload ended, not by how they were picked (`composer.rs`, `start_upload`). A draft's files come in the server's random order (`load_drafts`).
+9. Inviting somebody who is already in the team answers "added": the server gives non-admins `delete_at: -1` (`api.rs:2145`).
+10. A link or HTML pasted above a quote goes into the main field instead of to the cursor (`composer.rs`, `smart_paste`) (code).
+11. Join requests: an error about an old request shows in another channel's queue, and a late answer replaces the current queue (`join_requests.rs:222`) (code).
 
-## Не работает или работает не так
+## Does not work, or works wrong
 
-12. Канал с непрочитанным открывается так, что новых сообщений не видно, если перед ними стоит длинное, уже свёрнутое под «Show more» (`view.rs`, `unread_jump`: наверх ставится вся предыдущая строка целиком). То же у «Jump to new messages» и «new replies».
-13. Меню выше окна не прокручивается: в списке каналов всё после 26-го недоступно (`overlay.rs`).
-14. Выделение мышью пропадает, как только его начало уезжает за край экрана: длинный разговор не выделить.
-15. Интерактивные диалоги: выпадающие списки людей и каналов (`data_source`) пустые (`interactive.rs` ~435).
-16. Картинка `![x](адрес)`, которую сервер не измерил, не загружается, вместо неё стоят слова (`post_view.rs` спрашивает только `metadata.images`).
-17. Кнопка, скрывающая видео YouTube, никогда не появляется (`link_preview.rs` ~326).
-18. С развёрнутой правой панелью Esc ничего не делает.
-19. После перехода по ссылке на сообщение нет «Jump to recents», пока не крутнёшь колесо.
-20. Ctrl+K поверх открытого файла открывает поиск каналов под ним (`view.rs`, `overlay.rs`).
-21. Архивный канал, открытый через Find Channels, без названия и с обычным полем ввода (`pickers.rs`, `open_team_channel`). В Threads у таких каналов тоже нет названия, а под архивным есть поле ответа.
-22. Browse channels: «Discoverable private channels» и «My pending requests» бывают пустыми, хотя каналы есть. У скрытого приватного канала «0» участников, и отказ сервера уносит счётчики соседних строк (`browse.rs`).
-23. Статусы, изменившиеся без связи, и свой собственный при запуске неверны до минуты: после подключения их никто не спрашивает (`ws.rs`). Более старый ответ сервера перетирает свежий статус из сокета (`ws.rs:223`).
-24. Выход из полноэкранного видео бросает ленту в самый низ (`web_player.rs`).
-25. Первый клик после прокрутки списка теряется.
-26. Колесо крутит сразу все вложенные области (`paint_scroll_listener` в GPUI; видно в Forward в низком окне).
-27. Правый клик по картинке, в превью ссылки или во вложении, открывает меню сообщения, а не картинки (`link_preview.rs` ~150, `post_view.rs` 1943).
-28. Клик рядом с большой картинкой в просмотре её не закрывает (`preview.rs`).
-29. Клик внутри рамки поля сообщения, но мимо строки, убирает курсор. Клик чуть выше первой строки ставит его в начало.
-30. Кнопка-глаз на входе убирает курсор из поля пароля.
-31. Сайт, который не Mattermost, на входе отвечает «Couldn't reach the server…» (`login.rs`).
-32. `#ABC`, вставленный в поле цвета темы, становится `##ABC` и не принимается (`custom_theme.rs`, `typed_hex`).
-33. Первый Esc после создания токена ничего не делает. Описание токена с тегами оставляет в вопросе лишний `</b>` (`account_access.rs`).
-34. Название команды: ошибка висит, пока печатаешь новое. Next включён для имени из одних пробелов (`create_team.rs:124`) (второе — код).
-35. Участники команды: «0 - 0 members of 0 total» во время загрузки, пустая страница после удаления последнего человека на ней (`team_members.rs`) (код).
-36. Строки «unarchived the channel» может не быть до повторного открытия канала (`channel_settings.rs`).
-37. Обложки видео только для H.264 (в порте так под Linux), цвета у них сдвинуты, а у видео, снятых телефоном вертикально, кадр лежит на боку (последнее — код, `video_poster.rs`).
-38. Вставленная цитата с абзацами получает между ними несколько строк `>` (`paste.rs`).
-39. Блок кода, начатый на строке маркера списка (`` - ``` ``), показывает закрывающие кавычки текстом.
-40. Файл GIF во вложении в просмотре стоит неподвижно.
-41. В поле с переносом строк буква, набранная после End, попадает в начало следующей видимой строки.
-42. Упоминание, хештег или канал сразу после `!` пропадает из сообщения: «Thanks!@vera» превращается в картинку. После обратной косой черты видна сырая ссылка `[@vera](mm:user/vera)`.
-43. Двойной клик по ссылке в сообщении заодно открывает тред.
-44. Перетаскивание края списка каналов может заодно выделить текст в ленте.
-45. В результатах поиска файлов у незагруженного канала пустое название (`file_results.rs`).
+12. A channel with unread messages opens with the new ones out of sight if a long message, already folded under "Show more", stands before them (`view.rs`, `unread_jump`: the whole previous row is put at the top). The same goes for "Jump to new messages" and "new replies".
+13. A menu taller than the window does not scroll: in the list of channels everything after the 26th is out of reach (`overlay.rs`).
+14. A mouse selection vanishes as soon as its start leaves the screen, so a long conversation can't be selected.
+15. Interactive dialogs: the drop-down lists of people and channels (`data_source`) are empty (`interactive.rs` ~435).
+16. An image `![x](address)` the server has not measured is not loaded, and words stand in its place (`post_view.rs` only asks `metadata.images`).
+17. The button that hides a YouTube video never appears (`link_preview.rs` ~326).
+18. Esc does nothing while the right panel is expanded.
+19. After following a link to a message there is no "Jump to recents" until the wheel is turned.
+20. Ctrl+K over an open file opens the channel search beneath it (`view.rs`, `overlay.rs`).
+21. An archived channel opened through Find Channels has no name and has an ordinary message box (`pickers.rs`, `open_team_channel`). Such channels have no name in Threads either, and an archived one has a reply box.
+22. Browse channels: "Discoverable private channels" and "My pending requests" can be empty although there are channels. A hidden private channel shows "0" members, and a refusal from the server takes away the counts of neighbouring rows (`browse.rs`).
+23. Statuses that changed while offline, and one's own at the start, are wrong for up to a minute: nobody asks for them after connecting (`ws.rs`). An older answer from the server overwrites a fresh status from the socket (`ws.rs:223`).
+24. Leaving a full-screen video throws the feed to the very bottom (`web_player.rs`).
+25. The first click after scrolling a list is lost.
+26. The wheel scrolls all nested areas at once (`paint_scroll_listener` in GPUI; visible in Forward in a low window).
+27. A right click on an image in a link preview or an attachment opens the message's menu instead of the image's (`link_preview.rs` ~150, `post_view.rs` 1943).
+28. A click beside a large image in the viewer does not close it (`preview.rs`).
+29. A click inside the message box's frame but off the line removes the cursor. A click just above the first line puts it at the beginning.
+30. The eye button on the sign-in page takes the cursor out of the password field.
+31. A site that is not Mattermost answers "Couldn't reach the server…" at sign-in (`login.rs`).
+32. `#ABC` pasted into a theme colour field becomes `##ABC` and is not accepted (`custom_theme.rs`, `typed_hex`).
+33. The first Esc after creating a token does nothing. A token description with tags leaves a stray `</b>` in the question (`account_access.rs`).
+34. Team name: the error stays while a new one is being typed. Next is enabled for a name of spaces alone (`create_team.rs:124`) (the second is from the code).
+35. Team members: "0 - 0 members of 0 total" while loading, and an empty page after removing the last person on it (`team_members.rs`) (code).
+36. The line "unarchived the channel" may be missing until the channel is opened again (`channel_settings.rs`).
+37. Video covers exist for H.264 only (the port has this limit on Linux), their colours are shifted, and for videos a phone shot upright the frame lies on its side (the last is from the code, `video_poster.rs`).
+38. A pasted quote with paragraphs gets several `>` lines between them (`paste.rs`).
+39. A code block that begins on a list marker's line (`` - ``` ``) shows its closing backticks as text.
+40. An attached GIF stands still in the viewer.
+41. In a field with wrapped lines, a letter typed after End lands at the start of the next visible line.
+42. A mention, hashtag or channel right after `!` disappears from the message: "Thanks!@vera" turns into an image. After a backslash the raw link `[@vera](mm:user/vera)` is seen.
+43. A double click on a link in a message also opens the thread.
+44. Dragging the edge of the channel list can also select text in the feed.
+45. In file search results a channel that is not loaded has an empty name (`file_results.rs`).
 
-## Вид
+## Looks
 
-46. Табуляция в тексте и коде без ширины: код теряет отступы.
-47. Эмодзи символами `1️⃣`, `©️`, `®️` показаны битыми буквами: таблица ждёт `0031-…`, а `hex_of` в `markup.rs` даёт `31-…`.
-48. `:smile:` в заголовке канала не превращается в картинку.
-49. Подсветка выделения рвётся вокруг кода, эмодзи и на переносе строки.
-50. В результатах поиска не подсвечен найденный хештег.
-51. В окне средней ширины поле поиска заезжает под кнопки справа: под них оставлено 228 px, а они занимают 319 (`search_bar.rs`).
-52. Подсказки остаются поверх меню, диалогов и панелей, которые открыл клик. Адрес ссылки висит в углу после клика по ней.
-53. Крестик на карточке цитаты в поле ввода лежит под глазом предпросмотра.
-54. Подпись над кодом в просмотре тёмная на тёмном (`preview.rs`). У HTML-страницы на белом тёмная полоса прокрутки (`html_view.rs`).
-55. «Not all results from … are shown» обрезано у края панели. Уведомление о приватном канале в Forward вылезает из рамки (`modals.rs`).
-56. Кнопка «Jump» — квадрат 28 px, слова на других языках налезают на соседей (`post_view.rs` ~1822).
-57. Календарь обрезан в низком окне (`date_time.rs`, `custom_status.rs`).
-58. Диалог настроек целиком сдвигается на 7 px при смене вкладки, а новая вкладка открывается с прокруткой старой.
-59. Интерактивные диалоги: у текстовых полей двойной отступ, 54 px рядом с 40 px (`interactive.rs` ~601).
-60. У поля в фокусе нижняя граница толще остальных.
-61. Перетаскиваемый канал нарисован системным шрифтом, а не Open Sans.
-62. Новое личное сообщение: полные имена должны быть бледнее, цвет теряется (`dm_dialog.rs`).
-63. Превью треда с неразрывной ссылкой: вторая строка пустая.
-64. Find Channels: заголовок «Unread» над пустой группой (`pickers.rs` ~1072).
-65. Длинные названия каналов с эмодзи обрезаются неверно в двух местах.
-66. У полосы оттенков в выборе цвета квадратные углы вместо заданных круглых.
-67. При масштабе интерфейса 110 % колонке таблицы не хватает четверти пикселя, и «Right» рвётся на «Righ» и «t» (`measure_table_columns` считает отступ 26 px, а на экране он округлён вверх; ширины к тому же остаются от прежнего масштаба).
-68. Под мышью подчёркивается только кусок ссылки, а не вся.
-69. Два отвергнутых определения ссылок на соседних строках склеиваются в одну строку.
-70. У HTML-страницы без своего фона белый текст (`html_view.rs`).
-71. Описание в превью ссылки обрезано после двух строк без «…», иногда посреди слова.
-72. Карточка файла с длинным именем вылезает из узкой панели, кнопка Download не видна.
-73. Выбор цвета или открытый список в Settings лежит поверх вопроса «Discard Changes?».
-74. На странице Custom Emoji анимированные эмодзи стоят неподвижно.
-75. Эмодзи новее системного запасного шрифта (🫩) — пустой промежуток в сообщении.
-76. Несколько эмодзи подряд без пробелов («⭐✅☕») встают столбиком, по одному в строке (код).
+46. A tab in text and code has no width: code loses its indentation.
+47. The emoji characters `1️⃣`, `©️` and `®️` show as broken letters: the table expects `0031-…`, while `hex_of` in `markup.rs` gives `31-…`.
+48. `:smile:` in a channel header does not turn into a picture.
+49. The selection highlight breaks around code, emoji and line wraps.
+50. A hashtag that was searched for is not highlighted in the results.
+51. In a window of medium width the search field runs under the buttons on the right: 228 px are left for them, and they take 319 (`search_bar.rs`).
+52. Tooltips stay over the menus, dialogs and panels a click has opened. A link's address hangs in the corner after a click on it.
+53. The cross on a quote's card in the message box lies under the preview's eye.
+54. The caption above code in the viewer is dark on dark (`preview.rs`). An HTML page on white has a dark scrollbar (`html_view.rs`).
+55. "Not all results from … are shown" is cut off at the panel's edge. The notice about a private channel in Forward runs out of its frame (`modals.rs`).
+56. The "Jump" button is a 28 px square, and the words of other languages run over their neighbours (`post_view.rs` ~1822).
+57. The calendar is cut off in a low window (`date_time.rs`, `custom_status.rs`).
+58. The whole settings dialog shifts by 7 px when the tab changes, and a new tab opens scrolled like the old one.
+59. Interactive dialogs: text fields have double padding, 54 px next to 40 px (`interactive.rs` ~601).
+60. The bottom border of a focused field is thicker than the others.
+61. A channel being dragged is drawn in the system font instead of Open Sans.
+62. New direct message: full names should be paler, but the colour is lost (`dm_dialog.rs`).
+63. A thread preview with an unbreakable link has an empty second line.
+64. Find Channels: the heading "Unread" stands above an empty group (`pickers.rs` ~1072).
+65. Long channel names with emoji are cut wrongly in two places.
+66. The hue strip of the colour picker has square corners instead of the rounded ones it was given.
+67. With the interface at 110 % a table column lacks a quarter of a pixel, and "Right" breaks into "Righ" and "t" (`measure_table_columns` takes the padding for 26 px, while on the screen it is rounded up; besides, the widths of the previous zoom are kept).
+68. Under the mouse only a piece of a link is underlined, not all of it.
+69. Two rejected link definitions on neighbouring lines are glued into one line.
+70. An HTML page without a background of its own has white text (`html_view.rs`).
+71. The description in a link preview is cut after two lines without "…", sometimes in the middle of a word.
+72. A file card with a long name runs out of a narrow panel, and its Download button is out of sight.
+73. A colour picker or an open list in Settings lies over the question "Discard Changes?".
+74. Animated emoji stand still on the Custom Emoji page.
+75. An emoji newer than the system's fallback font (🫩) is an empty gap in the message.
+76. Several emoji in a row without spaces ("⭐✅☕") stand in a column, one per line (code).
 
-## Перевод
+## Translation
 
-77. Даты в поиске и файлах всегда английские (`rhs.rs:1152`, `file_results.rs:426`, `post_view.rs:929`).
-78. 20 своих строк без русского перевода: их нет в `OWN` в `scripts/i18n.py`.
-79. Saved и Pinned пишут «1 results», и всегда по-английски (`rhs.rs:716`).
+77. Dates in search and files are always in English (`rhs.rs:1152`, `file_results.rs:426`, `post_view.rs:929`).
+78. 20 of the client's own strings have no Russian translation: they are missing from `OWN` in `scripts/i18n.py`.
+79. Saved and Pinned say "1 results", and always in English (`rhs.rs:716`).
 
-## Видели по одному разу, повторить не вышло
+## Seen once, could not be repeated
 
-80. Ctrl+Alt+P не выключил предпросмотр.
-81. Enter сразу после набора добавил строку вместо отправки.
+80. Ctrl+Alt+P did not turn the preview off.
+81. Enter pressed right after typing added a line instead of sending.
 
-## В порте так же, как в оригинале
+## The same in the port as in the original
 
-82. Арабский и иврит рисуются слева направо, слова читаются задом наперёд: движок текста не умеет bidi.
-83. Ползунок прокрутки не светлеет под мышью, хотя тема задаёт для этого цвет (`scrollbar_thumb_hover` в `theme.rs` не доходит до компонента).
+82. Arabic and Hebrew are drawn left to right, so words read backwards: the text engine has no bidi.
+83. The scrollbar's thumb does not get lighter under the mouse, although the theme has a colour for it (`scrollbar_thumb_hover` in `theme.rs` does not reach the component).

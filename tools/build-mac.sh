@@ -29,7 +29,7 @@ bash tools/libs.sh ffmpeg
 rm -rf "$P"; mkdir -p "$P/tools/linux-check" "$P/$run"
 for f in app/native/mac/* app/native/unix/* app/native/*.h app/native/{pack,film}.c vendor/ui/*.h vendor/ui/mac/*; do case $f in */smoke_*) ;; *) install -D -m 644 "$f" "$P/$f" ;; esac; done
 cp tools/linux-check/{net.c,srv.py} "$P/tools/linux-check/"; cp -r $run/. "$P/$run/"; cp -r .blood/mac/fixtures "$P/$run/files"
-cp tools/mac/build.sh tools/mac/ПРОЧТИ.txt .blood/mac/{arm64.a,x86_64.a,shaders_text.h} .blood/src/ffmpeg-7.1.1.tar.xz assets/icon.png "$P/"
+cp tools/mac/build.sh tools/mac/README.txt .blood/mac/{arm64.a,x86_64.a,shaders_text.h} .blood/src/ffmpeg-7.1.1.tar.xz assets/icon.png "$P/"
 python tools/pack.py mac "$P/assets.pack"
 (cd assets; find . -name '*.svg' -not -path './icon-src/*' | sed 's,^\./,,' | sort) > "$P/icons.txt"
 sed -n "/^common='/,/'\$/p" tools/libs.sh | sed "s/^common='//; s/'\$//" | tr -s ' \n' ' ' > "$P/film-flags.txt"
