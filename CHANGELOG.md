@@ -5,6 +5,7 @@ The section of a version becomes the description of its release on GitHub, which
 ## Unreleased
 
 - Windows: started with the system into the tray, the client no longer opens an empty window if it was maximized the last time.
+- Windows: the caret no longer sticks for up to half a second after a pause on computers with two graphics adapters. The client draws on the one the primary monitor is connected to.
 
 ## 0.2.3
 

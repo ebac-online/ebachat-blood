@@ -1,6 +1,6 @@
 // Owned D3D12 renderer for ui on Windows (pkg/ui/win/d3d12_win.c):
-// - 1 shared ID3D12Device across windows, selected via IDXGIFactory6::EnumAdapterByGpuPreference
-//   (DXGI_GPU_PREFERENCE_MINIMUM_POWER) + IDXGIAdapter1::GetDesc1 before D3D12CreateDevice
+// - 1 shared ID3D12Device across windows, the primary monitor's (ebachat patch): IDXGIFactory6::EnumAdapters1
+//   + IDXGIAdapter1::GetDesc1 before D3D12CreateDevice
 //   (zero Optimus dGPU wakes), with clean EnumWarpAdapter fallback for headless CI.
 // - Tightly bounded descriptor heaps: 340-slot shader-visible SRV heap, 8-slot RTV heap,
 //   2 static root-signature samplers (0 sampler heap).
@@ -325,14 +325,14 @@ static UiWinShared *shared_create_new(bool prefer_warp, uint64_t generation) {
 
     s->is_warp = false;
     if (!prefer_warp) {
-        // Select minimum-power adapter and inspect GetDesc1 BEFORE D3D12CreateDevice so Optimus
-        // dGPUs are never woken by enumeration or device creation.
+        // ebachat patch: the adapter the primary monitor hangs on (EnumAdapters1 names it first), not the
+        // minimum-power one. With the monitors on a graphics card, the processor's own graphics took 250-500 ms
+        // for some frames after a pause of 0.3 s (it seems to fall asleep between keys). A laptop's screen
+        // hangs on the integrated one, so its dGPU still sleeps; GetDesc1 comes BEFORE D3D12CreateDevice.
+        // ponytail: one device for all windows; per monitor if somebody has monitors on both adapters.
         for (UINT idx = 0u;; idx++) {
             IDXGIAdapter1 *adapter = NULL;
-            hr = IDXGIFactory6_EnumAdapterByGpuPreference(
-                s->factory, idx, DXGI_GPU_PREFERENCE_MINIMUM_POWER,
-                &IID_IDXGIAdapter1, (void **)&adapter
-            );
+            hr = IDXGIFactory6_EnumAdapters1(s->factory, idx, &adapter);
             if (hr == DXGI_ERROR_NOT_FOUND || FAILED(hr) || !adapter) break;
             DXGI_ADAPTER_DESC1 desc;
             memset(&desc, 0, sizeof(desc));
