@@ -177,6 +177,8 @@ u.PostMessageW.argtypes = [W.HWND, W.UINT, W.WPARAM, W.LPARAM]
 CB = C.WINFUNCTYPE(W.BOOL, W.HWND, W.LPARAM); u.EnumDesktopWindows.argtypes = [W.HANDLE, CB, W.LPARAM]
 class SI(C.Structure): _fields_ = [("cb", W.DWORD), ("r", W.LPWSTR), ("desk", W.LPWSTR), ("title", W.LPWSTR)] + [(n, W.DWORD) for n in "x y xs ys xc yc fa fl".split()] + [("show", W.WORD), ("c2", W.WORD), ("r2", C.c_void_p), ("i", W.HANDLE), ("o", W.HANDLE), ("e", W.HANDLE)]
 class PI(C.Structure): _fields_ = [("p", W.HANDLE), ("t", W.HANDLE), ("pid", W.DWORD), ("tid", W.DWORD)]
+class COPY(C.Structure): _fields_ = [("what", C.c_size_t), ("n", W.DWORD), ("p", C.c_char_p)]
+u.SendMessageW.argtypes = [W.HWND, W.UINT, W.WPARAM, W.LPARAM]
 k.CreateProcessW.argtypes = [W.LPCWSTR, W.LPWSTR, C.c_void_p, C.c_void_p, W.BOOL, W.DWORD, C.c_void_p, W.LPCWSTR, C.c_void_p, C.c_void_p]; k.TerminateProcess.argtypes = [W.HANDLE, W.UINT]; k.WaitForSingleObject.argtypes = [W.HANDLE, W.DWORD]
 u.SetProcessDpiAwarenessContext(C.c_void_p(-4)); desk = u.CreateDesktopW("eb-hidden", None, None, 0, 0x10000000, None); assert desk and u.SetThreadDesktop(desk), C.get_last_error()
 SAID = os.path.join(HOME, "said.txt")
@@ -189,16 +191,17 @@ class Client:
         assert k.CreateProcessW(exe, C.create_unicode_buffer(" ".join((f'"{exe}"', *args))), None, None, True, 0, None, os.path.dirname(exe), C.byref(si), C.byref(self.pi)), C.get_last_error()
         self.f.close()
         self.win = None
-    def window(self):
+    def window(self, seen=True):
         found = []
         def one(h, _):
             p = W.DWORD(); u.GetWindowThreadProcessId(W.HWND(h), C.byref(p)); r = W.RECT(); u.GetWindowRect(W.HWND(h), C.byref(r))
-            if p.value == self.pi.pid and u.IsWindowVisible(W.HWND(h)) and r.right - r.left > 300: found.append(h)
+            if p.value == self.pi.pid and (u.IsWindowVisible(W.HWND(h)) or not seen) and r.right - r.left > 300: found.append(h)
             return True
-        u.EnumDesktopWindows(desk, CB(one), 0); return found[0]
+        u.EnumDesktopWindows(desk, CB(one), 0); return found[0] if found else None
     def click(self, x, y): # in points
         h = self.window(); d = u.GetDpiForWindow(W.HWND(h)) / 96; p = int(y * d) << 16 | int(x * d)
         for m, w in ((0x200, 0), (0x201, 1), (0x202, 0)): u.PostMessageW(h, m, w, p); time.sleep(0.1)
+    def tell(self, h, text): b = text.encode(); d = COPY(0x45424143, len(b), b); u.SendMessageW(h, 0x4A, 0, C.addressof(d)) # EB_TELL, as a pop-out does
     def woke(self): u.PostMessageW(self.window(), 0x218, 0x12, 0)
     def close(self): u.PostMessageW(self.window(), 0x10, 0, 0); r = k.WaitForSingleObject(self.pi.p, 8000); (r != 0) and k.TerminateProcess(self.pi.p, 0); return r == 0
     def kill(self): k.TerminateProcess(self.pi.p, 0); k.WaitForSingleObject(self.pi.p, 5000)
@@ -217,9 +220,9 @@ def ok(what, f, most=15):
 
 # ---- The checks
 SESSION = os.path.join(HOME, "session.json")
-def fresh():
+def fresh(maximized=False):
     shutil.rmtree(os.path.join(HOME, "local"), ignore_errors=True)
-    json.dump(dict(server=f"http://127.0.0.1:{PORT}", token="made-up", team_id=A, channel_id=i("townaa"), team_channels={A: i("townaa")}, user_id=ME, locale="en", no_status_prompt=True, window=dict(x=60, y=60, w=1280, h=820, maximized=False)), open(SESSION, "w"))
+    json.dump(dict(server=f"http://127.0.0.1:{PORT}", token="made-up", team_id=A, channel_id=i("townaa"), team_channels={A: i("townaa")}, user_id=ME, locale="en", no_status_prompt=True, window=dict(x=60, y=60, w=1280, h=820, maximized=maximized)), open(SESSION, "w"))
 exe = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "dist", "ebachat-blood.exe")); only = sys.argv[2:]
 views = lambda ch, t: [x for x in asked if x[0] > t and "members/me/view" in x[2] and i(ch) in x[3]]
 hello = lambda t: any(x[1] == "WS" and x[0] > t for x in asked)
@@ -230,9 +233,9 @@ DEV, TOWN = (118, 172), (123, 204) # rows of the sidebar
 def clean():
     for c in chans: view(c, False)
     for t in threads.values(): t.update(unread_replies=0, unread_mentions=0)
-def start(up=True, *args):
+def start(up=True, *args, maximized=False):
     global c
-    fresh(); clean(); net("up" if up else "down"); c = Client(exe, *args)
+    fresh(maximized); clean(); net("up" if up else "down"); c = Client(exe, *args)
     if up: until(lambda: hello(0), 20); time.sleep(1.5)
 
 def live():
@@ -300,6 +303,11 @@ def new():
 def tray():
     t = time.time(); os.environ["EB_HIDDEN"] = "tray"; start(True, "--autostart"); os.environ["EB_HIDDEN"] = "1"; post("townaa"); ok("started into the tray: the open channel is not read, a dot", lambda: badge() == "•"); post("townaa", True); ok("a mention there: 1, and a notification", lambda: badge() == "1" and told(i("townaa")))
     time.sleep(2); ok("the server has not been told it is read", lambda: not views("townaa", t), 1); c.kill()
+    # Making the window as large as it was must not show it: the engine draws nothing in one it was told to hide, and it stood there empty.
+    os.environ["EB_HIDDEN"] = "tray"; start(True, "--autostart", maximized=True); os.environ["EB_HIDDEN"] = "1"; time.sleep(1)
+    ok("maximized the last time: no window either", lambda: c.window() is None, 1); time.sleep(1)
+    ok("that is remembered", lambda: json.load(open(SESSION))["window"]["maximized"], 1)
+    h = c.window(False); c.tell(h, "channel:" + i("devaa")); ok("asked for, it comes maximized", lambda: c.window() == h and u.IsZoomed(W.HWND(h)), 5); c.kill()
 
 os.environ.update(EB_HIDDEN="1", EBACHAT_UPDATE="off", EBACHAT_SESSION=SESSION, LOCALAPPDATA=os.path.join(HOME, "local"))
 threading.Thread(target=Server(("127.0.0.1", PORT), One).serve_forever, daemon=True).start()

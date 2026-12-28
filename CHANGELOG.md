@@ -2,6 +2,10 @@
 
 The section of a version becomes the description of its release on GitHub, which the client's "What's new" button opens.
 
+## Unreleased
+
+- Windows: started with the system into the tray, the client no longer opens an empty window if it was maximized the last time.
+
 ## 0.2.3
 
 Compared with the first client screen by screen and line by line; what had been lost on the way is back.
