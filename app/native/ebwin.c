@@ -1067,6 +1067,7 @@ int32_t eb_close_after(int64_t pid) {
     return p && RegisterWaitForSingleObject(&w, p, main_gone, NULL, INFINITE, WT_EXECUTEONLYONCE);
 }
 static bool g_pressed; // the left button, in any of our windows
+static bool g_max_later; // to be maximized once it is shown
 static bool own_caption(HWND h) { return (GetWindowLongPtrW(h, GWL_STYLE) & WS_CAPTION) == WS_CAPTION; }
 static bool is_full(HWND h) { return !own_caption(h); }
 
@@ -1122,7 +1123,10 @@ static LRESULT hook(HWND h, UINT msg, WPARAM wp, LPARAM lp, bool *handled) {
         // Driven by the test scripts the real pointer is elsewhere, and Windows would end every hover at once.
         case WM_MOUSELEAVE: if (GetEnvironmentVariableW(L"EB_HIDDEN", NULL, 0)) { *handled = true; return 0; } break;
         case WM_ACTIVATE: eb_push(EB_ACTIVE, (int64_t)(intptr_t)h, LOWORD(wp) != WA_INACTIVE, 0, 0, NULL, 0); break;
-        case WM_SHOWWINDOW: trim_later(wp ? 8000 : 1000); break;
+        case WM_SHOWWINDOW:
+            trim_later(wp ? 8000 : 1000);
+            if (wp && h == g_main && g_max_later) { g_max_later = false; ShowWindow(h, SW_MAXIMIZE); }
+            break;
         case WM_EXITSIZEMOVE: case WM_SIZE:
             if (msg == WM_EXITSIZEMOVE || wp == SIZE_MAXIMIZED || wp == SIZE_RESTORED || wp == SIZE_MINIMIZED)
                 eb_push(EB_PLACED, (int64_t)(intptr_t)h, IsZoomed(h), IsIconic(h), 0, NULL, 0);
@@ -1205,7 +1209,7 @@ int32_t eb_win_place(uint64_t host, float *out, size_t n) {
     if (!h || n < 5 || !GetWindowPlacement(h, &p)) return 0;
     float k = GetDpiForWindow(h) / 96.0f; RECT r = p.rcNormalPosition;
     int f = frame_px(GetDpiForWindow(h));
-    out[0] = r.left / k; out[1] = r.top / k; out[2] = (r.right - r.left - 2 * f) / k; out[3] = (r.bottom - r.top - f) / k; out[4] = p.showCmd == SW_SHOWMAXIMIZED || IsZoomed(h) || (IsIconic(h) && (p.flags & WPF_RESTORETOMAXIMIZED));
+    out[0] = r.left / k; out[1] = r.top / k; out[2] = (r.right - r.left - 2 * f) / k; out[3] = (r.bottom - r.top - f) / k; out[4] = g_max_later || p.showCmd == SW_SHOWMAXIMIZED || IsZoomed(h) || (IsIconic(h) && (p.flags & WPF_RESTORETOMAXIMIZED));
     return 1;
 }
 
@@ -1241,7 +1245,8 @@ void eb_win_put(uint64_t host, float x, float y, float w, float hgt, int32_t max
     if (p.on) {
         // Twice: a screen of another scale resizes the window once it gets there.
         for (int i = 0; i < 2; i++) SetWindowPos(h, NULL, p.at.left, p.at.top, p.at.right - p.at.left, p.at.bottom - p.at.top, SWP_NOZORDER | SWP_NOACTIVATE);
-        if (maximized) ShowWindow(h, SW_MAXIMIZE);
+        // Maximizing shows a window. One started into the tray stood there empty: the engine still held it for hidden and drew nothing.
+        if (maximized && IsWindowVisible(h)) ShowWindow(h, SW_MAXIMIZE); else g_max_later = maximized;
     } else eb_win_center(host, 1280, 820);
 }
 
