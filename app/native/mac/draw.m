@@ -117,8 +117,9 @@ static NSImage *svg_open(const uint8_t *p, size_t n) {
     if (n > (2u << 20)) return nil;
     NSMutableData *d = [NSMutableData dataWithBytes:p length:n]; char *s = d.mutableBytes; bool svg = false;
     // Pictures inside a drawing are never read, embedded ones either: a small file could unpack into gigabytes.
+    // The system takes the tag in capitals too (macOS 27), so it gets another name.
     for (size_t i = 1; i + 5 < n; i++) {
-        if (s[i] == 'i' && !memcmp(s + i, "image", 5) && strchr("<:/", s[i - 1])) s[i] = 'I';
+        if (!strncasecmp(s + i, "image", 5) && strchr("<:/", s[i - 1])) s[i] = 'x';
         svg = svg || (s[i - 1] == '<' && !memcmp(s + i, "svg", 3));
         // The system doesn't know "currentColor" (macOS 13): such a line is not drawn at all. Black, as it is where nobody sets a colour.
         // ponytail: a drawing with a `color` of its own gets black too; read that attribute if one turns up.
