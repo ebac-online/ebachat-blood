@@ -47,7 +47,7 @@ test "a table keeps its places after a drop" {
     t.put("c", 3)
     assert t.drop("a") && !t.drop("a")
     assert t.len() == 2 && t.find("a").is_none()
-    if t.get("c") is .Some(x) { assert x.to_owned() == 3 } else { assert false }
-    if t.get("b") is .Some(x) { assert x.to_owned() == 2 } else { assert false }
+    if t.get("c") is .Some(x) { assert x == 3 } else { assert false }
+    if t.get("b") is .Some(x) { assert x == 2 } else { assert false }
     for i in 0..t.len() { assert t.ix.lookup(t.keys[i]) is .Some(k) && k == i }
 }
