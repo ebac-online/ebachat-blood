@@ -1,6 +1,6 @@
 # EBAChat in Blood
 
-A native Mattermost client for Windows, Linux, macOS and Android, written in [Blood](https://github.com/anomalyco/blood) 0.0.22. It is a port of `ebac-messenger` (Rust + GPUI): the same server, the same data, the same look. It draws its own interface with Direct3D 12, Vulkan, Metal or OpenGL ES (`vendor/ui`).
+A native Mattermost client for Windows, Linux, macOS and Android, written in [Blood](https://github.com/anomalyco/blood) 0.0.27. It is a port of `ebac-messenger` (Rust + GPUI): the same server, the same data, the same look. It draws its own interface with Direct3D 12, Vulkan, Metal or OpenGL ES (`vendor/ui`).
 
 The port matches the original's `main` as of `f5154e8` (24 December 2026), plus four merge requests that were still open then: !184, !201, !218 and !228.
 
@@ -93,7 +93,7 @@ On Linux and macOS a video is read ahead (`app/native/unix/ahead.c`): the player
 
 ## Build
 
-Everything is built on Windows, with Blood 0.0.22, clang 16 or later, the Windows SDK and Python 3. In Git Bash:
+Everything is built on Windows (the Mac's client on a Mac too), with Blood 0.0.27, clang 16 or later, the Windows SDK and Python 3. In Git Bash:
 
 ```sh
 . tools/env.sh                                  # puts Blood and clang on PATH
@@ -123,7 +123,14 @@ To build on Linux itself, replace `tools/clang-linux.c` with a wrapper around `c
 
 ### macOS
 
-This takes two steps. On Windows, all the Blood code is compiled for both processors and packed with the sources of the system layer:
+On a Mac with Blood, Xcode's command line tools, Python 3 and Docker (it makes the files for the checks, once) one command does everything, checks included:
+
+```sh
+blood pkg fetch                # once
+bash tools/build-mac.sh        # .blood/mac/ebachat-mac/EBAChat.app
+```
+
+From Windows this takes two steps. There, all the Blood code is compiled for both processors and packed with the sources of the system layer:
 
 ```sh
 bash tools/mac/check.sh        # type check of the system layer, without a Mac
