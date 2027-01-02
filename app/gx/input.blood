@@ -922,8 +922,8 @@ pub struct ListAt {
 priv const ZERO: f32 = 0.0
 priv const OVERDRAW: f32 = 300.0
 
-fn Ui.fi(u: Ui, k: u64) -> Option<u64> { if u.field_ix.get_view(k) is .Some(i) { .Some(i.to_owned()) } else { .None } }
-fn Ui.li(u: Ui, k: u64) -> Option<u64> { if u.list_ix.get_view(k) is .Some(i) { .Some(i.to_owned()) } else { .None } }
+fn Ui.fi(u: Ui, k: u64) -> Option<u64> { if u.field_ix.get_view(k) is .Some(i) { .Some(i) } else { .None } }
+fn Ui.li(u: Ui, k: u64) -> Option<u64> { if u.list_ix.get_view(k) is .Some(i) { .Some(i) } else { .None } }
 
 fn Ui.field_ix_for(mut u: Ui, k: u64) -> u64 {
     if u.fi(k) is .Some(i) { return i }
@@ -942,7 +942,7 @@ fn Ui.list_ix_for(mut u: Ui, k: u64) -> u64 {
 }
 
 priv fn Ui.tall_of(u: Ui, i: u64, id: u64) -> f32 {
-    if u.lists[i].tall.get_view(id) is .Some(h) { h.to_owned() } else { 40.0 }
+    if u.lists[i].tall.get_view(id) is .Some(h) { h } else { 40.0 }
 }
 
 /// Opens a list of items `ids` in an element of style `s`; answers which of them to declare,
@@ -979,7 +979,7 @@ pub fn Ui.list(mut u: Ui, s: Style, k: u64, ids: [u64]) -> (u64, u64) {
     let before: f32 = 0.0
     for j in 0..ids.len {
         if j == at { before = total }
-        total += if u.lists[i].tall.get_view(ids[j]) is .Some(h) { h.to_owned() } else { guess }
+        total += if u.lists[i].tall.get_view(ids[j]) is .Some(h) { h } else { guess }
     }
     u.lists[i].total = total
     u.lists[i].before = if u.lists[i].stick { fmax(total - vh, 0.0) } else { before + u.lists[i].off }
@@ -1176,7 +1176,7 @@ fn Ui.list_to(mut u: Ui, i: u64, y: f32) {
     let have: f32 = 0.0
     for j in 0..n {
         let x = u.lists[i].ids[j]
-        let h = if u.lists[i].tall.get_view(x) is .Some(h) { h.to_owned() } else { guess }
+        let h = if u.lists[i].tall.get_view(x) is .Some(h) { h } else { guess }
         if have + h > y || j + 1 == n {
             u.lists[i].stick = false
             u.lists[i].top = x

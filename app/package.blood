@@ -1,6 +1,6 @@
 /// EBAChat: a native Mattermost client. `native/` is the Windows layer over the system's libraries, `native/linux/` the Linux one,
-/// `native/mac/` the Mac's, `native/android/` a phone's, `native/unix/` what the last three share. The Mac's has no `macos` link here: it is built on a Mac without
-/// Blood, by the script tools/build-mac.sh packs. The phone's is linked in by tools/build-android.sh.
+/// `native/mac/` the Mac's, `native/android/` a phone's, `native/unix/` what the last three share. The `macos` link is for tests and
+/// quick builds on a Mac, without the videos' covers (FFmpeg): the app itself is made by tools/build-mac.sh and the script it packs. The phone's is linked in by tools/build-android.sh.
 Package {
     name: "eb"
     version: "0.2.3"
@@ -16,6 +16,12 @@ Package {
             c_sources: ["native/unix/base.c", "native/unix/copies.c", "native/unix/net.c", "native/unix/ahead.c", "native/unix/pics.c", "native/unix/poster.c", "native/unix/pdf.c", "native/linux/sys.c", "native/linux/draw.c", "native/linux/media.c", "native/linux/player.c", "native/linux/desk.c", "native/pack.c"]
             include_dirs: ["native/linux", "native/unix", "native"]
             libs: ["gio-2.0", "gobject-2.0", "glib-2.0", "gdk_pixbuf-2.0", "rsvg-2", "cairo", "m"]
+        }
+        macos: Link {
+            c_sources: ["native/unix/base.c", "native/unix/copies.c", "native/unix/net.c", "native/unix/ahead.c", "native/unix/pics.c", "native/unix/poster.c", "native/unix/pdf.c", "native/mac/sys.m", "native/mac/draw.m", "native/mac/media.m", "native/mac/desk.m", "native/mac/web.m", "native/pack.c"]
+            include_dirs: ["native/mac", "native/unix", "native"]
+            c_flags: ["-std=gnu2x", "-fobjc-arc", "-DEB_NO_FILM", "-Wno-deprecated-declarations"]
+            frameworks: ["AppKit", "CoreText", "CoreGraphics", "ImageIO", "UniformTypeIdentifiers", "WebKit", "UserNotifications", "Quartz", "QuartzCore", "CoreServices", "CFNetwork", "Security", "Foundation"]
         }
         windows: Link {
             c_sources: ["native/ebwin.c", "native/svg.cpp", "native/shell.cpp", "native/web.cpp", "native/media.cpp", "native/pack.c"]

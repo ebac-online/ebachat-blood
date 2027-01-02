@@ -196,7 +196,7 @@ fn Ui.face_m(mut u: Ui, face: u8, size: f32) -> FaceM needs { ui.WindowHost } {
 /// Index into `xs` of the byte offsets of `bytes[a..b]` in one face and size.
 fn Ui.shape(mut u: Ui, a: u64, b: u64, face: u8, size: f32) -> u32 needs { ui.WindowHost } {
     let key = hash_bytes(hash(face.to_u64() + 1, (size * 16.0).round().to_u64()), u.bytes[a..b])
-    if u.shaped.get_view(key) is .Some(at) { return at.to_owned() }
+    if u.shaped.get_view(key) is .Some(at) { return at }
     let n = b - a
     u.pos.clear()
     let i: u64 = 0

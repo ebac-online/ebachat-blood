@@ -38,8 +38,8 @@ jobs:
       fail-fast: false
       matrix: { what: [tests, windows, linux, android, mac] }
     env:
-      BLOOD: 0.0.22
-      BLOOD_SHA256: 52292dd17861f8f33edab7b8f395e52487d184c5da01c6e2392d2cb2132cfbff
+      BLOOD: 0.0.27
+      BLOOD_SHA256: 38552892462cdf22eb3e1cf50a91ad9946105e298c2b87b2864ae0acc6eb0051
     steps:
       - uses: actions/checkout@v7
       - name: Blood
